@@ -6,7 +6,7 @@ Every change goes through staging first. Nothing is edited directly on `main`.
 |---|---|---|
 | 1. Change | `staging` branch in this repository | All edits are committed here. |
 | 2. Automatic tests | GitHub Actions ("Tests") | Run on every push: sign-up, sign-in, log out, privacy between users, admin page, imports, backup, categories and layout. |
-| 3. Preview | **https://staging.lifealpha.app** (repository `lifealpha-staging`) | The staging branch is published there for a hands-on check. |
+| 3. Preview | **https://staging.lifealpha.app** (repository `lifealpha-staging`) | `scripts/publish-staging.sh` publishes the staging branch there for a hands-on check. |
 | 4. Release | Pull request `staging` → `main` | Can only be merged when the tests pass. Merging publishes to **https://lifealpha.app**. |
 
 ## Two separate environments
