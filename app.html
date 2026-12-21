@@ -204,6 +204,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-facts dt{color:var(--muted)}.profile-facts dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .profile-form{display:grid;gap:10px;margin-top:12px}.profile-form label{display:grid;gap:4px;font-size:12px;font-weight:600}
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+.sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
 body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}body.loading #loadScreen{display:grid;min-height:100vh;place-items:center;background:var(--side);color:#d4e3d8;font-size:14px}
 #loadScreen .box{display:grid;justify-items:center;gap:14px}#loadScreen .brandmark{width:42px;height:42px}
@@ -396,7 +397,8 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
     <section class="card"><h2>Excel</h2><p class="small">Choose a Time Ledger .xlsx export with the Daily log worksheet. Include Activity catalogue when the file uses custom activity codes.</p><label class="connection-field">Workbook<input id="excelImport" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></section>
     <section class="card"><h2>Google Sheets</h2><p class="small">In Google Sheets, open Share, set General access to Anyone with the link → Viewer, then paste the copied link. Share only a copy you’re comfortable making accessible to anyone with the link.</p>
       <label class="connection-field">Share link or spreadsheet ID<input id="sheetsLink" type="text" autocomplete="off"></label>
-      <p class="small">The preview reads the 30 newest dates with time log or discipline entries from the Data tab. Discipline comes from BD–BF. The three Excel weights come from BK–BM across all available dated rows.</p>
+      <label class="sheets-all"><input type="checkbox" id="sheetsAllHistory"> Import all history, not only the last 30 days</label>
+      <p class="small">The preview reads the 30 newest dates (or every date, when ticked below) with time log or discipline entries from the Data tab. Discipline comes from BD–BF. The three Excel weights come from BK–BM across all available dated rows.</p>
       <details><summary>API credentials for advanced access</summary>
       <label class="connection-field">Google API key<input id="sheetsKey" type="password" autocomplete="off"></label>
       <label class="connection-field">Read-only OAuth access token<input id="sheetsToken" type="password" autocomplete="off"></label>
@@ -3866,7 +3868,7 @@ function originalDataImport(source,dateOffset=0){
       latestRows.set(day,{slots,discipline});
   }
   const currentCodes=new Map(activities.map(activity=>[activity.id,activity.code]));
-  const recent=[...latestRows].sort(([a],[b])=>b-a).slice(0,30).reverse();
+  const recent=[...latestRows].sort(([a],[b])=>b-a).slice(0,$('sheetsAllHistory').checked?Infinity:30).reverse();
   const rows=recent.map(([day,{slots}])=>[iso(day),...slots.map(value=>{
     const code=String(value??'').trim();
     if(!code)return '';
