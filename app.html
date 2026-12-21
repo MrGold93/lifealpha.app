@@ -4600,7 +4600,10 @@ function applyLayout(){
   const dashboardLink=dashboardLayout.sections.find(s=>s.show&&dashboardNavSections.has(s.id)&&s.id==='breakdown')
     ??dashboardLayout.sections.find(s=>s.show&&dashboardNavSections.has(s.id));
   if(dashboardLink)layoutLinks.get(dashboardLink.id).querySelector('.nav-label').textContent='Dashboard';
-  layoutNav.replaceChildren(...(dashboardLink?[dashboardLink,...visibleLinks]:visibleLinks).map(s=>layoutLinks.get(s.id)));
+  const ordered=dashboardLayout.sections.filter(s=>s.show&&(!dashboardNavSections.has(s.id)||s===dashboardLink));
+  const firstDash=dashboardLayout.sections.findIndex(s=>s.show&&dashboardNavSections.has(s.id));
+  if(dashboardLink&&firstDash>=0){ordered.splice(ordered.indexOf(dashboardLink),1);const at=ordered.findIndex(s=>dashboardLayout.sections.indexOf(s)>firstDash);ordered.splice(at<0?ordered.length:at,0,dashboardLink);}
+  layoutNav.replaceChildren(...ordered.map(s=>layoutLinks.get(s.id)));
   $('emptyLayout').hidden=dashboardLayout.sections.some(s=>s.show);
 }
 function saveLayout(){
