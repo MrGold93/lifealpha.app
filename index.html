@@ -438,7 +438,7 @@ body[data-theme=dark] .sync-line{background:#25332b;color:#98dcb1}body[data-them
     <section class="card"><h2>Excel</h2><p class="small">Choose a Time Ledger .xlsx export with the Daily log worksheet. Include Activity catalogue when the file uses custom activity codes.</p><label class="connection-field">Workbook<input id="excelImport" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></section>
     <section class="card"><h2>Google Sheets</h2><p class="small">In Google Sheets, open Share, set General access to Anyone with the link → Viewer, then paste the copied link. Share only a copy you’re comfortable making accessible to anyone with the link.</p>
       <label class="connection-field">Share link or spreadsheet ID<input id="sheetsLink" type="text" autocomplete="off"></label>
-      <p class="small">The preview reads the seven newest dates with time log or discipline entries from the Data tab. Discipline comes from BD–BF. The three Excel weights come from BK–BM across all available dated rows.</p>
+      <p class="small">The preview reads the 30 newest dates with time log or discipline entries from the Data tab. Discipline comes from BD–BF. The three Excel weights come from BK–BM across all available dated rows.</p>
       <details><summary>API credentials for advanced access</summary>
       <label class="connection-field">Google API key<input id="sheetsKey" type="password" autocomplete="off"></label>
       <label class="connection-field">Read-only OAuth access token<input id="sheetsToken" type="password" autocomplete="off"></label>
@@ -3909,7 +3909,7 @@ function originalDataImport(source,dateOffset=0){
       latestRows.set(day,{slots,discipline});
   }
   const currentCodes=new Map(activities.map(activity=>[activity.id,activity.code]));
-  const recent=[...latestRows].sort(([a],[b])=>b-a).slice(0,7).reverse();
+  const recent=[...latestRows].sort(([a],[b])=>b-a).slice(0,30).reverse();
   const rows=recent.map(([day,{slots}])=>[iso(day),...slots.map(value=>{
     const code=String(value??'').trim();
     if(!code)return '';
