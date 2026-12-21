@@ -4847,6 +4847,19 @@ async function start(user) {
     }
   });
 
+  // One-time: bring catalogue settings saved by the older single-user versions into this account.
+  try {
+    const legacy = JSON.parse(localStorage.getItem('time-ledger-state-v2') || 'null');
+    if (legacy && typeof legacy === 'object') {
+      const state = JSON.parse(record.state || '{}'), blank = v => v == null || (Array.isArray(v) ? !v.length : typeof v === 'object' && !Object.keys(v).length);
+      let changed = false;
+      for (const key of ['groupColours', 'groupNames', 'extraCategories', 'moves', 'additions', 'edits', 'deleted', 'goals'])
+        if (blank(state[key]) && !blank(legacy[key])) { state[key] = legacy[key]; changed = true; }
+      if (changed) { state.savedAt = Date.now(); record.state = JSON.stringify(state); await be.saveLedger(user.uid, { state: record.state }); }
+      localStorage.removeItem('time-ledger-state-v2');
+    }
+  } catch (error) { console.warn('Could not bring over old catalogue settings', error); }
+
   const app = $('appCode');
   const add = (id, text) => { const s = document.createElement('script'); s.type = 'application/json'; s.id = id; s.textContent = text; app.before(s); };
   add('portableLedger', record.state || '{"savedAt":0}');
