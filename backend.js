@@ -1,7 +1,22 @@
 // Time Ledger sign-in and storage, on Firebase Authentication + Cloud Firestore.
 // Each user's time data lives at users/{uid}/private/ledger and only that user can read it.
 // users/{uid} holds account details and summary counts, readable by the user and admins.
-import { firebaseConfig, ADMIN_EMAILS } from './firebase-config.js';
+import { firebaseConfig, ADMIN_EMAILS, environment } from './firebase-config.js';
+export { environment };
+
+// Staging shows a fixed banner so it is never mistaken for the live site.
+if (environment === 'staging' && typeof document !== 'undefined') {
+  const addBanner = () => {
+    if (document.getElementById('envBanner')) return;
+    const bar = document.createElement('div');
+    bar.id = 'envBanner';
+    bar.textContent = 'STAGING · test version with test data · the live site is lifealpha.app';
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:6px 12px;background:#b4462a;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;letter-spacing:.02em;pointer-events:none';
+    document.body.append(bar);
+    if (!document.title.startsWith('[Staging]')) document.title = '[Staging] ' + document.title;
+  };
+  if (document.body) addBanner(); else document.addEventListener('DOMContentLoaded', addBanner);
+}
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 export const isAdminEmail = email => ADMIN_EMAILS.includes(String(email || '').toLowerCase());

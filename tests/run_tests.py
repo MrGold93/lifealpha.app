@@ -1,0 +1,189 @@
+"""Time Ledger end-to-end tests.
+
+Runs the real pages (index.html, app.html, admin.html) in Chromium against an
+in-browser stand-in for Firebase (tests/fake_backend.js) that enforces the same
+access rules as firestore.rules. All data is generated sample data.
+
+Run:  python tests/run_tests.py          (exit code 0 = all passed)
+Env:  CHROME_PATH=/path/to/chrome         (optional; defaults to Playwright's Chromium)
+"""
+import asyncio, base64, gzip, hashlib, json, mimetypes, os, random, re, sys, tempfile
+from pathlib import Path
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+TMP = Path(tempfile.mkdtemp(prefix="ledger-tests-"))
+ADMIN = re.search(r"ADMIN_EMAILS = \['([^']+)'\]", (ROOT / "firebase-config.js").read_text()).group(1)
+FAKE = (ROOT / "tests" / "fake_backend.js").read_text()
+BASE = "https://ledger.test/"
+SAMPLE_DAYS = 60
+EXPECTED = {}
+import datetime
+LAST_DAY = (datetime.date(1970,1,1)+datetime.timedelta(days=20000+SAMPLE_DAYS-1)).strftime("%-d %b %Y")
+TEST_PASSWORD = "sample-pass-123"   # password of the generated locked sample file
+
+results = []
+def check(name, ok, detail=""):
+    results.append((name, bool(ok), detail))
+    print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail and not ok else ""))
+
+# ---------- sample data ----------
+def sample_files():
+    app = (ROOT / "app.html").read_text(encoding="utf-8")
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", app).group(1))
+    rnd = random.Random(42)
+    letters = [chr(65 + i) for i in range(len(activities))]
+    start = 20000
+    slots, days = {}, []
+    for d in range(start, start + SAMPLE_DAYS):
+        s = "".join(rnd.choice(letters) for _ in range(48))
+        slots[str(d)] = s
+        days.append([d] + [s.count(c) for c in letters])
+    ledger = json.dumps({"activities": activities, "days": days, "slots": slots})
+    plain = (f'<!doctype html><html><body><script type="application/json" id="portableLedger">{{"savedAt":0}}</script>'
+             f'<script type="application/json" id="focusWorkbookData">{{}}</script>'
+             f'<script type="application/json" id="ledgerData">{ledger}</script></body></html>')
+    (TMP / "sample.html").write_text(plain)
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    data = {"portableLedger": '{"savedAt":0}', "focusWorkbookData": "{}", "ledgerData": ledger}
+    salt, iv, it = os.urandom(16), os.urandom(12), 1000
+    key = hashlib.pbkdf2_hmac("sha256", TEST_PASSWORD.encode(), salt, it, 32)
+    ct = AESGCM(key).encrypt(iv, gzip.compress(json.dumps(data).encode()), None)
+    b = lambda x: base64.b64encode(x).decode()
+    vault = {"sealed": True, "v": 1, "kdf": "PBKDF2-SHA256", "iter": it, "zip": "gzip", "salt": b(salt), "iv": b(iv), "ct": b(ct)}
+    (TMP / "sample-locked.html").write_text(f'<!doctype html><html><body><script type="application/json" id="vault">{json.dumps(vault)}</script></body></html>')
+
+# ---------- browser helpers ----------
+async def serve(route):
+    path = route.request.url.split(BASE, 1)[1].split("?")[0].split("#")[0] or "index.html"
+    f = ROOT / path
+    if not f.is_file():
+        return await route.fulfill(status=404, body="not found")
+    await route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(str(f))[0] or "text/plain")
+
+async def new_page(browser, errors):
+    ctx = await browser.new_context(viewport={"width": 1300, "height": 860}, accept_downloads=True)
+    await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
+    await ctx.route(BASE + "**", serve)
+    page = await ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+    page.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    return page
+
+async def sign_up(p, email, password="pass-12345678", name="Test User"):
+    await p.goto(BASE); await p.wait_for_timeout(400)
+    await p.click("#tabSignup"); await p.fill("#nameInput", name); await p.fill("#emailInput", email)
+    await p.fill("#passwordInput", password); await p.click("#submitBtn"); await p.wait_for_timeout(2500)
+
+async def profile_days(p):
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
+    return await p.inner_text("#profileDays")
+
+# ---------- tests ----------
+async def test_accounts(browser):
+    errors = []; p = await new_page(browser, errors)
+    await p.goto(BASE); await p.wait_for_timeout(500)
+    check("homepage shows sign-in for visitors", await p.is_visible("#navOut"))
+    check("homepage slot grid has 7 rows x 48 slots", await p.evaluate("document.querySelectorAll('#demoDays svg').length===7 && [...document.querySelectorAll('#demoDays svg')].every(s=>s.querySelectorAll('rect').length===48)"))
+    await p.goto(BASE + "app.html"); await p.wait_for_timeout(800)
+    check("dashboard redirects visitors to the homepage", not p.url.endswith("app.html"), p.url)
+
+    await p.goto(BASE); await p.click("#tabSignup"); await p.fill("#emailInput", "alice@example.com")
+    await p.fill("#passwordInput", "short"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
+    check("sign-up rejects short passwords", "8 characters" in await p.inner_text("#authMsg"))
+    await sign_up(p, "alice@example.com", "alice-pass-123", "Alice Example")
+    check("sign-up opens the dashboard", p.url.endswith("app.html") and await p.is_visible(".layout"), p.url)
+    check("new account starts empty", (await profile_days(p)) == "0")
+    check("new user is not admin", await p.inner_text("#profileRole") == "User" and not await p.is_visible("#adminLink"))
+    alice = await p.evaluate("window.ledgerCloud.uid")
+    await p.evaluate("window.ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{},note:'alice-edit'}))"); await p.wait_for_timeout(3500)
+    check("changes save to the account", (await p.inner_text("#sidebarSync")).startswith("Saved"))
+    await p.goto(BASE + "admin.html"); await p.wait_for_timeout(800)
+    check("non-admin cannot use the admin page", "only for admins" in await p.inner_text("#state"))
+    await p.goto(BASE + "app.html#profile"); await p.wait_for_timeout(1500)
+    await p.click("#profileLogout"); await p.wait_for_timeout(1200)
+    check("log out returns to the homepage", p.url.rstrip("/") + "/" == BASE and await p.is_visible("#navOut"), p.url)
+    await p.fill("#emailInput", "alice@example.com"); await p.fill("#passwordInput", "wrong-pass-1"); await p.click("#submitBtn"); await p.wait_for_timeout(300)
+    check("wrong password is refused", "Wrong email or password" in await p.inner_text("#authMsg"))
+
+    # Admin via Google, imports a locked file and a plain file
+    await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await p.wait_for_timeout(2500)
+    check("admin signs in with Google and sees the admin link", await p.is_visible("#adminLink"))
+    try:
+        await p.evaluate(f"window.__ledgerFakeBackend.peek({json.dumps(alice)})"); check("admin cannot read another user's data", False)
+    except Exception as e:
+        check("admin cannot read another user's data", "permission-denied" in str(e))
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "sample-locked.html")); await p.wait_for_timeout(300)
+    check("locked file asks for its password", await p.is_visible("#importPassword"))
+    await p.fill("#importPassword", "not-the-password"); await p.click("#importSubmit"); await p.wait_for_timeout(1500)
+    check("wrong file password is refused", "Wrong password" in await p.inner_text("#importStatus"))
+    await p.fill("#importPassword", TEST_PASSWORD); await p.click("#importSubmit"); await p.wait_for_timeout(5000)
+    imported = await profile_days(p)
+    through = await p.inner_text("#profileThrough")
+    check("locked file imports the sample data", imported.isdigit() and int(imported) > 0 and through == LAST_DAY, f"{imported} days, through {through}")
+    EXPECTED["days"] = imported
+    await p.evaluate("window.showSaveFilePicker=undefined")
+    async with p.expect_download() as d: await p.click("#profileBackup")
+    backup = TMP / "backup.json"; await (await d.value).save_as(backup)
+    check("backup downloads", json.loads(backup.read_text()).get("format") == "time-ledger-backup")
+    await p.goto(BASE + "admin.html"); await p.wait_for_timeout(1200)
+    check("admin page lists both accounts", await p.inner_text("#tUsers") == "2")
+    await p.click("#logout"); await p.wait_for_timeout(800)
+    await p.fill("#emailInput", "alice@example.com"); await p.fill("#passwordInput", "alice-pass-123"); await p.click("#submitBtn"); await p.wait_for_timeout(2500)
+    check("users only see their own data", (await profile_days(p)) == "0")
+    check("a user's own changes are kept", "alice-edit" in await p.evaluate("document.getElementById('portableLedger').textContent"))
+    check("no page errors (accounts)", not errors, "; ".join(errors))
+
+async def test_import_plain(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "plain@example.com")
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.wait_for_timeout(300)
+    check("plain file needs no password", not await p.is_visible("#importPassword"))
+    await p.click("#importSubmit"); await p.wait_for_timeout(5000)
+    imported = await profile_days(p)
+    check("plain file imports the same data as the locked one", imported == EXPECTED.get("days") and await p.inner_text("#profileThrough") == LAST_DAY, f"{imported} vs {EXPECTED.get('days')}")
+    check("no page errors (plain import)", not errors, "; ".join(errors))
+
+async def test_catalogue_and_layout(browser):
+    errors = []; p = await new_page(browser, errors)
+    await p.goto(BASE)
+    legacy_state = {"savedAt": 1, "groupColours": {"productive": "#00d624"}, "groupNames": {"productive": "Productive Work"}, "extraCategories": ["Unproductive Leisure"], "slots": {}}
+    ids = ["catalogue", "insights", "overview", "breakdown", "weekdayRatings", "ratings", "connections", "focus", "goals", "entry", "profile"]
+    legacy_layout = {"theme": "dark", "density": "comfortable", "sections": [{"id": i, "label": "", "show": True, "width": "full"} for i in ids]}
+    await p.evaluate(f"localStorage.setItem('time-ledger-state-v2',{json.dumps(json.dumps(legacy_state))});localStorage.setItem('time-ledger-layout-v1',{json.dumps(json.dumps(legacy_layout))})")
+    await p.click("#tabSignup"); await p.fill("#emailInput", "bob@example.com"); await p.fill("#passwordInput", "bob-pass-1234"); await p.click("#submitBtn"); await p.wait_for_timeout(2500)
+    await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(500)
+    text = await p.inner_text("#catalogueView")
+    check("old category names and categories carry over", "Productive Work" in text and "Unproductive Leisure" in text)
+    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
+    check("menu follows the saved order", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
+    check("saved theme is applied", await p.evaluate("document.body.dataset.theme") == "dark")
+    await p.evaluate("""(()=>{const i=document.querySelector('#catalogueView input[type=color]');i.value='#123456';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));})()""")
+    await p.wait_for_timeout(3500)
+    await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
+    await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(500)
+    check("colour change comes back from the account", await p.evaluate("document.querySelector('#catalogueView input[type=color]').value") == "#123456")
+    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
+    check("layout comes back from the account", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
+    check("no page errors (catalogue/layout)", not errors, "; ".join(errors))
+
+async def main():
+    sample_files()
+    async with async_playwright() as pw:
+        kwargs = {"args": ["--no-sandbox"]}
+        if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
+        browser = await pw.chromium.launch(**kwargs)
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout):
+            try:
+                await test(browser)
+            except Exception as e:
+                check(test.__name__ + " ran to the end", False, repr(e)[:300])
+        await browser.close()
+    failed = [r for r in results if not r[1]]
+    print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed")
+    sys.exit(1 if failed else 0)
+
+if __name__ == "__main__":
+    asyncio.run(main())

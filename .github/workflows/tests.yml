@@ -1,0 +1,24 @@
+name: Tests
+
+# Runs the end-to-end test suite on every push and pull request.
+# A pull request into main can only be merged when this passes.
+on:
+  push:
+  pull_request:
+
+jobs:
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tools
+        run: |
+          pip install playwright==1.63.0 cryptography
+          python -m playwright install --with-deps chromium
+      - name: Run tests
+        run: python tests/run_tests.py

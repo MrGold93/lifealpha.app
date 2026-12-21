@@ -1,0 +1,40 @@
+// In-browser stand-in for Firebase used by the automated tests.
+// It enforces the same access rules as firestore.rules: users read and write only their own ledger,
+// and only the admin may list accounts.
+(() => {
+  const L = localStorage, get = (k, d) => JSON.parse(L.getItem(k) || JSON.stringify(d)), put = (k, v) => L.setItem(k, JSON.stringify(v));
+  const ADMIN = window.__TEST_ADMIN__;
+  const err = code => Object.assign(new Error(code), { code });
+  const me = () => { const uid = L.getItem('fake:session'); return uid ? Object.values(get('fake:accounts', {})).find(a => a.uid === uid) : null; };
+  const shape = a => a && { uid: a.uid, email: a.email, name: a.name, photo: '', provider: a.provider, verified: a.verified, created: a.created };
+  const listeners = [];
+  const login = a => { L.setItem('fake:session', a.uid); listeners.forEach(f => f(shape(a))); return shape(a); };
+  const db = () => get('fake:db', {}), save = d => put('fake:db', d);
+  window.__ledgerFakeBackend = {
+    configured: true,
+    async currentUser() { return shape(me()); },
+    onUser(cb) { listeners.push(cb); return () => {}; },
+    async signUp(name, email, pw) {
+      const accounts = get('fake:accounts', {});
+      if (accounts[email]) throw err('auth/email-already-in-use');
+      if (pw.length < 6) throw err('auth/weak-password');
+      const a = { uid: 'u' + Math.random().toString(36).slice(2, 9), email, pw, name, provider: 'Email and password', verified: false, created: new Date().toISOString() };
+      accounts[email] = a; put('fake:accounts', accounts); return login(a);
+    },
+    async signIn(email, pw) { const a = get('fake:accounts', {})[email]; if (!a || a.pw !== pw) throw err('auth/invalid-credential'); return login(a); },
+    async signInGoogle() {
+      const email = window.__fakeGoogleEmail; const accounts = get('fake:accounts', {});
+      const a = accounts[email] || { uid: 'g' + Math.random().toString(36).slice(2, 9), email, name: 'Google User', provider: 'Google', verified: true, created: new Date().toISOString() };
+      accounts[email] = a; put('fake:accounts', accounts); return login(a);
+    },
+    async resetPassword() {},
+    async signOut() { L.removeItem('fake:session'); listeners.forEach(f => f(null)); },
+    async loadLedger(uid) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); return db()['ledger/' + uid] || null; },
+    async saveLedger(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['ledger/' + uid] = { ...(d['ledger/' + uid] || {}), ...data }; save(d); },
+    async saveProfile(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['user/' + uid] = { ...(d['user/' + uid] || {}), ...data, lastActive: new Date().toISOString() }; save(d); },
+    async listUsers() { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied');
+      return Object.entries(db()).filter(([k]) => k.startsWith('user/')).map(([k, v]) => ({ uid: k.slice(5), ...v })); },
+    // test-only: try reading someone else's ledger
+    async peek(uid) { return this.loadLedger(uid); }
+  };
+})();
