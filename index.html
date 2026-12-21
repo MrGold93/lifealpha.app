@@ -218,6 +218,7 @@ body.locked>:not(#lockScreen){display:none!important}
 .sidebar .lock-now{background:transparent}
 .sync-line{padding:8px 10px;border-radius:8px;background:#edf4ef;color:#24553f;font-weight:600;font-size:12px;margin:10px 0}.sync-line.sync-error{background:#fbe9e5;color:#8d3a20}
 body[data-theme=dark] .sync-line{background:#25332b;color:#98dcb1}body[data-theme=dark] .sync-line.sync-error{background:#4a2722;color:#ffaaa0}
+.lock-remember{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px!important;font-weight:500!important;color:var(--muted)}.lock-remember input{width:auto!important;accent-color:#24664e}
 </style>
 </head>
 <body class="locked">
@@ -231,9 +232,10 @@ body[data-theme=dark] .sync-line{background:#25332b;color:#98dcb1}body[data-them
       <input type="text" name="username" autocomplete="username" value="Time Ledger" hidden>
       <label>Password<input type="password" id="lockPassword" autocomplete="current-password" required></label>
       <label id="lockConfirmRow" hidden>Repeat password<input type="password" id="lockConfirm" autocomplete="new-password"></label>
+      <label class="lock-remember"><input type="checkbox" id="lockRemember" checked> Keep me signed in on this device for 7 days</label>
       <button class="btn primary" type="submit" id="lockSubmit">Unlock</button>
-      <p class="lock-msg" id="lockMsg" role="status"></p>
     </form>
+    <p class="lock-msg" id="lockMsg" role="status"></p>
     <p class="lock-note small" id="lockNote">Your data is encrypted in this file. Without the password it can't be read, even from the page source.</p>
   </div>
 </div>
@@ -391,6 +393,7 @@ body[data-theme=dark] .sync-line{background:#25332b;color:#98dcb1}body[data-them
         <div><dt>Ledger owner</dt><dd id="profileOwner"></dd></div>
         <div><dt>Profile created</dt><dd id="profileCreated"></dd></div>
         <div><dt>Protection</dt><dd id="profileCrypto"></dd></div>
+        <div><dt>This device</dt><dd id="profileDevice"></dd></div>
       </dl>
       <div class="buttons"><button class="btn" type="button" id="profileLock">Lock now</button><a class="btn" id="profileSignOut" href="/cdn-cgi/access/logout" hidden>Sign out of Google</a></div>
     </section>
@@ -4774,6 +4777,7 @@ function renderProfile(){
   $('profileCreated').textContent=info.created?fmt(Math.floor(Date.parse(info.created)/86400000)):'—';
   $('profileCrypto').textContent='Password, AES-256 encryption'+(info.onAccess?' + Google sign-in':'');
   $('profileSignOut').hidden=!info.onAccess;
+  $('profileDevice').textContent=info.rememberedUntil?'Signed in until '+new Date(info.rememberedUntil).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'})+' (Lock signs out)':'Asks for the password each visit';
   $('profileThrough').textContent=$('sourceChip').textContent.replace(/^Data through /,'');
   $('profileDays').textContent=$('sidebarCoverage').textContent.replace(/ fully logged days$/,'');
   $('profileHistory').textContent=integers.format(Object.keys(dataset.slots||{}).length);
@@ -4908,6 +4912,7 @@ async function changePassword(current,next,portableText){
   try{await crypto.subtle.decrypt({name:'AES-GCM',iv:session.check.iv},key,session.check.ct);}catch{throw new Error('The current password is wrong.');}
   const salt=crypto.getRandomValues(new Uint8Array(16));
   session.key=await deriveKey(next,salt,ITERATIONS);session.salt=salt;session.iter=ITERATIONS;session.check=await makeCheck();
+  if(rememberedUntil)await rememberDevice();
   if(ghToken){await storeToken(ghToken);syncGetter=()=>portableText;await flush();}
   else download(await lockedHtml(portableText),'Time Ledger locked.html');
 }
@@ -4974,7 +4979,40 @@ const github=Object.freeze({
   flush
 });
 addEventListener('beforeunload',event=>{if(ghToken&&(syncGetter||syncing)){event.preventDefault();event.returnValue='';}});
-function profile(){const p=session?.data?.profile||{};return {owner:(p.email||'').toLowerCase(),created:p.created||'',identity,onAccess};}
+const REMEMBER_DAYS=7;
+let rememberedUntil=0;
+function keyStore(mode,action){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('time-ledger',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('keys');
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+      const db=open.result,tx=db.transaction('keys',mode),req=action(tx.objectStore('keys'));
+      tx.oncomplete=()=>{db.close();resolve(req.result);};
+      tx.onerror=tx.onabort=()=>{db.close();reject(tx.error);};
+    };
+  });
+}
+const forgetDevice=()=>{rememberedUntil=0;return keyStore('readwrite',s=>s.delete('device')).catch(()=>{});};
+async function rememberDevice(){
+  const until=Date.now()+REMEMBER_DAYS*86400000;
+  try{await keyStore('readwrite',s=>s.put({key:session.key,salt:b64(session.salt),iter:session.iter,until},'device'));rememberedUntil=until;}catch{}
+}
+async function openRemembered(){
+  if(!vault.sealed)return false;
+  let saved=null;try{saved=await keyStore('readonly',s=>s.get('device'));}catch{}
+  if(!saved)return false;
+  if(saved.until<Date.now()||saved.salt!==vault.salt||saved.iter!==vault.iter){await forgetDevice();return false;}
+  try{
+    const packed=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(vault.iv)},saved.key,unb64(vault.ct)));
+    session={key:saved.key,salt:unb64(vault.salt),iter:vault.iter};
+    const data=JSON.parse(td.decode(await pipe(packed,new DecompressionStream('gzip'))));
+    await start(data);
+    await rememberDevice();
+    return true;
+  }catch(error){session=null;await forgetDevice();if(error?.message?.startsWith('This ledger belongs'))say(error.message);return false;}
+}
+function profile(){const p=session?.data?.profile||{};return {owner:(p.email||'').toLowerCase(),created:p.created||'',identity,onAccess,rememberedUntil};}
 window.ledgerVault=Object.freeze({lockedSource,lockedHtml,profile,changePassword,github,download:(...a)=>download(...a),lock:()=>lockNow()});
 
 function download(html,name){
@@ -4999,12 +5037,12 @@ async function start(data){
   const run=document.createElement('script');run.textContent=app.textContent;document.body.append(run);
   $('lockNow')?.addEventListener('click',lockNow);
   const owner=data.profile?.email;if(owner&&$('sidebarOwner'))$('sidebarOwner').textContent=owner;
-  let idle;const touch=()=>{clearTimeout(idle);idle=setTimeout(lockNow,IDLE_MINUTES*60000);};
+  let idle;const touch=()=>{clearTimeout(idle);if(!rememberedUntil)idle=setTimeout(lockNow,IDLE_MINUTES*60000);};
   for(const type of ['pointerdown','keydown','wheel','touchstart'])addEventListener(type,touch,{passive:true});
   touch();
   if(ghToken)setSync('GitHub sync on');
 }
-async function lockNow(){try{await flush();}catch{}session=null;location.reload();}
+async function lockNow(){try{await flush();}catch{}await forgetDevice();session=null;location.reload();}
 
 const form=$('lockForm'),msg=$('lockMsg'),submit=$('lockSubmit');
 const say=(text,ok)=>{msg.textContent=text;msg.className='lock-msg'+(ok?' ok':'');};
@@ -5034,16 +5072,21 @@ form.addEventListener('submit',async event=>{
       session={key:await deriveKey(password,salt,ITERATIONS),salt,iter:ITERATIONS,data:vault.data};
       download(await lockedHtml(),'Time Ledger locked.html');
       await start(vault.data);
+      if($('lockRemember').checked)await rememberDevice();
     }else{
       say('Unlocking…',true);
       await start(await open(password));
+      if($('lockRemember').checked)await rememberDevice();
     }
   }catch(error){
     say(error.message||'Could not open the ledger.');
     submit.disabled=false;$('lockPassword').select();
   }
 });
-$('lockPassword').focus();
+if(vault.sealed){
+  form.hidden=true;say('Opening…',true);
+  openRemembered().then(opened=>{if(!opened){form.hidden=false;if(msg.textContent==='Opening…')say('');$('lockPassword').focus();}});
+}else $('lockPassword').focus();
 })();
 </script>
 </body>
