@@ -1,690 +1,6 @@
 <!doctype html>
-<html lang="en"><head>
-<script>
-(function() {
-
-
-
-
-
-const realParent = window.parent;
-const downloadTarget = '/';
-const cryptoObj = window.crypto;
-const RealURL = URL;
-const realDecodeURIComponent = decodeURIComponent;
-const RealTextEncoder = TextEncoder;
-const realAtob = atob;
-const realHistory = window.history;
-const RealHashChangeEvent = window.HashChangeEvent;
-const realDispatchEvent = window.dispatchEvent.bind(window);
-
-
-const realFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
-const HTML_TO_IMAGE_SRC = "https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.13/html-to-image.min.js";
-const HTML_TO_IMAGE_INTEGRITY = "sha512-iZ2ORl595Wx6miw+GuadDet4WQbdSWS3JLMoNfY8cRGoEFy6oT3G9IbcrBeL6AfkgpA51ETt/faX6yLV+/gFJg==";
-let htmlToImageLoad = null;
-const loadHtmlToImage = () => {
-if (!htmlToImageLoad) {
-htmlToImageLoad = (realFetch
-? realFetch(HTML_TO_IMAGE_SRC, { integrity: HTML_TO_IMAGE_INTEGRITY, credentials: 'omit', referrerPolicy: 'no-referrer' })
-: Promise.reject(new Error('fetch unavailable'))
-)
-.then((res) => {
-if (!res.ok) throw new Error('html-to-image failed to load (' + res.status + ')');
-return res.text();
-})
-.then((source) => {
-
-
-const hidden = ['define', 'module', 'exports'].map((k) => {
-const entry = { k, own: Object.prototype.hasOwnProperty.call(window, k), v: window[k] };
-try { window[k] = undefined; } catch (e) {}
-return entry;
-});
-try {
-const el = document.createElement('script');
-el.text = source;
-(document.head || document.documentElement).appendChild(el);
-} finally {
-hidden.forEach(({ k, own, v }) => {
-try { if (own) { window[k] = v; } else { delete window[k]; } } catch (e) {}
-});
-}
-if (!window.htmlToImage) throw new Error('html-to-image unavailable after load');
-return window.htmlToImage;
-});
-
-htmlToImageLoad.catch(() => { htmlToImageLoad = null; });
-}
-return htmlToImageLoad;
-};
-
-
-
-
-const newRequestId =
-cryptoObj && typeof cryptoObj.randomUUID === "function"
-? function () { return cryptoObj.randomUUID(); }
-: function () { return Date.now() + "-" + Math.random(); };
-
-
-
-let callbacksMap = new Map();
-let streamControllers = new Map();
-
-window.claude = {
-complete: (prompt) => {
-return new Promise((resolve, reject) => {
-const id = newRequestId();
-callbacksMap.set(id, { resolve, reject });
-realParent.postMessage({ type: 'claudeComplete', id, prompt }, '*');
-});
-}
-};
-
-
-
-let storageReadsOut = 0;
-try { Object.defineProperty(window, '__storageReadsOut', { configurable: true, get: () => storageReadsOut }); } catch (e) {}
-window.storage = {
-get: (key, shared = false) => {
-return new Promise((resolve, reject) => {
-const id = newRequestId();
-callbacksMap.set(id, { resolve, reject });
-realParent.postMessage({ type: 'storageGet', id, key, shared }, '*');
-storageReadsOut += 1;
-});
-},
-set: (key, value, shared = false) => {
-return new Promise((resolve, reject) => {
-const id = newRequestId();
-callbacksMap.set(id, { resolve, reject });
-realParent.postMessage({ type: 'storageSet', id, key, value, shared }, '*');
-});
-},
-delete: (key, shared = false) => {
-return new Promise((resolve, reject) => {
-const id = newRequestId();
-callbacksMap.set(id, { resolve, reject });
-realParent.postMessage({ type: 'storageDelete', id, key, shared }, '*');
-});
-},
-list: (prefix, shared = false) => {
-return new Promise((resolve, reject) => {
-const id = newRequestId();
-callbacksMap.set(id, { resolve, reject });
-realParent.postMessage({ type: 'storageList', id, prefix, shared }, '*');
-storageReadsOut += 1;
-});
-}
-};
-
-
-const blobsByUrl = new Map();
-const realCreateObjectURL = URL.createObjectURL;
-const realRevokeObjectURL = URL.revokeObjectURL;
-const hasNoOrigin = window.origin === "null";
-URL.createObjectURL = (blob) => {
-const type = String(blob?.type);
-const url = !hasNoOrigin && /^image[/](png|jpe?g|gif|webp|avif|bmp|hei[cf])$/.test(type)
-? realCreateObjectURL(blob.slice(0, blob.size, type))
-: `blob-request://blob-${Date.now()}-${Math.random()}`;
-blobsByUrl.set(url, blob);
-return url;
-};
-URL.revokeObjectURL = (url) => {
-setTimeout(() => blobsByUrl.delete(url));
-realRevokeObjectURL(url);
-};
-
-
-window.fetch = (url, init = {}) => {
-return new Promise((resolve, reject) => {
-const id = newRequestId();
-const channelId = `fetch-${id}-${Date.now()}`;
-
-callbacksMap.set(id, { 
-resolve: (response) => {
-
-
-
-if (response.status === 204 || response.status === 205 || response.status === 304) {
-try {
-resolve(new Response(null, {
-status: response.status,
-statusText: response.statusText,
-headers: response.headers
-}));
-} catch (err) {
-
-reject(new TypeError(
-'Bridge fetch: unconstructable response (status ' + response.status + ')'
-));
-}
-return;
-}
-
-const stream = new ReadableStream({
-start(controller) {
-streamControllers.set(channelId, controller);
-},
-cancel() {
-streamControllers.delete(channelId);
-}
-});
-
-
-
-
-
-
-try {
-resolve(new Response(stream, {
-status: response.status,
-statusText: response.statusText,
-headers: response.headers
-}));
-} catch (err) {
-streamControllers.delete(channelId);
-reject(new TypeError(
-'Bridge fetch: unconstructable response (status ' + response.status + ')'
-));
-}
-},
-reject,
-channelId
-});
-
-realParent.postMessage({
-type: 'proxyFetch',
-id,
-url,
-init,
-channelId
-}, '*');
-});
-};
-
-let setOutOfSight = () => {};
-window.addEventListener('message', async (event) => {
-
-
-if (event.source !== realParent) return;
-if (event.data.type === 'outOfSight') {
-setOutOfSight(event.data.isOut === true);
-return;
-}
-if (event.data.type === 'takeScreenshot') {
-
-
-
-const screenshotNonce = event.data.nonce;
-const rootElement = document.getElementById('artifacts-component-root-html');
-if (!rootElement) {
-realParent.postMessage({
-type: 'screenshotError',
-nonce: screenshotNonce,
-error: new Error('Root element not found'),
-}, '*');
-return;
-}
-
-
-try {
-const htmlToImage = await loadHtmlToImage();
-
-
-const previewHeight = Math.ceil((rootElement.offsetWidth * 630) / 1200);
-const screenshot = await htmlToImage.toPng(rootElement, {
-...(rootElement.offsetHeight > previewHeight && {
-height: previewHeight,
-style: { height: window.getComputedStyle(rootElement).height, minHeight: '0', maxHeight: 'none' },
-}),
-imagePlaceholder:
-"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAA1JREFUGFdjePDgwX8ACOQDoNsk0PMAAAAASUVORK5CYII=",
-});
-realParent.postMessage({
-type: 'screenshotData',
-nonce: screenshotNonce,
-data: screenshot,
-}, '*');
-} catch (err) {
-realParent.postMessage({
-type: 'screenshotError',
-nonce: screenshotNonce,
-error: err instanceof Error ? err : new Error(String(err)),
-}, '*');
-}
-} else if (event.data.type === 'claudeComplete') {
-const callback = callbacksMap.get(event.data.id);
-if (!callback) return;
-if (event.data.error) {
-callback.reject(new Error(event.data.error));
-} else {
-callback.resolve(event.data.completion);
-}
-callbacksMap.delete(event.data.id);
-} else if (event.data.type === 'proxyFetchResponse') {
-const callback = callbacksMap.get(event.data.id);
-if (!callback) return;
-if (event.data.error) {
-callback.reject(new Error(event.data.error));
-callbacksMap.delete(event.data.id);
-} else {
-
-callback.resolve({
-status: event.data.status,
-statusText: event.data.statusText,
-headers: event.data.headers
-});
-
-if (!event.data.body) {
-callbacksMap.delete(event.data.id);
-}
-}
-} else if (event.data.type === 'proxyFetchStream') {
-
-const controller = streamControllers.get(event.data.channelId);
-if (controller) {
-if (event.data.error) {
-controller.error(new Error(event.data.error));
-streamControllers.delete(event.data.channelId);
-} else if (event.data.done) {
-controller.close();
-streamControllers.delete(event.data.channelId);
-
-const callback = Array.from(callbacksMap.entries()).find(
-([_, value]) => value.channelId === event.data.channelId
-);
-if (callback) {
-callbacksMap.delete(callback[0]);
-}
-} else if (event.data.chunk) {
-controller.enqueue(new Uint8Array(event.data.chunk));
-}
-}
-} else if (event.data.type === 'storageGet') {
-const callback = callbacksMap.get(event.data.id);
-if (!callback) return;
-storageReadsOut -= 1;
-if (event.data.error) {
-callback.reject(Object.assign(new Error(event.data.error), { code: event.data.code }));
-} else {
-callback.resolve(event.data.result);
-}
-callbacksMap.delete(event.data.id);
-} else if (event.data.type === 'storageSet') {
-const callback = callbacksMap.get(event.data.id);
-if (!callback) return;
-if (event.data.error) {
-callback.reject(new Error(event.data.error));
-} else {
-callback.resolve(event.data.result);
-}
-callbacksMap.delete(event.data.id);
-} else if (event.data.type === 'storageDelete') {
-const callback = callbacksMap.get(event.data.id);
-if (!callback) return;
-if (event.data.error) {
-callback.reject(new Error(event.data.error));
-} else {
-callback.resolve(event.data.result);
-}
-callbacksMap.delete(event.data.id);
-} else if (event.data.type === 'storageList') {
-const callback = callbacksMap.get(event.data.id);
-if (!callback) return;
-storageReadsOut -= 1;
-if (event.data.error) {
-callback.reject(new Error(event.data.error));
-} else {
-callback.resolve(event.data.result);
-}
-callbacksMap.delete(event.data.id);
-}
-});
-
-
-
-const resolvedHref = (linkEl) => {
-if (typeof linkEl.href === "string") return linkEl.href;
-const written = linkEl.href?.baseVal;
-
-if (!written || written.trim().startsWith("#")) return "";
-try {
-return new RealURL(written, linkEl.baseURI).href;
-} catch (error) {
-return written;
-}
-};
-
-
-
-const sameDocumentFragment = (linkEl) => {
-const written = linkEl.getAttribute("href")?.trim();
-if (!written?.startsWith("#") || document.querySelector("base[href]")) return null;
-return written.slice(1);
-};
-
-
-const focusFragmentTarget = (target, focusVisible) => {
-if (!document.hasFocus() || target === document.body) return;
-target.focus({ preventScroll: true, focusVisible });
-if (document.activeElement === target || target.hasAttribute("tabindex")) return;
-const takeBack = () => {
-if (document.activeElement === target) return;
-target.removeAttribute("tabindex");
-target.removeEventListener("blur", takeBack);
-};
-target.setAttribute("tabindex", "-1");
-target.addEventListener("blur", takeBack);
-target.focus({ preventScroll: true, focusVisible });
-takeBack();
-};
-
-
-const moveAddress = (fragment) => {
-const oldURL = window.location.href;
-const newURL = new RealURL("#" + fragment, oldURL).href;
-if (newURL === oldURL) return;
-try {
-realHistory.replaceState(realHistory.state, "", newURL);
-} catch (error) {
-
-return;
-}
-setTimeout(() => realDispatchEvent(new RealHashChangeEvent("hashchange", { oldURL, newURL })));
-};
-
-const scrollToFragment = (fragment, linkEl) => {
-let decoded = fragment;
-try {
-decoded = realDecodeURIComponent(fragment);
-} catch (error) {}
-let target = document.getElementById(fragment) ?? document.getElementById(decoded);
-for (const named of target ? [] : document.getElementsByName(decoded)) {
-if (named.localName === "a") {
-target = named;
-break;
-}
-}
-if (target) {
-target.scrollIntoView();
-focusFragmentTarget(target, linkEl.matches(":focus-visible"));
-} else if (decoded.toLowerCase() === "top") {
-window.scrollTo(0, 0);
-} else {
-return false;
-}
-return true;
-};
-
-
-const hexPair = /^[0-9a-f]{2}$/i;
-const dataUrlFile = (href) => {
-const hash = href.indexOf("#");
-const url = hash === -1 ? href : href.slice(0, hash);
-const comma = url.indexOf(",");
-if (comma === -1) return null;
-const header = url.slice(0, comma);
-const payload = url.slice(comma + 1);
-const mimeMatch = header.match(/data:([^;]+)/);
-const mimeType = mimeMatch ? mimeMatch[1] : "application/octet-stream";
-const declaredBase64 = header
-.split(";")
-.slice(1)
-.some((param) => param.trim().toLowerCase() === "base64");
-const type = mimeMatch ? mimeMatch[1].trim().toLowerCase() : "";
-const binaryType = type !== "" && !type.startsWith("text/");
-if (declaredBase64 || (binaryType && !payload.includes("%"))) {
-let binary = null;
-try {
-binary = realAtob(
-payload.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))),
-);
-} catch (error) {
-if (declaredBase64) return null;
-}
-if (binary !== null) {
-const bytes = new Uint8Array(binary.length);
-for (let i = 0; i < binary.length; i++) {
-bytes[i] = binary.charCodeAt(i);
-}
-return { mimeType, data: bytes.buffer };
-}
-}
-const input = new RealTextEncoder().encode(payload);
-const bytes = new Uint8Array(input.length);
-let length = 0;
-for (let i = 0; i < input.length; i++) {
-if (input[i] === 0x25 && i + 2 < input.length) {
-const pair = String.fromCharCode(input[i + 1], input[i + 2]);
-if (hexPair.test(pair)) {
-bytes[length++] = parseInt(pair, 16);
-i += 2;
-continue;
-}
-}
-bytes[length++] = input[i];
-}
-return { mimeType, data: bytes.slice(0, length).buffer };
-};
-
-const onLinkClick = (event) => {
-
-if (typeof event.target?.closest !== "function") return;
-
-const linkEl = event.target.closest("a, area[href]");
-const href = linkEl && resolvedHref(linkEl);
-if (!href) return;
-
-const fragment = sameDocumentFragment(linkEl);
-if (fragment !== null) {
-const handledByArtifact = event.defaultPrevented;
-event.preventDefault();
-if (handledByArtifact || fragment === "") return;
-
-if (true && (event.isTrusted || document.hasFocus())) moveAddress(fragment);
-if (scrollToFragment(fragment, linkEl)) return;
-
-
-realParent.postMessage({ type: 'openExternal', href }, '*');
-return;
-}
-const filename = linkEl.getAttribute("download") ?? "";
-
-event.preventDefault();
-event.stopImmediatePropagation();
-followLink(href, filename);
-};
-
-const followLink = (href, filename) => {
-if (/^blob(-request)?:/.test(href)) {
-const blob = blobsByUrl.get(href);
-if (!blob) return;
-void blob.arrayBuffer().then((data) => {
-realParent.postMessage({
-type: "downloadFile",
-filename,
-data,
-mimeType: blob.type || "application/octet-stream",
-}, downloadTarget);
-});
-} else if (href.startsWith("data:")) {
-const file = dataUrlFile(href);
-if (!file) return;
-realParent.postMessage({
-type: "downloadFile",
-filename,
-data: file.data,
-mimeType: file.mimeType,
-}, downloadTarget);
-} else {
-let linkUrl;
-try {
-linkUrl = new URL(href);
-} catch (error) {
-return;
-}
-
-if (linkUrl.hostname === window.location.hostname) return;
-
-realParent.postMessage({
-type: 'openExternal',
-href,
-}, '*');
-}
-};
-window.addEventListener('click', onLinkClick);
-
-
-
-const RealAnchor = window.HTMLAnchorElement;
-const RealMouseEvent = window.MouseEvent;
-const anchorProto = RealAnchor?.prototype;
-const superProto = anchorProto && Object.getPrototypeOf(anchorProto);
-if (typeof RealAnchor === 'function' && typeof RealMouseEvent === 'function' && typeof superProto?.click === 'function' && typeof superProto?.dispatchEvent === 'function') {
-const onMissedClick = (event) => {
-if (!event.defaultPrevented) onLinkClick(event);
-};
-
-
-window.addEventListener('click', (event) => {
-const pressed = event.composedPath().find((el) => ['a', 'input', 'label', 'summary'].includes(el.localName));
-if (pressed instanceof RealAnchor && !pressed.isContentEditable && event instanceof RealMouseEvent && event.cancelable) setTimeout(() => {
-if (!event.defaultPrevented && pressed.matches('[download][href^="blob:"]')) followLink(pressed.href, pressed.download);
-});
-}, true);
-
-const listening = new WeakSet();
-const callHearingMissed = (anchor, bubbles, call) => {
-if (!(anchor instanceof RealAnchor) || !anchor.matches('[download], [href^="blob:"]') || (anchor.isConnected && bubbles) || listening.has(anchor)) {
-return call();
-}
-listening.add(anchor);
-anchor.addEventListener('click', onMissedClick);
-try {
-return call();
-} finally {
-listening.delete(anchor);
-anchor.removeEventListener('click', onMissedClick);
-}
-};
-anchorProto.click = function () {
-return callHearingMissed(this, true, () => superProto.click.call(this));
-};
-anchorProto.dispatchEvent = function (event) {
-const call = () => superProto.dispatchEvent.call(this, event);
-return event instanceof RealMouseEvent && event.type === 'click' ? callHearingMissed(this, event.bubbles, call) : call();
-};
-}
-
-const originalOpen = window.open;
-window.open = function (url) {
-realParent.postMessage({
-type: "openExternal",
-href: url,
-}, "*");
-};
-
-window.addEventListener('error', (event) => {
-realParent.postMessage({ type: 'console', message: 'Uncaught Error: ' + event.message }, '*');
-});
-const { failedLoadText, forwardConsole } = (() => {
-function failedLoadText(r){try{const t=r;if(t.isTrusted!==!0||t.type!=="error")return;const e=t.target,i=e.complete===!1||e.naturalWidth>0||e.error===null;if(e.nodeType!==1||i)return;const n=e.currentSrc!==e.src&&e.currentSrc||e.getAttribute("src")||e.getAttribute("href");return n?`Couldn\u2019t load ${n.length>200?n.slice(0,100)+"\u2026"+n.slice(-100):n}`:void 0}catch{return}}function forwardConsole(r,t){const e=String,i=o=>{try{return failedLoadText(o)??e(o??"")}catch{return"[object Object]"}},n=[["log",""],["error","Error: "],["warn","Warning: "]];for(const[o,s]of n){const u=r[o];r[o]=(...c)=>{u.apply(r,c),t(s+c.map(i).join(" "))}}}
-return { failedLoadText, forwardConsole };
-})();
-
-
-window.addEventListener('unhandledrejection', (event) => {
-
-const failedLoad = failedLoadText(event.reason);
-setTimeout(() => {
-if (event.defaultPrevented || document.readyState === 'loading' || !window.innerHeight) return;
-for (const el of document.querySelectorAll('body *')) {
-if (el.getBoundingClientRect().height > 0) return;
-}
-if (document.body?.innerText.trim()) return;
-realParent.postMessage({ type: 'console', message: 'Uncaught Error: ' + (event.reason?.message || failedLoad || event.reason) }, '*');
-}, 1000);
-});
-
-try {
-(() => {
-const u=URL;function guardAgainstLeaving(t,d,g){const{navigation:n}=t;if(t===t.top||!(n instanceof t.EventTarget&&"currentEntry"in n))return()=>{};const{document:o,navigator:s}=t,i="userAgentData"in s,v=i?/^about:/:/^(?!https?:|data:|blob:)/,c=a=>{const{canIntercept:f,destination:l,downloadRequest:h}=a;if(a.defaultPrevented||!a.cancelable||f||h!==null||v.test(l.url)||(a.preventDefault(),!o.hasFocus()||!i&&o.activeElement?.matches(":read-write")))return;const e=new u(l.url),r=new u(o.baseURI);e.protocol==="blob:"||e.origin!==r.origin?s.userActivation?.isActive!==!1&&d(e.href):i&&e.hash&&e.pathname+e.search===r.pathname+r.search&&g?.(e.hash.slice(1))};return n.addEventListener("navigate",c),()=>n.removeEventListener("navigate",c)}
-guardAgainstLeaving(window, (href) => followLink(href, ""), (fragment) => {
-if (true) moveAddress(fragment);
-scrollToFragment(fragment, document.activeElement ?? document.documentElement);
-});
-})();
-} catch (e) {}
-
-
-try {
-(() => {
-function hearStoppedLinkClicks(o,l){const i=Reflect.get(o.EventTarget.prototype,"addEventListener"),r=o.setTimeout.bind(o);o.addEventListener("click",t=>{const s=t.target.closest?.("a, area[href], input, label, select, summary, textarea");if(!s?.matches("a, area")||!(t.isTrusted||s.hasAttribute("download")))return;const a=t.composedPath(),n=a.slice(a.indexOf(s),-1),c=e=>{e===t&&t.cancelBubble&&!t.defaultPrevented&&l(t,s)};for(const e of n)i.call(e,"click",c);r(()=>{for(const e of n)e.removeEventListener("click",c)})},!0)}
-hearStoppedLinkClicks(window, (event, linkEl) => {
-
-const href = resolvedHref(linkEl);
-const elsewhere = /^(https?|blob-request|data):/.test(href) && !href.startsWith(new RealURL(linkEl.baseURI).origin + "/");
-if (elsewhere && !linkEl.isContentEditable) onLinkClick(event);
-});
-})();
-} catch (e) {}
-
-try {
-if (true) (() => {
-const z=/^(text|search|url|tel|email|password|number|date|month|week|time|datetime-local)$/;function sendSubmitEvents(o,x){const{document:d,SubmitEvent:K}=o,{apply:C,get:m,getPrototypeOf:D}=Reflect,{stringify:I}=JSON,{max:R}=Math,q=String,s=o.HTMLFormElement.prototype,V=o.Document.prototype,p=m(s,"requestSubmit");let M=!p;const u=d.createElement("form");if(u.addEventListener("submit",t=>{M=!0,t.preventDefault(),t.stopPropagation()}),d.documentElement.append(u),u.requestSubmit?.(),u.remove(),M)return()=>{};const k=o.setTimeout.bind(o),_=o.clearTimeout.bind(o),c=(t,e)=>m(s,e,t),E=new WeakSet,H=t=>/^(submit|image)$/.test(t.type),f=(t,e)=>{if(E.has(t)||!c(t,"isConnected"))return;const n=V.hasFocus.call(d)?"reportValidity":"checkValidity";E.add(t);const r=(c(t,"noValidate")||e?.formNoValidate||s[n].call(t))&&s.dispatchEvent.call(t,new K("submit",{bubbles:!0,cancelable:!0,submitter:e}));E.delete(t),r&&(e?.formMethod||c(t,"method"))==="dialog"&&s.closest.call(t,"dialog")?.close(e?.getAttribute("value")??void 0)},T=t=>t.composedPath().find(e=>e.tagName==="BUTTON"||e.tagName==="INPUT");let b=0,S=0;const O=t=>{b+=t.filter(({target:e,attributeName:n,oldValue:r})=>!n||s.getAttribute.call(e,n)!==r).length},g=new o.MutationObserver(O),h=t=>{O(g.takeRecords());const e=[...c(t,"elements")];return I([b,e.map(n=>[n.checked,q(n.value)])])},N=(t,e)=>{for(const n of[d,t.getRootNode()])g.observe(n,{subtree:!0,childList:!0,attributeOldValue:!0,characterData:!0});return _(S),S=k(()=>g.disconnect(),1e3),h(e)},v=()=>{b++};let L;const F=t=>{const e=T(t);L=t.type==="keydown"&&t.key==="Enter"&&e?.form?N(e,e.form):void 0},P=new WeakMap,W=t=>{const e=T(t);if(e?.form){const n=N(e,e.form);P.set(e,t.isTrusted&&!t.detail&&L||n)}},A=new WeakSet,y=o.EventTarget.prototype,U=Object.freeze({__proto__:null,apply(t,e,n){C(t,e,n),e&&n[0]==="click"&&A.add(e)}}),B=m(y,"addEventListener");y.addEventListener=new Proxy(B,U);const j=t=>{const e=x?.(t);return!!(e?e.onClick:t.onclick)},$=(t,e)=>{const n=t.composedPath(),r=R(n.indexOf(e.form),n.indexOf(e)+1),i=e.hasAttribute("type");return n.slice(0,r).some(l=>j(l)||!i&&A.has(l))},w=Object.entries({click:W,copy:v,DOMActivate:t=>{const e=T(t);t.isTrusted&&e?.form&&H(e)&&!e.matches(":disabled")&&!$(t,e)&&h(e.form)===P.get(e)&&f(e.form,e)},keydown:F,keypress:t=>{const e=t.composedPath()[0],{form:n}=e,r=a=>a.tagName==="INPUT"&&z.test(a.type);if(!t.isTrusted||t.key!=="Enter"||!n||!r(e))return;const i=e.getRootNode(),l=[...c(n,"elements"),...D(i).querySelectorAll.call(i,"input[type=image]")].filter(a=>a.form===n);if(l.filter(r).length===1&&!l.some(H)){const a=L;k(()=>{!t.defaultPrevented&&h(n)===a&&f(n,null)})}},keyup:F,focusin:v,submit:v});for(const[t,e]of w)o.addEventListener(t,e,!0);return s.requestSubmit=function(t){p.call(this,t),f(this,t??null)},()=>{for(const[t,e]of w)o.removeEventListener(t,e,!0);s.requestSubmit=p,y.addEventListener=B}}
-sendSubmitEvents(window);
-})();
-} catch (e) {}
-
-try {
-(() => {
-
-const { AbortController, getSelection, HTMLInputElement, InputEvent, Intl, navigator, setTimeout } = window;
-"use strict";var decimalComma=(()=>{var u=Object.defineProperty;var E=Object.getOwnPropertyDescriptor;var w=Object.getOwnPropertyNames;var h=Object.prototype.hasOwnProperty;var L=(n,e)=>{for(var t in e)u(n,t,{get:e[t],enumerable:!0})},I=(n,e,t,o)=>{if(e&&typeof e=="object"||typeof e=="function")for(let a of w(e))!h.call(n,a)&&a!==t&&u(n,a,{get:()=>e[a],enumerable:!(o=E(e,a))||o.enumerable});return n};var T=n=>I(u({},"__esModule",{value:!0}),n);var R={};L(R,{keepDecimalCommas:()=>D});function m(n={}){Object.assign(s,n),navigator.platform==="iPhone"?A():(navigator.userAgent.includes("; wv)")||k())&&C()}function k(){return/Android.* Chrome\//.test(navigator.userAgent)&&navigator.language.startsWith("es-")&&navigator.language!=="es-CR"}function A(){v(()=>!0);let n,e=!1;window.addEventListener("keydown",t=>{n=t.key===","&&!t.repeat?t:void 0,e=!1},!0),window.addEventListener("beforeinput",t=>{e=t.data===""},!0),window.addEventListener("keyup",t=>{let o=d(t);n&&e&&M(n,t)&&o?.inputMode==="decimal"&&f()&&g(o)},!0)}function C(){let n=()=>l(navigator.language)&&!l();v(n);let e;for(let t of["beforeinput","textInput"])window.addEventListener(t,o=>{e=d(o)?.value},!0),window.addEventListener(t,o=>{let a=d(o);o.data===","&&a&&(o.defaultPrevented||t==="textInput")&&a.matches(":focus")&&a.value===e&&n()&&f()&&x(a)&&(o.preventDefault(),g(a))})}function x(n){return["beforeinput","textInput"].every(e=>n.dispatchEvent(new InputEvent(e,{data:".",inputType:"insertText",bubbles:!0,cancelable:!0,composed:!0})))}function d(n){let[e]=n.composedPath();return e instanceof HTMLInputElement&&e.type==="number"&&e.inputMode!=="numeric"&&!/^\d+$/.test(e.step)?e:void 0}function M(n,e){return e.key===n.key&&e.target===n.target&&e.timeStamp-n.timeStamp<2}function g(n){let e=n.value;document.execCommand("insertText",!1,"."),/^-?\d+$/.test(e)&&n.value===e&&P(n)}function P(n){let e=new AbortController,t={signal:e.signal};n.addEventListener("keydown",()=>{e.abort(),getSelection()?.modify("move","forward","lineboundary")},t);for(let o of["pointerdown","blur"])n.addEventListener(o,()=>e.abort(),t)}function l(n){return 1.5.toLocaleString(n).includes(",")}var s={},c={};function f(n=1/0){let{timeZone:e}=new Intl.DateTimeFormat().resolvedOptions(),t=c[e]??(c[e]=K(e));for(let o=0;o<n&&!(e in s);o++){let{done:a,value:i}=t.next();a&&(s[e]=i)}return s[e]}function v(n){let e=!1,t=()=>{f(20)===void 0&&setTimeout(t)};for(let o of["focusin","keydown"])window.addEventListener(o,a=>{!e&&d(a)&&(e=!0,setTimeout(()=>{n()&&t()}))},!0)}function*K(n){let e=n.replace("Kyiv","Kiev").replace("Ho_Chi_Minh","Saigon").replace("Nuuk","Godthab").replace("Faroe","Faeroe").replace("Argentina/",""),t="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),o=navigator.languages.join().match(/\b[A-Z]{2}\b/g)??[];for(let a of[...o,...t.flatMap(i=>t.map(r=>i+r))]){let i=new Intl.Locale(`und-${a}`),r=i.getTimeZones?.()??[];if(r.includes(n)||r.includes(e)){let{language:b,region:p}=i.maximize();return l(p==="PY"?"es-PY":`${b}-${p}`)}yield}return!1}var y=!1;function D(){y||(y=!0,m({"Africa/Johannesburg":!1,"America/Costa_Rica":!1,"America/La_Paz":!1}))}return T(R);})();
-decimalComma.keepDecimalCommas();
-})();
-} catch (e) {}
-
-try {
-(() => {
-const m=1e3,b=Reflect.apply;function lacksWebgl(e,l=Object.getOwnPropertyDescriptor(e.HTMLCanvasElement.prototype,"getContext")?.value){if(typeof e.WebGLRenderingContext!="function")return!0;if(typeof l!="function")return!1;const u=e.document.createElement("canvas"),o=b(l,u,["webgl"])??b(l,u,["experimental-webgl"]);return o instanceof e.WebGLRenderingContext&&o.getExtension("WEBGL_lose_context")?.loseContext(),o===null}function watchWebgl(e,l){const u=e.setTimeout.bind(e),o=e.HTMLCanvasElement.prototype,i=Object.getOwnPropertyDescriptor(o,"getContext"),f=i?.value;if(!i||typeof f!="function")return()=>{};let s=!1,d=!1,p=!1,c=null;const g=new WeakSet,h=new WeakSet,C=t=>{const{width:n,height:r}=t.getBoundingClientRect();return t.isConnected&&t.ownerDocument===e.document&&n>0&&r>0},a=()=>{d||(d=p)},L=(t,n,r)=>{if(n!=="webgl"&&n!=="webgl2"&&n!=="experimental-webgl"){r&&h.add(t);return}if(r){c=!0;return}s||g.has(t)||(c??(c=!lacksWebgl(e,f)),!c&&(g.add(t),e.addEventListener("error",a),e.addEventListener("unhandledrejection",a),p=!0,u(()=>{p=!1},0),u(()=>{!s&&!h.has(t)&&(d||C(t))&&(s=!0,l())},1e3)))};return Object.defineProperty(o,"getContext",{...i,value:function(...n){const r=b(f,this,n);try{L(this,n[0],r!==null)}catch{}return r}}),()=>{s=!0,e.removeEventListener("error",a),e.removeEventListener("unhandledrejection",a),Object.defineProperty(o,"getContext",i)}}
-watchWebgl(window, () => realParent.postMessage({ type: 'webglUnavailable' }, '*'));
-})();
-} catch (e) {}
-
-        try {
-          (() => {
-            // A page may have a class Element of its own.
-            const { Element, HTMLElement, ShadowRoot } = window;
-            "use strict";var unusedEscape=(()=>{var s=Object.defineProperty;var h=Object.getOwnPropertyDescriptor;var w=Object.getOwnPropertyNames;var b=Object.prototype.hasOwnProperty;var g=(e,t)=>{for(var o in t)s(e,o,{get:t[o],enumerable:!0})},v=(e,t,o,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of w(t))!b.call(e,n)&&n!==o&&s(e,n,{get:()=>t[n],enumerable:!(r=h(t,n))||r.enumerable});return e};var _=e=>v(s({},"__esModule",{value:!0}),e);var L={};g(L,{watchUnusedEscape:()=>S});var T=/^(checkbox|radio|range|button|submit|reset|image)$/i;function d(e){return document.designMode==="on"?!0:A(e.composedPath()[0]??e.target)}function A(e){if(!(e instanceof Element))return!1;let t=e.closest("input,textarea,select");return t!==null&&!(t.tagName==="INPUT"&&T.test(t.getAttribute("type")??""))?!0:e instanceof HTMLElement&&e.isContentEditable}var N=/Mac/.test(navigator.platform);var q=Object.freeze({__frame_escape:!0,__fc_escape:!0});function x(e){return e instanceof HTMLElement&&e.popover!=="manual"}function P(e){return[document,...e.filter(t=>t instanceof ShadowRoot)]}function u(e){if(document.fullscreenElement)return!0;let t=P(e),o=()=>t.some(r=>r.querySelector("dialog:modal")!==null);try{return o()||t.some(r=>Array.from(r.querySelectorAll("[popover]:popover-open")).some(x))}catch{try{return o()}catch{return!1}}}function f(e){return R(e)&&!d(e)}function R(e){return!(e.defaultPrevented||e.repeat||e.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)}var a=new Set,m=new WeakSet,c={code:"",at:-1/0},M=10;typeof window<"u"&&(window.addEventListener("keydown",e=>{let{code:t,timeStamp:o}=e;(a.has(t)&&!e.metaKey||t===c.code&&o-c.at<M)&&m.add(e),a.add(t)},{capture:!0,passive:!0}),window.addEventListener("keyup",({code:e,key:t,timeStamp:o})=>{a.delete(e),c={code:e,at:o},t==="Meta"&&a.clear()},{capture:!0,passive:!0}),window.addEventListener("blur",()=>a.clear()));function p(e){return e.repeat||m.has(e)}var E=["keydown","keypress","keyup"];function S(e){let t=new WeakSet,o=EventTarget.prototype,r=Reflect.get(o,"addEventListener");r.call(window,"keydown",n=>{let i=n.composedPath();n instanceof KeyboardEvent&&n.key==="Escape"&&n.isTrusted&&!p(n)&&f(n)&&!u(i)&&!i.some(l=>t.has(l)||E.some(y=>Reflect.get(l,`on${y}`)))&&e()},!0),o.addEventListener=function(...n){let i=this??window;return E.includes(n[0])&&n[1]instanceof Object&&t.add(i),r.apply(i,n)}}return _(L);})();
-            unusedEscape.watchUnusedEscape(() => realParent.postMessage({ type: 'unusedEscape' }, '*'));
-          })();
-        } catch (e) {}
-
-        try {
-          (() => {
-            "use strict";var pageSight=(()=>{var W=Object.defineProperty;var re=Object.getOwnPropertyDescriptor;var le=Object.getOwnPropertyNames;var de=Object.prototype.hasOwnProperty;var fe=(e,t)=>{for(var n in t)W(e,n,{get:t[n],enumerable:!0})},me=(e,t,n,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let o of le(t))!de.call(e,o)&&o!==n&&W(e,o,{get:()=>t[o],enumerable:!(i=re(t,o))||i.enumerable});return e};var pe=e=>me(W({},"__esModule",{value:!0}),e);var Ie={};fe(Ie,{followPageSight:()=>We});var he;function U(e){he?.(e)}var _=256,ve=3,w=new Map,y=new Set,H=new Set,E=new Map,M=new Map,A=new Set,v=new Map,C=new Set,a,p=!1,u=!1,d=new Map,I=new Set,Z=200,B;var L=0,x=()=>{};function T(e,t){try{e?.(t)}catch{}}function q(e){try{return new DOMException(e,"AbortError")}catch(t){return t}}var ee=()=>q("play() was not carried out because the artifact was hidden when it was called; call play() again if playback is still wanted"),we=()=>q("The play() request was interrupted because the media was removed from the document");function g(e){return typeof e=="object"&&e!==null&&"paused"in e&&typeof e.pause=="function"}var F=(e,t)=>{let n=Object.getPrototypeOf(e);return t===void 0?Reflect.get(n,"muted",e):Reflect.set(n,"muted",t,e)};function te(e){let t=F(e)===!0;if(t||F(e,!0),d.has(e)){t||d.set(e,!1);return}d.set(e,t),Object.defineProperty(e,"muted",{configurable:!0,get:()=>d.get(e),set:n=>{d.get(e)!==!!n&&(d.set(e,!!n),setTimeout(()=>e.dispatchEvent(new Event("volumechange"))))}})}function ne(e){try{let t=d.get(e);d.delete(e),Reflect.deleteProperty(e,"muted"),F(e)!==t&&F(e,t)}catch{}}function k(e,t=!1){try{u&&(e.localName==="audio"||e.localName==="video")&&te(e)}catch{}try{if(p&&!e.paused){L++;try{e.pause()}finally{L--}t&&!w.has(e)&&(y.size>=_&&ke(),y.add(e)),w.set(e,e.isConnected)}}catch{}}function ye(e){try{let t=a?.outlets.get(e);t&&u&&(t.gain.value=0,I.add(t))}catch{}}function K(e){if(ye(e),!!p)try{if(C.has(e)||(C.add(e),e.addEventListener("statechange",oe)),e.state==="running"){H.add(e),L++;try{Promise.resolve(e.suspend()).catch(x)}finally{L--}}}catch{}}function ke(){for(let e of y)try{w.get(e)===!0&&!e.isConnected&&(w.delete(e),y.delete(e))}catch{}}function oe(){K(this)}var Ee=e=>w.has(e)&&!y.has(e);function Q(e){try{let t=e.duration,n=typeof t=="number"&&t<=ve;return e.loop||e.muted||e.volume===0||!n}catch{return!0}}function Me(e){if(g(e)){if(!p){k(e);return}return!e.paused&&L===0&&k(e,!0),Y(E,e,e.isConnected,!0)}if(p&&typeof e.resume=="function")return Y(M,e,!1,!1)}function Y(e,t,n,i){let o=e.get(t);if(o)o.connected=n;else{if(e.size>=_)return i?Promise.reject(ee()):void 0;let s=x,c=x;o={promise:new Promise((l,h)=>{s=l,c=h}),resolve:s,reject:c,connected:n},e.set(t,o)}return o.promise}function Te(e){try{Promise.resolve(e.release()).catch(x)}catch{}}function Le(){return Promise.reject(new DOMException("The requesting page is not visible: the panel showing it is closed.","NotAllowedError"))}function ge(e){g(e)?k(e,!0):"released"in e?p&&Te(e):K(e)}function be(e){if(!(L>0))if(g(e)){let t=E.get(e);E.delete(e),w.delete(e),y.delete(e),T(t?.reject,q("The play() request was interrupted by a call to pause()"))}else{let t=M.get(e);M.delete(e),H.delete(e),T(t?.resolve)}}function R(e){g(e.target)&&k(e.target,!0)}var $=new WeakSet,Se=/^function focus\(\) \{\s*\[native code\]\s*\}$/;function Ae(e){if(e===null||$.has(e.HTMLElement))return;$.add(e.HTMLElement);let t=(n,i)=>{let o=n&&Reflect.get(n,i);typeof o=="function"&&Reflect.set(n,i,function(...s){if(!p||document.hasFocus()||navigator.userActivation?.isActive)return o.apply(this,s);if(U(this),i==="select"){let c=this;try{c.setSelectionRange(0,c.value.length)}catch{}}})};Se.test(String(e.focus))&&t(e,"focus");for(let n of[e.HTMLElement,e.SVGElement,e.MathMLElement])t(n?.prototype,"focus");t(e.HTMLInputElement.prototype,"select"),t(e.HTMLTextAreaElement.prototype,"select")}function xe(e){try{let t=e?.speechSynthesis;t&&(t.speaking||t.pending)&&t.cancel()}catch{}}function X(){try{for(let e of v.keys()){xe(e.defaultView);for(let t of e.querySelectorAll("iframe")){let n=V(t);n&&!v.has(n)&&P(t)}}for(let e of d.keys())e.ownerDocument.defaultView===null&&!a?.media.has(e)||!e.isConnected&&!e.autoplay&&e.paused?ne(e):te(e);for(let e of a?.media??[])e.paused||k(e,!0)}catch{}}var J=new WeakSet;function Pe(e){try{let t=e?.SpeechSynthesis?.prototype;if(!e||!t||J.has(t))return;J.add(t);let n=Reflect.get(t,"speak"),i=e.SpeechSynthesisErrorEvent;t.speak=function(o){if(!u){n.call(this,o);return}let s=new i("error",{utterance:o,error:"canceled"});setTimeout(()=>o.dispatchEvent(s),Z)}}catch{}}function V(e){try{return e.localName==="iframe"?e.contentDocument:null}catch{return null}}function P(e){u&&g(e)&&k(e,!0);let t=e.shadowRoot??V(e);t?.nodeType===9&&se(t),t&&u&&D(t);for(let n of t?.querySelectorAll("*")??[])P(n)}function He(e){try{for(let{addedNodes:t}of e)for(let n of t)if(n.nodeType===1){P(n);for(let i of n.querySelectorAll("*"))P(i)}}catch{}}function ie(e){try{P(e.target)}catch{}}function ce(e){try{e.removeEventListener("load",ie,!0),v.get(e)?.disconnect()}catch{}v.delete(e)}function se(e){if(e.addEventListener("load",ie,!0),u&&Pe(e.defaultView),v.has(e))return;for(let n of v.keys())n.defaultView===null&&ce(n);let t;try{Ae(e.defaultView),t=new MutationObserver(He),t.observe(e,{childList:!0,subtree:!0})}catch{}v.set(e,t)}function D(e){A.size>=_&&A.clear(),A.add(e),e.addEventListener("play",R,!0),e.addEventListener("volumechange",R,!0)}function j(e){if(e.nodeType===9){let t=e;se(t),D(t)}else u&&D(e);for(let t of e.querySelectorAll("audio,video"))k(t);for(let t of e.querySelectorAll("*")){t.shadowRoot&&j(t.shadowRoot);let n=V(t);n&&j(n)}}function N(e,t){try{Promise.resolve(g(e)?e.play():e.resume()).then(t?.resolve,t?.reject??x)}catch(n){T(t?.reject,n)}}function ae(e,t){a=t??a,u=e===!0,Ce(),clearInterval(B),u&&(X(),B=setInterval(X,Z))}function Ce(){let e=p||u;if(a&&(a.gate=e?Me:null,a.refuse=p?Le:null,a.onStart=e?ge:null,a.onStop=e?be:null),e){try{j(document)}catch{}for(let t of a?.media??[])k(t)}else Fe();for(let t of a?.contexts??[])K(t);if(!u){for(let t of d.keys())ne(t);for(let t of I)t.gain.value=1;I.clear()}p||(Re(),Ne())}function Fe(){for(let e of v.keys())ce(e);for(let e of A)try{e.removeEventListener("play",R,!0),e.removeEventListener("volumechange",R,!0)}catch{}A.clear();for(let e of C)try{e.removeEventListener("statechange",oe)}catch{}C.clear()}function Re(){for(let[e,t]of E)try{t.connected&&!e.isConnected?T(t.reject,we()):!Ee(e)&&!Q(e)?T(t.reject,ee()):N(e,t)}catch(n){T(t.reject,n)}for(let[e,t]of w)try{let n=t&&!e.isConnected,i=y.has(e)&&!Q(e);!E.has(e)&&!n&&!i&&N(e)}catch{}w.clear(),y.clear(),E.clear()}function Ne(){for(let e of H)try{!M.has(e)&&e.state!=="closed"&&N(e)}catch{}H.clear();for(let[e,t]of M)N(e,t);M.clear()}function G(e,t,n){for(let i of e)n(i)&&e.delete(i);e.size>=256&&!e.has(t)&&e.delete(e.values().next().value),e.add(t)}function b(e,t,n,i){try{let o=e[t];if(typeof o!="function")return;e[t]=function(...s){let c=s[0];if(i){let l;try{l=i(this,s)}catch{}if(l!==void 0)return l}let r=o.apply(this,s);try{n?.(this)}catch{}return r===s[0]?c:r}}catch{}}var Oe=()=>{},z;function ue(){if(z)return z;let e={media:new Set,contexts:new Set,outlets:new WeakMap,wakeLocks:new Set,gate:null,refuse:null,onStart:null,onStop:null};z=e;let t=c=>e.gate?.(c),n=c=>{e.onStop?.(c)},i=window.HTMLMediaElement?.prototype;i&&(b(i,"play",c=>{G(e.media,c,r=>r.paused),e.onStart?.(c)},t),b(i,"pause",n));let o=window.AudioContext,s=window.AudioNode?.prototype;if(o&&s){let{connect:c}=s,{createGain:r}=o.prototype,l=(h,f)=>{let m=h.context,O=f[0];if(m instanceof o&&O instanceof AudioDestinationNode&&O.context===m){let S=e.outlets.get(m);S||(S=r.call(m),c.call(S,O),e.outlets.set(m,S)),f[0]=S}};b(s,"connect",h=>{let f=h.context;f instanceof o&&(G(e.contexts,f,m=>m.state==="closed"),e.onStart?.(f))},l),b(s,"disconnect",void 0,l),b(o.prototype,"resume",void 0,t),b(o.prototype,"suspend",n)}try{let c=window.WakeLock?.prototype,r=c?.request;c&&typeof r=="function"&&(c.request=function(...l){if(e.refuse)return e.refuse();let h=r.apply(this,l);return Promise.resolve(h).then(f=>{G(e.wakeLocks,f,m=>m.released),e.onStart?.(f)},Oe),h})}catch{}return e}function We(){let e=ue(),t=!1,n=!1,i=()=>{t&&n&&window.storage?.list("").catch(()=>{})};return window.addEventListener("storage",()=>{n=!0,i()}),o=>{t=o,ae(o,e),i()}}return pe(Ie);})();
-            setOutOfSight = pageSight.followPageSight();
-          })();
-        } catch (e) {}
-
-        try {
-          (() => {
-            const H=Reflect.apply,x=/^(pointer|mouse)(down|up)$|^touch(start|end)$|^click$/,R=500;function gateFocus(t,M){const o=t.document,a=o.hasFocus.bind(o),m=t.setTimeout.bind(t),g=t.queueMicrotask.bind(t),y=t.performance.now.bind(t.performance),L=t.Element;let l=null,i={},E=null,f=!1,d=!1,p=0;const r=(e,n)=>{const s=e,b=s[n];return s[n]=function(...v){const k=t.event;if(a()||y()<p||k?.isTrusted&&x.test(k.type)){H(b,this,v);return}E=o.activeElement,this instanceof L?(this===l||!f)&&(i={...this===l&&i,[n]:v},l=this,f=!0,g(()=>f=!1)):l??(l=o.body),d||(d=!0,M())},()=>{s[n]=b}},S=[r(t,"focus"),r(t.HTMLElement.prototype,"focus"),r(t.SVGElement.prototype,"focus"),r(t.HTMLInputElement.prototype,"select"),r(t.HTMLTextAreaElement.prototype,"select")];let u=null;const T=()=>{const e=u;if(u=null,!a())return;const n=l,s=i;l=null,i={},(o.activeElement===o.body||e===null&&o.activeElement===E)&&o.getSelection()?.isCollapsed!==!1&&(e===null||e==="mouse")&&(n?.localName==="iframe"&&n.blur(),n?.focus({...s.focus?.[0],...e!==null&&{preventScroll:!0}}),s.select&&n?.select())},h=new AbortController,c=(e,n,s=!1)=>t.addEventListener(e,n,{capture:s,signal:h.signal});c("pointerdown",e=>u=e.pointerType,!0),c("pointercancel",()=>u=null,!0),c("blur",()=>{u=null,p=0});for(const e of["pointerdown","contextmenu"])c(e,n=>{n.isTrusted&&(n.button>0||e==="contextmenu")&&(p=y()+R)},!0);return c("click",e=>{e.isTrusted&&u!==null&&!a()&&t.focus(),m(T,0)},!0),c("focus",()=>{d=!1,m(()=>u??T(),0)},!0),()=>{h.abort(),l=null,S.forEach(e=>e())}}
-            gateFocus(window, () => realParent.postMessage({ type: 'focusRefused' }, '*'));
-          })();
-        } catch (e) {}
-
-
-forwardConsole(window.console, (line) => realParent.postMessage({ type: 'console', message: line }, '*'));
-})();
-</script>
-<style id="claude-scrollbar">@layer claude-scrollbar{*{scrollbar-width:thin}html{scrollbar-color:rgb(128 128 128 / 50%) transparent}}</style><script>
-(function(){"use strict";if(window.__coworkHtmlReviewGuest)return;window.__coworkHtmlReviewGuest=2;var READY_TYPE="__cowork_html_review_ready__";var SEL_CLASS="__cwhr-sel";var CONTEXT_LEN=32;var EXACT_CAP=1000;var port=null;var mode=false;var chordLive=false;var altLive=false;var altText=false;var aiming=false;var altPress=false;var tookWords=false;var pointerEl=null;var overField=false;var pins=[];var quotes=[];var quoteRanges=Object.create(null);var hoverEl=null;var selected=null;var hasTextSel=false;var rafPending=false;var _MessageChannel=window.MessageChannel;var _topPost=window.top.postMessage.bind(window.top);var _frame=window.frameElement;function scaled(px){return _frame&&_frame.offsetWidth?px*_frame.getBoundingClientRect().width/ _frame.offsetWidth:px;}function scaledBox(r){var k=scaled(1);return{x:r.left*k,y:r.top*k,w:r.width*k,h:r.height*k};}function visibleText(el){var t=typeof el.innerText==="string"?el.innerText:(el.textContent||"");return t.replace(/\s+/g," ").trim();}var BUBBLE_CURSOR= "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'24'%20height%3D'24'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20d%3D'M12%20.5h0A11.5%2011.5%200%200%201%2023.5%2012v0A11.5%2011.5%200%200%201%2012%2023.5H2.5a2%202%200%200%201-2-2V12A11.5%2011.5%200%200%201%2012%20.5Z'%20fill%3D'%23fff'%20stroke%3D'rgba(0%2C0%2C0%2C0.22)'%20stroke-width%3D'1'%2F%3E%3C%2Fsvg%3E\") 1 23, url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAACjklEQVR4AbRWS2gaURR9TGpiFTUEWpKQkA+EruqizWcRSBRT/G8KKpXiyo0ra1fVNiDFLmypFUo3iht/iO4Uay1FGwtFECl1p6KWLly4CGqrSMTY+wRFQ7WhGYd7Zu697845b+7M8B6BJh+UxcXFG3a7XeTxeHQAC+C12+1+ZLPZhHgMbp8FjLWxAkaj8U48Hg8lEomfIpEoLBaLLTKZTAd4LJFI3kD8HsZ+xGKxoMFgYI9T+JvAtUAg8FylUn3hcDj8ra0t6vLyMmKxWIhCofSAfZyDMRqXy+Wr1eqvPp/vKYjMAEZsRMDpdN6MRCKf+Xz+8cbGBm2kckIAtXShUGgKh8Mnfr9/Ybh0IKDT6a4vLS19EggE+wwGY7jmUj6TyUTQyv35+fmP0MbBexkISKVS+97e3u1LsU0oAo67Go3G1i/pCZjN5t3Nzc0H/zPzPlH/ip8EWvbQYrHs4hwWmN3e3n62traGfZy7MtbX12fYbPYTIKIQOzs7C6urq/cgINVWVlaO4EtjEXq9nken06mksgMZtJthtVp5xNzcHBsEIEWu0Wg0RKVS2USz2WTigFx6hPCkMTfRarXgB6WQzd/j63Q6bdK+nB7j0KnRaCCCIMpTE4D2oEql8m1qAvV6/VSr1U5PIJvN+qFjv6fyBIVC4ZfD4XgJAmekC9RqNZROp1+FQqESCCDSBWCVO1EoFC8wOQZpAnjm0Wj0O/xX94H4HNAzotvtNnreFU6lUgllMplAMpnclcvlp8NURC6Xi8BLGc5N9NvtNqpWq6hcLqN8Pn8OLUkAMe/g4EAOG4WzizcTJpPpA6zFIpfL9Ra2I45/IRgM2lKp1LtisXjs9XpvHR4eHimVythF4n78BwAA//8r8OPFAAAABklEQVQDAPCY8Oae0TJxAAAAAElFTkSuQmCC\") 1 23, default";function injectStyle(){var style=document.createElement("style");var ANY=":not(#__cwhr_)";var MODE="html[data-cwhr-mode]";var COMPOSING=MODE+"[data-cwhr-composing]";var AIM="html[data-cwhr-aim]";style.textContent="."+SEL_CLASS+"{outline:1px solid hsl(40 70% 40%) !important;outline-offset:0;}"+MODE+ANY+","+MODE+" "+ANY+"{cursor:"+BUBBLE_CURSOR+" !important;}"+COMPOSING+ANY+","+COMPOSING+" "+ANY+"{cursor:default !important;}"+AIM+ANY+","+AIM+" "+ANY+"{cursor:"+BUBBLE_CURSOR+" !important;}";(document.head||document.documentElement).appendChild(style);}function isUnique(sel){try{return document.querySelectorAll(sel).length===1;}catch(e){return false;}}function hasInvisibles(s){for(var i=0;i<s.length;i++){var c=s.codePointAt(i);if(c>0xffff)i++;if(c<=0x1f||c===0x061c||c===0x070f||c===0xad||(c>=0x7f&&c<=0x9f)||c===0x115f||c===0x1160||c===0x180e||(c>=0x200b&&c<=0x200f)||(c>=0x202a&&c<=0x202e)||(c>=0x2060&&c<=0x2064)||(c>=0x2066&&c<=0x2069)||c===0x3164||c===0xfeff||(c>=0xfff9&&c<=0xfffb)||c===0xffa0||(c>=0xe0000&&c<=0xe007f)){return true;}}return false;}function escapeAttr(v){return String(v).replace(/\\/g,"\\\\").replace(/"/g,'\\"');}function selectorFor(el){if(el.id&&!hasInvisibles(el.id)&&isUnique("#"+CSS.escape(el.id))){return"#"+CSS.escape(el.id);}for(var i=0;i<el.attributes.length;i++){var attr=el.attributes[i];if(attr.name.indexOf("data-")===0&&attr.value&&!hasInvisibles(attr.value)){var dataSel="["+attr.name+'="'+escapeAttr(attr.value)+'"]';if(isUnique(dataSel))return dataSel;}}var parts=[];var cur=el;while(cur&&cur!==document.body&&cur.nodeType===1&&parts.length<10){var sel=cur.tagName.toLowerCase();var parent=cur.parentElement;if(parent){var sameTag=[];for(var c=0;c<parent.children.length;c++){if(parent.children[c].tagName===cur.tagName)sameTag.push(parent.children[c]);}if(sameTag.length>1){sel+=":nth-of-type("+(sameTag.indexOf(cur)+1)+")";}}parts.unshift(sel);if(parent&&parent.id&&!hasInvisibles(parent.id)&&isUnique("#"+CSS.escape(parent.id))){parts.unshift("#"+CSS.escape(parent.id));return parts.join(" > ");}cur=parent;}if(cur===document.body){parts.unshift("body");return parts.join(" > ");}return":not(*)";}function descriptorFor(el){var tag="<"+el.tagName.toLowerCase()+">";var idPart=el.id?" #"+el.id:"";var text=visibleText(el).slice(0,60);var textPart=text?' "'+text+'"':"";var section=el.parentElement;while(section&&(!section.id||section.id.indexOf("artifacts-component-root")===0)){section=section.parentElement;}var sectionPart=section&&section.id?" in #"+section.id:"";return(tag+idPart+textPart+sectionPart).slice(0,400);}function textOffset(node,offset){var body=document.body;if(!body)return-1;try{var pre=document.createRange();pre.selectNodeContents(body);pre.setEnd(node,offset);return pre.toString().length;}catch(e){return-1;}}function rangeForOffsets(start,end){var body=document.body;if(!body)return null;var walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);var acc=0;var range=document.createRange();var haveStart=false;var t;while((t=walker.nextNode())){var next=acc+t.length;if(!haveStart&&start<next){range.setStart(t,start-acc);haveStart=true;}if(haveStart&&end<=next){range.setEnd(t,end-acc);return range;}acc=next;}return null;}function locateQuote(text,q){var ex=q.exact;if(!ex)return null;var hint=q.startOffset>=0?q.startOffset:0;if(text.slice(hint,hint+ex.length)===ex){return{start:hint,end:hint+ex.length};}var best=-1;var bestScore=-1;var bestDist=Infinity;var scanned=0;for(var idx=text.indexOf(ex);idx!==-1&&++scanned<=1000;idx=text.indexOf(ex,idx+1)){var before=text.slice(Math.max(0,idx-CONTEXT_LEN),idx);var after=text.slice(idx+ex.length,idx+ex.length+CONTEXT_LEN);var sc=0;for(var i=1;i<=q.prefix.length&&i<=before.length;i++){if(q.prefix[q.prefix.length-i]!==before[before.length-i])break;sc++;}for(var j=0;j<q.suffix.length&&j<after.length;j++){if(q.suffix[j]!==after[j])break;sc++;}var dist=Math.abs(idx-hint);if(sc>bestScore||(sc===bestScore&&dist<bestDist)){best=idx;bestScore=sc;bestDist=dist;}}return best===-1?null:{start:best,end:best+ex.length};}function collectLineRects(range,cap){var out=[];var rects=range.getClientRects();for(var i=0;i<rects.length&&out.length<cap;i++){var r=rects[i];if(r.width>0&&r.height>0){out.push(scaledBox(r));}}return out;}function reportTextSel(full,alt){if(!port)return;var sel=window.getSelection();var r=sel&&!sel.isCollapsed&&sel.rangeCount>0?sel.getRangeAt(0):null;if(!r||!document.body||!document.body.contains(r.commonAncestorContainer)){if(hasTextSel){hasTextSel=false;port.postMessage({type:"textClear"});}return;}hasTextSel=true;var br=r.getBoundingClientRect();var msg={type:"textCapture",rect:scaledBox(br),lineRects:collectLineRects(r,80),};if(full){var live=document.body.textContent||"";var so=textOffset(r.startContainer,r.startOffset);var eo=textOffset(r.endContainer,r.endOffset);if(so<0||eo<0||eo<=so){hasTextSel=false;port.postMessage({type:"textClear"});return;}var capped=Math.min(eo,so+EXACT_CAP);if(capped<eo){var hc=live.charCodeAt(capped-1);if(hc>=0xd800&&hc<=0xdbff)capped--;}if(capped<=so){port.postMessage(msg);return;}var pStart=Math.max(0,so-CONTEXT_LEN);var pc=live.charCodeAt(pStart);if(pc>=0xdc00&&pc<=0xdfff)pStart++;var sEnd=Math.min(live.length,capped+CONTEXT_LEN);if(sEnd<live.length){var sc=live.charCodeAt(sEnd-1);if(sc>=0xd800&&sc<=0xdbff)sEnd--;}msg.exact=live.slice(so,capped);msg.prefix=live.slice(pStart,so);msg.suffix=live.slice(capped,sEnd);msg.startOffset=so;msg.endOffset=capped;msg.alt=alt===true;}port.postMessage(msg);}function clearSelection(){if(selected){selected.classList.remove(SEL_CLASS);selected=null;}}var cursorPending=false;var cursorX=-1;var cursorY=-1;function flushCursor(){cursorPending=false;if(!port)return;var hover=null;if(hoverEl&&hoverEl.nodeType===1&&hoverEl!==document.body&&hoverEl!==document.documentElement){var r=hoverEl.getBoundingClientRect();if(r.width>0||r.height>0){hover=scaledBox(r);}}port.postMessage({type:"cursor",x:scaled(cursorX),y:scaled(cursorY),hover:hover});}function scheduleCursor(){if(!cursorPending){cursorPending=true;requestAnimationFrame(flushCursor);}}function isField(t){return!!t&&(t.isContentEditable===true||t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT");}function aims(ev){return altLive&&!mode&&!overField&&ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&!document.pointerLockElement&&!document.fullscreenElement;}function setAiming(on){if(on===aiming)return;aiming=on;document.documentElement.toggleAttribute("data-cwhr-aim",on);if(!on&&!mode)hideHover();}function deepTarget(ev){return ev.composedPath?ev.composedPath()[0]:ev.target;}function onAltKey(ev){if(altPress)return;setAiming(!!pointerEl&&aims(ev));if(aiming){hoverEl=pointerEl;cursorX=cursorY=0;scheduleCursor();}}function onMouseDown(ev){overField=isField(deepTarget(ev));altPress=ev.button===0&&aims(ev);if(!altPress)return;window.focus();var s=window.getSelection();if(s&&!s.containsNode(ev.target,true))s.removeAllRanges();}function onMouseMove(ev){pointerEl=ev.target;if(!(ev.buttons&1)){altPress=false;overField=isField(deepTarget(ev));setAiming(aims(ev));}if(!(mode||aiming)||!port)return;var de=document.documentElement;if(ev.clientX>=de.clientWidth||ev.clientY>=de.clientHeight){cursorX=-1;cursorY=-1;hoverEl=null;scheduleCursor();return;}cursorX=ev.clientX;cursorY=ev.clientY;hoverEl=ev.target;scheduleCursor();}function hideHover(){cursorX=-1;cursorY=-1;hoverEl=null;scheduleCursor();}function onMouseLeave(){pointerEl=null;setAiming(false);if(mode&&port)hideHover();}function onClick(ev){if(!port)return;var alt=altPress&&!mode&&ev.detail>0;altPress=false;if(!mode&&!alt){var s=window.getSelection();if(!s||s.isCollapsed)port.postMessage({type:"clickAway"});return;}ev.preventDefault();ev.stopImmediatePropagation();if(alt&&tookWords)return;var el=ev.target;if(!el||el.nodeType!==1||el===document.documentElement)return;if(el===document.body&&el.firstElementChild){}clearSelection();selected=el;el.classList.add(SEL_CLASS);var rect=el.getBoundingClientRect();var pinX=rect.width>0?(ev.clientX-rect.left)/ rect.width:0.5;var pinY=rect.height>0?(ev.clientY-rect.top)/ rect.height:0.5;port.postMessage({type:"capture",selector:selectorFor(el).slice(0,1000),textHint:visibleText(el).slice(0,300),descriptor:descriptorFor(el),pinX:Math.min(1,Math.max(0,pinX)),pinY:Math.min(1,Math.max(0,pinY)),clientX:scaled(ev.clientX),clientY:scaled(ev.clientY),rectLeft:scaled(rect.left),rectTop:scaled(rect.top),alt:alt,});}var keyEl=null;var keyAt=-1;function collectBlocks(el,out){for(var c=el.firstElementChild;c&&out.length<2000;c=c.nextElementSibling){var drawn=c.getClientRects().length>0;var own=/^(tr|img|svg|canvas|video|iframe|input|select|textarea|button|pre)$/i.test(c.tagName);for(var n=c.firstChild;n&&!own;n=n.nextSibling)own=n.nodeType===3&&/\S/.test(n.data);if(drawn&&own)out.push(c);var inner=!own||c.querySelector("p,h1,h2,h3,h4,h5,h6,li")?c:null;if(inner&&(drawn||getComputedStyle(c).display==="contents"))collectBlocks(inner,out);}return out;}function step(by){if(!mode||by===null)return onMouseLeave();var blocks=collectBlocks(document.body,[]);var i=blocks.indexOf(keyEl);if(i<0&&keyEl)i=keyAt;if(i<0)i=blocks.findIndex(function(b){return b.getBoundingClientRect().top>=0;});else i+=by;i=Math.max(0,Math.min(blocks.length-1,i));keyEl=hoverEl=blocks[i]||null;keyAt=i;if(!keyEl)return;keyEl.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});cursorX=cursorY=0;scheduleCursor();var tag=keyEl.tagName.toLowerCase();var label=keyEl.getAttribute("aria-label");var drawn=tag==="svg"||tag==="canvas"||keyEl.getAttribute("role")==="img";var text=(drawn&&label)||visibleText(keyEl)||keyEl.getAttribute("alt")||label||"";port.postMessage({type:"block",text:text.slice(0,300),tag:tag,index:i,count:blocks.length});}function pick(){if(!mode||!keyEl||!keyEl.isConnected)return;var r=keyEl.getBoundingClientRect();var nothing=function(){};onClick({target:keyEl,clientX:Math.max(0,r.left)+Math.min(12,r.width/ 2),clientY:Math.max(0,r.top)+Math.min(12,r.height/ 2),preventDefault:nothing,stopImmediatePropagation:nothing,});}function reportRects(){rafPending=false;if(!port)return;if(selected){var sr=scaledBox(selected.getBoundingClientRect());port.postMessage({type:"selRect",left:sr.x,top:sr.y,w:sr.w,h:sr.h,found:(sr.w>0||sr.h>0)&&document.documentElement.contains(selected),});}var rects=[];for(var i=0;i<pins.length;i++){var p=pins[i];var el=null;try{el=document.querySelector(p.selector);}catch(e){el=null;}if(!el){rects.push({id:p.id,x:0,y:0,found:false});continue;}var r=el.getBoundingClientRect();if(r.width===0&&r.height===0){rects.push({id:p.id,x:0,y:0,found:false});continue;}rects.push({id:p.id,x:scaled(r.left+p.pinX*r.width),y:scaled(r.top+p.pinY*r.height),found:true,});}var quoteRects=[];if(quotes.length>0){var live=null;for(var qi=0;qi<quotes.length;qi++){var q=quotes[qi];var qr=quoteRanges[q.id];if(qr===undefined){if(live===null){live=(document.body&&document.body.textContent)||"";}var loc=locateQuote(live,q);qr=(loc&&rangeForOffsets(loc.start,loc.end))||null;quoteRanges[q.id]=qr;}var qlr=qr?collectLineRects(qr,80):[];quoteRects.push(qlr.length>0?{id:q.id,found:true,lineRects:qlr}:{id:q.id,found:false,lineRects:[]});}}if(revealId!==null&&!revealed&&reveal())return reportRects();sentScrollY=window.scrollY||0;port.postMessage({type:"rects",rects:rects,quoteRects:quoteRects,scrollY:sentScrollY,reveal:revealId,});}var revealId=null;var revealed=false;function endReveal(){revealId=null;}function revealAgain(){revealed=false;scheduleRects();}function reveal(){var pin=pins.find(function(p){return p.id===revealId;});var range=quoteRanges[revealId];var el=null;try{el=pin?document.querySelector(pin.selector):range&&range.startContainer.parentElement;}catch(e){return;}if(!el||(pin?el:range).getBoundingClientRect().height===0)return;revealed=true;function spot(){var r=(pin?el:range).getBoundingClientRect();return{x:r.left+(pin?pin.pinX*r.width:1),y:r.top+(pin?pin.pinY*r.height:1),};}var at=spot();if(el.contains(document.elementFromPoint(at.x,at.y)))return;function centre(scroller,style,r){var p=spot();var locked=/hidden|clip/;var movesX=!locked.test(style.overflowX)&&(p.x<r.left||p.x>r.right);scroller.scrollBy({left:movesX?p.x-(r.left+r.right)/ 2:0,top:locked.test(style.overflowY)?0:p.y-(r.top+r.bottom)/ 2,behavior:"instant",});}var root=document.documentElement;for(var box=el;box!==root;box=box.parentElement){var own=getComputedStyle(box);if(box!==el||!pin)centre(box,own,box.getBoundingClientRect());if(own.position==="fixed")return true;}var page=getComputedStyle(root).overflow==="visible"?document.body:root;centre(window,getComputedStyle(page),new DOMRect(0,0,window.innerWidth,window.innerHeight));return true;}function scheduleRects(){if(rafPending)return;rafPending=true;var done=false;function run(){if(done)return;done=true;reportRects();}requestAnimationFrame(run);setTimeout(run,150);}var sentScrollY=0;function scheduleAnchoredRects(){if(selected||pins.length>0||quotes.length>0)scheduleRects();}function setMode(on){mode=!!on;setAiming(false);document.documentElement.toggleAttribute("data-cwhr-mode",mode);if(!mode){hoverEl=keyEl=null;if(altLive)hideHover();clearSelection();}}function setComposing(open){document.documentElement.toggleAttribute("data-cwhr-composing",!!open);}function onPortMessage(ev){var data=ev.data;if(!data)return;if(data.type==="mode")setMode(data.on);else if(data.type==="composing")setComposing(data.open);else if(data.type==="chordLive")chordLive=!!data.on;else if(data.type==="alt"){altLive=!!data.on;altText=!!data.text;setAiming(false);}else if(data.type==="step")step(data.by);else if(data.type==="pick")pick();else if(data.type==="reveal"){revealId=data.id;revealed=false;reportRects();}else if(data.type==="pins"){pins=Array.isArray(data.pins)?data.pins:[];scheduleRects();}else if(data.type==="quotes"){quotes=Array.isArray(data.quotes)?data.quotes:[];quoteRanges=Object.create(null);scheduleRects();}else if(data.type==="clearSelection"){clearSelection();}else if(data.type==="clearTextSel"){var ts=window.getSelection();if(ts)ts.removeAllRanges();if(hasTextSel)port.postMessage({type:"textClear"});hasTextSel=false;}else if(data.type==="restoreScroll"){var ry=Number(data.y);if(isFinite(ry)&&ry>0){window.scrollTo(0,ry);window.addEventListener("load",function(){window.scrollTo(0,ry);});}}}function start(){injectStyle();var channel=new _MessageChannel();port=channel.port1;port.onmessage=onPortMessage;_topPost({type:READY_TYPE,token:"b290d077-51de-469e-912f-34676949675a"},"*",[channel.port2]);document.addEventListener("mousemove",onMouseMove,true);document.documentElement.addEventListener("mouseleave",onMouseLeave);document.addEventListener("click",onClick,true);function onSelCommit(){reportTextSel(true);}document.addEventListener("mousedown",onMouseDown,true);document.addEventListener("mouseup",function(){var s=window.getSelection();tookWords=altPress&&altText&&!!s&&/\S/.test(s.toString());reportTextSel(true,tookWords);},true);document.addEventListener("dragstart",function(ev){if(altPress)ev.preventDefault();},true);document.addEventListener("keyup",onSelCommit,true);document.addEventListener("keyup",onAltKey,true);document.addEventListener("keydown",onAltKey,true);window.addEventListener("blur",function(){setAiming(false);});document.addEventListener("selectionchange",function(){var s=window.getSelection();if(hasTextSel&&(!s||s.isCollapsed))reportTextSel(false);});document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&port)port.postMessage({type:"dismiss"});if(chordLive&&port&&ev.altKey){var editable=isField(deepTarget(ev));if(!editable&&ev.code==="KeyC"&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey)ev.preventDefault();if(!ev.repeat){port.postMessage({type:"chord",key:ev.key,code:ev.code,meta:ev.metaKey,ctrl:ev.ctrlKey,shift:ev.shiftKey,composing:ev.isComposing===true,editable:editable,});}}},true);var textSelPending=false;function scheduleTextSel(){if(textSelPending)return;textSelPending=true;requestAnimationFrame(function(){textSelPending=false;reportTextSel(false);});}function onLayoutChange(){scheduleRects();if((mode||aiming)&&hoverEl)scheduleCursor();if(hasTextSel)scheduleTextSel();}window.addEventListener("scroll",onLayoutChange,true);window.addEventListener("resize",onLayoutChange);window.addEventListener("resize",revealAgain);window.addEventListener("load",revealAgain);["wheel","pointerdown","mousedown","keydown"].forEach(function(type){window.addEventListener(type,endReveal,{capture:true,passive:true});});var observer=new MutationObserver(function(){quoteRanges=Object.create(null);scheduleAnchoredRects();if(hasTextSel)scheduleTextSel();});function observe(){if(document.body)observer.observe(document.body,{childList:true,subtree:true});}if(document.body)observe();else document.addEventListener("DOMContentLoaded",observe);setInterval(function(){if((window.scrollY||0)!==sentScrollY)scheduleRects();else scheduleAnchoredRects();},2000);}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",start);}else{start();}})();
-</script>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Time Ledger · Activity Dashboard</title>
@@ -900,19 +216,21 @@ body.locked>:not(#lockScreen){display:none!important}
 .lock-card .btn.primary{min-height:42px;font-size:14px}.lock-msg{min-height:18px;font-size:12px;color:#984424}
 .lock-msg.ok{color:var(--green)}.lock-note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px}
 .sidebar .lock-now{background:transparent}
+.sync-line{padding:8px 10px;border-radius:8px;background:#edf4ef;color:#24553f;font-weight:600;font-size:12px;margin:10px 0}.sync-line.sync-error{background:#fbe9e5;color:#8d3a20}
+body[data-theme=dark] .sync-line{background:#25332b;color:#98dcb1}body[data-theme=dark] .sync-line.sync-error{background:#4a2722;color:#ffaaa0}
 </style>
 </head>
-<body class="locked" id="artifacts-component-root-html">
+<body class="locked">
 <div id="lockScreen">
   <div class="lock-card" role="main">
-    <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"></path></svg></span>Time Ledger</div>
+    <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</div>
     <h1 id="lockTitle">Locked</h1>
     <p id="lockIntro">Enter your password to open your ledger.</p>
-    <p class="lock-who small" id="lockWho" hidden=""></p>
+    <p class="lock-who small" id="lockWho" hidden></p>
     <form id="lockForm" autocomplete="on">
-      <input type="text" name="username" autocomplete="username" value="Time Ledger" hidden="">
-      <label>Password<input type="password" id="lockPassword" autocomplete="current-password" required=""></label>
-      <label id="lockConfirmRow" hidden="">Repeat password<input type="password" id="lockConfirm" autocomplete="new-password"></label>
+      <input type="text" name="username" autocomplete="username" value="Time Ledger" hidden>
+      <label>Password<input type="password" id="lockPassword" autocomplete="current-password" required></label>
+      <label id="lockConfirmRow" hidden>Repeat password<input type="password" id="lockConfirm" autocomplete="new-password"></label>
       <button class="btn primary" type="submit" id="lockSubmit">Unlock</button>
       <p class="lock-msg" id="lockMsg" role="status"></p>
     </form>
@@ -922,23 +240,23 @@ body.locked>:not(#lockScreen){display:none!important}
 <a class="skip" href="#main">Skip to dashboard</a>
 <div class="layout">
 <aside class="sidebar">
-  <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"></path></svg></span>Time Ledger</div>
+  <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</div>
   <nav id="layoutNav" aria-label="Dashboard sections">
-    <a class="current" href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18m-12 0v11"></path></svg><span class="nav-label">Date ranges</span></a>
-    <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"></path></svg><span class="nav-label">Dashboard</span></a>
-    <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M3 14h18M11 9v11"></path></svg><span class="nav-label">Catalogue</span></a>
-    <a href="#insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4v16h16M7 15l4-5 4 2 5-7m-4 0h4v4"></path></svg><span class="nav-label">Insights</span></a>
-    <a href="#ratings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4zm3 12h2v-4H7zm4 0h2V8h-2zm4 0h2v-6h-2z"></path></svg><span class="nav-label">Daily ratings</span></a>
-    <a href="#connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 10l-2 2a3 3 0 004 4l3-3m1 1l2-2a3 3 0 00-4-4l-3 3"></path></svg><span class="nav-label">Connections</span></a>
-    <a href="#focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle></svg><span class="nav-label">Discipline</span></a>
-    <a href="#goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"></path></svg><span class="nav-label">Goals</span></a>
-    <a href="#entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18m-9 2v7m-3.5-3.5h7"></path></svg><span class="nav-label">Data</span></a>
-    <a href="#weekdayRatings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 19h18M6 16v-4m4 4V8m4 8v-6m4 6V5"></path></svg><span class="nav-label">Weekday</span></a>
-    <a href="#profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0116 0"></path></svg><span class="nav-label">Profile</span></a>
+    <a class="current" href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-12 0v11"/></svg><span class="nav-label">Date ranges</span></a>
+    <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Dashboard</span></a>
+    <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Catalogue</span></a>
+    <a href="#insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4v16h16M7 15l4-5 4 2 5-7m-4 0h4v4"/></svg><span class="nav-label">Insights</span></a>
+    <a href="#ratings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4zm3 12h2v-4H7zm4 0h2V8h-2zm4 0h2v-6h-2z"/></svg><span class="nav-label">Daily ratings</span></a>
+    <a href="#connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 10l-2 2a3 3 0 004 4l3-3m1 1l2-2a3 3 0 00-4-4l-3 3"/></svg><span class="nav-label">Connections</span></a>
+    <a href="#focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">Discipline</span></a>
+    <a href="#goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg><span class="nav-label">Goals</span></a>
+    <a href="#entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 2v7m-3.5-3.5h7"/></svg><span class="nav-label">Data</span></a>
+    <a href="#weekdayRatings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 19h18M6 16v-4m4 4V8m4 8v-6m4 6V5"/></svg><span class="nav-label">Weekday</span></a>
+    <a href="#profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-label">Profile</span></a>
   </nav>
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <button type="button" class="btn customize-layout lock-now" id="lockNow">Lock</button>
-  <div class="side-note"><strong id="sidebarOwner">Offline dashboard</strong><span id="sidebarCoverage"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-21.7</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Offline dashboard</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-21.7</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -949,7 +267,7 @@ body.locked>:not(#lockScreen){display:none!important}
   <section class="card" aria-labelledby="timelineTitle" id="timelineSection">
     <div class="heading"><div><h2 id="timelineTitle">Activity timeline</h2><p id="timelineHelp">Drag across the timeline to add a period. Drag again to compare another.</p></div><div class="buttons"><button class="btn" id="addRange">+ Add by date</button><button class="btn quiet" id="clearRanges">Clear all</button></div></div>
     <div class="toolbar"><div class="buttons" aria-label="Comparison presets"><button class="btn" data-days="30">Last 30 days</button><button class="btn" data-days="90">Last 90 days</button><button class="btn" id="priorRange">Add preceding period</button></div><div class="seg" aria-label="Timeline span"><button id="yearView" aria-pressed="true">Last year</button><button id="allView" aria-pressed="false">All history</button></div></div>
-    <div class="timeline-wrap" id="timelineWrap"><canvas id="timeline" class="timeline" tabindex="0" role="img" aria-label="Draggable date timeline" aria-describedby="timelineHelp keyboardHelp"></canvas><div class="time-tip" id="timelineTip" hidden=""></div></div>
+    <div class="timeline-wrap" id="timelineWrap"><canvas id="timeline" class="timeline" tabindex="0" role="img" aria-label="Draggable date timeline" aria-describedby="timelineHelp keyboardHelp"></canvas><div class="time-tip" id="timelineTip" hidden></div></div>
     <div class="legend timeline-legend" id="timelineLegend" aria-label="Timeline categories"></div>
     <span class="sr" id="keyboardHelp">Press Enter to select dates with the keyboard.</span>
     <div class="chips" id="chips" aria-label="Selected date ranges"></div>
@@ -960,12 +278,12 @@ body.locked>:not(#lockScreen){display:none!important}
 
     <section class="two-col" id="breakdown" aria-label="Detailed breakdown">
 <section class="card breakdown-wide" aria-labelledby="dailyRatingsChartTitleBreakdown">
-    <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p></div><label>Chart period <select id="dailyRatingsChartPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected="">Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p></div><label>Chart period <select id="dailyRatingsChartPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
     <canvas id="dailyRatingsChartBreakdown" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNoteBreakdown dailyRatingsChartLegendBreakdown"></canvas>
     <div class="entry-top small" id="dailyRatingsChartLegendBreakdown"></div>
   </section>
 <section class="card breakdown-wide" aria-labelledby="disciplineTrendTitleBreakdown">
-    <div class="heading"><div><h2 id="disciplineTrendTitleBreakdown">Daily discipline and 7-day average</h2><p id="disciplineTrendNoteBreakdown"></p></div><label>Chart period <select id="disciplineTrendPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected="">Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="disciplineTrendTitleBreakdown">Daily discipline and 7-day average</h2><p id="disciplineTrendNoteBreakdown"></p></div><label>Chart period <select id="disciplineTrendPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
     <canvas id="disciplineTrendBreakdown" class="discipline-plot" role="img" aria-label="Daily stacked J.R., Fokus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNoteBreakdown disciplineTrendLegendBreakdown"></canvas>
     <div class="entry-top small" id="disciplineTrendLegendBreakdown"></div>
   </section>
@@ -973,11 +291,11 @@ body.locked>:not(#lockScreen){display:none!important}
       <article class="card">
         <div class="heading"><div><h2>Daily ratings trend</h2><p id="ratingTrendDates"></p></div></div>
         <div class="rating-trend-body">
-          <p class="tip" id="ratingScaleNote" hidden=""></p>
-          <div class="activity-pie-plot"><canvas id="ratingDailyTrend" class="activity-pie" role="img" aria-label="Trailing seven-day average of daily ratings across the calendar year, compared with the same dates in earlier years"></canvas><div id="ratingTrendHint" class="chart-tip" hidden=""></div><div id="ratingTrendEmpty" class="chart-empty-overlay" hidden="">No complete ratings for the selected years.</div></div>
+          <p class="tip" id="ratingScaleNote" hidden></p>
+          <div class="activity-pie-plot"><canvas id="ratingDailyTrend" class="activity-pie" role="img" aria-label="Trailing seven-day average of daily ratings across the calendar year, compared with the same dates in earlier years"></canvas><div id="ratingTrendHint" class="chart-tip" hidden></div><div id="ratingTrendEmpty" class="chart-empty-overlay" hidden>No complete ratings for the selected years.</div></div>
           <div id="ratingTrendLegend" class="metric-buttons" aria-label="Years and their average ratings"></div>
         </div>
-        <div class="cover-check"><p class="tip" id="ratingTrendNote"></p><p class="tip" id="ratingSmoothNote" hidden="">Thick lines show a 49-day trend (seven weeks).</p></div>
+        <div class="cover-check"><p class="tip" id="ratingTrendNote"></p><p class="tip" id="ratingSmoothNote" hidden>Thick lines show a 49-day trend (seven weeks).</p></div>
       </article>
 
     <section class="card" id="weekdayRatings" aria-labelledby="weekdayTitle">
@@ -997,11 +315,11 @@ body.locked>:not(#lockScreen){display:none!important}
 
 
   </div>
-  <section class="card layout-empty" id="emptyLayout" hidden=""><div class="heading"><div><h2>No visible sections</h2><p>Show a section from your layout settings.</p></div><button class="btn" id="emptyCustomize">Customize layout</button></div></section>
+  <section class="card layout-empty" id="emptyLayout" hidden><div class="heading"><div><h2>No visible sections</h2><p>Show a section from your layout settings.</p></div><button class="btn" id="emptyCustomize">Customize layout</button></div></section>
   <footer class="coverage"><span id="coverage"></span><span>Workbook history and browser edits · Runs offline</span></footer>
 </div>
 
-    <div id="entry" class="stack" hidden="">
+    <div id="entry" class="stack" hidden>
       <header class="hero"><h1>Data</h1><div class="export-tools"><button class="btn" id="exportExcel" type="button">Export to Excel</button><span class="small export-status" id="exportStatus" role="status"></span></div></header>
       <form id="focusForm" class="card" aria-labelledby="focusFormTitle">
         <div class="heading"><div><h2 id="focusFormTitle">Discipline</h2><p id="focusEntryDate"></p></div><a class="btn" href="#focus">View history</a></div>
@@ -1015,44 +333,44 @@ body.locked>:not(#lockScreen){display:none!important}
       </form>
       <section class="card" aria-labelledby="entryTitle">
       <div class="heading"><div><h2 id="entryTitle">Daily time log</h2><p id="entryHelp">Drag across 30-minute slots, then choose an activity for the selected time.</p></div>
-        <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required=""><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
+        <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
       </div>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
-      <div class="entry-footer"><p class="tip" id="entryStatus" role="status">Edits are saved in this browser. Complete all 48 slots to include the day in the dashboard.</p><div class="buttons"><button class="btn" id="saveLedgerHtml" type="button">Save HTML with entries</button><button class="btn" id="entryUndo" disabled="">Undo last change</button></div></div>
+      <div class="entry-footer"><p class="tip" id="entryStatus" role="status">Edits are saved in this browser. Complete all 48 slots to include the day in the dashboard.</p><div class="buttons"><button class="btn" id="saveLedgerHtml" type="button">Save HTML with entries</button><button class="btn" id="entryUndo" disabled>Undo last change</button></div></div>
       </section>
     </div>
 
-<div id="focusView" hidden="">
+<div id="focusView" hidden>
   <header class="hero"><div><h1>Discipline</h1></div><a class="btn" href="#entry">Log values</a></header>
   <div class="stack">
   <section class="card" aria-labelledby="disciplineTrendTitle">
-    <div class="heading"><div><h2 id="disciplineTrendTitle">Daily discipline and 7-day average</h2><p id="disciplineTrendNote"></p></div><label>Chart period <select id="disciplineTrendPeriod"><option value="30">Last 30 days</option><option value="90" selected="">Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="disciplineTrendTitle">Daily discipline and 7-day average</h2><p id="disciplineTrendNote"></p></div><label>Chart period <select id="disciplineTrendPeriod"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
     <canvas id="disciplineTrend" class="discipline-plot" role="img" aria-label="Daily stacked J.R., Fokus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNote disciplineTrendLegend"></canvas>
     <div class="entry-top small" id="disciplineTrendLegend"></div>
   </section>
   <section class="card" aria-labelledby="focusHistoryTitle">
-    <div class="heading"><div><h2 id="focusHistoryTitle">Daily records</h2><p id="focusHistoryCount"></p></div><label class="weekday-option"><input id="focusWeeks" type="checkbox" checked=""> Collapse older weeks</label></div>
+    <div class="heading"><div><h2 id="focusHistoryTitle">Daily records</h2><p id="focusHistoryCount"></p></div><label class="weekday-option"><input id="focusWeeks" type="checkbox" checked> Collapse older weeks</label></div>
     <div class="table-scroll"><table id="focusHistory"><thead><tr><th scope="col">Date</th><th scope="col" class="num">7-day avg</th><th scope="col" class="num">Daily sum</th><th scope="col" class="num">J.R.</th><th scope="col" class="num">Fokus</th><th scope="col" class="num">N.R.</th></tr></thead><tbody></tbody></table></div>
     <p class="tip">The rolling average uses recorded days in the seven calendar days ending on each date.</p>
   </section>
   </div>
 </div>
 
-<div id="goalsView" hidden="">
+<div id="goalsView" hidden>
   <header class="hero"><div><h1>Goals</h1><p>Compare your targets with your daily time log.</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
   <div class="stack">
-    <form class="card goal-form" id="goalForm" hidden="">
+    <form class="card goal-form" id="goalForm" hidden>
       <h2 id="goalFormTitle">Add goal</h2>
       <div class="goal-fields">
         <label>Goal type<select id="goalType"><option value="wake">Wake-up deadline</option><option value="activity">Time spent on an activity</option></select></label>
         <label>Days<select id="goalSchedule"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select></label>
         <label id="goalTimeField">Wake up by<input type="time" id="goalTime"></label>
-        <label id="goalActivityField" hidden="">Activity<select id="goalActivity"></select></label>
-        <label id="goalDirectionField" hidden="">Target<select id="goalDirection"><option value="min">At least</option><option value="max">At most</option></select></label>
-        <label id="goalMinutesField" hidden="">Minutes per day<input id="goalMinutes" type="number" min="0" max="1440" step="1"></label>
+        <label id="goalActivityField" hidden>Activity<select id="goalActivity"></select></label>
+        <label id="goalDirectionField" hidden>Target<select id="goalDirection"><option value="min">At least</option><option value="max">At most</option></select></label>
+        <label id="goalMinutesField" hidden>Minutes per day<input id="goalMinutes" type="number" min="0" max="1440" step="1"></label>
       </div>
       <div class="buttons"><button class="btn primary" type="submit">Save goal</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div>
     </form>
@@ -1063,7 +381,7 @@ body.locked>:not(#lockScreen){display:none!important}
     </section>
   </div>
 </div>
-<div id="profileView" hidden="">
+<div id="profileView" hidden>
   <header class="hero"><div><h1>Profile</h1><p>Your account and the data linked to it.</p></div></header>
   <div class="profile-grid">
     <section class="card profile-card">
@@ -1074,7 +392,7 @@ body.locked>:not(#lockScreen){display:none!important}
         <div><dt>Profile created</dt><dd id="profileCreated"></dd></div>
         <div><dt>Protection</dt><dd id="profileCrypto"></dd></div>
       </dl>
-      <div class="buttons"><button class="btn" type="button" id="profileLock">Lock now</button><a class="btn" id="profileSignOut" href="/cdn-cgi/access/logout" hidden="">Sign out of Google</a></div>
+      <div class="buttons"><button class="btn" type="button" id="profileLock">Lock now</button><a class="btn" id="profileSignOut" href="/cdn-cgi/access/logout" hidden>Sign out of Google</a></div>
     </section>
     <section class="card">
       <h2>Linked data</h2><p class="small">All of this is stored encrypted in this file and opens only for this profile.</p>
@@ -1088,20 +406,33 @@ body.locked>:not(#lockScreen){display:none!important}
       <div class="buttons"><button class="btn primary" type="button" id="profileSave">Save locked copy</button></div>
       <p class="small" id="profileSaveStatus" role="status"></p>
     </section>
+    <section class="card" id="githubCard">
+      <h2>Save to GitHub</h2><p class="small">Every change you make is saved as a locked file to <strong id="ghRepo"></strong>, so the website always shows your latest data.</p>
+      <div id="ghConnected" hidden>
+        <p class="sync-line" id="ghState"></p>
+        <div class="buttons"><button class="btn primary" type="button" id="ghSyncNow">Save to GitHub now</button><button class="btn quiet" type="button" id="ghDisconnect">Disconnect</button></div>
+      </div>
+      <form id="ghForm" class="profile-form">
+        <label>GitHub access token<input type="password" id="ghToken" autocomplete="off" required></label>
+        <p class="small">One-time setup: on GitHub open Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only <span class="gh-repo-name"></span>. Permissions: Contents → Read and write. Paste it here. It is stored encrypted in this browser only.</p>
+        <button class="btn primary" type="submit" id="ghConnect">Connect GitHub</button>
+      </form>
+      <p class="small" id="ghStatus" role="status"></p>
+    </section>
     <section class="card">
-      <h2>Change password</h2><p class="small">Downloads a new locked file. Upload it in place of the old one: older copies still open with the old password.</p>
+      <h2>Change password</h2><p class="small">Re-locks your data with a new password and saves it to GitHub (or downloads it if GitHub isn't connected). Older copies still open with the old password.</p>
       <form id="passwordForm" class="profile-form">
-        <input type="text" id="passwordUser" autocomplete="username" hidden="">
-        <label>Current password<input type="password" id="pwCurrent" autocomplete="current-password" required=""></label>
-        <label>New password<input type="password" id="pwNew" autocomplete="new-password" required=""></label>
-        <label>Repeat new password<input type="password" id="pwRepeat" autocomplete="new-password" required=""></label>
+        <input type="text" id="passwordUser" autocomplete="username" hidden>
+        <label>Current password<input type="password" id="pwCurrent" autocomplete="current-password" required></label>
+        <label>New password<input type="password" id="pwNew" autocomplete="new-password" required></label>
+        <label>Repeat new password<input type="password" id="pwRepeat" autocomplete="new-password" required></label>
         <button class="btn" type="submit" id="pwSubmit">Change password</button>
         <p class="small" id="pwStatus" role="status"></p>
       </form>
     </section>
   </div>
 </div>
-<div id="connectionsView" hidden="">
+<div id="connectionsView" hidden>
   <header class="hero"><div><h1>Connections</h1><p>Bring time entries into this dashboard.</p></div></header>
   <div class="catalogue-grid">
     <section class="card"><h2>Excel</h2><p class="small">Choose a Time Ledger .xlsx export with the Daily log worksheet. Include Activity catalogue when the file uses custom activity codes.</p><label class="connection-field">Workbook<input id="excelImport" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></section>
@@ -1117,25 +448,25 @@ body.locked>:not(#lockScreen){display:none!important}
     <section class="card"><h2>JSON API</h2><p class="small">Use an HTTPS endpoint that allows browser requests and returns <code>dailyLog</code> and optionally <code>activityCatalogue</code>. Each is an array of rows, including the same headers as the Excel export.</p>
       <label class="connection-field">Endpoint URL<input id="jsonSource" type="url" autocomplete="off"></label><button class="btn" type="button" id="jsonImport">Preview API import</button>
     </section>
-    <section class="card import-review"><h2>Import preview</h2><p class="small" id="importMergeRule">Only empty 30-minute slots are filled.</p><p id="connectionPreview" class="connection-preview" role="status">Choose an Excel workbook or request a preview from a connection.</p><button class="btn primary" type="button" id="applyConnectionImport" disabled="">Apply merge</button><div id="importReviewDays"></div></section>
+    <section class="card import-review"><h2>Import preview</h2><p class="small" id="importMergeRule">Only empty 30-minute slots are filled.</p><p id="connectionPreview" class="connection-preview" role="status">Choose an Excel workbook or request a preview from a connection.</p><button class="btn primary" type="button" id="applyConnectionImport" disabled>Apply merge</button><div id="importReviewDays"></div></section>
   </div>
 </div>
-<div id="catalogueView" hidden="">
+<div id="catalogueView" hidden>
   <dialog id="categoryDialog" aria-labelledby="categoryDialogTitle"><form class="dialog-inner" id="categoryForm">
-    <h2 id="categoryDialogTitle">Category</h2><label>Name <input id="categoryName" required="" maxlength="40"></label>
+    <h2 id="categoryDialogTitle">Category</h2><label>Name <input id="categoryName" required maxlength="40"></label>
     <p id="categoryError" role="status"></p><div class="dialog-footer"><button class="btn" id="cancelCategory" type="button">Cancel</button><button class="btn primary" type="submit">Save category</button></div>
   </form></dialog>
   <header class="hero"><div><h1>Activity catalogue</h1><p>Drag an activity into another category, or choose its category under Edit.</p></div><div class="buttons"><button class="btn" id="addCategory" type="button">+ Add category</button><a class="btn entry-link" href="#entry">Back to time log</a></div></header>
   <p class="catalogue-summary" id="catalogueStatus" role="status">Set one colour per category. Subcategories inherit shades of that colour.</p>
   <div class="catalogue-grid" id="catalogueTables"></div>
-  <details class="card deleted-activities" id="deletedActivities" hidden="">
+  <details class="card deleted-activities" id="deletedActivities" hidden>
     <summary>Deleted activities</summary>
     <p class="small">Deleted activities stay in historical reports. Restore one to make it available in the time log again.</p>
     <div id="deletedList"></div>
   </details>
 </div>
 
-<div id="insightsView" hidden="">
+<div id="insightsView" hidden>
   <header class="report-heading">
     <div class="report-masthead"><p class="small">Insights · Performance report</p>
       <div class="entry-top"><label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest complete day</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button></div>
@@ -1147,7 +478,7 @@ body.locked>:not(#lockScreen){display:none!important}
     <section class="card board-figure performance-section" aria-labelledby="performanceExecutiveTitle">
       <div class="heading"><h2 id="performanceExecutiveTitle">Executive insights</h2></div>
       <p class="small" id="performanceCoverage"></p><div class="insight-signals" id="performanceExecutive"></div>
-      <section class="report-action" id="insightNextAction" hidden="" aria-labelledby="insightActionTitle"></section>
+      <section class="report-action" id="insightNextAction" hidden aria-labelledby="insightActionTitle"></section>
     </section>
     <section class="card board-figure" aria-labelledby="insightDetailTitle">
       <div class="heading"><h2 id="insightDetailTitle">Productivity</h2></div>
@@ -1230,14 +561,14 @@ body.locked>:not(#lockScreen){display:none!important}
         <section class="card" aria-labelledby="trendTitle">
       <div class="heading"><div><h2 id="trendTitle">Activity trends</h2><p>Hours per fully logged day.</p></div><div class="buttons"><label class="small">Group by <select id="granularity"><option value="auto">Auto</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label></div></div>
       <div class="toolbar"><div class="metric-buttons" id="metricButtons" aria-label="Trend categories"></div><button class="btn quiet" id="resetTrend">Reset to category totals</button></div>
-      <div class="trend-activities" id="trendActivities" aria-label="Individual trend activities" hidden=""></div>
-      <div class="chart-shell"><canvas id="trend" class="chart" role="img" aria-label="Activity trends chart"></canvas><div class="chart-tip" id="chartTip" hidden=""></div><p class="chart-empty" id="chartEmpty" hidden="">Select a trend series to show the chart.</p></div>
+      <div class="trend-activities" id="trendActivities" aria-label="Individual trend activities" hidden></div>
+      <div class="chart-shell"><canvas id="trend" class="chart" role="img" aria-label="Activity trends chart"></canvas><div class="chart-tip" id="chartTip" hidden></div><p class="chart-empty" id="chartEmpty" hidden>Select a trend series to show the chart.</p></div>
       <p class="tip">Hover over the chart for exact values. Gaps mark intervals without a complete day.</p>
     </section>
         <article class="card">
-        <div class="heading"><div><h2>Activity breakdown</h2><p id="activitySubtitle"></p></div><button class="btn" id="pieBack" hidden="">← All categories</button></div>
+        <div class="heading"><div><h2>Activity breakdown</h2><p id="activitySubtitle"></p></div><button class="btn" id="pieBack" hidden>← All categories</button></div>
         <div class="activity-pie-wrap">
-          <div class="activity-pie-plot"><canvas id="activityPie" class="activity-pie" role="img" aria-label="Activity breakdown pie chart"></canvas><div id="activityPieHint" class="chart-tip" hidden=""></div><div id="activityPieEmpty" class="chart-empty-overlay" hidden=""></div></div>
+          <div class="activity-pie-plot"><canvas id="activityPie" class="activity-pie" role="img" aria-label="Activity breakdown pie chart"></canvas><div id="activityPieHint" class="chart-tip" hidden></div><div id="activityPieEmpty" class="chart-empty-overlay" hidden></div></div>
           <div id="activityPieLegend" class="activity-chart-legend" aria-label="Pie chart legend"></div>
         </div>
         <p class="tip cover-check" id="activityPieNote">Select a slice or category to see its activities.</p>
@@ -1266,18 +597,18 @@ body.locked>:not(#lockScreen){display:none!important}
   </div>
 </div>
 
-<div id="ratingsView" hidden="">
+<div id="ratingsView" hidden>
   <header class="hero"><div><h1>Daily ratings</h1></div><a class="btn entry-link" href="#weekdayRatings">Weekday averages</a></header>
   <div class="stack">
   <section class="card" aria-labelledby="dailyRatingsChartTitle">
-    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNote"></p></div><label>Chart period <select id="dailyRatingsChartPeriod"><option value="30">Last 30 days</option><option value="90" selected="">Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNote"></p></div><label>Chart period <select id="dailyRatingsChartPeriod"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
     <canvas id="dailyRatingsChart" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNote dailyRatingsChartLegend"></canvas>
     <div class="entry-top small" id="dailyRatingsChartLegend"></div>
   </section>
   <section class="card" aria-labelledby="ratingTitle">
     <div class="heading">
       <div><h2 id="ratingTitle">Day-by-day results</h2><p>Higher Productivity and Entertainment percentages are greener. Sleep is greenest at −33.33%. Collapsed weeks average imported percentages over the trailing seven days.</p></div>
-      <div class="buttons"><label class="weekday-option"><input id="ratingWeeks" type="checkbox" checked=""> Collapse older weeks</label><label class="small">Sort by <select id="ratingSort"><option value="date">Newest first</option><option value="score">Highest rating</option></select></label></div>
+      <div class="buttons"><label class="weekday-option"><input id="ratingWeeks" type="checkbox" checked> Collapse older weeks</label><label class="small">Sort by <select id="ratingSort"><option value="date">Newest first</option><option value="score">Highest rating</option></select></label></div>
     </div>
     <div class="table-scroll"><table id="ratingTable"></table></div>
     <div class="toolbar rating-pager"><span id="ratingPager" class="small" role="status"></span><div class="buttons"><button class="btn" id="ratingPrev">Previous</button><button class="btn" id="ratingNext">Next</button></div></div>
@@ -1287,25 +618,25 @@ body.locked>:not(#lockScreen){display:none!important}
 </div>
 </main>
 <div class="ledger-chat">
-  <section class="card ledger-chat-panel" id="ledgerChatPanel" aria-labelledby="ledgerChatTitle" hidden="">
+  <section class="card ledger-chat-panel" id="ledgerChatPanel" aria-labelledby="ledgerChatTitle" hidden>
     <div class="heading ledger-chat-heading"><h2 id="ledgerChatTitle">Ask Time Ledger</h2><button class="btn quiet" type="button" id="ledgerChatClose" aria-label="Close chat">×</button></div>
-    <div id="ledgerChatOffline" hidden="">
+    <div id="ledgerChatOffline" hidden>
       <p class="small">Open a small chat window alongside this dashboard. Your time log stays here.</p>
       <div class="ledger-chat-context"><label><input id="ledgerChatFileContext" type="checkbox"> Include my data summary</label>
-        <select id="ledgerChatFilePeriod" aria-label="Data summary period" disabled=""><option value="7">Last 7 days</option><option value="30" selected="">Last 30 days</option><option value="90">Last 90 days</option><option value="selection">Dashboard selection</option><option value="all">All history</option></select></div>
+        <select id="ledgerChatFilePeriod" aria-label="Data summary period" disabled><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="selection">Dashboard selection</option><option value="all">All history</option></select></div>
       <button class="btn primary" id="ledgerChatOpen" type="button">Open chat</button>
       <p class="small goal-chat-status" id="ledgerChatFileStatus" role="status"></p>
     </div>
-    <div id="ledgerChatConnect" hidden=""><button class="btn primary" id="ledgerChatSignIn" type="button">Continue with ChatGPT</button><p class="small" id="ledgerChatAuthStatus" role="status"></p></div>
-    <div id="ledgerChatOnline" hidden="">
+    <div id="ledgerChatConnect" hidden><button class="btn primary" id="ledgerChatSignIn" type="button">Continue with ChatGPT</button><p class="small" id="ledgerChatAuthStatus" role="status"></p></div>
+    <div id="ledgerChatOnline" hidden>
       <p class="small">Ask about your time, ratings, discipline, or goals. Messages are sent to OpenAI.</p>
       <div class="goal-chat-log" id="ledgerChatLog" role="log" aria-label="Time Ledger chat"></div>
       <form class="goal-chat-form" id="ledgerChatForm">
         <label for="ledgerChatPrompt">Message</label>
-        <textarea id="ledgerChatPrompt" rows="2" maxlength="4000" required="" placeholder="What changed in my productive time this month?"></textarea>
+        <textarea id="ledgerChatPrompt" rows="2" maxlength="4000" required placeholder="What changed in my productive time this month?"></textarea>
         <div class="ledger-chat-context"><label><input id="ledgerChatContext" type="checkbox"> Include my data summary</label>
-        <select id="ledgerChatPeriod" aria-label="Data summary period" disabled=""><option value="7">Last 7 days</option><option value="30" selected="">Last 30 days</option><option value="90">Last 90 days</option><option value="selection">Dashboard selection</option><option value="all">All history</option></select></div>
-        <p class="small" id="ledgerChatSharedScope" hidden=""></p>
+        <select id="ledgerChatPeriod" aria-label="Data summary period" disabled><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="selection">Dashboard selection</option><option value="all">All history</option></select></div>
+        <p class="small" id="ledgerChatSharedScope" hidden></p>
         <div class="buttons"><button class="btn primary" id="ledgerChatSend" type="submit">Send</button><button class="btn" id="ledgerChatClear" type="button">Clear chat</button><button class="btn quiet" id="ledgerChatSignOut" type="button">Disconnect</button></div>
         <p class="small goal-chat-status" id="ledgerChatStatus" role="status"></p>
       </form>
@@ -1314,7 +645,7 @@ body.locked>:not(#lockScreen){display:none!important}
   <button class="btn primary ledger-chat-launch" id="ledgerChatToggle" type="button" aria-controls="ledgerChatPanel" aria-expanded="false">Ask AI</button>
 </div>
 </div>
-<dialog id="rangeDialog" aria-labelledby="rangeTitle"><form id="rangeForm" class="dialog-inner"><h2 id="rangeTitle">Add a period</h2><div class="date-fields"><label>Start date<input id="fromDate" type="date" required=""></label><label>End date<input id="toDate" type="date" required=""></label></div><p class="small" id="rangeBounds"></p><p id="formMessage" class="message" role="status"></p><div class="dialog-footer"><button type="button" class="btn" id="cancelRange">Cancel</button><button type="submit" class="btn primary" id="saveRange">Add period</button></div></form></dialog>
+<dialog id="rangeDialog" aria-labelledby="rangeTitle"><form id="rangeForm" class="dialog-inner"><h2 id="rangeTitle">Add a period</h2><div class="date-fields"><label>Start date<input id="fromDate" type="date" required></label><label>End date<input id="toDate" type="date" required></label></div><p class="small" id="rangeBounds"></p><p id="formMessage" class="message" role="status"></p><div class="dialog-footer"><button type="button" class="btn" id="cancelRange">Cancel</button><button type="submit" class="btn primary" id="saveRange">Add period</button></div></form></dialog>
 
 
 <dialog id="catalogueDialog" aria-labelledby="catalogueDialogTitle">
@@ -1322,15 +653,15 @@ body.locked>:not(#lockScreen){display:none!important}
     <h2 id="catalogueDialogTitle">Add activity</h2>
     <p class="picker-range" id="catalogueContext"></p>
     <div class="catalogue-form">
-      <label for="catalogueName">Activity name<input id="catalogueName" type="text" required="" maxlength="60" autocomplete="off"></label>
+      <label for="catalogueName">Activity name<input id="catalogueName" type="text" required maxlength="60" autocomplete="off"></label>
       <div class="catalogue-fields">
-        <label for="catalogueScreen">Screen use<select id="catalogueScreen"><option>Screen on</option><option>Screen off</option><option>Mixed</option><option selected="">Unknown</option></select></label>
+        <label for="catalogueScreen">Screen use<select id="catalogueScreen"><option>Screen on</option><option>Screen off</option><option>Mixed</option><option selected>Unknown</option></select></label>
         <label for="catalogueGroup">Category<select id="catalogueGroup"><option value="productive">Productive</option><option value="leisure">Leisure</option><option value="sleep">Sleep</option><option value="other">Other</option></select></label>
       </div>
     </div>
-    <div class="catalogue-form"><label for="cataloguePoints">Points per 30 minutes<input id="cataloguePoints" readonly="" type="number" min="-1" max="1" step="0.01" value="0" required="" aria-describedby="cataloguePointsHelp"></label><p class="small" id="cataloguePointsHelp">Original Excel weights are fixed. New activities start at 0.</p></div>
+    <div class="catalogue-form"><label for="cataloguePoints">Points per 30 minutes<input id="cataloguePoints" readonly type="number" min="-1" max="1" step="0.01" value="0" required aria-describedby="cataloguePointsHelp"></label><p class="small" id="cataloguePointsHelp">Original Excel weights are fixed. New activities start at 0.</p></div>
     <p class="message" id="catalogueMessage" role="status"></p>
-    <div class="dialog-footer picker-actions"><button type="button" class="btn danger" id="deleteActivity" hidden="">Delete activity</button><div class="buttons"><button type="button" class="btn" id="catalogueCancel">Cancel</button><button type="submit" class="btn primary">Save activity</button></div></div>
+    <div class="dialog-footer picker-actions"><button type="button" class="btn danger" id="deleteActivity" hidden>Delete activity</button><div class="buttons"><button type="button" class="btn" id="catalogueCancel">Cancel</button><button type="submit" class="btn primary">Save activity</button></div></div>
   </form>
 </dialog>
 <dialog id="activityDialog" class="activity-dialog" aria-labelledby="activityDialogTitle">
@@ -1537,6 +868,7 @@ function ledgerSnapshot(){
 function persistLedger(){
   try{
     localStorage.setItem(ledgerKey,JSON.stringify(ledgerSnapshot()));
+    window.ledgerVault.github.queue(()=>JSON.stringify(ledgerSnapshot()).replace(/</g,'\\u003c'));
     return true;
   }catch{return false;}
 }
@@ -5448,11 +4780,39 @@ function renderProfile(){
   $('profileActivities').textContent=integers.format(activities.length);
   $('profileEdited').textContent=integers.format(Object.keys(savedSlots).length);
   $('passwordUser').value=info.owner||'Time Ledger';
+  renderGithub();
 }
 $('profileLock').addEventListener('click',()=>window.ledgerVault.lock());
+function renderGithub(){
+  const g=window.ledgerVault.github,on=g.connected(),st=g.state();
+  $('ghRepo').textContent=g.repo;for(const el of document.querySelectorAll('.gh-repo-name'))el.textContent=g.repo;
+  $('ghConnected').hidden=!on;$('ghForm').hidden=on;
+  $('ghState').textContent=st.text||'Connected. Changes save automatically.';
+  $('ghState').className='sync-line'+(st.ok?'':' sync-error');
+}
+document.addEventListener('ledger-sync',()=>{if(!$('profileView').hidden)renderGithub();});
+const snapshotText=()=>JSON.stringify(ledgerSnapshot()).replace(/</g,'\\u003c');
+$('ghForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const status=$('ghStatus'),button=$('ghConnect');
+  button.disabled=true;status.textContent='Checking the token with GitHub…';
+  try{
+    await window.ledgerVault.github.connect($('ghToken').value.trim());
+    $('ghToken').value='';status.textContent='';
+    renderGithub();
+    await window.ledgerVault.github.syncNow(snapshotText);
+  }catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;renderGithub();}
+});
+$('ghSyncNow').addEventListener('click',async ()=>{
+  $('ghSyncNow').disabled=true;
+  try{await window.ledgerVault.github.syncNow(snapshotText);}catch{}
+  finally{$('ghSyncNow').disabled=false;renderGithub();}
+});
+$('ghDisconnect').addEventListener('click',()=>{window.ledgerVault.github.disconnect();$('ghStatus').textContent='Disconnected. This browser no longer saves to GitHub.';renderGithub();});
 $('profileSave').addEventListener('click',async ()=>{
   const status=$('profileSaveStatus');
-  try{window.ledgerVault.download(await portableHtml(),'Time Ledger locked.html');status.textContent='Downloaded a locked copy with your latest entries.';}
+  try{window.ledgerVault.download(await portableHtml(),'Time Ledger locked.html');status.textContent='Downloaded a locked copy with your latest entries.';if(window.ledgerVault.github.connected())window.ledgerVault.github.syncNow(snapshotText).catch(()=>{});}
   catch{status.textContent='Could not save a locked copy.';}
 });
 $('passwordForm').addEventListener('submit',async event=>{
@@ -5462,9 +4822,9 @@ $('passwordForm').addEventListener('submit',async event=>{
   if(next!==$('pwRepeat').value){status.textContent='The new passwords don\u2019t match.';return;}
   button.disabled=true;status.textContent='Changing password…';
   try{
-    await window.ledgerVault.changePassword($('pwCurrent').value,next,JSON.stringify(ledgerSnapshot()).replace(/</g,'\\u003c'));
+    await window.ledgerVault.changePassword($('pwCurrent').value,next,snapshotText());
     for(const f of ['pwCurrent','pwNew','pwRepeat'])$(f).value='';
-    status.textContent='Password changed. A new locked file downloaded: upload it in place of the old one.';
+    status.textContent=window.ledgerVault.github.connected()?'Password changed and saved to GitHub.':'Password changed. A new locked file downloaded: upload it in place of the old one.';
   }catch(error){status.textContent=error.message||'Could not change the password.';}
   finally{button.disabled=false;}
 });
@@ -5548,10 +4908,74 @@ async function changePassword(current,next,portableText){
   try{await crypto.subtle.decrypt({name:'AES-GCM',iv:session.check.iv},key,session.check.ct);}catch{throw new Error('The current password is wrong.');}
   const salt=crypto.getRandomValues(new Uint8Array(16));
   session.key=await deriveKey(next,salt,ITERATIONS);session.salt=salt;session.iter=ITERATIONS;session.check=await makeCheck();
-  download(await lockedHtml(portableText),'Time Ledger locked.html');
+  if(ghToken){await storeToken(ghToken);syncGetter=()=>portableText;await flush();}
+  else download(await lockedHtml(portableText),'Time Ledger locked.html');
 }
+const ghRepo=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/i),seg=location.pathname.split('/').filter(Boolean)[0];return m&&seg?m[1]+'/'+seg:'MrGold93/lifealpha.app';})();
+const ghKey='time-ledger-github-v1',SYNC_DELAY=15000;
+let ghToken=null,syncTimer=null,syncGetter=null,syncing=null,syncState={text:'',ok:true};
+function setSync(text,ok=true){syncState={text,ok};const el=$('sidebarSync');if(el)el.textContent=text;document.dispatchEvent(new CustomEvent('ledger-sync'));}
+async function storeToken(token){
+  if(!token){try{localStorage.removeItem(ghKey);}catch{}ghToken=null;return;}
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},session.key,te.encode(token)));
+  try{localStorage.setItem(ghKey,JSON.stringify({iv:b64(iv),ct:b64(ct)}));}catch{}
+  ghToken=token;
+}
+async function loadToken(){
+  try{const s=JSON.parse(localStorage.getItem(ghKey)||'null');if(!s)return null;
+    return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(s.iv)},session.key,unb64(s.ct)));}catch{return null;}
+}
+function ghFetch(token,method,body){
+  return fetch('https://api.github.com/repos/'+ghRepo+'/contents/index.html'+(method==='GET'?'?ref=main':''),{method,cache:'no-store',
+    headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},
+    body:body?JSON.stringify(body):undefined});
+}
+function ghError(status){
+  if(status===401)return 'GitHub didn\u2019t accept this token. Check it was copied fully and hasn\u2019t expired.';
+  if(status===403||status===404)return 'This token can\u2019t reach '+ghRepo+'. Give it access to that repository with Contents: Read and write.';
+  return 'GitHub save failed (error '+status+'). Try again.';
+}
+async function pushNow(portableText){
+  const content=b64(te.encode(await lockedHtml(portableText)));
+  for(let attempt=0;attempt<2;attempt++){
+    const head=await ghFetch(ghToken,'GET');
+    if(!head.ok&&head.status!==404)throw new Error(ghError(head.status));
+    const sha=head.ok?(await head.json()).sha:undefined;
+    const put=await ghFetch(ghToken,'PUT',{message:'Update Time Ledger '+new Date().toISOString().slice(0,16).replace('T',' '),content,sha,branch:'main'});
+    if(put.ok)return;
+    if(put.status!==409&&put.status!==422)throw new Error(ghError(put.status));
+  }
+  throw new Error('GitHub save failed: the file changed at the same moment. Try again.');
+}
+function flush(){
+  if(syncing)return syncing.then(()=>syncGetter&&flush());
+  if(!syncGetter||!ghToken)return Promise.resolve();
+  const getter=syncGetter;syncGetter=null;clearTimeout(syncTimer);
+  setSync('Saving to GitHub…');
+  syncing=pushNow(getter()).then(()=>setSync('Saved to GitHub '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})))
+    .catch(error=>{syncGetter=syncGetter||getter;setSync(error.message||'GitHub save failed.',false);throw error;})
+    .finally(()=>{syncing=null;});
+  return syncing;
+}
+const github=Object.freeze({
+  repo:ghRepo,
+  connected:()=>Boolean(ghToken),
+  state:()=>syncState,
+  async connect(token){
+    if(!/^(github_pat_|ghp_|gho_|ghu_)\w+$/.test(token))throw new Error('That doesn\u2019t look like a GitHub token. It should start with github_pat_.');
+    const r=await ghFetch(token,'GET');
+    if(!r.ok&&r.status!==404)throw new Error(ghError(r.status));
+    await storeToken(token);setSync('Connected to GitHub');
+  },
+  disconnect(){storeToken(null);syncGetter=null;clearTimeout(syncTimer);setSync('');},
+  queue(getter){if(!ghToken)return;syncGetter=getter;clearTimeout(syncTimer);setSync('Unsaved changes…');syncTimer=setTimeout(()=>flush().catch(()=>{}),SYNC_DELAY);},
+  syncNow(getter){if(getter)syncGetter=getter;return flush();},
+  flush
+});
+addEventListener('beforeunload',event=>{if(ghToken&&(syncGetter||syncing)){event.preventDefault();event.returnValue='';}});
 function profile(){const p=session?.data?.profile||{};return {owner:(p.email||'').toLowerCase(),created:p.created||'',identity,onAccess};}
-window.ledgerVault=Object.freeze({lockedSource,lockedHtml,profile,changePassword,download:(...a)=>download(...a),lock:()=>lockNow()});
+window.ledgerVault=Object.freeze({lockedSource,lockedHtml,profile,changePassword,github,download:(...a)=>download(...a),lock:()=>lockNow()});
 
 function download(html,name){
   const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),a=document.createElement('a');
@@ -5565,6 +4989,7 @@ async function checkOwner(data){
 async function start(data){
   await checkOwner(data);
   session.data=data;session.check=await makeCheck();
+  ghToken=await loadToken();
   const app=$('appCode');
   for(const id of ['portableLedger','focusWorkbookData','ledgerData']){
     const s=document.createElement('script');s.type='application/json';s.id=id;s.textContent=data[id];app.before(s);
@@ -5577,8 +5002,9 @@ async function start(data){
   let idle;const touch=()=>{clearTimeout(idle);idle=setTimeout(lockNow,IDLE_MINUTES*60000);};
   for(const type of ['pointerdown','keydown','wheel','touchstart'])addEventListener(type,touch,{passive:true});
   touch();
+  if(ghToken)setSync('GitHub sync on');
 }
-function lockNow(){session=null;location.reload();}
+async function lockNow(){try{await flush();}catch{}session=null;location.reload();}
 
 const form=$('lockForm'),msg=$('lockMsg'),submit=$('lockSubmit');
 const say=(text,ok)=>{msg.textContent=text;msg.className='lock-msg'+(ok?' ok':'');};
@@ -5619,4 +5045,6 @@ form.addEventListener('submit',async event=>{
 });
 $('lockPassword').focus();
 })();
-</script></body></html>
+</script>
+</body>
+</html>
