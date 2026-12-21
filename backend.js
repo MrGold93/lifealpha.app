@@ -1,0 +1,77 @@
+// Time Ledger sign-in and storage, on Firebase Authentication + Cloud Firestore.
+// Each user's time data lives at users/{uid}/private/ledger and only that user can read it.
+// users/{uid} holds account details and summary counts, readable by the user and admins.
+import { firebaseConfig, ADMIN_EMAILS } from './firebase-config.js';
+
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
+export const isAdminEmail = email => ADMIN_EMAILS.includes(String(email || '').toLowerCase());
+
+const ERRORS = {
+  'auth/invalid-credential': 'Wrong email or password.',
+  'auth/wrong-password': 'Wrong email or password.',
+  'auth/user-not-found': 'No account uses this email. Create one instead.',
+  'auth/invalid-email': 'Enter a valid email address.',
+  'auth/email-already-in-use': 'An account with this email already exists. Sign in instead.',
+  'auth/weak-password': 'Use at least 8 characters for your password.',
+  'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
+  'auth/network-request-failed': 'No connection. Check your internet and try again.',
+  'auth/account-exists-with-different-credential': 'This email already signs in another way. Try the other sign-in option.',
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
+  'auth/operation-not-allowed': 'This sign-in option isn\u2019t switched on yet.',
+  'permission-denied': 'You don\u2019t have access to this.',
+  'unavailable': 'No connection. Check your internet and try again.'
+};
+export function errorText(error) {
+  if (!error) return '';
+  if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') return '';
+  return ERRORS[error.code] || error.message || 'Something went wrong. Try again.';
+}
+
+let cached = null;
+export async function backend() {
+  if (window.__ledgerFakeBackend) return window.__ledgerFakeBackend;   // used only by automated tests
+  if (cached) return cached;
+  if (!firebaseConfig) return (cached = { configured: false });
+
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app);
+  const db = F.getFirestore(app);
+  const ready = new Promise(resolve => { const off = A.onAuthStateChanged(auth, user => { off(); resolve(user); }); });
+  const shape = u => u && {
+    uid: u.uid, email: u.email || '', name: u.displayName || '', photo: u.photoURL || '',
+    provider: u.providerData[0]?.providerId === 'google.com' ? 'Google' : 'Email and password',
+    verified: u.emailVerified, created: u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''
+  };
+  const ledgerRef = uid => F.doc(db, 'users', uid, 'private', 'ledger');
+
+  cached = {
+    configured: true,
+    async currentUser() { await ready; return shape(auth.currentUser); },
+    onUser(callback) { return A.onAuthStateChanged(auth, u => callback(shape(u))); },
+    async signInGoogle() {
+      const provider = new A.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      return shape((await A.signInWithPopup(auth, provider)).user);
+    },
+    async signUp(name, email, password) {
+      const cred = await A.createUserWithEmailAndPassword(auth, email, password);
+      if (name) await A.updateProfile(cred.user, { displayName: name });
+      try { await A.sendEmailVerification(cred.user); } catch { /* optional */ }
+      return shape(auth.currentUser);
+    },
+    async signIn(email, password) { return shape((await A.signInWithEmailAndPassword(auth, email, password)).user); },
+    resetPassword: email => A.sendPasswordResetEmail(auth, email),
+    signOut: () => A.signOut(auth),
+    async loadLedger(uid) { const snap = await F.getDoc(ledgerRef(uid)); return snap.exists() ? snap.data() : null; },
+    saveLedger: (uid, data) => F.setDoc(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true }),
+    saveProfile: (uid, data) => F.setDoc(F.doc(db, 'users', uid), { ...data, lastActive: F.serverTimestamp() }, { merge: true }),
+    async listUsers() {
+      const result = await F.getDocs(F.collection(db, 'users'));
+      return result.docs.map(d => { const v = d.data(); return { uid: d.id, ...v, lastActive: v.lastActive?.toDate?.().toISOString() || '' }; });
+    }
+  };
+  return cached;
+}

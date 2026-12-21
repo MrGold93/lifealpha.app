@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Time Ledger</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#172820;--muted:#56675e;--paper:#f5f6f0;--card:#fff;--line:#dce4da;--deep:#12271f;--mint:#cce7b3}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+h1,h2,p{margin:0}a{color:inherit}
+header{background:var(--deep);color:#d4e3d8}.bar{width:min(100% - 40px,1180px);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font:21px Georgia,serif;text-decoration:none}.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--mint);color:#183626}.mark svg{width:19px}
+.nav{display:flex;gap:8px}.btn{display:inline-flex;align-items:center;min-height:36px;padding:6px 13px;border-radius:9px;border:1px solid #3c5549;background:transparent;color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}.btn:hover{background:#284437}
+main{width:min(100% - 40px,1180px);margin:auto;padding:34px 0 48px}
+h1{font:400 clamp(34px,5vw,52px)/1.05 Georgia,serif;letter-spacing:-.05em}.sub{color:var(--muted);margin-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.tile span{color:var(--muted);font-size:12px;font-weight:600}.tile strong{display:block;font-size:30px;letter-spacing:-.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;min-width:240px;font:inherit}
+.scroll{overflow:auto}table{width:100%;border-spacing:0;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px;border-bottom:1px solid #e7ece6;white-space:nowrap}th{background:#f6f8f5;font-size:12px}td.num,th.num{text-align:right}
+.who{display:flex;align-items:center;gap:10px}.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mint);color:#183626;font:600 14px Georgia,serif;background-size:cover;flex:none}
+.tag{display:inline-block;padding:2px 7px;border-radius:6px;background:#e6efdc;color:#2f5a3f;font-size:11px;font-weight:650;margin-left:6px}
+.note{color:var(--muted);font-size:12px;margin-top:12px}.state{padding:40px;text-align:center;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</a>
+  <nav class="nav"><a class="btn" href="app.html">My ledger</a><button class="btn" type="button" id="logout">Log out</button></nav>
+</div></header>
+<main>
+  <h1>Admin</h1>
+  <p class="sub">Accounts on Time Ledger. You see who signed up and summary counts, never anyone's time data.</p>
+  <div id="state" class="state">Loading accounts…</div>
+  <div id="content" hidden>
+    <div class="tiles">
+      <div class="tile"><span>Accounts</span><strong id="tUsers">0</strong></div>
+      <div class="tile"><span>Active in the last 7 days</span><strong id="tActive">0</strong></div>
+      <div class="tile"><span>New in the last 30 days</span><strong id="tNew">0</strong></div>
+      <div class="tile"><span>Fully logged days, all users</span><strong id="tDays">0</strong></div>
+    </div>
+    <div class="card">
+      <div class="tools"><h2>Users</h2><input type="search" id="search" placeholder="Search name or email" aria-label="Search users"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>User</th><th>Sign-in</th><th>Joined</th><th>Last active</th><th class="num">Fully logged days</th><th>Data through</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p class="note">Counts come from each user's own app when they use it. Time entries stay private to each account.</p>
+    </div>
+  </div>
+</main>
+<script type="module">
+import { backend, errorText, isAdminEmail } from './backend.js';
+const $ = id => document.getElementById(id);
+const be = await backend();
+const fail = text => { $('state').textContent = text; };
+if (!be.configured) fail('Sign-in is being set up.');
+else {
+  const me = await be.currentUser();
+  if (!me) location.replace('./?next=admin#account');
+  else if (!isAdminEmail(me.email) || !me.verified) fail('This page is only for admins.');
+  else {
+    $('logout').onclick = async () => { await be.signOut(); location.assign('./'); };
+    try {
+      const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
+      const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+      const ago = days => Date.now() - days * 86400000;
+      $('tUsers').textContent = users.length;
+      $('tActive').textContent = users.filter(u => u.lastActive && Date.parse(u.lastActive) > ago(7)).length;
+      $('tNew').textContent = users.filter(u => u.createdAt && Date.parse(u.createdAt) > ago(30)).length;
+      $('tDays').textContent = users.reduce((n, u) => n + (u.stats?.fullDays || 0), 0).toLocaleString();
+      const render = () => {
+        const q = $('search').value.trim().toLowerCase();
+        $('rows').replaceChildren(...users.filter(u => !q || `${u.name} ${u.email}`.toLowerCase().includes(q)).map(u => {
+          const tr = document.createElement('tr');
+          const who = document.createElement('td'), box = document.createElement('div'), av = document.createElement('span'), text = document.createElement('div');
+          box.className = 'who'; av.className = 'av';
+          if (u.photo) av.style.backgroundImage = `url("${u.photo}")`; else av.textContent = (u.name || u.email || '?')[0].toUpperCase();
+          const name = document.createElement('strong'); name.textContent = u.name || (u.email || '').split('@')[0];
+          if (isAdminEmail(u.email)) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'Admin'; name.append(t); }
+          const mail = document.createElement('div'); mail.textContent = u.email || ''; mail.style.cssText = 'color:var(--muted);font-size:12px';
+          text.append(name, mail); box.append(av, text); who.append(box);
+          tr.append(who);
+          for (const [value, cls] of [[u.provider || '—'], [fmt(u.createdAt)], [fmt(u.lastActive)], [(u.stats?.fullDays ?? 0).toLocaleString(), 'num'], [u.stats?.through || '—']]) {
+            const td = document.createElement('td'); td.textContent = value; if (cls) td.className = cls; tr.append(td);
+          }
+          return tr;
+        }));
+      };
+      $('search').oninput = render; render();
+      $('state').hidden = true; $('content').hidden = false;
+    } catch (e) { fail(errorText(e) || 'Could not load accounts.'); }
+  }
+}
+</script>
+</body>
+</html>
