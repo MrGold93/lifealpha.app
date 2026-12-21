@@ -642,7 +642,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
       <label>Spacing <select id="layoutDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
     </div>
     <div id="layoutItems" class="layout-items"></div>
-    <p id="layoutStatus" class="small" role="status">Settings are saved in this browser.</p>
+    <p id="layoutStatus" class="small" role="status">Your layout is saved to your account.</p>
     <div class="dialog-footer picker-actions"><button class="btn quiet" id="layoutReset">Restore defaults</button><button class="btn primary" id="layoutDone">Done</button></div>
   </div>
 </dialog>
@@ -4607,7 +4607,8 @@ function saveLayout(){
   applyLayout();routeView(false);
   try{
     localStorage.setItem(layoutKey,JSON.stringify(dashboardLayout));
-    $('layoutStatus').textContent='Layout saved in this browser.';
+    window.ledgerCloud.saveLayout(JSON.stringify(dashboardLayout));
+    $('layoutStatus').textContent='Layout saved to your account.';
   }catch{
     $('layoutStatus').textContent='Layout updated for this session. Browser storage is unavailable.';
   }
@@ -4838,6 +4839,7 @@ async function start(user) {
     uid: user.uid, user, isAdmin, status,
     queue(getter) { pending = getter; clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
     flush,
+    saveLayout(layout) { be.saveLedger(user.uid, { layout }).catch(() => {}); },
     backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state }, null, 1); },
     async logout() { try { await flush(); } catch {} await be.signOut(); location.assign('./'); },
     async importFile(file, password) {
@@ -4859,6 +4861,14 @@ async function start(user) {
       localStorage.removeItem('time-ledger-state-v2');
     }
   } catch (error) { console.warn('Could not bring over old catalogue settings', error); }
+
+  // Layout (tab order, names, widths, theme): the account's copy wins; the older single-user copy is brought over once.
+  try {
+    const legacyLayout = localStorage.getItem('time-ledger-layout-v1');
+    if (!record.layout && legacyLayout) { record.layout = legacyLayout; await be.saveLedger(user.uid, { layout: legacyLayout }); }
+    if (legacyLayout) localStorage.removeItem('time-ledger-layout-v1');
+    if (record.layout) localStorage.setItem('time-ledger-layout-v1:' + user.uid, record.layout);
+  } catch (error) { console.warn('Could not restore the layout', error); }
 
   const app = $('appCode');
   const add = (id, text) => { const s = document.createElement('script'); s.type = 'application/json'; s.id = id; s.textContent = text; app.before(s); };
