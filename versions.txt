@@ -5,6 +5,7 @@
 5 | 2026-12-22 | Overall score | The daily rating as a score card below Goal balance.
 6 | 2026-12-22 | Discipline points | Discipline points count towards XP.
 7 | 2026-12-22 | Goal balance and F1 colours | Only the graph and score in Goal balance. Purple, green and red for performance and risk indicators.
+8 | 2026-12-22 | LifeAlpha name | The site is called LifeAlpha everywhere instead of Time Ledger.
 10 | 2026-12-22 | Resources | Name a profession or role in Goals and get books, courses, seminars and products for it.
 11 | 2026-12-22 | Book covers | Front covers for every book in Resources. Needs version 10.
 12 | 2026-12-22 | Version numbers | Every update has a number, with a list in the app.
