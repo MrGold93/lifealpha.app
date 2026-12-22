@@ -263,6 +263,21 @@ async def test_progress(browser):
     await p.reload(); await p.wait_for_timeout(2000); await p.click("#progressLatest"); await p.wait_for_timeout(200)
     check("progress: choices come back from the account", await p.evaluate("document.getElementById('pgUniform').value") == "2" and "3.5 h per day" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
 
+    # Discipline points count as XP, next to the 20 XP for recording all three values.
+    async def discipline(*values):
+        await go("entry")
+        for field, value in zip(["#focusJR", "#focusScore", "#focusNR"], values): await p.fill(field, value)
+        await p.click("#focusForm [type=submit]"); await go("breakdown")
+        return await p.inner_text("#pgProfile")
+    await p.click("#progressLatest"); await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(300)
+    text = await discipline("40", "25.4", "10")
+    check("discipline: points add to the overall XP", f"{total + 10 + 20 + 75:,} XP" in text, text)
+    check("discipline: the check-in shows the points", "75 points" in await p.inner_text("#pgCheckin"), await p.inner_text("#pgCheckin"))
+    text = await discipline("40", "", "")
+    check("discipline: points count before all three are recorded", f"{total + 10 + 40:,} XP" in text, text)
+    text = await discipline("-30", "0", "0")
+    check("discipline: a negative day takes no XP away", f"{total + 10 + 20:,} XP" in text, text)
+
     # Completing a day shows one message, with the XP in it.
     await go("entry"); await p.click("#entryToday")
     await p.focus(".slot[data-slot='0']"); await p.keyboard.down("Shift")

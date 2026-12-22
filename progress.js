@@ -78,13 +78,17 @@ function refresh() {
 }
 const disciplineDone = (focus, day) => focus.get(day)?.values.every(v => v !== null) === true
 const discipline = day => disciplineDone(ledger.focus(), day)
+// J.R., Fokus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
+const disciplinePoints = (focus, day) => Math.max(0, Math.round(focus.get(day)?.total ?? 0))
 const logged = day => ledger.dailyRatings.get(day)?.logged || 0
 const bonus = day => logged(day) === FULL_DAY ? 20 + (checked(day) ? 10 : 0) : 0
 function experience(history, end) {
   const focus = ledger.focus()
-  const disciplineDays = [...focus.keys()].filter(day => day <= end && disciplineDone(focus, day)).length
+  const recorded = [...focus.keys()].filter(day => day <= end)
+  const disciplineDays = recorded.filter(day => disciplineDone(focus, day)).length
+  const points = recorded.reduce((sum, day) => sum + disciplinePoints(focus, day), 0)
   const reviews = history.reduce((sum, row) => sum + bonus(row.day), 0)
-  return { disciplineDays, reviews, total: history.length * 50 + disciplineDays * 20 + reviews }
+  return { disciplineDays, points, reviews, total: history.length * 50 + disciplineDays * 20 + points + reviews }
 }
 function levelFor(xp, count) {
   const { xp: steps, days } = settings.rules
@@ -369,14 +373,14 @@ function mountExplorer(pins,arriving){
 
 // ---------- overview ----------
 function daily(row) {
-  const count = logged(selected), done = discipline(selected), goalsDone = checked(selected)
+  const count = logged(selected), done = discipline(selected), points = disciplinePoints(ledger.focus(), selected), goalsDone = checked(selected)
   const score = (row ? 50 : 0) + (done ? 20 : 0) + bonus(selected)
   const item = (name, detail, value, complete, action = '') => `<div class="pg-task"><span>${complete ? '✓ ' : ''}${name}<small>${detail}</small></span>${action}<b class="${complete ? 'pg-good' : ''}">${complete ? '+' : ''}${value} XP</b></div>`
   const act = (name, label, enabled = true) => `<button type="button" class="btn" data-act="${name}" ${enabled ? '' : 'disabled'}>${label}</button>`
-  return `<section class="card" id="pgCheckin"><div class="pg-row"><div><h2>Daily check-in</h2><p>${ledger.fmt(selected)} · ${score} of 100 XP earned</p></div>
+  return `<section class="card" id="pgCheckin"><div class="pg-row"><div><h2>Daily check-in</h2><p>${ledger.fmt(selected)} · ${score} of 100 XP earned${points ? ' · +' + points + ' discipline XP' : ''}</p></div>
   <div class="pg-ring" style="--progress:${score}%"><strong>${score}%</strong></div></div>
   ${item('Time log', count + ' / 48 half-hour slots', 50, !!row, act('entry', row ? 'Open' : 'Log time'))}
-  ${item('Discipline', (ledger.focus().get(selected)?.values.filter(v => v !== null).length || 0) + ' / 3 values recorded', 20, done, act('entry', done ? 'Open' : 'Enter'))}
+  ${item('Discipline', (ledger.focus().get(selected)?.values.filter(v => v !== null).length || 0) + ' / 3 values recorded' + (points ? ' · ' + points + ' points = +' + points + ' XP' : ''), 20, done, act('entry', done ? 'Open' : 'Enter'))}
   ${item('Daily review', 'Added when the day is fully logged', 20, !!row, act('review', 'View', !!row))}
   ${item('Check goals', 'Compare the day with your goals', 10, !!row && goalsDone, act('goals', goalsDone ? 'View' : 'Check', !!row))}
   ${row ? '' : '<p>Log all 48 slots of this day to unlock the review.</p>'}</section>`
@@ -715,8 +719,8 @@ function showGoals(row) {
 }
 function showExperience(end) {
   const history = rows.filter(r => r.day <= end), xp = experience(history, end)
-  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
-  <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>`)
+  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Fokus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
+  <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>`)
 }
 
 // ---------- page ----------
@@ -837,7 +841,7 @@ return {
     tab = 'overview'
     const row = rows.find(r => r.day === day), history = rows.filter(r => r.day <= limit)
     const level = levelFor(experience(history, limit).total, history.length)
-    return { ...row, xp: 50 + bonus(day) + (discipline(day) ? 20 : 0), level: level.level, xpLeft: level.xpLeft, daysLeft: level.daysLeft }
+    return { ...row, xp: 50 + bonus(day) + (discipline(day) ? 20 : 0) + disciplinePoints(ledger.focus(), day), level: level.level, xpLeft: level.xpLeft, daysLeft: level.daysLeft }
   }
 }
 }
