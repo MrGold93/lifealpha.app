@@ -1,5 +1,5 @@
 rules_version = '2';
-// Time Ledger: each user reads and writes only their own data.
+// LifeAlpha: each user reads and writes only their own data.
 // Admins can see the list of accounts (users/{uid}) but never anyone's time data (users/{uid}/private/...).
 service cloud.firestore {
   match /databases/{database}/documents {

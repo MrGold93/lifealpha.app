@@ -1,4 +1,4 @@
-"""Time Ledger end-to-end tests.
+"""LifeAlpha end-to-end tests.
 
 Runs the real pages (index.html, app.html, admin.html) in Chromium against an
 in-browser stand-in for Firebase (tests/fake_backend.js) that enforces the same
