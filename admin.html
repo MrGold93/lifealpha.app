@@ -25,7 +25,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .credit{width:min(100% - 40px,1180px);margin:0 auto;padding:18px 0 32px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.credit a{color:#24664e;font-weight:600}
 .tabs{display:flex;gap:8px;margin-top:20px}.tabs button,.save button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 .tabs button[aria-pressed=true],.save button[type=submit]{background:#24664e;border-color:#24664e;color:#fff}
-#requirements{margin-top:24px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.pair h2+p{color:var(--muted);font-size:13px;margin:4px 0 10px}
+#requirementsForm{margin-top:24px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.pair h2+p{color:var(--muted);font-size:13px;margin:4px 0 10px}
 .rule{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #e7ece6}.rule small{display:block;color:var(--muted);font-size:12px}.rule div:first-child{flex:1;min-width:150px}
 .fields{display:flex;gap:12px;flex-wrap:wrap}.fields input{width:98px;margin-left:4px;padding:6px 8px;border:1px solid #cbdaca;border-radius:8px;font:inherit;font-variant-numeric:tabular-nums}.fields input[readonly]{background:var(--paper);color:var(--muted)}
 .save{position:sticky;bottom:34px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;box-shadow:0 6px 24px #17282018}
@@ -61,7 +61,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
       <p class="note">Counts come from each user's own app when they use it. Time entries stay private to each account.</p>
     </div>
   </div>
-  <form id="requirements" hidden>
+  <form id="requirementsForm" hidden>
     <div class="pair">
       <section class="card"><h2>Level requirements</h2><p>Both minimums apply. Set days to zero for XP alone. After the last level, the final XP interval repeats.</p><div id="levelRules"></div></section>
       <section class="card"><h2>Badge requirements</h2><p>Calendar awards always require full calendar periods.</p><div id="badgeRules"></div></section>
@@ -117,12 +117,12 @@ async function setUpRequirements(uid) {
   $('reasons').innerHTML = REASONS.map(([name, detail]) => `<li><b>${name}.</b> ${detail}</li>`).join('');
   const fill = rules => { for (const key of ['xp', 'days', 'badges']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); };
   const say = text => { $('feedback').textContent = text; };
-  const submit = $('requirements').querySelector('[type=submit]');
+  const submit = $('requirementsForm').querySelector('[type=submit]');
 
   fill(defaults);
   submit.disabled = true;
   $('loadDefaults').onclick = () => { fill(defaults); say('Defaults loaded. Save to use them.'); };
-  $('requirements').onsubmit = async event => {
+  $('requirementsForm').onsubmit = async event => {
     event.preventDefault();
     const read = key => defaults[key].map((_, i) => $(key + '-' + i).valueAsNumber);
     const edited = { xp: read('xp'), days: read('days'), badges: read('badges') };
@@ -156,7 +156,7 @@ else {
     const showTab = () => {
       const tab = location.hash === '#requirements' ? 'requirements' : 'accounts';
       for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
-      $('requirements').hidden = tab !== 'requirements';
+      $('requirementsForm').hidden = tab !== 'requirements';
       $('content').hidden = tab !== 'accounts' || !!accounts;
       $('state').hidden = tab !== 'accounts' || !accounts;
       $('state').textContent = accounts;

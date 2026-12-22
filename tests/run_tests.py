@@ -105,7 +105,7 @@ async def test_accounts(browser):
     check("changes save to the account", (await p.inner_text("#sidebarSync")).startswith("Saved"))
     await p.goto(BASE + "admin.html"); await p.wait_for_timeout(800)
     check("non-admin cannot use the admin page", "only for admins" in await p.inner_text("#state"))
-    check("non-admin cannot see the requirements", not await p.is_visible("#requirements") and not await p.is_visible("#tabs"))
+    check("non-admin cannot see the requirements", not await p.is_visible("#requirementsForm") and not await p.is_visible("#tabs"))
     check("creator line on the admin page", await p.evaluate("!!document.querySelector('.credit a[href=\"https://akorsic.com\"]')"))
     await p.goto(BASE + "app.html#profile"); await p.wait_for_timeout(1500)
     await p.click("#profileLogout"); await p.wait_for_timeout(1200)
@@ -349,10 +349,10 @@ async def test_progress(browser):
         await other.evaluate("location.hash='#breakdown'"); await other.wait_for_timeout(400)
     await save_challenges(); _, before = await account()
     await p.click("#adminLink"); await p.wait_for_timeout(1200)
-    check("admin page opens on the accounts", await p.is_visible("#rows") and not await p.is_visible("#requirements"))
+    check("admin page opens on the accounts", await p.is_visible("#rows") and not await p.is_visible("#requirementsForm"))
     await p.click("#tabs [data-tab=requirements]"); await p.wait_for_timeout(300)
-    check("admin page has the requirements", await p.is_visible("#requirements") and not await p.is_visible("#rows"))
-    send = "document.getElementById('requirements').requestSubmit()"
+    check("admin page has the requirements", await p.is_visible("#requirementsForm") and not await p.is_visible("#rows"))
+    send = "document.getElementById('requirementsForm').requestSubmit()"
     await p.fill("#xp-1", "0"); await p.evaluate(send); await p.wait_for_timeout(200)
     check("requirements: level steps must increase", "Increase XP" in await p.inner_text("#feedback"))
     await p.fill("#xp-1", "400"); await p.evaluate(send); await p.wait_for_timeout(500)
