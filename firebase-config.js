@@ -1,4 +1,4 @@
-// Firebase project settings for Time Ledger.
+// Firebase project settings for LifeAlpha.
 // These values are public by design (they only identify the project);
 // who can read or change data is decided by firestore.rules.
 //
