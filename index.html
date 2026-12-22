@@ -49,13 +49,15 @@ input{width:100%;border:1px solid #cbdaca;border-radius:10px;padding:10px 12px;b
 .signed-in{display:grid;gap:14px;text-align:center}.avatar{display:grid;place-items:center;width:58px;height:58px;margin:0 auto;border-radius:50%;background:var(--mint);color:#183626;font:600 26px Georgia,serif;background-size:cover}
 .notice{display:none;margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#fff6dc;border:1px solid #ecd9a0;color:#5b4810;font-size:13px}
 body.not-configured .notice{display:block}
+footer a{color:var(--green);font-weight:600}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13px}footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 [hidden]{display:none!important}
+body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hidden}
 @media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features{grid-template-columns:1fr}.hero{padding-top:40px}}
-@media(max-width:520px){.nav .hide-sm{display:none}.stats strong{font-size:16px}}
+@media(max-width:520px){.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}.wrap{width:min(100% - 28px,1120px)}}
 </style>
 </head>
-<body>
+<body class="checking">
 <header>
   <div class="wrap bar">
     <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</a>
@@ -140,7 +142,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
   </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 Time Ledger</span><span>Your data is yours. Admins can see who has an account, never what's in it.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Time Ledger · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></span><span>Your data is yours. Admins can see who has an account, never what's in it.</span></div></footer>
 
 <script>
 // Decorative week of made-up slots for the hero card.
@@ -201,7 +203,9 @@ if (!be.configured) {
       $('meAvatar').style.backgroundImage = user.photo ? `url("${user.photo}")` : '';
     }
   }
-  show(await be.currentUser());
+  const current = await be.currentUser();
+  if (current && !new URLSearchParams(location.search).has('home')) { location.replace(next); }
+  show(current);
   be.onUser(show);
   const busy = on => { for (const el of document.querySelectorAll('#authBox button')) el.disabled = on; };
   const done = () => location.assign(next);
@@ -228,6 +232,7 @@ if (!be.configured) {
   $('logoutBtn').onclick = logout; $('navLogout').onclick = logout;
 }
 if (location.hash === '#signup') setMode('signup');
+document.body.classList.remove('checking');
 </script>
 </body>
 </html>

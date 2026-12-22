@@ -22,13 +22,14 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .who{display:flex;align-items:center;gap:10px}.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mint);color:#183626;font:600 14px Georgia,serif;background-size:cover;flex:none}
 .tag{display:inline-block;padding:2px 7px;border-radius:6px;background:#e6efdc;color:#2f5a3f;font-size:11px;font-weight:650;margin-left:6px}
 .note{color:var(--muted);font-size:12px;margin-top:12px}.state{padding:40px;text-align:center;color:var(--muted)}
+.credit{width:min(100% - 40px,1180px);margin:0 auto;padding:18px 0 32px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.credit a{color:#24664e;font-weight:600}
 [hidden]{display:none!important}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header><div class="bar">
-  <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</a>
+  <a class="brand" href="./?home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</a>
   <nav class="nav"><a class="btn" href="app.html">My ledger</a><button class="btn" type="button" id="logout">Log out</button></nav>
 </div></header>
 <main>
@@ -52,6 +53,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
     </div>
   </div>
 </main>
+<footer class="credit">© 2026 Time Ledger · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></footer>
 <script type="module">
 import { backend, errorText, isAdminEmail } from './backend.js';
 const $ = id => document.getElementById(id);

@@ -52,7 +52,14 @@ export async function backend() {
     import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')
   ]);
   const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app);
+  // Stay signed in on this device until the user logs out (survives closing the browser).
+  let auth;
+  try {
+    auth = A.initializeAuth(app, {
+      persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence],
+      popupRedirectResolver: A.browserPopupRedirectResolver
+    });
+  } catch { auth = A.getAuth(app); }
   const db = F.getFirestore(app);
   const ready = new Promise(resolve => { const off = A.onAuthStateChanged(auth, user => { off(); resolve(user); }); });
   const shape = u => u && {
