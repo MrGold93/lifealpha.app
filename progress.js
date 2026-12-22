@@ -19,21 +19,7 @@ const FULL_DAY = 48
 
 // ---------- settings ----------
 const { challenges, badgeRules, disciplineDone, validRules, readRules } = window.progressRules
-const uniforms = [
-  ['Ocean flight','#286b8b','#e6b959','#183849'],
-  ['Alpine rescue','#e57442','#f5eee2','#433d49'],
-  ['Forest','#53735d','#cdd899','#213b39'],
-  ['Desert','#ba9769','#f4ddb6','#614b35'],
-  ['Navy','#213a5a','#dfbf78','#0c1a31'],
-  ['Winter','#e5ebee','#9abcc9','#415468']
-]
-// The character's build and face. Lengths are in the character's own units: its head is about 100 high.
-const characters = {
-  male: { name: 'Male', chest: 62, shoulder: 62, joint: 23, arm: 1, neck: 19, face: [43, 51, 39], power: .92, ear: 42,
-    eye: 1, brow: 2, lash: .9, tilt: .1, nose: [4.6, 6, 5], lips: ['#873f35', 5, 1.5] },
-  female: { name: 'Female', chest: 54, shoulder: 53, joint: 19, arm: .84, neck: 15, face: [39.5, 49, 37], power: 1, ear: 39,
-    eye: 1.13, brow: 1.3, lash: 1.6, tilt: .01, nose: [3.6, 5, 4], lips: ['#b4504f', 7, 2.3] }
-}
+const { uniforms, characters, starGraph } = window.figures
 const settings = {
   rules: readRules(saved),
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
@@ -106,271 +92,6 @@ function levelCard(xp, count, end) {
 }
 
 // ---------- the explorer ----------
-let yaw=-.16
-// Shared depth buffer for smooth intersections between the face, clothing and limbs.
-let portrait
-function portraitRenderer(){
-  const surface=document.createElement?.('canvas')
-  const gl=surface?.getContext('webgl',{antialias:true,alpha:true})
-  if(!gl)return null
-  const program=gl.createProgram()
-  function shader(type,src){
-    const sh=gl.createShader(type)
-    gl.shaderSource(sh,src)
-    gl.compileShader(sh)
-    gl.attachShader(program,sh)
-  }
-  shader(gl.VERTEX_SHADER,`
-    attribute vec3 p;
-    uniform vec3 center,radii;
-    uniform float angle,shape,turn;
-    varying mediump vec3 normal;
-    mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-    void main(){
-      vec3 v=sign(p)*pow(abs(p),vec3(shape))*radii;
-      vec3 n=sign(p)*pow(abs(p),vec3(2.0-shape))/radii;
-      v.xy=rot(angle)*v.xy;
-      n.xy=rot(angle)*n.xy;
-      v+=center;
-      v.xz=rot(-turn)*v.xz;
-      n.xz=rot(-turn)*n.xz;
-      normal=normalize(n);
-      float w=1.0-v.z/900.0;
-      gl_Position=vec4(2.25*v.x/360.0,(22.0*w-2.25*v.y)/290.0,-v.z/400.0,w);
-    }`)
-  shader(gl.FRAGMENT_SHADER,`
-    precision mediump float;
-    uniform vec3 tint;
-    varying mediump vec3 normal;
-    void main(){
-      vec3 n=normalize(normal);
-      vec3 light=normalize(vec3(-0.45,-0.65,0.8));
-      float diffuse=max(0.0,dot(n,light)*0.68+0.32);
-      float shine=pow(max(0.0,dot(n,normalize(light+vec3(0,0,1)))),28.0);
-      float edge=pow(1.0-clamp(n.z,0.0,1.0),3.0);
-      gl_FragColor=vec4(tint*(0.51+0.55*diffuse)+0.085*shine+vec3(0.11,0.19,0.2)*edge,1);
-    }`)
-  gl.linkProgram(program)
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null
-  gl.useProgram(program)
-  gl.enable(gl.DEPTH_TEST)
-  const verts=[],indices=[]
-  for(let j=0;j<=48;j++){
-    const lat=(j/48-.5)*Math.PI
-    for(let i=0;i<=80;i++){
-      const a=i*Math.PI/40,k=verts.length/3
-      verts.push(Math.cos(lat)*Math.sin(a),Math.sin(lat),Math.cos(lat)*Math.cos(a))
-      if(i&&j)indices.push(k-82,k-81,k,k,k-1,k-82)
-    }
-  }
-  for(const [type,values] of [[gl.ARRAY_BUFFER,new Float32Array(verts)],[gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices)]]){
-    gl.bindBuffer(type,gl.createBuffer())
-    gl.bufferData(type,values,gl.STATIC_DRAW)
-  }
-  const pos=gl.getAttribLocation(program,'p')
-  gl.enableVertexAttribArray(pos)
-  gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0)
-  const u={}
-  for(const key of ['turn','center','radii','tint','angle','shape'])u[key]=gl.getUniformLocation(program,key)
-  return {surface,begin(w,h,turn){
-    if(gl.isContextLost())return false
-    if(surface.width!==w){surface.width=w;surface.height=h}
-    gl.viewport(0,0,w,h)
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    gl.uniform1f(u.turn,turn)
-    return true
-  },solid(x,y,z,rx,ry,rz,rgb,angle,power){
-    gl.uniform3f(u.center,x,y,z)
-    gl.uniform3f(u.radii,rx,ry,rz)
-    gl.uniform3f(u.tint,...rgb.map(v=>v/255))
-    gl.uniform1f(u.angle,angle)
-    gl.uniform1f(u.shape,power)
-    gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
-  }}
-}
-function mountExplorer(canvas,pins,arriving){
-  const ctx=canvas.getContext('2d')
-  canvas.title=pins.map(pin=>pin.name+(pin.tier?" · "+pin.tier:"")).join(", ")
-  let animation
-  // Project a lit mesh of elliptical cross sections. Each limb has its own local axis.
-  function draw(pose){
-    // Match the canvas to the pixels it covers on this screen.
-    const scale=Math.min(4,Math.max(1,(canvas.clientHeight||290)/580*(window.devicePixelRatio||1)*1.5))
-    if(canvas.width!==Math.round(720*scale)){
-      canvas.width=Math.round(720*scale)
-      canvas.height=Math.round(580*scale)
-      ctx.setTransform(scale,0,0,scale,0,0)
-    }
-    const [name,suit,trim,dark]=uniforms[settings.uniform]
-    const body=characters[settings.sex],female=settings.sex==='female'
-    if(portrait===undefined)portrait=portraitRenderer()
-    const smooth=portrait?.begin(canvas.width,canvas.height,yaw)
-    const faces=[]
-    const cos=Math.cos(yaw),sin=Math.sin(yaw)
-    function project(x,y,z){
-      const depth=z*cos-x*sin
-      const scale=2.25*900/(900-depth)
-      return [360+scale*(x*cos+z*sin),268+scale*y,depth]
-    }
-    function solid(x,y,z,rx,ry,rz,color,rotation=0,power=1){
-      const c=Math.cos(rotation),s=Math.sin(rotation)
-      const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
-      if(smooth)return portrait.solid(x,y,z,rx,ry,rz,rgb,rotation,power)
-      // Share a smooth light field across the projected surface to avoid faceted shading.
-      const [cx,cy]=project(x,y,z)
-      const width=2.3*Math.hypot(rx*cos,rz*sin),height=2.3*ry
-      const radius=Math.max(width,height)
-      const fill=ctx.createRadialGradient(cx-width*.36,cy-height*.52,0,cx,cy,radius*1.08)
-      for(const [offset,mul,add] of [[0,1.06,14],[.52,1,0],[.9,.76,0],[1,.59,0]]){
-        fill.addColorStop(offset,'rgb('+rgb.map(k=>Math.round(k*mul+add)).join(',')+')')
-      }
-      const signed=v=>Math.sign(v)*Math.pow(Math.abs(v),power)
-      let previous
-      const rings=rx>=40?24:12
-      const segments=rx>=40?48:24
-      for(let j=0;j<=rings;j++){
-        const latitude=(j/rings-.5)*Math.PI
-        const ring=[]
-        for(let i=0;i<=segments;i++){
-          const a=i*2*Math.PI/segments
-          const u=rx*signed(Math.cos(latitude)*Math.sin(a)),v=ry*signed(Math.sin(latitude))
-          const w=rz*signed(Math.cos(latitude)*Math.cos(a))
-          ring.push(project(x+u*c-v*s,y+u*s+v*c,z+w))
-          if(!previous||!i)continue
-          const points=[previous[i-1],previous[i],ring[i],ring[i-1]]
-          const [p,q,r,t]=points
-          if((q[0]-t[0])*(r[1]-p[1])<=(q[1]-t[1])*(r[0]-p[0]))continue
-          faces.push({points,fill,depth:(p[2]+q[2]+r[2]+t[2])/4})
-        }
-        previous=ring
-      }
-    }
-    function limb(x,y,a,b,z,r,color){
-      solid((x+a)/2,(y+b)/2,z,r,Math.hypot(a-x,b-y)/2+r*.45,r,color,Math.atan2(x-a,b-y),.72)
-    }
-    solid(0,84,0,body.chest,69,32,suit,0,.62)
-    solid(0,85,32,3,60,2,dark)
-    const skin='#e3a276',hair='#382620'
-    solid(0,18,0,33,12,30,dark)
-    for(const side of [-1,1]){
-      solid(side*16,29,25,15,7,6,trim,-side*.5,.65)
-      solid(side*27,86,31,20,13,2,suit,0,.32)
-      solid(side*27,78,33,20,4,1.5,dark,0,.38)
-      solid(side*27,79,35,1.7,1.7,1,'#e1c592')
-    }
-    solid(0,6,0,body.neck,23,body.neck-1,'#b87555')
-    const head=-44+pose*4,face=body.face[2]
-    solid(0,head,0,...body.face,skin,0,body.power)
-    if(female){
-      // Shoulder-length hair, parted on one side and tucked behind the ears.
-      solid(0,head+16,-20,45,62,24,hair,0,.8)
-      solid(0,head-27,-6,43,30,38,hair)
-      solid(-15,head-37,12,30,17,28,'#49302a',-.3)
-      solid(-21,head-29,25,22,9,14,'#55372d',-.62)
-      solid(23,head-33,19,21,13,17,hair,.62)
-      for(const side of [-1,1])solid(41*side,head+17,-7,9,50,17,side<0?'#49302a':hair,-side*.06)
-    }else{
-      solid(0,head-31,-4,45,26,40,hair)
-      solid(-12,head-39,14,34,17,30,'#49302a',-.21)
-      solid(-17,head-31,28,26,10,14,'#55372d',-.35)
-      solid(27,head-32,21,17,12,16,hair,.56)
-    }
-    for(const side of [-1,1]){
-      solid(body.ear*side,head+3,0,6,11,7,skin)
-      solid((body.ear+1)*side,head+4,5,3,6,3,'#b87555')
-      if(!female)solid(39*side,head-17,4,5,15,12,hair)
-      solid(side*16,head-11,face-2,9,body.brow,2,hair,side*body.tilt)
-      solid(side*16,head-1,face-3,7.6*body.eye,5.3*body.eye,4,'#fff6df')
-      solid(side*15,head-1,face,4.4*body.eye,5*body.eye,2.4,'#285355')
-      solid(side*15,head-1,face+2,2.9*body.eye,3.8*body.eye,1.7,'#162226')
-      solid(side*15-1,head-3,face+4,1.3,1.3,1,'#ffffff')
-      solid(side*15,head-6*body.eye,face-1,7.2*body.eye,body.lash,1,hair,side*.05)
-      solid(side*6,head+20,face-2,6,1.3,2,'#803e32',-side*.32)
-    }
-    solid(0,head+7,face,...body.nose,'#d58b62')
-    solid(0,head+21,face-2,body.lips[1],body.lips[2],2,body.lips[0])
-    for(const side of [-1,1]){
-      solid((body.shoulder-2)*side,46,0,body.joint,body.joint,body.joint+3,suit)
-      solid((body.shoulder-3)*side,56-body.joint,7,body.joint-2,7,body.joint-3,trim,side*.26)
-      const lift=side===-1?pose:0
-      const shoulder=.3+1.79*lift
-      const x=side*(body.shoulder+61*Math.sin(shoulder)),y=48+61*Math.cos(shoulder)
-      limb(body.shoulder*side,48,x,y,0,18*body.arm,suit)
-      solid(x,y,5,18*body.arm,18*body.arm,20*body.arm,dark)
-      const bend=2.57*lift
-      const depth=21+38*Math.sin(Math.PI*lift)
-      const wristX=x-side*65*Math.sin(bend)*lift,wristY=y+65*Math.cos(bend)
-      limb(x,y,wristX,wristY,depth,15*body.arm,suit)
-      solid(wristX,wristY,depth+5,14*body.arm,10,14*body.arm,trim,lift*.65)
-      limb(wristX,wristY,wristX+30*Math.sin(2.16*lift),wristY+30*Math.cos(2.16*lift),depth+10,9*body.arm,dark)
-    }
-    ctx.clearRect(0,0,720,580)
-    if(smooth)ctx.drawImage(portrait.surface,0,0,720,580)
-    ctx.lineWidth=1.1
-    for(const {points,fill} of faces.sort((a,b)=>a.depth-b.depth)){
-      ctx.beginPath()
-      for(const [x,y] of points)ctx.lineTo(x,y)
-      ctx.closePath()
-      ctx.fillStyle=ctx.strokeStyle=fill
-      ctx.fill()
-      ctx.stroke()
-    }
-    ctx.save()
-    // Each chest panel holds up to nine of the same symbols used in Achievements.
-    ctx.textAlign='center'
-    ctx.textBaseline='middle'
-    ctx.font='23px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'
-    const split=pins.length<=6?pins.length:Math.ceil(pins.length/2)
-    for(const [side,group] of [[1,pins.slice(0,split)],[-1,pins.slice(split)]]){
-      const rows=Math.ceil(group.length/3)
-      group.forEach((pin,i)=>{
-        const row=Math.floor(i/3),count=Math.min(3,group.length-row*3)
-        const x=side*28+(i%3-(count-1)/2)*15
-        const y=rows===3?50+row*15:rows===2?54+row*15:62
-        const [px,py]=project(x,y,34-Math.pow(x/43,3)*Math.sign(x)*4)
-        ctx.save()
-        ctx.translate(px,py)
-        ctx.scale(Math.max(.45,cos-side*.2*sin),1)
-        ctx.beginPath()
-        ctx.arc(0,0,15.8,0,2*Math.PI)
-        ctx.fillStyle='#10231f'
-        ctx.fill()
-        ctx.lineWidth=1.8
-        ctx.strokeStyle='#ffdc91'
-        ctx.stroke()
-        ctx.fillStyle='#fff'
-        ctx.fillText(pin.icon,0,1)
-        ctx.restore()
-      })
-    }
-    ctx.restore()
-  }
-  function salute(){
-    cancelAnimationFrame(animation)
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){draw(1);setTimeout(()=>draw(0),1000);return}
-    const start=performance.now()
-    function frame(time){
-      if(!canvas.isConnected)return
-      const t=Math.max(0,(time-start)/1550)
-      draw(Math.sin(Math.min(1,t*3,Math.max(0,1-t)*3)*Math.PI/2))
-      if(t<1)animation=requestAnimationFrame(frame)
-    }
-    animation=requestAnimationFrame(frame)
-  }
-  let origin
-  canvas.onpointerdown=e=>{origin=e.clientX;canvas.setPointerCapture(e.pointerId)}
-  canvas.onclick=e=>{if(!e.detail||Math.abs(e.clientX-origin)<5)salute()}
-  canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();salute()}}
-  canvas.onpointermove=e=>{
-    if(!canvas.hasPointerCapture(e.pointerId))return
-    yaw=Math.min(.85,Math.max(-.85,yaw+e.movementX*.01))
-    draw(0)
-  }
-  draw(0)
-  if(arriving&&!matchMedia('(prefers-reduced-motion: reduce)').matches)salute()
-  return ()=>draw(0)
-}
-
 // ---------- overview ----------
 function daily(row) {
   const count = logged(selected), done = discipline(selected), points = disciplinePoints(ledger.focus(), selected), goalsDone = checked(selected)
@@ -477,20 +198,8 @@ function overallScore() {
   <div class="pg-ovr-stats">${stat('This day', whole(mean(span(1), 'rating')))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(month.length ? Math.max(...month.map(r => r.rating)) : null))}</div></div></div>`
 }
 function goalRadar() {
-  const axes = goalMetrics()
-  const point = (i, r) => [210 + Math.sin(i * 2 * Math.PI / axes.length) * r, 175 - Math.cos(i * 2 * Math.PI / axes.length) * r]
-  const polygon = r => axes.map((_, i) => point(i, r).join(',')).join(' ')
-  const scores = axes.map(([, n, t]) => t ? n / t : 0)
-  const tip = i => axes[i][0] + ' · ' + (axes[i][2] ? Math.round(scores[i] * 100) + '% · ' : 'No data · ') + axes[i][3]   // shown when pointing at the graph
   return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'}</p></div><a class="btn" href="#goals">Edit goals</a></div>
-  <div class="pg-radar"><svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal: ${escapeText(axes.map((_, i) => tip(i)).join('; '))}">
-  ${[30, 60, 90, 120].map(r => `<polygon points="${polygon(r)}" class="pg-web"/>`).join('')}
-  ${axes.map(([name], i) => {
-    const [x, y] = point(i, 146)
-    return `<polyline points="210,175 ${point(i, 120)}" class="pg-web"/><text x="${x}" y="${y + 4}" text-anchor="middle">${escapeText(name.length > 16 ? name.slice(0, 14) + '…' : name)}<title>${escapeText(tip(i))}</title></text>`
-  }).join('')}
-  <polygon points="${scores.map((s, i) => point(i, s * 120).join(',')).join(' ')}" class="pg-shape"/>
-  ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"><title>${escapeText(tip(i))}</title></circle>` }).join('')}</svg>
+  <div class="pg-radar">${starGraph(goalMetrics())}
   ${overallScore()}</div></section>`
 }
 function recap(history) {
@@ -733,7 +442,7 @@ function render() {
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), sevenDays: recap(history), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
-  const redraw = mountExplorer(el('pgExplorer'), pins, !arrived)
+  const redraw = figures.mountCharacter(el('pgExplorer'), settings, pins, !arrived)
   el('pgUniform').onchange = event => {
     settings.uniform = Number(event.target.value)
     save()
@@ -789,7 +498,7 @@ el('challengeForm').addEventListener('submit', event => {
 // ---------- the character, chosen on the Profile page ----------
 function renderCharacter() {
   refresh()
-  const redraw = mountExplorer(el('profileCharacter'), medals(rows.filter(r => r.day <= limit), limit).pins)
+  const redraw = figures.mountCharacter(el('profileCharacter'), settings, medals(rows.filter(r => r.day <= limit), limit).pins)
   const buttons = Object.entries(characters).map(([sex, { name }]) => {
     const button = document.createElement('button')
     button.type = 'button'

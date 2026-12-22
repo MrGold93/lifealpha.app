@@ -34,6 +34,22 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
+/* The character and the star graph, with example data. Both are drawn by figures.js. */
+.showcase{padding:8px 0 56px}.showcase .wrap>p{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}
+.showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
+.scene{position:relative;isolation:isolate;overflow:hidden;min-height:400px;padding:28px 30px;border-radius:22px;background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
+.scene-art,.scene-art::before,.scene-art::after{position:absolute;inset:0;z-index:-1;content:""}
+.scene-art{background:radial-gradient(circle at 81% 40%,#ffdf9e 0 42px,#ffe0a32b 43px,transparent 125px);mask-image:linear-gradient(to right,transparent 25%,#000 62%)}
+.scene-art::before{background:#327165;clip-path:polygon(25% 100%,61% 40%,66% 55%,71% 21%,79% 63%,88% 40%,92% 48%,100% 12%,100% 100%)}
+.scene-art::after{background:linear-gradient(140deg,#318573,#0e302b);clip-path:polygon(36% 100%,60% 48%,68% 69%,75% 47%,83% 75%,93% 36%,100% 58%,100% 100%)}
+.scene-text{width:42%}.scene h3{margin:4px 0 12px;font:400 38px Georgia,serif}.scene p{color:#d6e8df;font-size:14px}.scene small{color:#d6e8df;font-size:12px}
+.tag{color:#ffdc91;font-size:12px;font-weight:650}.scene .xp{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.xp-bar{height:7px;margin:7px 0 12px;border-radius:7px;overflow:hidden;background:#0b1c1880}.xp-bar i{display:block;width:41%;height:100%;border-radius:7px;background:#ffdc91}
+#homeCharacter{position:absolute;right:0;bottom:0;width:62%;height:94%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
+#homeCharacter:focus-visible{outline:3px solid #ffdc91;outline-offset:-4px}
+.balance{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}.balance h3{font-size:18px}.balance .tag{color:#855a10}.balance p{margin-top:4px;color:var(--muted);font-size:14px}
+#homeStar{margin:auto 0}#homeStar svg{display:block;width:100%;overflow:visible}#homeStar text{fill:var(--ink);font-size:13px}#homeStar circle{fill:#855a10}
+.pg-web{fill:none;stroke:var(--line)}.pg-shape{fill:#2f7d59;fill-opacity:.25;stroke:#2f7d59;stroke-width:3}
 .auth-section{display:grid;grid-template-columns:1fr minmax(320px,420px);gap:48px;align-items:start}
 .auth-section .intro p{color:var(--muted);margin-top:12px;max-width:42ch}
 .auth-section ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:9px;color:var(--muted)}.auth-section li::before{content:"✓";color:#24664e;font-weight:700;margin-right:9px}
@@ -53,8 +69,8 @@ footer a{color:var(--green);font-weight:600}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13px}footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 [hidden]{display:none!important}
 body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hidden}
-@media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features{grid-template-columns:1fr}.hero{padding-top:40px}}
-@media(max-width:520px){.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}.wrap{width:min(100% - 28px,1120px)}}
+@media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features,.showcase-grid{grid-template-columns:1fr}.hero{padding-top:40px}}
+@media(max-width:520px){.scene{padding:22px 20px 0}.scene-text{width:100%}.scene-art{opacity:.45}#homeCharacter{position:static;display:block;width:100%;height:260px;margin-top:6px}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}.wrap{width:min(100% - 28px,1120px)}}
 </style>
 </head>
 <body class="checking">
@@ -94,6 +110,22 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <div class="stats"><div><strong>7.4 h</strong><span>Sleep a day</span></div><div><strong>5.1 h</strong><span>Productive</span></div><div><strong>72%</strong><span>Day rating</span></div></div>
     </div>
   </div>
+
+  <section class="showcase" id="showcase">
+    <div class="wrap">
+      <h2>Level up your character. Keep your life in balance.</h2>
+      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win, and the star graph shows how close you are to each goal.</p>
+      <div class="showcase-grid">
+        <div class="scene"><div class="scene-art"></div>
+          <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
+            <div class="xp"><b>22,960 XP</b><small>30,000 XP</small></div><div class="xp-bar"><i></i></div>
+            <p>Click to salute. Drag to turn.</p></div>
+          <canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas>
+        </div>
+        <div class="balance"><span class="tag">Example · Last 30 days</span><h3>Goal balance</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
+      </div>
+    </div>
+  </section>
 
   <section id="features">
     <div class="wrap">
@@ -144,6 +176,19 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 
 <footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></span><span>Your data is yours. Admins can see who has an account, never what's in it.</span></div></footer>
 
+<script src="figures.js"></script>
+<script>
+// Example character and star graph, with made-up values.
+(function(){
+  const medals=[['Bronze','🥉'],['Early advantage','🌅'],['Active lifestyle','🏃'],['Productive week','🚀'],['Lifelong learner','🎓']].map(([name,icon])=>({name,icon}));
+  const canvas=document.getElementById('homeCharacter');
+  figures.mountCharacter(canvas,{uniform:0,sex:'male'},medals,false);
+  // Salute once, when the visitor scrolls to the character.
+  new IntersectionObserver((entries,observer)=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();canvas.click();}},{threshold:.5}).observe(canvas);
+  const goals=[['Work',82,'Goal 5 h · daily'],['Sleep',94,'Goal 7 h · daily'],['Family',76,'Goal 2 h · daily'],['Sport',58,'Goal 30 min · daily'],['Reading',71,'Goal 30 min · daily'],['Learning',88,'Goal 30 min · daily'],['Discipline',80,'All three values'],['Time log',100,'All 48 slots']];
+  document.getElementById('homeStar').innerHTML=figures.starGraph(goals.map(([name,score,detail])=>[name,score,100,detail]));
+})();
+</script>
 <script>
 // Decorative week of made-up slots for the hero card.
 (function(){

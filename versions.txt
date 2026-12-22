@@ -13,3 +13,4 @@
 13 | 2026-12-22 | Streaks | Days and weeks in a row for logging, working, creating, reading, learning and sport, on the Dashboard.
 14 | 2026-12-22 | Choose your character | Choose a female or male character in Profile. The character beside your level changes with it. Needs version 12.
 15 | 2026-12-22 | Requirements in Admin | Level and badge requirements moved from the Dashboard to the Admin page, for admins only.
+16 | 2026-12-22 | Character on the home page | The character and the star graph on the public home page, with example data. Needs version 14.
