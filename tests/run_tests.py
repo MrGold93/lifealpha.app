@@ -187,6 +187,15 @@ async def test_resources(browser):
     nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
     check("resources: tab sits next to Goals", nav.index("resources") == nav.index("goals") + 1, str(nav))
     await go("resources"); await p.wait_for_timeout(300)
+    fields = await p.evaluate("window.lifeAlphaResources.fields.map(f=>f.key)")
+    plain = await p.evaluate("""async keys=>{const bad=[],root=document.createElement('div');
+      for(const field of keys){window.lifeAlphaResources.render(root,{role:{title:'x',field},goals:['1.01','1.02','1.03','1.04','1.05','1.06','2.02','2.03','2.04','3.01'].map(activityId=>({activityId})).concat({type:'wake'}),names:new Map()});
+        for(const n of root.querySelectorAll('.resource-item'))if(n.querySelector('a').textContent==='Find on Amazon'&&n.querySelector('.small')&&!/^https:\\/\\/covers\\.openlibrary\\.org\\/b\\/id\\/\\d+-M\\.jpg$/.test(n.querySelector('.book-cover img')?.src??''))bad.push(n.querySelector('h3').textContent)}
+      return bad}""", fields)
+    check("resources: every book has a front cover", len(fields) == 13 and not plain, str(plain))
+    # the test browser cannot reach the cover server, so the plain cover has to take over
+    await p.wait_for_timeout(600)
+    check("resources: a missing picture falls back to a plain cover", await p.evaluate("[...document.querySelectorAll('#resourcesContent .book-cover')].every(n=>n.querySelector('.book-plain')||n.querySelector('img')?.naturalWidth>20)"))
     check("resources: useful before a goal is set", "No goal set yet" in await p.inner_text("#resourcesContent") and await p.locator(".resource-item").count() >= 6)
     async def save(title, field=""):
         await go("goals"); await p.wait_for_timeout(200)
@@ -442,7 +451,10 @@ async def test_dashboard_lock(browser):
     await p.evaluate("scrollTo({top:0,behavior:'instant'})"); box = await p.locator("#level").bounding_box()
     await p.evaluate("document.querySelector('#checkin').scrollIntoView({block:'center',behavior:'instant'})")
     top = await p.evaluate("scrollY"); box = await p.locator("#checkin").bounding_box()
-    await p.mouse.move(box["x"] + 8, box["y"] + 60); await p.mouse.down(); await p.mouse.move(box["x"] + 60, 880, steps=6); await p.wait_for_timeout(700)
+    await p.mouse.move(box["x"] + 8, box["y"] + 60); await p.mouse.down(); await p.mouse.move(box["x"] + 60, 880, steps=6)
+    for _ in range(20):   # scrolling runs per frame, so a busy machine needs longer
+        await p.wait_for_timeout(200)
+        if await p.evaluate("scrollY") > top + 200: break
     check("unlocked: the page scrolls while dragging", await p.evaluate("scrollY") > top + 200); await p.mouse.up(); await p.wait_for_timeout(200)
     # Letting go in the gap between two sections uses the marked place.
     await p.evaluate("document.querySelector('#goalBalance').scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})")

@@ -139,6 +139,70 @@ const resourceFields = {
       ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
   }
 }
+// Front covers come from Open Library (openlibrary.org/dev/docs/api/covers): book title -> cover number.
+// A book without one, or whose picture does not load, shows a plain cover with its title and author.
+const covers = {
+  'Atomic Habits': 12539702,
+  'Deep Work': 7988607,
+  'So Good They Can’t Ignore You': 9215292,
+  'Range': 10101241,
+  'The Pragmatic Programmer': 10143650,
+  'A Philosophy of Software Design': 10352230,
+  'Designing Data-Intensive Applications': 8434671,
+  'Refactoring': 8507565,
+  'Python for Data Analysis': 7548132,
+  'Storytelling with Data': 7932707,
+  'Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow': 9388208,
+  'Naked Statistics': 8425495,
+  'The Design of Everyday Things': 15385850,
+  'Don’t Make Me Think': 10329409,
+  'Universal Principles of Design': 868272,
+  'Thinking with Type': 812786,
+  'Peak Performance': 10405023,
+  'Endure': 8814451,
+  'The Champion’s Mind': 14370897,
+  'Science and Practice of Strength Training': 13174218,
+  'The Checklist Manifesto': 8231866,
+  'How Doctors Think': 395015,
+  'Being Mortal': 8477368,
+  'When Breath Becomes Air': 11463139,
+  'Influence': 431011,
+  'Made to Stick': 7004880,
+  'Building a StoryBrand': 8458703,
+  'SPIN Selling': 55114,
+  'The Psychology of Money': 10389354,
+  'Financial Intelligence': 864069,
+  'The Intelligent Investor': 36434,
+  'Investment Banking': 9233432,
+  'Getting to Yes': 96165,
+  'Thinking Like a Lawyer': 8481320,
+  'Legal Writing in Plain English': 13192604,
+  'Making Your Case': 12489943,
+  'The Mom Test': 10660557,
+  'The Lean Startup': 7104760,
+  'Zero to One': 9002334,
+  'The Hard Thing About Hard Things': 7279515,
+  'Why Don’t Students Like School?': 6431913,
+  'Make It Stick': 8188891,
+  'Teach Like a Champion': 12414964,
+  'The Courage to Teach': 548318,
+  'The War of Art': 288439,
+  'Bird by Bird': 240973,
+  'Steal Like an Artist': 7244512,
+  'On Writing': 9255939,
+  'The Making of a Manager': 8805106,
+  'High Output Management': 11427954,
+  'Radical Candor': 8088432,
+  'The Five Dysfunctions of a Team': 6872805,
+  'The Miracle Morning': 8539416,
+  'Meditations': 211529,
+  'Spark': 2379210,
+  'How to Read a Book': 405381,
+  'The Seven Principles for Making Marriage Work': 390037,
+  'The Nature Fix': 8826393,
+  'Digital Minimalism': 8507540,
+  'Why We Sleep': 8814155
+}
 // The first field that matches wins, so "marketing manager" is marketing and "yoga teacher" is fitness.
 const matchOrder = ['fitness', 'health', 'data', 'design', 'software', 'marketing', 'finance', 'law', 'founder', 'teaching', 'creative', 'leader']
 const goalBooks = {
@@ -182,7 +246,20 @@ window.lifeAlphaResources = {
       box.append(el('p', why), link)
       return box
     }
-    const book = ([title, author, why]) => card(title, author, why, shop(title + ' ' + author), 'Find on Amazon')
+    const book = ([title, author, why]) => {
+      const item = card(title, author, why, shop(title + ' ' + author), 'Find on Amazon')
+      const frame = el('div', '', 'book-cover'), plain = el('div', '', 'book-plain')
+      plain.setAttribute('aria-hidden', 'true'); plain.append(el('b', title), el('span', author)); frame.append(plain)
+      if (covers[title]) {
+        const picture = el('img')
+        picture.alt = 'Front cover of ' + title; picture.loading = 'lazy'; picture.referrerPolicy = 'no-referrer'
+        picture.addEventListener('load', () => plain.remove()); picture.addEventListener('error', () => picture.remove())
+        picture.src = 'https://covers.openlibrary.org/b/id/' + covers[title] + '-M.jpg'
+        frame.append(picture)
+      }
+      item.prepend(frame)
+      return item
+    }
     const section = (title, note, items) => {
       const box = el('section', '', 'card'), grid = el('div', '', 'resource-grid'), head = el('div', '', 'heading'), words = el('div')
       words.append(el('h2', title)); if (note) words.append(el('p', note))
@@ -209,6 +286,9 @@ window.lifeAlphaResources = {
       item.prepend(el('span', goal.type === 'wake' ? 'Wake-up goal' : names.get(goal.activityId) + ' goal', 'chip')); extra.push(item)
     }
     if (extra.length) root.append(section('For my time goals', 'Based on the targets in Goals.', extra))
+    const credit = el('p', 'Book covers: ', 'small'), source = el('a', 'Open Library')
+    source.href = 'https://openlibrary.org'; source.target = '_blank'; source.rel = 'noopener'
+    credit.append(source); root.append(credit)
     if (affiliate.amazonTag || Object.keys(affiliate.partnerLinks).length)
       root.append(el('p', (affiliate.amazonTag ? 'As an Amazon Associate I earn from qualifying purchases. ' : '') + 'Some links on this page are affiliate links: LifeAlpha may earn a commission, at no extra cost to you.', 'small'))
   }
