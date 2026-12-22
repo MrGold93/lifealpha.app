@@ -238,8 +238,9 @@ async def test_progress(browser):
     await p.uncheck("#challenge3"); await p.fill("#challengeHours0", "3.5"); await p.click("#challengeForm [type=submit]")
     check("goals: weekly challenges save", "saved" in await p.inner_text("#challengeStatus"))
     await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
-    radar, week = await p.inner_text("#pgRadar"), await p.inner_text("#pgWeek")
+    radar, week = await p.text_content("#pgRadar"), await p.inner_text("#pgWeek")
     check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 45 min" in radar, radar[:200])
+    check("goal balance: only the graph and the score", await p.evaluate("[...document.querySelector('#pgRadar .pg-radar').children].map(n=>n.id||n.tagName).join()") == "svg,pgOverall")
     check("progress: uses the weekly challenges from the Goals page", "3.5 h per day" in week and "Sport" not in week, week)
     check("overall: daily rating is no challenge and no part of the graph", "Daily rating" not in week and "Daily rating" not in await p.text_content("#pgRadar svg"), week)
     # The overall score uses the same ratings as the seven-day card.

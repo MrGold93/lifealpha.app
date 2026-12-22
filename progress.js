@@ -426,9 +426,8 @@ function goalMetrics() {
   function amount(name, actual, target, count, schedule, maximum = false) {
     const duration = m => m >= 60 ? number(m / 60) + ' h' : number(m) + ' min'
     const ratio = maximum ? (actual <= target ? 1 : target / actual) : actual / target
-    const gap = maximum ? actual - target : target - actual
     const detail = (count ? 'Avg ' + duration(actual) + ' · ' : '') + (maximum ? 'Limit ' : 'Goal ') + duration(target) + ' · ' + schedule
-    return [name, count ? Math.min(1, ratio) : 0, count ? 1 : 0, detail, count ? (gap > 0 ? duration(gap) + (maximum ? ' over' : ' left') : maximum ? 'Within limit' : 'Goal met') : 'No data']
+    return [name, count ? Math.min(1, ratio) : 0, count ? 1 : 0, detail]
   }
   const axes = ledger.goals.map(goal => {
     const scheduled = dates.filter(day => ledger.goalApplies(goal, day))
@@ -460,17 +459,17 @@ function goalRadar() {
   const point = (i, r) => [210 + Math.sin(i * 2 * Math.PI / axes.length) * r, 175 - Math.cos(i * 2 * Math.PI / axes.length) * r]
   const polygon = r => axes.map((_, i) => point(i, r).join(',')).join(' ')
   const scores = axes.map(([, n, t]) => t ? n / t : 0)
-  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'} · Average time against the daily target, capped at 100%. Wake-up, discipline and time log show the share of days completed.</p></div><a class="btn" href="#goals">Edit goals</a></div>
-  <div class="pg-radar"><div><svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal">
+  const tip = i => axes[i][0] + ' · ' + (axes[i][2] ? Math.round(scores[i] * 100) + '% · ' : 'No data · ') + axes[i][3]   // shown when pointing at the graph
+  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'}</p></div><a class="btn" href="#goals">Edit goals</a></div>
+  <div class="pg-radar"><svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal: ${escapeText(axes.map((_, i) => tip(i)).join('; '))}">
   ${[30, 60, 90, 120].map(r => `<polygon points="${polygon(r)}" class="pg-web"/>`).join('')}
   ${axes.map(([name], i) => {
     const [x, y] = point(i, 146)
-    return `<polyline points="210,175 ${point(i, 120)}" class="pg-web"/><text x="${x}" y="${y + 4}" text-anchor="middle">${axes.length > 10 ? i + 1 : escapeText(name.length > 16 ? name.slice(0, 14) + '…' : name)}</text>`
+    return `<polyline points="210,175 ${point(i, 120)}" class="pg-web"/><text x="${x}" y="${y + 4}" text-anchor="middle">${escapeText(name.length > 16 ? name.slice(0, 14) + '…' : name)}<title>${escapeText(tip(i))}</title></text>`
   }).join('')}
   <polygon points="${scores.map((s, i) => point(i, s * 120).join(',')).join(' ')}" class="pg-shape"/>
-  ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"/>` }).join('')}</svg>
-  ${overallScore()}</div>
-  <div>${axes.map(([name, n, t, detail, gap], i) => `<div class="pg-task"><span>${axes.length > 10 ? i + 1 + '. ' : ''}${escapeText(name)}<small>${detail}</small></span><small>${gap ?? (t ? n + ' of ' + t + ' days' : 'No measurements')}</small><b class="pg-good">${t ? Math.round(scores[i] * 100) + '%' : '—'}</b></div>`).join('')}</div></div></section>`
+  ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"><title>${escapeText(tip(i))}</title></circle>` }).join('')}</svg>
+  ${overallScore()}</div></section>`
 }
 function recap(history) {
   const period = history.filter(r => r.day > selected - 7)
