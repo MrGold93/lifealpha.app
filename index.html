@@ -34,7 +34,7 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
-/* The character and the star graph, with example data. Both are drawn by figures.js. */
+/* The character, the star graph and the daily ratings, with example data. figures.js draws the first two. */
 .showcase{padding:8px 0 56px}.showcase .wrap>p{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}
 .showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
 .scene{position:relative;isolation:isolate;overflow:hidden;min-height:400px;padding:28px 30px;border-radius:22px;background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
@@ -49,6 +49,12 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 #homeCharacter:focus-visible{outline:3px solid #ffdc91;outline-offset:-4px}
 .balance{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}.balance h3{font-size:18px}.balance .tag{color:#855a10}.balance p{margin-top:4px;color:var(--muted);font-size:14px}
 #homeStar{margin:auto 0}#homeStar svg{display:block;width:100%;overflow:visible}#homeStar text{fill:var(--ink);font-size:13px}#homeStar circle{fill:#855a10}
+.ratings{margin-top:16px}.ratings .head{display:flex;justify-content:space-between;align-items:end;gap:12px 24px;flex-wrap:wrap}
+.ratings-key{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.ratings-key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#438c71;vertical-align:-1px}.ratings-key .line::before{height:4px;border-radius:2px;background:#7042a2;vertical-align:3px}
+.ratings-plot{position:relative;height:240px;margin:22px 0 0 44px}.ratings-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ratings-plot .level{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.ratings-plot .level span{position:absolute;right:100%;margin-right:8px;transform:translateY(-50%);color:var(--muted);font-size:12px}
+.ratings-axis{position:relative;display:flex;justify-content:space-between;margin:8px 0 0 44px;color:var(--muted);font-size:12px}
+.ratings-axis .at{position:absolute;transform:translateX(-50%)}.ratings rect{fill:#438c71}.ratings polyline{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .pg-web{fill:none;stroke:var(--line)}.pg-shape{fill:#2f7d59;fill-opacity:.25;stroke:#2f7d59;stroke-width:3}
 .auth-section{display:grid;grid-template-columns:1fr minmax(320px,420px);gap:48px;align-items:start}
 .auth-section .intro p{color:var(--muted);margin-top:12px;max-width:42ch}
@@ -70,7 +76,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 [hidden]{display:none!important}
 body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hidden}
 @media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features,.showcase-grid{grid-template-columns:1fr}.hero{padding-top:40px}}
-@media(max-width:520px){.scene{padding:22px 20px 0}.scene-text{width:100%}.scene-art{opacity:.45}#homeCharacter{position:static;display:block;width:100%;height:260px;margin-top:6px}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}.wrap{width:min(100% - 28px,1120px)}}
+@media(max-width:520px){.ratings-plot{height:190px}.scene{padding:22px 20px 0}.scene-text{width:100%}.scene-art{opacity:.45}#homeCharacter{position:static;display:block;width:100%;height:260px;margin-top:6px}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}.wrap{width:min(100% - 28px,1120px)}}
 </style>
 </head>
 <body class="checking">
@@ -123,6 +129,12 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
           <canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas>
         </div>
         <div class="balance"><span class="tag">Example · Last 30 days</span><h3>Goal balance</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
+      </div>
+      <div class="balance ratings">
+        <div class="head"><div><span class="tag">Example · Last 90 days</span><h3>Daily rating</h3><p>Every fully logged day gets a score from how you spent it. The line shows whether you are improving.</p></div>
+        <div class="ratings-key"><span>Daily rating</span><span class="line">7-day average</span></div></div>
+        <div class="ratings-plot" id="homeRatings"></div>
+        <div class="ratings-axis"><span>90 days ago</span><span class="at" style="left:33.3%">60</span><span class="at" style="left:66.7%">30</span><span>Today</span></div>
       </div>
     </div>
   </section>
@@ -178,7 +190,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 
 <script src="figures.js"></script>
 <script>
-// Example character and star graph, with made-up values.
+// Example character, star graph and daily ratings, with made-up values.
 (function(){
   const medals=[['Bronze','🥉'],['Early advantage','🌅'],['Active lifestyle','🏃'],['Productive week','🚀'],['Lifelong learner','🎓']].map(([name,icon])=>({name,icon}));
   const canvas=document.getElementById('homeCharacter');
@@ -187,6 +199,16 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   new IntersectionObserver((entries,observer)=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();canvas.click();}},{threshold:.5}).observe(canvas);
   const goals=[['Work',82,'Goal 5 h · daily'],['Sleep',94,'Goal 7 h · daily'],['Family',76,'Goal 2 h · daily'],['Sport',58,'Goal 30 min · daily'],['Reading',71,'Goal 30 min · daily'],['Learning',88,'Goal 30 min · daily'],['Discipline',80,'All three values'],['Time log',100,'All 48 slots']];
   document.getElementById('homeStar').innerHTML=figures.starGraph(goals.map(([name,score,detail])=>[name,score,100,detail]));
+
+  // 96 made-up ratings: the first 6 only feed the 7-day average of the 90 days shown.
+  let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const ratings=Array.from({length:96},(_,i)=>Math.round(Math.min(96,Math.max(18,50+i*.26+7*Math.sin(i/9)-(i%7>4?9:0)+(rnd()-.5)*26))));
+  const shown=ratings.slice(6),average=shown.map((_,i)=>ratings.slice(i,i+7).reduce((a,b)=>a+b)/7);
+  const line=average.map((v,i)=>(i+.5)+','+(100-v)).join(' '),plot=document.getElementById('homeRatings');
+  plot.innerHTML=[0,25,50,75,100].map(v=>`<div class="level" style="bottom:${v}%"><span>${v}%</span></div>`).join('')+
+    `<svg viewBox="0 0 90 100" preserveAspectRatio="none" role="img" aria-label="Example: daily ratings over 90 days. The 7-day average rises from ${Math.round(average[0])}% to ${Math.round(average[89])}%.">`+
+    shown.map((v,i)=>`<rect x="${i+.12}" y="${100-v}" width=".76" height="${v}"><title>${v}%</title></rect>`).join('')+
+    `<polyline points="${line}" stroke="#fff" stroke-width="6"/><polyline points="${line}" stroke="#7042a2" stroke-width="3"/></svg>`;
 })();
 </script>
 <script>
