@@ -241,20 +241,17 @@ async def test_progress(browser):
     radar, week = await p.inner_text("#pgRadar"), await p.inner_text("#pgWeek")
     check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 45 min" in radar, radar[:200])
     check("progress: uses the weekly challenges from the Goals page", "3.5 h per day" in week and "Sport" not in week, week)
-    async def rating_days():
-        text = await p.inner_text("#pgWeek")
-        return int(text.split("Daily rating")[1].split("%")[1].replace("✓", "").split()[0]), text
-    async def rating_target(value):
-        await go("goals"); await p.fill("#challengeHours6", value); await p.click("#challengeForm [type=submit]"); await go("breakdown")
-    check("challenge: daily rating starts at 70% on 5 days", "At least 70%" in week and "Goal 5" in week.split("Daily rating")[1], week)
-    await p.click("#progressBack")   # the sample's last week has one day; the week before is full
-    await rating_target("1"); easy, _ = await rating_days()
-    await rating_target("100"); hard, text = await rating_days()
-    check("challenge: daily rating counts days at or above the target", easy >= hard and 4 <= hard <= 5 and easy <= 7 and "At least 100%" in text, f"{easy} {hard} {text}")
-    # Choices saved before the rating challenge existed keep their values.
-    await p.evaluate("(()=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),r=s.progress.rules;r.hours.length=6;r.frequency.length=6;s.progress.enabled.length=6;s.savedAt=Date.now()+5000;window.ledgerCloud.queue(()=>JSON.stringify(s));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))})()")
+    check("overall: daily rating is no challenge and no part of the graph", "Daily rating" not in week and "Daily rating" not in await p.text_content("#pgRadar svg"), week)
+    # The overall score uses the same ratings as the seven-day card.
+    score = await p.evaluate("Number(document.querySelector('#pgOverall .pg-ovr strong').textContent)")
+    stats = await p.evaluate("[...document.querySelectorAll('.pg-ovr-stats strong')].map(n=>Number(n.textContent))")
+    recap = await p.evaluate("Number(document.querySelector('#pgRecap').textContent.match(/([\\d.]+)%Avg/)[1])")
+    check("overall: score sits below the graph", await p.evaluate("document.querySelector('#pgOverall').getBoundingClientRect().top>=document.querySelector('#pgRadar svg').getBoundingClientRect().bottom"))
+    check("overall: agrees with the seven-day average", stats[1] == round(recap) and 0 < score < 100 and stats[2] >= score, f"{score} {stats} {recap}")
+    # Choices saved while the rating was a seventh challenge keep their values.
+    await p.evaluate("(()=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),r=s.progress.rules;r.hours.push(70);r.frequency.push(5);s.progress.enabled.push(true);s.savedAt=Date.now()+5000;window.ledgerCloud.queue(()=>JSON.stringify(s));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))})()")
     await p.reload(); await p.wait_for_timeout(1800); await go("goals")
-    check("challenge: older saved choices are kept", await p.input_value("#challengeHours0") == "3.5" and not await p.is_checked("#challenge3") and await p.input_value("#challengeHours6") == "70" and await p.is_checked("#challenge6"))
+    check("challenge: older saved choices are kept", await p.input_value("#challengeHours0") == "3.5" and not await p.is_checked("#challenge3") and await p.locator("#challenge6").count() == 0)
     await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
     await p.select_option("#pgUniform", "2")
     await tab("achievements")

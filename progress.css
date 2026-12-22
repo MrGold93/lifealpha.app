@@ -92,3 +92,13 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 }
 
 #dashboardSections{margin-top:18px}
+
+/* Overall score below the Goal balance graph */
+.pg-overall{display:flex;align-items:center;gap:18px;width:min(100%,370px);margin:10px auto 0;padding:14px 20px;border-radius:16px;color:#20262b;background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}
+.pg-overall.gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}
+.pg-overall.bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}
+.pg-overall small,#pgRadar .pg-overall small{display:block;color:inherit;opacity:.85}
+.pg-ovr{text-align:center;padding-right:18px;border-right:1px solid currentColor}
+.pg-ovr strong{display:block;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.pg-ovr small{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.pg-ovr-stats{display:flex;gap:18px;margin-top:8px}.pg-ovr-stats strong{font-size:19px}
