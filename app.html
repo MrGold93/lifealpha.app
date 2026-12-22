@@ -303,7 +303,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.1</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.2</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -5141,7 +5141,7 @@ routeView();
 })();
 </script>
 <script type="module">
-import { backend, errorText, isAdminEmail } from './backend.js';
+import { backend, errorText, isAdminEmail, environment } from './backend.js';
 const $ = id => document.getElementById(id);
 const DEFAULT_ACTIVITIES = [{"code": "1.01", "name": "Mindset", "screen": "Screen off"}, {"code": "1.02", "name": "Learning / research", "screen": "Mixed"}, {"code": "1.03", "name": "Work", "screen": "Mixed"}, {"code": "1.04", "name": "Sport", "screen": "Screen off"}, {"code": "1.05", "name": "Reading", "screen": "Mixed"}, {"code": "1.06", "name": "Creation", "screen": "Mixed"}, {"code": "2.01", "name": "Family", "screen": "Mixed"}, {"code": "2.02", "name": "Love", "screen": "Screen off"}, {"code": "2.03", "name": "Nature", "screen": "Screen off"}, {"code": "2.04", "name": "Gaming", "screen": "Mixed"}, {"code": "2.05", "name": "Screen activity", "screen": "Screen on"}, {"code": "2.06", "name": "Socialising", "screen": "Mixed"}, {"code": "2.07", "name": "Music", "screen": "Mixed"}, {"code": "3.01", "name": "Sleep", "screen": "Screen off"}, {"code": "4.01", "name": "Meals", "screen": "Screen off"}, {"code": "4.02", "name": "Errands", "screen": "Mixed"}, {"code": "4.03", "name": "Driving", "screen": "Screen off"}, {"code": "4.04", "name": "Preparation", "screen": "Mixed"}];
 const loadText = text => { $('loadText').textContent = text; };
@@ -5240,6 +5240,7 @@ async function start(user) {
   const run = document.createElement('script'); run.textContent = app.textContent; document.body.append(run);
   show();
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
+  if (environment === 'staging') import('./staging-comments.js').then(m => m.mountComments(be, user.uid)).catch(error => console.warn('Comments are unavailable', error));
 }
 
 // ---- Import: backup .json, an older locked/unlocked Time Ledger page, or the original page ----

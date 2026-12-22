@@ -19,6 +19,8 @@ Every change goes through staging first. Nothing is edited directly on `main`.
 
 The site picks its Firebase project from the address it is opened at (see `firebase-config.js`), so testing on staging can never touch real accounts or data. Staging shows a red **STAGING** bar at the bottom of every page.
 
+Staging also has a **Comment** button (`staging-comments.js`): click a section and write what should change. The live site never loads it.
+
 ## What lives where
 
 - **GitHub:** all code, every update and its full history, the tests, and both websites.

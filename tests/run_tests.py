@@ -262,13 +262,54 @@ async def test_progress(browser):
     check("progress: admin can change the requirements", "400 XP" in await p.inner_text("#pgProfile"))
     check("no page errors (progress)", not errors, "; ".join(errors))
 
+async def test_comments(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "comments@example.com"); await p.wait_for_timeout(500)
+    async def comment(selector, text):
+        await p.click("#commentBar button >> nth=0"); await p.click(selector); await p.wait_for_timeout(200)
+        title = await p.inner_text("#commentDialog h2"); await p.fill("#commentDialog textarea", text); await p.click("#commentDialog [type=submit]"); await p.wait_for_timeout(300)
+        return title
+    await p.evaluate("location.hash='#progress'"); await p.wait_for_timeout(400)
+    title = await comment("#pgCalendar h2", "Make the <b>calendar</b> bigger")
+    check("comments: a click names the page and section", title == "Progress · Overview · Consistency", title)
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(400)
+    await comment(".slot >> nth=3", "Bigger slots")
+    check("comments: picking does not use the page", not await p.is_visible("#activityDialog"))
+    await p.wait_for_timeout(900)
+    check("comments: only this page's pin shows", await p.locator("#commentPins button").count() == 1)
+    await p.reload(); await p.wait_for_timeout(2500)
+    check("comments: come back from the account", await p.inner_text("#commentBar button >> nth=1") == "2")
+    await p.click("#commentBar button >> nth=1")
+    check("comments: text is shown as written", "Make the <b>calendar</b> bigger" in await p.inner_text("#commentPanel"))
+    await p.click(".comment-item:has-text('calendar') >> text=Show"); await p.wait_for_timeout(1200)
+    check("comments: Show opens the section", p.url.endswith("#progress") and await p.locator("#commentPins button").count() == 1)
+    await p.click(".comment-item:has-text('Bigger slots') >> text=Delete"); await p.wait_for_timeout(300)
+    check("comments: delete removes it", await p.inner_text("#commentBar button >> nth=1") == "1")
+    await p.evaluate("window.ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))"); await p.wait_for_timeout(3200)
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.reload(); await p.wait_for_timeout(2500)
+    check("comments: saving the ledger keeps them", await p.inner_text("#commentBar button >> nth=1") == "1")
+    wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    check("phone: comments fit the screen", wide <= 1, f"{wide}px too wide")
+    check("no page errors (comments)", not errors, "; ".join(errors))
+
+async def test_comments_stay_off_live(browser):
+    live = "https://lifealpha.app/"; loaded = []
+    ctx = await browser.new_context(); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
+    async def local(route):
+        path = route.request.url.split(live, 1)[1].split("?")[0].split("#")[0] or "index.html"; loaded.append(path); f = ROOT / path
+        await route.fulfill(status=200 if f.is_file() else 404, body=f.read_bytes() if f.is_file() else b"", content_type=mimetypes.guess_type(str(f))[0] or "text/plain")
+    await ctx.route(live + "**", local)   # every request is answered from this folder; the real site is not contacted
+    p = await ctx.new_page(); await p.goto(live); await p.wait_for_timeout(400)
+    await p.click("#tabSignup"); await p.fill("#emailInput", "live@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_timeout(3000)
+    check("live site never loads comments", "app.html" in loaded and "staging-comments.js" not in loaded and await p.locator("#commentBar").count() == 0, str(loaded))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_comments, test_comments_stay_off_live):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
