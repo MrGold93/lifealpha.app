@@ -105,6 +105,7 @@ async def test_accounts(browser):
     check("changes save to the account", (await p.inner_text("#sidebarSync")).startswith("Saved"))
     await p.goto(BASE + "admin.html"); await p.wait_for_timeout(800)
     check("non-admin cannot use the admin page", "only for admins" in await p.inner_text("#state"))
+    check("non-admin cannot see the requirements", not await p.is_visible("#requirementsForm") and not await p.is_visible("#tabs"))
     check("creator line on the admin page", await p.evaluate("!!document.querySelector('.credit a[href=\"https://akorsic.com\"]')"))
     await p.goto(BASE + "app.html#profile"); await p.wait_for_timeout(1500)
     await p.click("#profileLogout"); await p.wait_for_timeout(1200)
@@ -345,7 +346,7 @@ async def test_progress(browser):
     await go("breakdown")
     check("progress: new account starts at level 1", "Level 1" in await p.inner_text("#pgProfile") and "0 of 100 XP" in await p.inner_text("#pgCheckin"))
     for name in ["achievements", "year", "overview"]: await tab(name)
-    check("progress: requirements are hidden from users", not await p.is_visible("#progressTabs [data-tab=requirements]"))
+    check("progress: requirements are not on the Dashboard", not await p.locator("[data-tab=requirements]").count())
     await go("profile"); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
 
     await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
@@ -434,11 +435,39 @@ async def test_progress(browser):
 
     await p.evaluate("window.ledgerCloud.logout()"); await p.wait_for_timeout(1200)
     await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await p.wait_for_timeout(2500)
-    await go("breakdown"); await tab("requirements")
-    await p.fill("#pg-xp-1", "0"); await p.evaluate("document.getElementById('pgRequirements').requestSubmit()")
-    check("progress: level steps must increase", "Increase XP" in await p.inner_text("#pgFeedback"))
-    await p.fill("#pg-xp-1", "400"); await p.evaluate("document.getElementById('pgRequirements').requestSubmit()"); await tab("overview")
-    check("progress: admin can change the requirements", "400 XP" in await p.inner_text("#pgProfile"))
+    await go("breakdown")
+    check("requirements are not on the Dashboard, for the admin either", not await p.locator("[data-tab=requirements]").count())
+    # A second dashboard stays open while the requirements change, then saves its own state.
+    other = await p.context.new_page(); await other.goto(BASE + "app.html#breakdown"); await other.wait_for_timeout(2000)
+    async def account():
+        state = json.loads(await p.evaluate("JSON.parse(localStorage.getItem('fake:db'))['ledger/'+localStorage.getItem('fake:session')].state"))
+        rules = state.pop("progress")["rules"]; state.pop("savedAt"); return rules, state
+    async def save_challenges():
+        await other.evaluate("location.hash='#goals'"); await other.wait_for_timeout(400)
+        await other.evaluate("document.getElementById('challengeForm').requestSubmit()"); await other.wait_for_timeout(3200)
+        await other.evaluate("location.hash='#breakdown'"); await other.wait_for_timeout(400)
+    await save_challenges(); _, before = await account()
+    await p.click("#adminLink"); await p.wait_for_timeout(1200)
+    check("admin page opens on the accounts", await p.is_visible("#rows") and not await p.is_visible("#requirementsForm"))
+    await p.click("#tabs [data-tab=requirements]"); await p.wait_for_timeout(300)
+    check("admin page has the requirements", await p.is_visible("#requirementsForm") and not await p.is_visible("#rows"))
+    send = "document.getElementById('requirementsForm').requestSubmit()"
+    await p.fill("#xp-1", "0"); await p.evaluate(send); await p.wait_for_timeout(200)
+    check("requirements: level steps must increase", "Increase XP" in await p.inner_text("#feedback"))
+    await p.fill("#xp-1", "400"); await p.evaluate(send); await p.wait_for_timeout(500)
+    check("requirements: saved", "Saved" in await p.inner_text("#feedback"))
+    check("requirements: an open dashboard follows", "400 XP" in await other.inner_text("#pgProfile"))
+    await save_challenges(); await other.close()
+    await p.set_viewport_size({"width": 390, "height": 844})
+    wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    check("phone: requirements fit the screen", wide <= 1, f"{wide}px too wide")
+    await p.set_viewport_size({"width": 1300, "height": 860})
+    await p.reload(); await p.wait_for_timeout(1200)
+    check("requirements: come back after a reload", await p.input_value("#xp-1") == "400")
+    await p.goto(BASE + "app.html#breakdown"); await p.wait_for_timeout(2000)
+    check("requirements: the Dashboard uses them", "400 XP" in await p.inner_text("#pgProfile"))
+    rules, after = await account()
+    check("requirements: nothing else in the account changes", rules["xp"][1] == 400 and after == before)
     check("no page errors (progress)", not errors, "; ".join(errors))
 
 async def test_saved_choices(browser):

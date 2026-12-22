@@ -1,6 +1,7 @@
 // Progress on the Dashboard: levels, daily check-in, consistency, weekly review, achievements and year in review.
 // Everything is calculated from the ledger that app.html already holds. The few things a person
-// chooses here (weekly challenges, character, uniform, checked goals, requirements) are saved in their account.
+// chooses here (weekly challenges, character, uniform, checked goals) are saved in their account.
+// The level and badge requirements live in rules.js. An admin edits them on admin.html.
 //
 // usage: const progress = window.createProgress(ledger, saved, save)
 //   ledger  live view of the time log, supplied by app.html
@@ -17,11 +18,7 @@ const stat = (label, value) => `<div><strong>${value}</strong><small>${label}</s
 const FULL_DAY = 48
 
 // ---------- settings ----------
-const thresholds = [0,500,1500,3000,6000,10000,18000,30000,50000,75000,100000,150000,200000,250000,300000,350000,400000,450000,500000,550000]
-const challenges = [
-  ['Productivity','productive',2,5],['Sleep','sleep',7,5],['Family','family',2,5],
-  ['Sport','sport',.5,3],['Reading','reading',.5,4],['Learning','learning',.5,4]
-]
+const { challenges, badgeRules, disciplineDone, validRules, readRules } = window.progressRules
 const uniforms = [
   ['Ocean flight','#286b8b','#e6b959','#183849'],
   ['Alpine rescue','#e57442','#f5eee2','#433d49'],
@@ -37,26 +34,8 @@ const characters = {
   female: { name: 'Female', chest: 54, shoulder: 53, joint: 19, arm: .84, neck: 15, face: [39.5, 49, 37], power: 1, ear: 39,
     eye: 1.13, brow: 1.3, lash: 1.6, tilt: .01, nose: [3.6, 5, 4], lips: ['#b4504f', 7, 2.3] }
 }
-const defaults = {
-  xp: thresholds, days: thresholds.map(() => 0), badges: badgeRules().map(rule => rule[1]),
-  hours: challenges.map(c => c[2]), frequency: challenges.map(c => c[3])
-}
-function validRules(candidate) {
-  return Object.keys(defaults).every(key => Array.isArray(candidate?.[key]) && candidate[key].length === defaults[key].length &&
-    candidate[key].every((v, i, a) => {
-      if (!Number.isFinite(v)) return false
-      if (key === 'hours') return v > 0 && v <= 24 && Number.isInteger(2 * v)
-      if (!Number.isSafeInteger(v) || v > 10000000) return false
-      if (key === 'frequency') return v >= 1 && v <= 7
-      if (key === 'badges') return v >= 1
-      return i === 0 ? v === 0 : key === 'xp' ? v > a[i - 1] : v >= a[i - 1]
-    }))
-}
-const savedRules = { ...defaults, ...saved?.rules }
-// The list of challenges has changed over time: keep the saved values for those that remain.
-for (const key of ['hours', 'frequency']) if (Array.isArray(savedRules[key])) savedRules[key] = defaults[key].map((value, i) => savedRules[key][i] ?? value)
 const settings = {
-  rules: validRules(savedRules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, savedRules[key]])) : defaults,
+  rules: readRules(saved),
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
@@ -92,7 +71,6 @@ function refresh() {
   limit = Math.max(ledger.last, today)
   selected = Math.min(limit, Math.max(Math.min(ledger.first, today), selected))
 }
-const disciplineDone = (focus, day) => focus.get(day)?.values.every(v => v !== null) === true
 const discipline = day => disciplineDone(ledger.focus(), day)
 // J.R., Fokus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
 const disciplinePoints = (focus, day) => Math.max(0, Math.round(focus.get(day)?.total ?? 0))
@@ -614,27 +592,6 @@ function milestones(track) {
     return `<div title="${ledger.fmt(a)} – ${ledger.fmt(b)} · All 48 slots per day"><div class="pg-row"><b>${name}</b><small>${n}/${target}${n === target ? ' ✓' : ''}</small></div>${bar(n / target)}</div>`
   }).join('')}</div></section>`
 }
-// name, target, description, value of one day, weekly (true: total per week, 'average': mean of a full week)
-function badgeRules() {
-  return [
-    ...[['Bronze',100],['Silver',365],['Gold',1000],['Diamond',2000],['Legacy',3650]].map(([name, n]) => [name, n, 'complete logs', () => true]),
-    ['Early advantage', 30, 'days starting productive work before 09:00', r => r.firstSlot >= 0 && r.firstSlot < 18],
-    ['Deep focus', 2, 'hours on average for the longest daily focus block (7 complete days)', r => r.longest / 60, 'average'],
-    ['Active lifestyle', 3, 'days with 30+ minutes of sport', r => r.sport >= .5, true],
-    ['Family time', 14, 'hours with family', r => r.family, true],
-    ['Recovery', 365, 'days with 7+ sleep hours', r => r.sleep >= 7],
-    ['Bookworm', 100, 'hours of reading', r => r.reading],
-    ['Lifelong learner', 7, 'hours of learning', r => r.learning, true],
-    ['Creator', 40, 'hours of Work', r => r.work, true],
-    ['Productive week', 25, 'hours of productive activity', r => r.productive, true],
-    ['Reading habit', 2, 'hours of reading', r => r.reading, true],
-    ['Balanced day', 10, 'days with 3+ productive hours, 7+ hours of sleep and 2+ family hours', r => r.productive >= 3 && r.sleep >= 7 && r.family >= 2],
-    ['Discipline', 7, 'fully logged days with J.R., Fokus and N.R. recorded', (r, focus) => disciplineDone(focus, r.day)],
-    ['Rested focus', 3, 'days with 7+ hours of sleep and a 90-minute focus block', r => r.sleep >= 7 && r.longest >= 90, true],
-    ['Learn and create', 2, 'days with 30+ minutes of learning and 1+ hour of creation', r => r.learning >= .5 && r.workCreation - r.work >= 1, true],
-    ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true]
-  ]
-}
 const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭']
 function badgeStats(history, end, since = -Infinity) {
   const focus = ledger.focus()
@@ -707,40 +664,6 @@ function records(period, earned) {
   <div class="pg-tiles">${earned.map(b => `<article><b class="pg-good">${b.icon} &nbsp;${b.name}${b.tier ? ' · ' + b.tier : ''}</b><p>× ${number(b.level)} · Latest ${ledger.fmt(b.last)}</p></article>`).join('')}</div></section>`
 }
 
-// ---------- requirements (admin accounts) ----------
-const guide = [
-  ['Immediate gratification','Complete 48 slots for the celebration and daily summary.','overview','pgCheckin'],
-  ['Visible progress','See the XP you have earned and the gap to your next level.','overview','pgProfile'],
-  ['Achievement','Check the date and count for each award you earned.','achievements','pgEarned'],
-  ['Consistency','Follow the day, week, month, quarter, half-year and year of daily inputs.','achievements','pgInputs'],
-  ['Competence','Compare personal records with earlier days.','year','pgRecords'],
-  ['Curiosity','Explore a finding calculated from your own activity history.','overview','pgFinding'],
-  ['Anticipation','Check the latest weekly comparison and the next review date.','overview','pgWeekly'],
-  ['Collection','Find the badges still in reach and see what each takes.','achievements','pgRemaining'],
-  ['Identity','Choose a uniform and see your medals on the chest.','overview','pgProfile'],
-  ['Autonomy','Choose weekly challenges and set qualifying days.','goals','challengeForm'],
-  ['Recognition','See a specific accomplishment from the last recorded week.','overview','pgWeekly'],
-  ['Meaning','Choose the daily goals that matter to you and track progress.','goals','goalResults']
-]
-function requirements(values = settings.rules) {
-  const field = (key, i, label, min, max = 10000000) => `<label>${label} <input required type="number" id="pg-${key}-${i}" value="${values[key][i]}" min="${min}" max="${max}" step="1" ${!i && key !== 'badges' ? 'readonly' : ''}></label>`
-  return `<form id="pgRequirements" class="stack"><div class="pg-grid"><section class="card"><h2>Level requirements</h2><p>Both minimums apply. Set days to zero for XP alone. After the last level, the final XP interval repeats.</p>
-  ${thresholds.map((_, i) => `<div class="pg-row"><b>Level ${i + 1}</b><div class="pg-actions">${field('xp', i, 'XP', 0)}${field('days', i, 'Days', 0)}</div></div>`).join('')}</section>
-  <section class="card"><h2>Badge requirements</h2><p>Calendar awards always require full calendar periods.</p>
-  ${badgeRules().map(([name, , description, , weekly], i) => { const hours = description.startsWith('hours'); return `<div class="pg-row"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div>${field('badges', i, hours ? 'Hours' : 'Days', 1, weekly ? (hours ? (weekly === 'average' ? 24 : 168) : 7) : undefined)}</div>` }).join('')}</section></div>
-  <section class="card pg-savebar"><button class="btn primary" type="submit">Save requirements</button><button type="button" class="btn" data-act="defaults">Load defaults</button><span id="pgFeedback" role="status">Applies to your own account.</span></section></form>
-  <details class="card"><summary>12 reasons to return</summary><div class="pg-tiles">${guide.map(([name, detail], i) => `<button type="button" class="btn pg-guide" data-jump="${i}"><strong>${name}</strong><small>${detail}</small></button>`).join('')}</div></details>`
-}
-function saveRequirements(event) {
-  event.preventDefault()
-  const candidate = { ...settings.rules }
-  for (const key of ['xp', 'days', 'badges']) candidate[key] = defaults[key].map((_, i) => el('pg-' + key + '-' + i).valueAsNumber)
-  if (!validRules(candidate)) { el('pgFeedback').textContent = 'Increase XP with every level and keep minimum days equal or increasing.'; return }
-  settings.rules = candidate
-  save()
-  el('pgFeedback').textContent = 'Saved · Progress recalculated'
-}
-
 // ---------- dialogs ----------
 function show(title, body) {
   el('progressMessage').innerHTML = '<h2>' + title + '</h2>' + body
@@ -786,18 +709,13 @@ function render() {
   root.hidden = tab === 'overview'
   el('layoutLock').hidden = tab !== 'overview'
   for (const button of document.querySelectorAll('#progressTabs button')) button.setAttribute('aria-pressed', String(button.dataset.tab === tab))
-  el('progressDates').hidden = year || tab === 'requirements'
+  el('progressDates').hidden = year
   el('progressYears').hidden = !year || !rows.length
   el('progressDay').min = ledger.iso(Math.min(ledger.first, today))
   el('progressDay').max = ledger.iso(limit)
   el('progressDay').value = ledger.iso(selected)
   el('progressBack').disabled = selected <= ledger.first
   el('progressNext').disabled = selected >= limit
-  if (tab === 'requirements') {
-    root.innerHTML = requirements()
-    el('pgRequirements').onsubmit = saveRequirements
-    return
-  }
   if (year) {
     const years = [...new Set(rows.map(r => ledger.date(r.day).getUTCFullYear()))].reverse()
     if (reviewYear !== 'all' && !years.includes(reviewYear)) reviewYear = years[0] ?? 'all'
@@ -825,28 +743,15 @@ function render() {
 }
 function pick(day) { selected = day; render() }
 page.addEventListener('click', event => {
-  const target = event.target.closest('[data-act],[data-date],[data-jump]')
+  const target = event.target.closest('[data-act],[data-date]')
   if (!target) return
-  const { act, date, jump } = target.dataset
+  const { act, date } = target.dataset
   if (date !== undefined) { pick(Number(date)); page.querySelector('.picked')?.focus({ preventScroll: true }); return }
-  if (jump !== undefined) {
-    const [, , page, id] = guide[Number(jump)]
-    if (page === 'goals') location.hash = '#goals'
-    else { tab = page; if (id === 'pgCheckin') selected = Math.min(limit, ledger.latest); render() }
-    setTimeout(() => {
-      const node = el(id)
-      node?.scrollIntoView({ block: 'center' })
-      node?.classList.add('pg-spotlight')
-      setTimeout(() => node?.classList.remove('pg-spotlight'), 2500)
-    }, 60)
-    return
-  }
   const row = rows.find(r => r.day === selected)
   if (act === 'entry') ledger.openDay(selected)
   if (act === 'review' && row) showReview(row)
   if (act === 'goals' && row) showGoals(row)
   if (act === 'xp') showExperience(shownEnd)
-  if (act === 'defaults') { root.innerHTML = requirements(defaults); el('pgRequirements').onsubmit = saveRequirements }
 })
 el('progressTabs').addEventListener('click', event => {
   if (!event.target.dataset.tab) return
@@ -863,7 +768,6 @@ el('progressNext').addEventListener('click', () => pick(selected + 1))
 el('progressToday').addEventListener('click', () => pick(today))
 el('progressLatest').addEventListener('click', () => pick(ledger.latest))
 el('closeProgressDialog').addEventListener('click', () => el('progressDialog').close())
-el('progressTabs').querySelector('[data-tab=requirements]').hidden = !ledger.isAdmin
 
 // ---------- weekly challenges, edited on the Goals page ----------
 function renderChallenges() {
@@ -906,6 +810,8 @@ return {
   settings,
   renderChallenges,
   renderCharacter,
+  // Requirements saved on the Admin page while this page is open.
+  useRules(saved) { settings.rules = readRules(saved); if (page.offsetParent) { refresh(); render() } },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {

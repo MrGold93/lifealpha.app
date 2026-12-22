@@ -347,7 +347,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <div id="dashboardView">
   <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
   <div class="pg-controls">
-    <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button><button type="button" data-tab="requirements" aria-pressed="false" hidden>Requirements</button></div>
+    <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button></div>
     <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates"><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div></div>
   </div>
   <div id="progressContent"></div>
@@ -827,6 +827,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 </dialog>
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
+<script src="rules.js"></script>
 <script src="progress.js"></script>
 <script src="resources.js"></script>
 <script type="text/plain" id="appCode">
@@ -4781,9 +4782,10 @@ if(chatWindow){
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
   goals,activities,daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
-  today:localToday,isAdmin:window.ledgerCloud.isAdmin,
+  today:localToday,
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
+window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
 function showSharedChatSummary(){
   if(!sharedChatSummary)return;
   $('ledgerChatContext').checked=true;
@@ -5456,6 +5458,12 @@ async function start(user) {
     if (local && savedAt(local) > savedAt(record.layout)) window.ledgerCloud.saveLayout(local);
     else if (record.layout) localStorage.setItem(key, record.layout);
   } catch (error) { console.warn('Could not restore the layout', error); }
+
+  // Requirements saved on the Admin page reach a dashboard that is already open, so it never saves the old ones over them.
+  addEventListener('storage', event => {
+    if (event.key === 'time-ledger-state-v2:' + user.uid && event.newValue) window.useSavedRules?.(event.newValue);
+  });
+  addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
   const app = $('appCode');
   const add = (id, text) => { const s = document.createElement('script'); s.type = 'application/json'; s.id = id; s.textContent = text; app.before(s); };

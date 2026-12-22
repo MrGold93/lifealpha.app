@@ -23,7 +23,15 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .tag{display:inline-block;padding:2px 7px;border-radius:6px;background:#e6efdc;color:#2f5a3f;font-size:11px;font-weight:650;margin-left:6px}
 .note{color:var(--muted);font-size:12px;margin-top:12px}.state{padding:40px;text-align:center;color:var(--muted)}
 .credit{width:min(100% - 40px,1180px);margin:0 auto;padding:18px 0 32px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.credit a{color:#24664e;font-weight:600}
+.tabs{display:flex;gap:8px;margin-top:20px}.tabs button,.save button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-pressed=true],.save button[type=submit]{background:#24664e;border-color:#24664e;color:#fff}
+#requirementsForm{margin-top:24px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.pair h2+p{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.rule{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #e7ece6}.rule small{display:block;color:var(--muted);font-size:12px}.rule div:first-child{flex:1;min-width:150px}
+.fields{display:flex;gap:12px;flex-wrap:wrap}.fields input{width:98px;margin-left:4px;padding:6px 8px;border:1px solid #cbdaca;border-radius:8px;font:inherit;font-variant-numeric:tabular-nums}.fields input[readonly]{background:var(--paper);color:var(--muted)}
+.save{position:sticky;bottom:34px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;box-shadow:0 6px 24px #17282018}
+.reasons{margin-top:18px}.reasons summary{cursor:pointer;font-weight:650}.reasons ul{columns:2;gap:24px;margin:12px 0 0;padding-left:18px}.reasons li{margin-bottom:8px;break-inside:avoid}
 [hidden]{display:none!important}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.reasons ul{columns:1}}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -34,9 +42,10 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 </div></header>
 <main>
   <h1>Admin</h1>
-  <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
-  <div id="state" class="state">Loading accounts…</div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="requirements">Requirements</button></div>
+  <div id="state" class="state">Loading…</div>
   <div id="content" hidden>
+    <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
     <div class="tiles">
       <div class="tile"><span>Accounts</span><strong id="tUsers">0</strong></div>
       <div class="tile"><span>Active in the last 7 days</span><strong id="tActive">0</strong></div>
@@ -52,13 +61,90 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
       <p class="note">Counts come from each user's own app when they use it. Time entries stay private to each account.</p>
     </div>
   </div>
+  <form id="requirementsForm" hidden>
+    <div class="pair">
+      <section class="card"><h2>Level requirements</h2><p>Both minimums apply. Set days to zero for XP alone. After the last level, the final XP interval repeats.</p><div id="levelRules"></div></section>
+      <section class="card"><h2>Badge requirements</h2><p>Calendar awards always require full calendar periods.</p><div id="badgeRules"></div></section>
+    </div>
+    <div class="card save"><button type="submit">Save requirements</button><button type="button" id="loadDefaults">Load defaults</button><span id="feedback" role="status"></span></div>
+    <details class="card reasons"><summary>12 reasons to return</summary><ul id="reasons"></ul></details>
+  </form>
 </main>
 <footer class="credit">© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></footer>
+<script src="rules.js"></script>
 <script type="module">
 import { backend, errorText, isAdminEmail } from './backend.js';
 const $ = id => document.getElementById(id);
 const be = await backend();
 const fail = text => { $('state').textContent = text; };
+const REASONS = [
+  ['Immediate gratification', 'Complete 48 slots for the celebration and daily summary.'],
+  ['Visible progress', 'See the XP you have earned and the gap to your next level.'],
+  ['Achievement', 'Check the date and count for each award you earned.'],
+  ['Consistency', 'Follow the day, week, month, quarter, half-year and year of daily inputs.'],
+  ['Competence', 'Compare personal records with earlier days.'],
+  ['Curiosity', 'Explore a finding calculated from your own activity history.'],
+  ['Anticipation', 'Check the latest weekly comparison and the next review date.'],
+  ['Collection', 'Find the badges still in reach and see what each takes.'],
+  ['Identity', 'Choose a uniform and see your medals on the chest.'],
+  ['Autonomy', 'Choose weekly challenges and set qualifying days.'],
+  ['Recognition', 'See a specific accomplishment from the last recorded week.'],
+  ['Meaning', 'Choose the daily goals that matter to you and track progress.']
+];
+
+// Level and badge requirements of the admin's own account. They live in the account's saved state, next to its time log.
+async function setUpRequirements(uid) {
+  const { defaults, badgeRules, validRules, readRules } = window.progressRules;
+  const localKey = 'time-ledger-state-v2:' + uid;
+  const savedAt = state => Number(state?.savedAt) || 0;
+  // The newest state: this browser can hold changes that have not reached the account yet.
+  const load = async () => {
+    const record = await be.loadLedger(uid);
+    if (!record) return null;
+    const cloud = JSON.parse(record.state || '{}');
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(localKey) || 'null'); } catch {}
+    return savedAt(local) > savedAt(cloud) ? local : cloud;
+  };
+  const field = (key, i, label, min, max = 10000000) =>
+    `<label>${label} <input required type="number" id="${key}-${i}" min="${min}" max="${max}" step="1"${!i && key !== 'badges' ? ' readonly' : ''}></label>`;
+  $('levelRules').innerHTML = defaults.xp.map((_, i) => `<div class="rule"><div><b>Level ${i + 1}</b></div><div class="fields">${field('xp', i, 'XP', 0)}${field('days', i, 'Days', 0)}</div></div>`).join('');
+  $('badgeRules').innerHTML = badgeRules().map(([name, , description, , weekly], i) => {
+    const hours = description.startsWith('hours');
+    const max = weekly ? (hours ? (weekly === 'average' ? 24 : 168) : 7) : undefined;
+    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : 'Days', 1, max)}</div></div>`;
+  }).join('');
+  $('reasons').innerHTML = REASONS.map(([name, detail]) => `<li><b>${name}.</b> ${detail}</li>`).join('');
+  const fill = rules => { for (const key of ['xp', 'days', 'badges']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); };
+  const say = text => { $('feedback').textContent = text; };
+  const submit = $('requirementsForm').querySelector('[type=submit]');
+
+  fill(defaults);
+  submit.disabled = true;
+  $('loadDefaults').onclick = () => { fill(defaults); say('Defaults loaded. Save to use them.'); };
+  $('requirementsForm').onsubmit = async event => {
+    event.preventDefault();
+    const read = key => defaults[key].map((_, i) => $(key + '-' + i).valueAsNumber);
+    const edited = { xp: read('xp'), days: read('days'), badges: read('badges') };
+    if (!validRules({ ...defaults, ...edited })) return say('Increase XP with every level and keep minimum days equal or increasing.');
+    submit.disabled = true; say('Saving…');
+    try {
+      const state = await load();   // read again, so nothing saved in the meantime is lost
+      const text = JSON.stringify({ ...state, progress: { ...state.progress, rules: { ...readRules(state.progress), ...edited } }, savedAt: Date.now() });
+      await be.saveLedger(uid, { state: text });
+      try { localStorage.setItem(localKey, text); } catch {}
+      say('Saved · Progress recalculated');
+    } catch (error) { say('Not saved: ' + (errorText(error) || 'try again')); }
+    submit.disabled = false;
+  };
+  try {
+    const state = await load();
+    if (!state) return say('Open My ledger once, then set your requirements here.');
+    fill(readRules(state.progress));
+    submit.disabled = false;
+    say('Applies to your own account.');
+  } catch (error) { say(errorText(error) || 'Could not load your requirements.'); }
+}
 if (!be.configured) fail('Sign-in is being set up.');
 else {
   const me = await be.currentUser();
@@ -66,6 +152,19 @@ else {
   else if (!isAdminEmail(me.email) || !me.verified) fail('This page is only for admins.');
   else {
     $('logout').onclick = async () => { await be.signOut(); location.assign('./'); };
+    let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
+    const showTab = () => {
+      const tab = location.hash === '#requirements' ? 'requirements' : 'accounts';
+      for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
+      $('requirementsForm').hidden = tab !== 'requirements';
+      $('content').hidden = tab !== 'accounts' || !!accounts;
+      $('state').hidden = tab !== 'accounts' || !accounts;
+      $('state').textContent = accounts;
+    };
+    $('tabs').onclick = event => { if (event.target.dataset.tab) location.hash = event.target.dataset.tab; };
+    addEventListener('hashchange', showTab);
+    $('tabs').hidden = false; showTab();
+    setUpRequirements(me.uid);
     try {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
       const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -93,8 +192,9 @@ else {
         }));
       };
       $('search').oninput = render; render();
-      $('state').hidden = true; $('content').hidden = false;
-    } catch (e) { fail(errorText(e) || 'Could not load accounts.'); }
+      accounts = '';
+    } catch (e) { accounts = errorText(e) || 'Could not load accounts.'; }
+    showTab();
   }
 }
 </script>

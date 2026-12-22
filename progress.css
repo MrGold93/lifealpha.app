@@ -78,13 +78,11 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 #pgRequirements{margin-top:0}
 #pgRequirements .card>.pg-row,#challengeRows>.pg-row{padding:8px 0;border-bottom:1px solid var(--line)}
 #pgRequirements .pg-row>div:first-child:not(.pg-actions){flex:1;min-width:150px}#pgRequirements small{display:block}
-:is(#pgRequirements,#challengeForm) label{font-size:12px}
-:is(#pgRequirements,#challengeForm) input[type=number]{width:92px;margin-left:4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#challengeForm label{font-size:12px}
+#challengeForm input[type=number]{width:92px;margin-left:4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 #challengeForm input[type=number]{width:70px}#challengeForm input[type=checkbox]{accent-color:var(--pg-fill)}
 #challengeForm .buttons{margin-top:14px}
-.pg-savebar{position:sticky;bottom:34px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #progressContent summary{cursor:pointer;font-weight:650}
-.pg-guide{display:grid;gap:4px;align-content:start;padding:14px;text-align:left;font-weight:400}
 .pg-spotlight{outline:3px solid var(--pg-gold);outline-offset:3px}
 .reward-xp{display:inline-block;padding:5px 12px;border-radius:20px;background:#286d4b;color:#fff;font-weight:650}
 @media(max-width:1020px){.pg-summary{grid-template-columns:minmax(0,1fr)}.pg-periods{grid-template-columns:repeat(3,minmax(0,1fr))}}
