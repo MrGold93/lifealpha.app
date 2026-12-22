@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My ledger · Time Ledger</title>
+<title>My ledger · LifeAlpha</title>
 <style>
 :root{color-scheme:light;--ink:#172820;--muted:#56675e;--paper:#f5f6f0;--card:#fff;--line:#dce4da;--green:#24664e;--side:#12271f;--radius:18px;--shadow:0 2px 3px #1e3e2207;--period1:#167452;--period2:#a55423;--period3:#6251a6;--period4:#1c6489;--period5:#a1366f;--period6:#846011}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45}h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(36px,5vw,63px);font-weight:400;letter-spacing:-.06em;line-height:1.03}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:14px}button,input,select{font:inherit}button,select,input{color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #218d65;outline-offset:3px}a{color:inherit}.skip{position:fixed;left:12px;top:-150px;background:white;padding:10px;z-index:10}.skip:focus{top:8px}
@@ -306,7 +306,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <a class="skip" href="#main">Skip to dashboard</a>
 <div class="layout">
 <aside class="sidebar">
-  <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</div>
+  <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</div>
   <nav id="layoutNav" aria-label="Dashboard sections">
     <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Dashboard</span></a>
     <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Catalogue</span></a>
@@ -321,7 +321,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.10</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="LifeAlpha dashboard version">Build 2026-12-22.11</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -484,7 +484,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button></div>
     </section>
     <section class="card">
-      <h2>Import data</h2><p class="small">Bring in a Time Ledger backup (.json) or an older Time Ledger page (.html, locked or not). This replaces the data in your account.</p>
+      <h2>Import data</h2><p class="small">Bring in a LifeAlpha backup (.json) or an older LifeAlpha page (.html, locked or not). This replaces the data in your account.</p>
       <form id="importForm" class="profile-form">
         <label>File<input type="file" id="importFile" accept=".json,.html,.htm" required></label>
         <label id="importPasswordRow" hidden>Password of the locked file<input type="password" id="importPassword" autocomplete="off"></label>
@@ -497,7 +497,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <div id="connectionsView" hidden>
   <header class="hero"><div><h1>Connections</h1><p>Bring time entries into this dashboard.</p></div></header>
   <div class="catalogue-grid">
-    <section class="card"><h2>Excel</h2><p class="small">Choose a Time Ledger .xlsx export with the Daily log worksheet. Include Activity catalogue when the file uses custom activity codes.</p><label class="connection-field">Workbook<input id="excelImport" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></section>
+    <section class="card"><h2>Excel</h2><p class="small">Choose a LifeAlpha .xlsx export with the Daily log worksheet. Include Activity catalogue when the file uses custom activity codes.</p><label class="connection-field">Workbook<input id="excelImport" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></section>
     <section class="card"><h2>Google Sheets</h2><p class="small">In Google Sheets, open Share, set General access to Anyone with the link → Viewer, then paste the copied link. Share only a copy you’re comfortable making accessible to anyone with the link.</p>
       <label class="connection-field">Share link or spreadsheet ID<input id="sheetsLink" type="text" autocomplete="off"></label>
       <label class="sheets-all"><input type="checkbox" id="sheetsAllHistory"> Import all history, not only the last 30 days</label>
@@ -711,11 +711,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   </section>
   </div>
 </div>
-<footer class="app-credit">© 2026 Time Ledger · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></footer>
+<footer class="app-credit">© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></footer>
 </main>
 <div class="ledger-chat">
   <section class="card ledger-chat-panel" id="ledgerChatPanel" aria-labelledby="ledgerChatTitle" hidden>
-    <div class="heading ledger-chat-heading"><h2 id="ledgerChatTitle">Ask Time Ledger</h2><button class="btn quiet" type="button" id="ledgerChatClose" aria-label="Close chat">×</button></div>
+    <div class="heading ledger-chat-heading"><h2 id="ledgerChatTitle">Ask LifeAlpha</h2><button class="btn quiet" type="button" id="ledgerChatClose" aria-label="Close chat">×</button></div>
     <div id="ledgerChatOffline" hidden>
       <p class="small">Open a small chat window alongside this dashboard. Your time log stays here.</p>
       <div class="ledger-chat-context"><label><input id="ledgerChatFileContext" type="checkbox"> Include my data summary</label>
@@ -726,7 +726,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div id="ledgerChatConnect" hidden><button class="btn primary" id="ledgerChatSignIn" type="button">Continue with ChatGPT</button><p class="small" id="ledgerChatAuthStatus" role="status"></p></div>
     <div id="ledgerChatOnline" hidden>
       <p class="small">Ask about your time, ratings, discipline, or goals. Messages are sent to OpenAI.</p>
-      <div class="goal-chat-log" id="ledgerChatLog" role="log" aria-label="Time Ledger chat"></div>
+      <div class="goal-chat-log" id="ledgerChatLog" role="log" aria-label="LifeAlpha chat"></div>
       <form class="goal-chat-form" id="ledgerChatForm">
         <label for="ledgerChatPrompt">Message</label>
         <textarea id="ledgerChatPrompt" rows="2" maxlength="4000" required placeholder="What changed in my productive time this month?"></textarea>
@@ -2254,7 +2254,7 @@ $('saveLedgerHtml').addEventListener('click',async ()=>{
     const blob=new Blob([portableHtml()],{type:'application/json'});
     if(typeof window.showSaveFilePicker==='function'){
       try{
-        const file=await window.showSaveFilePicker({suggestedName:'Time Ledger backup.json',types:[{description:'Time Ledger backup',accept:{'application/json':['.json']}}]});
+        const file=await window.showSaveFilePicker({suggestedName:'LifeAlpha backup.json',types:[{description:'LifeAlpha backup',accept:{'application/json':['.json']}}]});
         const writer=await file.createWritable();
         await writer.write(blob);await writer.close();
         status.textContent='Saved a backup of your ledger.';
@@ -2262,7 +2262,7 @@ $('saveLedgerHtml').addEventListener('click',async ()=>{
       }catch(error){if(error.name==='AbortError')return;}
     }
     const url=URL.createObjectURL(blob),link=element('a');
-    link.href=url;link.download='Time Ledger backup.json';
+    link.href=url;link.download='LifeAlpha backup.json';
     document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
     status.textContent='Downloaded a backup of your ledger.';
@@ -4095,7 +4095,7 @@ $('exportExcel').addEventListener('click',()=>{
   const status=$('exportStatus');
   try{
     const url=URL.createObjectURL(exportWorkbook()),link=element('a');
-    link.href=url;link.download='Time Ledger '+iso(localToday())+'.xlsx';
+    link.href=url;link.download='LifeAlpha '+iso(localToday())+'.xlsx';
     document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
     status.textContent='Excel export is ready.';
@@ -4247,7 +4247,7 @@ function planLedgerImport(data,replaceBrowserEntries=false){
   if(!Array.isArray(dailyLog)||!Array.isArray(dailyLog[0]))throw new Error('The Daily log needs a header row.');
   const headers=dailyLog[0],dateColumn=headers.findIndex(x=>String(x).trim().toLowerCase()==='date');
   const slotColumns=Array.from({length:48},(_,i)=>headers.findIndex(x=>typeof x==='number'?Math.abs(x-i/48)<1e-8:new RegExp('^'+clock(i).replace(/^0(?=\d:)/,'0?')+'(?::00)?$').test(String(x??'').trim())));
-  if(dateColumn<0||slotColumns.some(i=>i<0))throw new Error('Use the Time Ledger export headers: Date and all 48 half-hour columns.');
+  if(dateColumn<0||slotColumns.some(i=>i<0))throw new Error('Use the LifeAlpha export headers: Date and all 48 half-hour columns.');
   const catalog=new Map();
   if(Array.isArray(activityCatalogue)&&Array.isArray(activityCatalogue[0])){
     const h=activityCatalogue[0].map(x=>String(x).toLowerCase());
@@ -4695,7 +4695,7 @@ let sharedChatSummary='';
 $('ledgerChatOffline').hidden=chatOnLocalServer;
 if(chatWindow){
   document.body.classList.add('chat-window');
-  document.title='Ask Time Ledger';
+  document.title='Ask LifeAlpha';
   try{sharedChatSummary=sessionStorage.getItem(chatSummaryKey)??'';}catch{}
 }
 const progress=window.createProgress({
@@ -4781,7 +4781,7 @@ async function refreshLedgerChatSession(){
     $('ledgerChatOnline').hidden=!connected;
     if(!connected)status.textContent=({permission:'ChatGPT plan usage was not granted. Reconnect and allow it to use in-app chat.',
       cancelled:'Sign-in was cancelled.',failed:'ChatGPT sign-in could not be completed. Try again.'})[chatNotice]??
-      'Approve access in ChatGPT once. Time Ledger will remember this browser.';
+      'Approve access in ChatGPT once. LifeAlpha will remember this browser.';
   }catch{
     $('ledgerChatConnect').hidden=false;
     $('ledgerChatOnline').hidden=true;
@@ -5358,20 +5358,20 @@ async function start(user) {
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
 }
 
-// ---- Import: backup .json, an older locked/unlocked Time Ledger page, or the original page ----
+// ---- Import: backup .json, an older locked/unlocked LifeAlpha page, or the original page ----
 const te = new TextEncoder(), td = new TextDecoder();
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function gunzip(bytes) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 async function readImport(text, password) {
   const pack = (ledgerData, focusData, state) => {
     const ds = JSON.parse(ledgerData);
-    if (!Array.isArray(ds.activities) || !Array.isArray(ds.days) || typeof ds.slots !== 'object') throw new Error('This file has no Time Ledger data.');
+    if (!Array.isArray(ds.activities) || !Array.isArray(ds.days) || typeof ds.slots !== 'object') throw new Error('This file has no LifeAlpha data.');
     return { ledgerData, focusData: focusData || '{}', state: state || '{"savedAt":0}' };
   };
   const trimmed = text.trim();
   if (trimmed.startsWith('{')) {
     const b = JSON.parse(trimmed);
-    if (b.format !== 'time-ledger-backup') throw new Error('This isn\u2019t a Time Ledger backup.');
+    if (b.format !== 'time-ledger-backup') throw new Error('This isn\u2019t a LifeAlpha backup.');
     const data = pack(b.ledgerData, b.focusData, b.state);
     return typeof b.layout === 'string' && savedAt(b.layout) ? { ...data, layout: b.layout } : data;
   }
@@ -5379,7 +5379,7 @@ async function readImport(text, password) {
   const block = id => doc.getElementById(id)?.textContent;
   if (block('ledgerData')) return pack(block('ledgerData'), block('focusWorkbookData'), block('portableLedger'));
   const vaultText = block('vault');
-  if (!vaultText) throw new Error('This page has no Time Ledger data.');
+  if (!vaultText) throw new Error('This page has no LifeAlpha data.');
   const vault = JSON.parse(vaultText);
   let data;
   if (!vault.sealed) data = vault.data;
