@@ -18,10 +18,15 @@ const FULL_DAY = 48
 
 // ---------- settings ----------
 const thresholds = [0,500,1500,3000,6000,10000,18000,30000,50000,75000,100000,150000,200000,250000,300000,350000,400000,450000,500000,550000]
+// [name, value measured, daily target, days per week]. Targets are hours, or percent for the daily rating.
+// New challenges go last, because saved choices are matched by position.
 const challenges = [
   ['Productivity','productive',2,5],['Sleep','sleep',7,5],['Family','family',2,5],
-  ['Sport','sport',.5,3],['Reading','reading',.5,4],['Learning','learning',.5,4]
+  ['Sport','sport',.5,3],['Reading','reading',.5,4],['Learning','learning',.5,4],
+  ['Daily rating','rating',70,5]
 ]
+const isRating = i => challenges[i][1] === 'rating'
+const meets = (row, i) => Number(row[challenges[i][1]].toFixed(1)) >= settings.rules.hours[i]
 const uniforms = [
   ['Ocean flight','#286b8b','#e6b959','#183849'],
   ['Alpine rescue','#e57442','#f5eee2','#433d49'],
@@ -38,6 +43,7 @@ function validRules(candidate) {
   return Object.keys(defaults).every(key => Array.isArray(candidate?.[key]) && candidate[key].length === defaults[key].length &&
     candidate[key].every((v, i, a) => {
       if (!Number.isFinite(v)) return false
+      if (key === 'hours' && isRating(i)) return v >= 1 && v <= 100 && Number.isInteger(v)
       if (key === 'hours') return v > 0 && v <= 24 && Number.isInteger(2 * v)
       if (!Number.isSafeInteger(v) || v > 10000000) return false
       if (key === 'frequency') return v >= 1 && v <= 7
@@ -46,6 +52,8 @@ function validRules(candidate) {
     }))
 }
 const savedRules = { ...defaults, ...saved?.rules }
+// Choices saved before a challenge was added keep their values and get its default.
+for (const key of ['hours', 'frequency']) if (Array.isArray(savedRules[key])) savedRules[key] = [...savedRules[key], ...defaults[key].slice(savedRules[key].length)]
 const settings = {
   rules: validRules(savedRules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, savedRules[key]])) : defaults,
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
@@ -397,11 +405,11 @@ function calendar(history) {
 }
 function weekCard(week) {
   return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div><a class="btn" href="#goals">${settings.enabled.some(Boolean) ? 'Edit' : 'Choose challenges'}</a></div>
-  ${challenges.map(([name, key], i) => {
+  ${challenges.map(([name], i) => {
     if (!active(i)) return ''
     const hours = settings.rules.hours[i], target = settings.rules.frequency[i]
-    const count = week.filter(r => r[key] >= hours).length
-    return `<div class="pg-row"><b>${name}</b><small>${hours < 1 ? hours * 60 + ' min' : hours + ' h'} per day</small><b class="${count >= target ? 'pg-good' : 'pg-gold'}">${count >= target ? '✓ ' : ''}${count} ${count === 1 ? 'day' : 'days'} · Goal ${target}</b></div>${bar(count / target)}`
+    const count = week.filter(r => meets(r, i)).length
+    return `<div class="pg-row"><b>${name}</b><small>${isRating(i) ? 'At least ' + hours + '%' : (hours < 1 ? hours * 60 + ' min' : hours + ' h') + ' per day'}</small><b class="${count >= target ? 'pg-good' : 'pg-gold'}">${count >= target ? '✓ ' : ''}${count} ${count === 1 ? 'day' : 'days'} · Goal ${target}</b></div>${bar(count / target)}`
   }).join('')}</section>`
 }
 function slotCodes() {
@@ -417,8 +425,7 @@ const goalName = goal => goal.type === 'wake' ? 'Wake up' : ledger.activities.fi
 function goalMetrics() {
   const { sleep, codes } = slotCodes(), focus = ledger.focus()
   const dates = Array.from({ length: 30 }, (_, i) => selected - 29 + i).filter(day => day >= ledger.first)
-  function amount(name, actual, target, count, schedule, maximum = false) {
-    const duration = m => m >= 60 ? number(m / 60) + ' h' : number(m) + ' min'
+  function amount(name, actual, target, count, schedule, maximum = false, duration = m => m >= 60 ? number(m / 60) + ' h' : number(m) + ' min') {
     const ratio = maximum ? (actual <= target ? 1 : target / actual) : actual / target
     const gap = maximum ? actual - target : target - actual
     const detail = (count ? 'Avg ' + duration(actual) + ' · ' : '') + (maximum ? 'Limit ' : 'Goal ') + duration(target) + ' · ' + schedule
@@ -433,7 +440,9 @@ function goalMetrics() {
   })
   const measured = rows.filter(r => r.day >= dates[0] && r.day <= selected)
   if (!axes.length) challenges.forEach(([name, key], i) => {
-    if (active(i)) axes.push(amount(name, mean(measured, key) * 60, settings.rules.hours[i] * 60, measured.length, 'daily'))
+    if (!active(i)) return
+    if (isRating(i)) axes.push(amount(name, mean(measured, key), settings.rules.hours[i], measured.length, 'daily', false, n => number(n) + '%'))
+    else axes.push(amount(name, mean(measured, key) * 60, settings.rules.hours[i] * 60, measured.length, 'daily'))
   })
   axes.unshift(amount('Work / Creation', mean(measured, 'workCreation') * 60, settings.rules.hours[0] * 60, measured.length, 'daily'))
   axes.push(['Discipline', dates.filter(day => disciplineDone(focus, day)).length, dates.length, 'All three values'], ['Time log', dates.filter(day => logged(day) === FULL_DAY).length, dates.length, 'All 48 slots'])
@@ -444,7 +453,7 @@ function goalRadar() {
   const point = (i, r) => [210 + Math.sin(i * 2 * Math.PI / axes.length) * r, 175 - Math.cos(i * 2 * Math.PI / axes.length) * r]
   const polygon = r => axes.map((_, i) => point(i, r).join(',')).join(' ')
   const scores = axes.map(([, n, t]) => t ? n / t : 0)
-  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'} · Average time against the daily target, capped at 100%. Wake-up, discipline and time log show the share of days completed.</p></div><a class="btn" href="#goals">Edit goals</a></div>
+  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'} · Average against the daily target, capped at 100%. Wake-up, discipline and time log show the share of days completed.</p></div><a class="btn" href="#goals">Edit goals</a></div>
   <div class="pg-radar"><svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal">
   ${[30, 60, 90, 120].map(r => `<polygon points="${polygon(r)}" class="pg-web"/>`).join('')}
   ${axes.map(([name], i) => {
@@ -494,16 +503,16 @@ function weeklyReport(history) {
   }
   const totals = challenges.flatMap(([name, key], i) => {
     if (!active(i)) return []
-    const hours = settings.rules.hours[i], target = settings.rules.frequency[i], hits = week.filter(r => r[key] >= hours).length
-    return [{ name, key, hits, target, hours, gap: target - hits }]
+    const hours = settings.rules.hours[i], target = settings.rules.frequency[i], hits = week.filter(r => meets(r, i)).length
+    return [{ i, name, key, hits, target, hours, gap: target - hits }]
   })
   const wins = totals.filter(t => t.gap <= 0)
   const miss = totals.filter(t => t.gap > 7 - week.length).sort((a, b) => a.gap - b.gap)[0]
   let action = 'Keep the most productive part of your week free for focused work.'
   if (miss) {
-    const near = week.filter(r => r[miss.key] < miss.hours).sort((a, b) => b[miss.key] - a[miss.key])[0]
-    const suggestion = { productive: 'Schedule a focus block before optional screen time.', family: 'Reserve uninterrupted family time.', sleep: 'Protect your bedtime by ending work earlier.', learning: 'Schedule a learning session.', reading: 'Set aside a reading block.', sport: 'Plan a session around recovery.' }
-    action = miss.name + ' reached ' + miss.hits + ' of ' + miss.target + ' target days. On ' + ledger.fmt(near.day) + ' you were ' + number((miss.hours - near[miss.key]) * 60) + ' min short. ' + suggestion[miss.key]
+    const near = week.filter(r => !meets(r, miss.i)).sort((a, b) => b[miss.key] - a[miss.key])[0]
+    const suggestion = { productive: 'Schedule a focus block before optional screen time.', family: 'Reserve uninterrupted family time.', sleep: 'Protect your bedtime by ending work earlier.', learning: 'Schedule a learning session.', reading: 'Set aside a reading block.', sport: 'Plan a session around recovery.', rating: 'Swap a low-rated block for a productive one.' }
+    action = miss.name + ' reached ' + miss.hits + ' of ' + miss.target + ' target days. On ' + ledger.fmt(near.day) + ' you were ' + (isRating(miss.i) ? number(miss.hours - near[miss.key]) + ' points' : number((miss.hours - near[miss.key]) * 60) + ' min') + ' short. ' + suggestion[miss.key]
   } else if (week.length < 7) action = 'Complete the ' + (7 - week.length) + ' missing daily logs to assess all targets.'
   let change = 'No common weekdays to compare.'
   if (pairs.length) change = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
@@ -690,7 +699,7 @@ function showGoals(row) {
     const time = n => goal.type === 'wake' ? ledger.goalClock(n) : n + ' min'
     return '<p>' + escapeText(goalName(goal)) + ' · ' + (goal.type === 'wake' ? 'by ' : goal.direction === 'min' ? 'at least ' : 'at most ') + time(goal.target) + ' · ' + (result.actual === null ? '' : time(result.actual) + ' · ') + '<b>' + result.status + '</b></p>'
   }).join('')
-  const fallback = '<p>Daily targets from your weekly challenges</p>' + challenges.map(([name, key], i) => active(i) ? '<p>' + name + ' · ' + row[key] + ' h of ' + settings.rules.hours[i] + ' h</p>' : '').join('')
+  const fallback = '<p>Daily targets from your weekly challenges</p>' + challenges.map(([name, key], i) => active(i) ? '<p>' + name + ' · ' + (isRating(i) ? number(row[key]) + '% of ' + settings.rules.hours[i] + '%' : row[key] + ' h of ' + settings.rules.hours[i] + ' h') + '</p>' : '').join('')
   let earned = ''
   if (!checked(row.day)) {
     settings.checked = [...settings.checked, row.day].sort((a, b) => a - b)
@@ -798,14 +807,14 @@ el('progressTabs').querySelector('[data-tab=requirements]').hidden = !ledger.isA
 // ---------- weekly challenges, edited on the Goals page ----------
 function renderChallenges() {
   el('challengeRows').innerHTML = challenges.map(([name], i) => `<div class="pg-row"><label class="weekday-option"><input id="challenge${i}" type="checkbox" ${active(i) ? 'checked' : ''}> <b>${name}</b></label>
-  <div class="pg-actions"><label>Hours / day <input type="number" required id="challengeHours${i}" min=".5" max="24" step=".5" value="${settings.rules.hours[i]}"></label>
+  <div class="pg-actions"><label>${isRating(i) ? 'Rating %' : 'Hours / day'} <input type="number" required id="challengeHours${i}" ${isRating(i) ? 'min="1" max="100" step="1"' : 'min=".5" max="24" step=".5"'} value="${settings.rules.hours[i]}"></label>
   <label>Days / week <input type="number" required id="challengeDays${i}" min="1" max="7" value="${settings.rules.frequency[i]}"></label></div></div>`).join('')
   el('challengeStatus').textContent = ''
 }
 el('challengeForm').addEventListener('submit', event => {
   event.preventDefault()
   const candidate = { ...settings.rules, hours: challenges.map((_, i) => el('challengeHours' + i).valueAsNumber), frequency: challenges.map((_, i) => el('challengeDays' + i).valueAsNumber) }
-  if (!validRules(candidate)) { el('challengeStatus').textContent = 'Use half-hour steps and 1 to 7 days.'; return }
+  if (!validRules(candidate)) { el('challengeStatus').textContent = 'Use half-hour steps, a rating from 1 to 100% and 1 to 7 days.'; return }
   settings.rules = candidate
   settings.enabled = challenges.map((_, i) => el('challenge' + i).checked)
   save()

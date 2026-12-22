@@ -34,10 +34,12 @@ def sample_files():
     activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", app).group(1))
     rnd = random.Random(42)
     letters = [chr(65 + i) for i in range(len(activities))]
+    weak = letters[next(i for i, a in enumerate(activities) if a["code"] == "2.05")]
     start = 20000
     slots, days = {}, []
     for d in range(start, start + SAMPLE_DAYS):
         s = "".join(rnd.choice(letters) for _ in range(48))
+        if d % 3 == 0: s = weak * 40 + s[40:]   # every third day is mostly screen activity, for a low rating
         slots[str(d)] = s
         days.append([d, 1] + [s.count(c) for c in letters])   # day, fully logged, slots per activity
     ledger = json.dumps({"activities": activities, "days": days, "slots": slots})
@@ -234,6 +236,21 @@ async def test_progress(browser):
     radar, week = await p.inner_text("#pgRadar"), await p.inner_text("#pgWeek")
     check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 45 min" in radar, radar[:200])
     check("progress: uses the weekly challenges from the Goals page", "3.5 h per day" in week and "Sport" not in week, week)
+    async def rating_days():
+        text = await p.inner_text("#pgWeek")
+        return int(text.split("Daily rating")[1].split("%")[1].replace("✓", "").split()[0]), text
+    async def rating_target(value):
+        await go("goals"); await p.fill("#challengeHours6", value); await p.click("#challengeForm [type=submit]"); await go("breakdown")
+    check("challenge: daily rating starts at 70% on 5 days", "At least 70%" in week and "Goal 5" in week.split("Daily rating")[1], week)
+    await p.click("#progressBack")   # the sample's last week has one day; the week before is full
+    await rating_target("1"); easy, _ = await rating_days()
+    await rating_target("100"); hard, text = await rating_days()
+    check("challenge: daily rating counts days at or above the target", easy >= hard and 4 <= hard <= 5 and easy <= 7 and "At least 100%" in text, f"{easy} {hard} {text}")
+    # Choices saved before the rating challenge existed keep their values.
+    await p.evaluate("(()=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),r=s.progress.rules;r.hours.length=6;r.frequency.length=6;s.progress.enabled.length=6;s.savedAt=Date.now()+5000;window.ledgerCloud.queue(()=>JSON.stringify(s));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))})()")
+    await p.reload(); await p.wait_for_timeout(1800); await go("goals")
+    check("challenge: older saved choices are kept", await p.input_value("#challengeHours0") == "3.5" and not await p.is_checked("#challenge3") and await p.input_value("#challengeHours6") == "70" and await p.is_checked("#challenge6"))
+    await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
     await p.select_option("#pgUniform", "2")
     await tab("achievements")
     check("progress: lists earned and open badges", await p.is_visible("#pgEarned article") and await p.is_visible("#pgRemaining article"))
