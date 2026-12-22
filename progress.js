@@ -726,6 +726,7 @@ function render() {
   for (const part of page.querySelectorAll('[data-part]')) part.replaceChildren()   // only one copy of each id
   el('dashboardSections').hidden = tab !== 'overview'
   root.hidden = tab === 'overview'
+  el('layoutLock').hidden = tab !== 'overview'
   for (const button of document.querySelectorAll('#progressTabs button')) button.setAttribute('aria-pressed', String(button.dataset.tab === tab))
   el('progressDates').hidden = year || tab === 'requirements'
   el('progressYears').hidden = !year || !rows.length

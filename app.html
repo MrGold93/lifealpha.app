@@ -32,14 +32,14 @@ dialog{padding:0;border:1px solid #ccd8ce;border-radius:16px;max-width:calc(100%
 .compare-period-key{display:flex;flex-wrap:wrap;gap:8px 16px;margin:4px 0 15px}.compare-period-key div{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;font-size:12px}.compare-period-key .small{font-size:11px}.compare-section+.compare-section{margin-top:16px}.compare-section h3{margin-bottom:7px}.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compare-panel{border:1px solid var(--line);background:#f8faf7;border-radius:9px;padding:8px 10px;min-width:0}.compare-metric-title{display:flex;align-items:center;gap:3px;margin-bottom:6px;font-size:12px}.compare-bars{display:grid;gap:4px}.compare-bar-row{display:grid;grid-template-columns:21px minmax(0,1fr) minmax(51px,auto);gap:6px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums}.compare-bar-row strong{text-align:right;font-weight:600}.compare-bar-track{overflow:hidden;background:#eaf0e9;border-radius:4px;height:9px}.compare-bar-track span{display:block;height:100%;background:var(--period);border-radius:4px}.compare-scale{color:var(--muted);font-size:11px;margin-bottom:10px}
 .activity-pie-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,.9fr);gap:14px;align-items:center;min-width:0}.activity-pie-plot{position:relative;min-width:0}.activity-pie{display:block;width:100%;height:250px}.activity-pie.is-drillable{cursor:pointer}.activity-chart-legend{display:grid;gap:3px;min-width:0;max-height:250px;overflow:auto;padding:4px}.pie-key{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding:5px 6px;font-size:12px;text-align:left;color:inherit;border:1px solid transparent;border-radius:6px;background:transparent}.pie-key .dot{margin-right:5px}.pie-key strong{font-variant-numeric:tabular-nums;white-space:nowrap}.pie-key:enabled:hover{background:#f0f5f0;border-color:#d5e5da}.pie-key:disabled{cursor:default}.chart-empty-overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px;pointer-events:none}.chart-empty-overlay[hidden]{display:none}.screen-stat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0;font-variant-numeric:tabular-nums}.screen-stat strong{font-size:13px}.screen-stat span:last-child{color:var(--muted);font-size:12px}.screen-stat:last-child{border-bottom:0}.screen-summary{margin:12px 0 0}.screen-summary .split{height:25px}
 @media(max-width:600px){.compare-grid{grid-template-columns:1fr}.activity-pie-wrap{grid-template-columns:1fr;gap:5px}.activity-pie{height:214px}.activity-chart-legend{max-height:210px}}
-#breakdown{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}#breakdown>.card{min-width:0;display:grid;align-content:start;grid-template-rows:auto 1fr auto}#breakdown .activity-pie-wrap{grid-template-columns:1fr;gap:5px;align-content:start}#breakdown .activity-pie{height:clamp(185px,22vw,275px)}#breakdown .activity-chart-legend{max-height:180px}#breakdown .heading{min-height:48px}#breakdown .cover-check{min-height:2.8em}.export-status{display:block;text-align:right;min-height:1em;margin:3px 0 0}.export-tools{min-width:0;max-width:100%}@media(max-width:760px){#breakdown{grid-template-columns:1fr}#breakdown .activity-pie{height:220px}.export-status{text-align:left}}
+.chart-card{min-width:0;display:grid;align-content:start;grid-template-rows:auto 1fr auto}.chart-card .activity-pie-wrap{grid-template-columns:1fr;gap:5px;align-content:start}.chart-card .activity-pie{height:clamp(185px,22vw,275px)}.chart-card .activity-chart-legend{max-height:180px}.chart-card .heading{min-height:48px}.chart-card .cover-check{min-height:2.8em}.export-status{display:block;text-align:right;min-height:1em;margin:3px 0 0}.export-tools{min-width:0;max-width:100%}@media(max-width:760px){.chart-card .activity-pie{height:220px}.export-status{text-align:left}}
 .rating-trend-body{min-width:0}.rating-trend-body .metric-buttons{justify-content:center;gap:4px;margin-top:5px}.rating-trend-body .metric{font-variant-numeric:tabular-nums}.rating-trend-body .chart-tip{max-width:100%}
 .weekday-summary{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.weekday-highlight{padding:6px 11px;border-radius:8px;background:#edf4ee;border:1px solid var(--line);display:flex;gap:7px;align-items:baseline}.weekday-highlight strong{font-size:17px}.weekday-highlight span,.weekday-count{color:var(--muted);font-size:11px}.weekday-axis{display:flex;justify-content:space-between;margin-left:90px;margin-right:121px;color:var(--muted);font-size:10px}.weekday-bars{display:grid;gap:7px}.weekday-bar-row{display:grid;grid-template-columns:82px minmax(0,1fr) 56px 49px;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}.weekday-bar-row strong,.weekday-count{text-align:right}.weekday-track{background:#edf2ec;border-radius:4px;height:12px;position:relative;overflow:hidden}.weekday-track::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #355b49;opacity:.42}.weekday-track span{display:block;height:100%;border-radius:4px;background:var(--weekday-color)}.weekday-option{display:inline-flex;align-items:center;gap:4px}.weekday-option input{accent-color:#24664e}@media(max-width:420px){.weekday-bar-row{grid-template-columns:65px minmax(0,1fr) 49px 40px;gap:5px}.weekday-axis{margin-left:70px;margin-right:99px}}
 
-.sidebar{gap:20px}.sidebar nav{min-height:0;overflow:auto}.sidebar .customize-layout{display:flex;width:100%;justify-content:center;background:#284437;color:#fff;border-color:#5a7566}.sidebar .customize-layout:hover{background:#36594a}.sidebar .side-note{margin-top:auto}.sidebar nav a{min-width:0;overflow-wrap:anywhere}.sidebar nav a svg{flex:none}.layout-dialog{width:720px}.layout-settings{display:flex;flex-wrap:wrap;gap:10px;margin:13px 0}.layout-settings label{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:650}.layout-items{display:grid;gap:4px;margin-bottom:8px;max-height:46vh;overflow:auto;padding:3px}.layout-row{display:grid;grid-template-columns:minmax(100px,1fr) auto minmax(100px,.5fr) auto;gap:8px;align-items:center;padding:5px;background:#f5f8f4;border-radius:6px}.layout-row input[type=text]{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:white;font:inherit}.layout-row .btn{min-height:30px;padding:4px 7px}.layout-visible{white-space:nowrap;display:inline-flex;gap:3px;align-items:center;font-size:11px}.layout-visible input{accent-color:#24664e}.layout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}.layout-grid>*{grid-column:1/-1;min-width:0}.layout-grid>[data-width=half]{grid-column:auto}.layout-grid>[data-width=centered],main>[data-width=centered]{width:min(100%,860px);margin-inline:auto}.overview-widgets{display:grid;gap:12px}.layout-empty{margin-top:16px}
-body[data-theme=slate]{--paper:#eef3f8;--side:#172b42;--line:#d8e1ec;--ink:#182a3b}body[data-theme=warm]{--paper:#f8f1e7;--side:#38291d;--line:#e5dace;--ink:#2c271f}body[data-theme=slate] .sidebar a.current,body[data-theme=slate] .sidebar a:hover,body[data-theme=slate] .sidebar .customize-layout{background:#304a66}body[data-theme=warm] .sidebar a.current,body[data-theme=warm] .sidebar a:hover,body[data-theme=warm] .sidebar .customize-layout{background:#574230}body[data-density=compact] main{padding-top:16px}body[data-density=compact] .stack{gap:10px}body[data-density=compact] .card{padding:13px 15px}body[data-density=compact] .heading{margin-bottom:8px}body[data-density=compact] .hero{margin-bottom:16px}body[data-density=compact] .chart{height:210px}body[data-density=compact] #breakdown .activity-pie{height:205px}
+.sidebar{gap:20px}.sidebar nav{min-height:0;overflow:auto}.sidebar .customize-layout{display:flex;width:100%;justify-content:center;background:#284437;color:#fff;border-color:#5a7566}.sidebar .customize-layout:hover{background:#36594a}.sidebar .side-note{margin-top:auto}.sidebar nav a{min-width:0;overflow-wrap:anywhere}.sidebar nav a svg{flex:none}.layout-dialog{width:720px}.layout-settings{display:flex;flex-wrap:wrap;gap:10px;margin:13px 0}.layout-settings label{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:650}.layout-items{display:grid;gap:4px;margin-bottom:8px;max-height:46vh;overflow:auto;padding:3px}.layout-row{display:grid;grid-template-columns:minmax(100px,1fr) auto minmax(100px,.5fr) auto;gap:8px;align-items:center;padding:5px;background:#f5f8f4;border-radius:6px}.layout-row input[type=text]{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:white;font:inherit}.layout-row .btn{min-height:30px;padding:4px 7px}.layout-visible{white-space:nowrap;display:inline-flex;gap:3px;align-items:center;font-size:11px}.layout-visible input{accent-color:#24664e}.layout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}.layout-grid>*{grid-column:1/-1;min-width:0}.layout-grid>[data-width=half]{grid-column:auto}.layout-grid>[data-width=centered],main>[data-width=centered]{width:min(100%,860px);margin-inline:auto}.layout-empty{margin-top:16px}
+body[data-theme=slate]{--paper:#eef3f8;--side:#172b42;--line:#d8e1ec;--ink:#182a3b}body[data-theme=warm]{--paper:#f8f1e7;--side:#38291d;--line:#e5dace;--ink:#2c271f}body[data-theme=slate] .sidebar a.current,body[data-theme=slate] .sidebar a:hover,body[data-theme=slate] .sidebar .customize-layout{background:#304a66}body[data-theme=warm] .sidebar a.current,body[data-theme=warm] .sidebar a:hover,body[data-theme=warm] .sidebar .customize-layout{background:#574230}body[data-density=compact] main{padding-top:16px}body[data-density=compact] .stack{gap:10px}body[data-density=compact] .card{padding:13px 15px}body[data-density=compact] .heading{margin-bottom:8px}body[data-density=compact] .hero{margin-bottom:16px}body[data-density=compact] .chart{height:210px}body[data-density=compact] .chart-card .activity-pie{height:205px}
 @media(max-width:740px){.sidebar{gap:8px}.sidebar .customize-layout{width:auto;align-self:flex-start}.layout-grid{grid-template-columns:1fr}.layout-grid>[data-width=half]{grid-column:1/-1}.layout-row{grid-template-columns:minmax(85px,1fr) auto auto}.layout-row select{grid-column:1;grid-row:2}.layout-row .buttons{grid-column:3;grid-row:1/3}}
-#breakdown[data-width=half]{grid-template-columns:1fr}#entry[data-width=half] .entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#entry[data-width=half] .entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .layout-row{grid-template-columns:27px minmax(100px,1fr) auto minmax(95px,.55fr)}.layout-grip{display:inline-grid;place-items:center;width:26px;height:27px;padding:0;border:1px solid #d8e3d9;border-radius:6px;background:#f3f7f3;color:#456b56;font-size:19px;line-height:1;cursor:grab;touch-action:none;user-select:none}.layout-grip:hover,.layout-grip:focus-visible{background:#e4f0e6;color:#24563b}.layout-grip.dragging{cursor:grabbing;background:#d5e9da}.layout-grid>[data-dashboard-item]{position:relative}.dashboard-grip{position:absolute;top:-8px;right:10px;z-index:2;height:20px;width:25px;font-size:16px}.layout-drop-before{box-shadow:inset 0 3px 0 #2b8558}.layout-drop-after{box-shadow:inset 0 -3px 0 #2b8558}@media(max-width:740px){.layout-row{grid-template-columns:26px minmax(100px,1fr) auto}.layout-row select{grid-column:2;grid-row:2}}
 .rating-axis-controls{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:end;margin:3px 0 7px}.rating-axis-controls label{display:grid;grid-template-columns:1fr auto;gap:1px 5px;flex:1 1 98px;font-size:11px;color:var(--muted)}.rating-axis-controls input{grid-column:1/-1;width:100%;margin:1px 0;accent-color:#24664e}.rating-axis-controls output{font-weight:650;color:var(--ink)}.rating-axis-controls .btn{min-height:26px;padding:3px 6px;font-size:10px}
 .catalogue-form input[type=number]{width:100%;border:1px solid #cbdaca;border-radius:8px;padding:8px 10px}.catalogue-points{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -69,17 +69,34 @@ body[data-theme=dark] .rolling-band[data-band=low]{background:#5b2b2b;color:#ffd
 .timing-track{height:10px;border-radius:4px;background:var(--line);overflow:hidden}
 .timing-fill{display:block;height:100%;border-radius:4px;background:#479979}
 .timing-row + .timing-row .timing-fill{background:#6688bd}
-.breakdown-wide{grid-column:1 / -1}
 .weekday-summary{align-items:flex-start;align-self:start}
-#breakdown>#weekdayRatings{align-content:start;grid-template-rows:none}
-#breakdown #weekdayBars{gap:9px}
-#breakdown .weekday-track{height:13px}
-#breakdown .weekday-highlight{padding:9px 12px}
+#weekdayRatings{align-content:start;grid-template-rows:none}
+#weekdayBars{gap:9px}
+.chart-card .weekday-track{height:13px}
+.chart-card .weekday-highlight{padding:9px 12px}
 #stats{grid-template-columns:repeat(var(--stat-columns,4),minmax(0,1fr))}
 #stats .stat{min-width:0;overflow-wrap:anywhere}
 #stats .stat strong{font-size:clamp(23px,3vw,34px)}
 @media(max-width:950px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:580px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+[data-width=half]>#stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#overview>.card{height:100%}
+/* Moving Dashboard sections: only while the lock is open */
+.layout-lock{display:inline-grid;place-items:center;width:36px;padding:0}
+.layout-lock .lock-open,.layout-lock[aria-pressed=false] .lock-closed{display:none}
+.layout-lock[aria-pressed=false] .lock-open{display:inline}
+.layout-lock[aria-pressed=false]{border-color:#c98a2b!important;color:#a86c12!important}
+body[data-theme=dark] .layout-lock[aria-pressed=false]{color:#ffdc91!important}
+#dashboardSections:not(.unlocked) .dashboard-grip{display:none}
+.unlocked>[data-dashboard-item]{cursor:grab;user-select:none;outline:1px dashed #c98a2b;outline-offset:3px;border-radius:12px}
+.unlocked>.layout-moving{opacity:.5;cursor:grabbing}
+.unlocked>:is(.layout-drop-before,.layout-drop-after){box-shadow:none}
+.unlocked>:is(.layout-drop-before,.layout-drop-after)::after{content:"";position:absolute;z-index:3;left:0;right:0;height:4px;border-radius:2px;background:#2b8558}
+.unlocked>.layout-drop-before::after{top:-11px}.unlocked>.layout-drop-after::after{bottom:-11px}
+.unlocked>.layout-drop-side::after{top:0;bottom:0;right:auto;width:4px;height:auto}
+.unlocked>.layout-drop-side.layout-drop-before::after{left:-11px}.unlocked>.layout-drop-side.layout-drop-after::after{left:auto;right:-11px}
+.layout-grip:disabled{opacity:.35;cursor:not-allowed}
+@media(pointer:coarse){.dashboard-grip{width:44px;height:32px;top:-14px}}
 .ledger-chat{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;justify-items:end;gap:8px;z-index:20}.ledger-chat-panel{width:min(390px,calc(100vw - 32px));max-height:calc(100dvh - 82px);overflow:auto;padding:14px;box-shadow:0 12px 36px #0005}.ledger-chat-heading{align-items:center;margin-bottom:6px}.ledger-chat-heading h2{margin:0}.ledger-chat-launch{border-radius:999px;padding:10px 18px}.goal-chat-log{display:grid;gap:8px;max-height:min(260px,35dvh);overflow:auto;margin:10px 0}.goal-chat-log:empty{margin:0}.goal-chat-message{max-width:90%;padding:8px 11px;background:var(--card-2,var(--card));border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere;white-space:pre-wrap}.goal-chat-message.user{justify-self:end}.goal-chat-message strong{display:block;font-size:12px;margin-bottom:3px}.goal-chat-form{display:grid;gap:8px;margin-top:8px}.goal-chat-form textarea{width:100%;resize:vertical;padding:8px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}.goal-chat-form label{font-size:13px}.ledger-chat-context{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.goal-chat-status:empty{display:none}#ledgerChatOffline .ledger-chat-context{margin:8px 0}body.chat-window .layout{display:block}body.chat-window :is(.sidebar,main,.ledger-chat-launch,#ledgerChatClose){display:none}body.chat-window .ledger-chat{position:static;display:block;padding:12px}body.chat-window .ledger-chat-panel{width:100%;max-height:none;min-height:calc(100dvh - 24px);box-shadow:none}.goal-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:12px 0}.goal-fields label{display:grid;gap:4px;font-size:13px;font-weight:650}.goal-fields label[hidden]{display:none}.goal-fields select,.goal-fields input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}.goal-result{border:1px solid var(--line);border-radius:10px;padding:12px}.goal-result .heading{align-items:center}.goal-result summary{cursor:pointer;margin-top:8px}.goal-result table{margin-top:8px}
 .rating-scatter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.rating-scatter-grid .card{min-width:0}.rating-scatter-grid svg{margin-top:8px}.rating-scatter-grid .rating-order-card{grid-column:1/-1}.rating-order-card svg{max-height:270px}.rating-scatter-grid{--rating-trend:#a45313;--rating-trend-outline:#fff8ee}body[data-theme=dark] .rating-scatter-grid{--rating-trend:#ffe091;--rating-trend-outline:#17211b}.rating-scatter-grid .report-trend .series{stroke:var(--rating-trend);stroke-width:3.6;filter:drop-shadow(0 1px 1px var(--rating-trend-outline))}.rating-scatter-grid .report-trend .sleep-band-average{fill:var(--rating-trend);stroke:var(--rating-trend-outline);stroke-width:1.2}.rating-scatter-grid .report-trend text{font-size:13px}
 .analysis-patterns{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;align-items:start}
@@ -287,14 +304,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
 <aside class="sidebar">
   <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</div>
   <nav id="layoutNav" aria-label="Dashboard sections">
-    <a href="#level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Level</span></a>
-    <a href="#checkin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Daily check-in</span></a>
-    <a href="#consistency"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Consistency</span></a>
-    <a href="#goalBalance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Goal balance</span></a>
-    <a href="#challenges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Weekly challenges</span></a>
-    <a href="#sevenDays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Last seven days</span></a>
-    <a href="#weekReview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Week over week</span></a>
-    <a class="current" href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-12 0v11"/></svg><span class="nav-label">Date ranges</span></a>
     <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Dashboard</span></a>
     <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Catalogue</span></a>
     <a href="#insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4v16h16M7 15l4-5 4 2 5-7m-4 0h4v4"/></svg><span class="nav-label">Insights</span></a>
@@ -303,18 +312,17 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
     <a href="#focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">Discipline</span></a>
     <a href="#goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg><span class="nav-label">Goals</span></a>
     <a href="#entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 2v7m-3.5-3.5h7"/></svg><span class="nav-label">Data</span></a>
-    <a href="#weekdayRatings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 19h18M6 16v-4m4 4V8m4 8v-6m4 6V5"/></svg><span class="nav-label">Weekday</span></a>
     <a href="#profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-label">Profile</span></a>
   </nav>
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.4</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.5</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
 <div id="dashboardView">
-  <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
+  <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
   <div class="pg-controls">
     <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button><button type="button" data-tab="requirements" aria-pressed="false" hidden>Requirements</button></div>
     <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates"><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div></div>
@@ -328,7 +336,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
   <div id="sevenDays"><div class="pg-slot" data-part="sevenDays"></div></div>
   <div id="weekReview"><div class="pg-slot" data-part="weekReview"></div></div>
-  <div id="overview" class="overview-widgets">
+  <div id="overview">
   <section class="card" aria-labelledby="timelineTitle" id="timelineSection">
     <div class="heading"><div><h2 id="timelineTitle">Activity timeline</h2><p id="timelineHelp">Drag across the timeline to add a period. Drag again to compare another.</p></div><div class="buttons"><button class="btn" id="addRange">+ Add by date</button><button class="btn quiet" id="clearRanges">Clear all</button></div></div>
     <div class="toolbar"><div class="buttons" aria-label="Comparison presets"><button class="btn" data-days="30">Last 30 days</button><button class="btn" data-days="90">Last 90 days</button><button class="btn" id="priorRange">Add preceding period</button></div><div class="seg" aria-label="Timeline span"><button id="yearView" aria-pressed="true">Last year</button><button id="allView" aria-pressed="false">All history</button></div></div>
@@ -338,22 +346,21 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
     <div class="chips" id="chips" aria-label="Selected date ranges"></div>
     <div id="notice" class="sr" role="status"></div>
   </section>
-    <section class="stat-grid" id="stats" aria-label="Active period summary"></section>
   </div>
+  <div id="periodSummary"><section class="stat-grid" id="stats" aria-label="Active period summary"></section></div>
 
-    <section class="two-col" id="breakdown" aria-label="Detailed breakdown">
-<section class="card breakdown-wide" aria-labelledby="dailyRatingsChartTitleBreakdown">
+<section class="card chart-card" id="dailyRatingsCard" aria-labelledby="dailyRatingsChartTitleBreakdown">
     <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p></div><label>Chart period <select id="dailyRatingsChartPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
     <canvas id="dailyRatingsChartBreakdown" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNoteBreakdown dailyRatingsChartLegendBreakdown"></canvas>
     <div class="entry-top small" id="dailyRatingsChartLegendBreakdown"></div>
   </section>
-<section class="card breakdown-wide" aria-labelledby="disciplineTrendTitleBreakdown">
+<section class="card chart-card" id="disciplineCard" aria-labelledby="disciplineTrendTitleBreakdown">
     <div class="heading"><div><h2 id="disciplineTrendTitleBreakdown">Daily discipline and 7-day average</h2><p id="disciplineTrendNoteBreakdown"></p></div><label>Chart period <select id="disciplineTrendPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
     <canvas id="disciplineTrendBreakdown" class="discipline-plot" role="img" aria-label="Daily stacked J.R., Fokus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNoteBreakdown disciplineTrendLegendBreakdown"></canvas>
     <div class="entry-top small" id="disciplineTrendLegendBreakdown"></div>
   </section>
 
-      <article class="card">
+      <article class="card chart-card" id="ratingTrendCard">
         <div class="heading"><div><h2>Daily ratings trend</h2><p id="ratingTrendDates"></p></div></div>
         <div class="rating-trend-body">
           <p class="tip" id="ratingScaleNote" hidden></p>
@@ -363,7 +370,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
         <div class="cover-check"><p class="tip" id="ratingTrendNote"></p><p class="tip" id="ratingSmoothNote" hidden>Thick lines show a 49-day trend (seven weeks).</p></div>
       </article>
 
-    <section class="card" id="weekdayRatings" aria-labelledby="weekdayTitle">
+    <section class="card chart-card" id="weekdayRatings" aria-labelledby="weekdayTitle">
       <div class="heading">
         <div><h2 id="weekdayTitle">Average rating by weekday</h2><p>Compare Monday through Sunday using the same scoring as Daily ratings.</p></div>
         <div class="entry-top"><label for="weekdayScope">Period</label><select id="weekdayScope"></select><label class="weekday-option"><input id="weekdayProvisional" type="checkbox"> Include partial days</label></div>
@@ -372,8 +379,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
       <div class="weekday-axis" aria-hidden="true"><span>0.0%</span><span id="weekdayAxisMid"></span><span id="weekdayAxisMax"></span></div>
       <div id="weekdayBars" class="weekday-bars" aria-label="Average daily rating and day count"></div>
       <p id="weekdayNote" class="tip cover-check"></p>
-    </section>
-      
     </section>
 
 
@@ -762,10 +767,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
 <dialog id="layoutDialog" class="layout-dialog" aria-labelledby="layoutTitle">
   <div class="dialog-inner">
     <h2 id="layoutTitle">Customize layout</h2>
-    <p class="picker-range">Drag a handle to reorder sections. Resize, rename or hide them here. The sidebar updates as you make changes.</p>
+    <p class="picker-range">Drag a handle to reorder sections. Resize or hide them here, and rename menu items. The sidebar updates as you make changes.</p>
     <div class="layout-settings">
       <label>Theme <select id="layoutTheme"><option value="original">Original</option><option value="slate">Slate</option><option value="warm">Warm</option><option value="dark">Dark</option></select></label>
       <label>Spacing <select id="layoutDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+      <label><input type="checkbox" id="layoutLocked"> Lock Dashboard order</label>
     </div>
     <div id="layoutItems" class="layout-items"></div>
     <p id="layoutStatus" class="small" role="status">Your layout is saved to your account.</p>
@@ -4889,18 +4895,33 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
 });
 
 const progressSections=['level','checkin','consistency','goalBalance','challenges','sevenDays','weekReview'];
-const halfWidth=new Set(['checkin','consistency','challenges','sevenDays']);
-const sectionOrder=[...progressSections,'overview','breakdown','weekdayRatings','catalogue','insights','ratings','connections','focus','goals','entry','profile'];
+const halfWidth=new Set(['checkin','consistency','challenges','sevenDays','ratingTrendCard','weekdayRatings']);
+const dashboardLabels={level:'Level',checkin:'Daily check-in',consistency:'Consistency',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
+  overview:'Activity timeline',periodSummary:'Period summary',dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
+const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','entry','profile'];
 const viewPages={profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
 const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
-const originalLabels=new Map([...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]));
+const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]),...Object.entries(dashboardLabels)]);
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
-const dashboardNavSections=new Set([...progressSections,'breakdown','overview','weekdayRatings']);
+const isDashboard=id=>Object.hasOwn(dashboardLabels,id);   // the menu link #breakdown opens the Dashboard itself
 const supportedWidths=['full','centered','half'];
 const themes=['original','slate','warm','dark'],densities=['comfortable','compact'];
 function defaultLayout(){
-  return {theme:chatOnLocalServer?'dark':'original',density:'comfortable',sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
+  return {theme:chatOnLocalServer?'dark':'original',density:'comfortable',locked:true,sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
+}
+// Older layouts moved the timeline with the summary, and the four charts together. Each is its own section now.
+function splitSections(rows){
+  if(rows.some(row=>row?.id==='periodSummary'))return rows;
+  const charts=rows.find(row=>row?.id==='breakdown'),grouped=charts&&charts.show!==false;
+  const weekday=rows.find(row=>row?.id==='weekdayRatings');
+  return rows.flatMap(row=>{
+    if(row?.id==='overview')return [row,{...row,id:'periodSummary',label:''}];
+    if(row===weekday&&grouped)return [];
+    if(row!==charts||!charts)return [row];
+    const card=(id,width)=>({id,show:row.show,width});
+    return [card('dailyRatingsCard',row.width),card('disciplineCard',row.width),card('ratingTrendCard','half'),...(grouped&&weekday?[{...weekday,width:'half'}]:[])];
+  });
 }
 function readLayout(){
   const defaults=defaultLayout();
@@ -4909,22 +4930,23 @@ function readLayout(){
     if(!saved)return defaults;
     const pending=new Map(defaults.sections.map(row=>[row.id,row])),sections=[];
     const legacyAnalysisVisible=Array.isArray(saved.sections)&&saved.sections.some(row=>row?.id==='behaviour'&&row.show!==false);
-    if(Array.isArray(saved.sections))for(const row of saved.sections){
+    if(Array.isArray(saved.sections))for(const row of splitSections(saved.sections)){
       const base=pending.get(row?.id);
       if(!base)continue;
       pending.delete(row.id);
       const label=typeof row.label==='string'?row.label.trim().slice(0,42):'';
       const width=supportedWidths.includes(row.width)&&!(viewPages[row.id]&&row.width==='half')?row.width:base.width;
-      const oldLabel={entry:'Data entry',focus:'Focus log',weekdayRatings:'Weekday ratings',overview:'Overview',breakdown:'Breakdown',behaviour:'Behaviour analysis'}[row.id];
-      sections.push({...base,label:label===oldLabel?base.label:label||base.label,show:row.show!==false||(row.id==='insights'&&legacyAnalysisVisible),width});
+      const oldLabel={entry:'Data entry',focus:'Focus log',behaviour:'Behaviour analysis'}[row.id];
+      sections.push({...base,label:isDashboard(row.id)||label===oldLabel?base.label:label||base.label,show:row.show!==false||(row.id==='insights'&&legacyAnalysisVisible),width});
     }
     // A layout saved before these sections existed gets them at the top of its dashboard.
     const added=progressSections.filter(id=>pending.has(id)).map(id=>pending.get(id));
-    const at=sections.findIndex(row=>dashboardNavSections.has(row.id));
+    const at=sections.findIndex(row=>isDashboard(row.id));
     if(at>=0){sections.splice(at,0,...added);for(const row of added)pending.delete(row.id);}
     return {
       theme:themes.includes(saved.theme)?saved.theme:defaults.theme,
       density:densities.includes(saved.density)?saved.density:defaults.density,
+      locked:saved.locked!==false,
       sections:[...sections,...pending.values()]
     };
   }catch{return defaults;}
@@ -4934,39 +4956,36 @@ function layoutDestination(){
   const rawHash=location.hash.slice(1);
   const hash=rawHash==='trends'||rawHash==='behaviour'?'insights':rawHash==='progress'?'level':rawHash;
   if(dashboardLayout.sections.some(s=>s.id===hash&&s.show))return hash;
-  if(dashboardLayout.sections.some(s=>s.id==='breakdown'&&s.show))return 'breakdown';
+  if(dashboardLayout.sections.some(s=>isDashboard(s.id)&&s.show))return 'breakdown';
   return dashboardLayout.sections.find(s=>s.show)?.id??null;
 }
 function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
   document.body.dataset.density=dashboardLayout.density;
   const grid=$('dashboardSections');
-  const withBreakdown=dashboardLayout.sections.some(s=>s.id==='breakdown'&&s.show);
-  const weekday=$('weekdayRatings');
-  if(withBreakdown&&weekday.parentElement!==$('breakdown')){
-    $('breakdown').append(weekday);
-  }
-  const wanted=dashboardLayout.sections.filter(s=>!viewPages[s.id]&&(!withBreakdown||s.id!=='weekdayRatings'));
-  if(withBreakdown)weekday.hidden=!dashboardLayout.sections.find(s=>s.id==='weekdayRatings')?.show;
-  for(const [i,s] of wanted.entries()){
+  grid.classList.toggle('unlocked',!dashboardLayout.locked);
+  const lock=$('layoutLock');
+  lock.setAttribute('aria-pressed',dashboardLayout.locked);
+  lock.setAttribute('aria-label','Lock Dashboard sections');
+  lock.title=dashboardLayout.locked?'Locked. Click to unlock and move sections.':'Unlocked. Drag sections to move them, then click to lock.';
+  for(const [i,s] of dashboardLayout.sections.filter(s=>isDashboard(s.id)).entries()){
     const node=$(s.id);
     node.hidden=!s.show;node.dataset.width=s.width;
     if(grid.children[i]!==node)grid.insertBefore(node,grid.children[i]??null);
   }
+  const menu=[];
   for(const s of dashboardLayout.sections){
-    const page=viewPages[s.id];
-    if(page)$(page).dataset.width=s.width;
+    if(isDashboard(s.id)){
+      // The Dashboard link stands where its first visible section is.
+      if(s.show&&!menu.includes(layoutLinks.get('breakdown')))menu.push(layoutLinks.get('breakdown'));
+      continue;
+    }
+    $(viewPages[s.id]).dataset.width=s.width;
     const link=layoutLinks.get(s.id);
     link.querySelector('.nav-label').textContent=s.label;
+    if(s.show)menu.push(link);
   }
-  const visibleLinks=dashboardLayout.sections.filter(s=>s.show&&!dashboardNavSections.has(s.id));
-  const dashboardLink=dashboardLayout.sections.find(s=>s.show&&dashboardNavSections.has(s.id)&&s.id==='breakdown')
-    ??dashboardLayout.sections.find(s=>s.show&&dashboardNavSections.has(s.id));
-  if(dashboardLink)layoutLinks.get(dashboardLink.id).querySelector('.nav-label').textContent='Dashboard';
-  const ordered=dashboardLayout.sections.filter(s=>s.show&&(!dashboardNavSections.has(s.id)||s===dashboardLink));
-  const firstDash=dashboardLayout.sections.findIndex(s=>s.show&&dashboardNavSections.has(s.id));
-  if(dashboardLink&&firstDash>=0){ordered.splice(ordered.indexOf(dashboardLink),1);const at=ordered.findIndex(s=>dashboardLayout.sections.indexOf(s)>firstDash);ordered.splice(at<0?ordered.length:at,0,dashboardLink);}
-  layoutNav.replaceChildren(...ordered.map(s=>layoutLinks.get(s.id)));
+  layoutNav.replaceChildren(...menu);
   $('emptyLayout').hidden=dashboardLayout.sections.some(s=>s.show);
 }
 function saveLayout(){
@@ -4996,6 +5015,10 @@ function reorderLayout(id,target,after){
     $('layoutItems').querySelector('[data-layout-id="'+id+'"] .layout-grip')?.focus();
   }
 }
+function setLocked(locked){
+  dashboardLayout.locked=locked;saveLayout();
+  if($('layoutDialog').open)renderLayoutForm();
+}
 function layoutGrip(id,scope){
   const grip=button('⠿','layout-grip',()=>{});
   const label=originalLabels.get(id);
@@ -5004,11 +5027,19 @@ function layoutGrip(id,scope){
   grip.addEventListener('keydown',e=>{
     if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
     e.preventDefault();
-    const options=scope==='settings'?dashboardLayout.sections:dashboardLayout.sections.filter(s=>s.show&&!viewPages[s.id]);
+    const options=scope==='settings'?dashboardLayout.sections:dashboardLayout.sections.filter(s=>s.show&&isDashboard(s.id));
     const after=e.key==='ArrowDown';
     const sibling=options[options.findIndex(s=>s.id===id)+(after?1:-1)];
-    if(sibling)reorderLayout(id,sibling.id,after);
+    if(!sibling)return;
+    reorderLayout(id,sibling.id,after);
+    if(scope==='dashboard')grip.focus();
   });
+  dragToMove(grip,id,scope);
+  return grip;
+}
+// Dragging the handle moves its section. On the Dashboard, a mouse can also drag the card itself.
+function dragToMove(handle,id,scope,allowed=()=>true){
+  const marks=['layout-drop-before','layout-drop-after','layout-drop-side'];
   let drag=null;
   const targetAt=(x,y)=>{
     const selector=scope==='settings'?'[data-layout-id]':'[data-dashboard-item]';
@@ -5016,58 +5047,83 @@ function layoutGrip(id,scope){
     const target=node?.getAttribute(selector.slice(1,-1));
     if(!target||target===id)return null;
     const box=node.getBoundingClientRect();
-    return {node,target,after:y>=box.top+box.height/2};
+    // Sections that sit side by side are ordered left to right.
+    const side=scope==='dashboard'&&node.dataset.width==='half'&&box.width<node.parentElement.clientWidth*.75;
+    return {node,target,side,after:side?x>=box.left+box.width/2:y>=box.top+box.height/2};
+  };
+  const mark=()=>{
+    drag.hit?.node.classList.remove(...marks);
+    drag.hit=targetAt(drag.toX,drag.toY);
+    drag.hit?.node.classList.add(drag.hit.after?marks[1]:marks[0]);
+    if(drag.hit?.side)drag.hit.node.classList.add(marks[2]);
   };
   const clear=()=>{
     if(!drag)return;
-    drag.hit?.node.classList.remove('layout-drop-before','layout-drop-after');
+    clearInterval(drag.scroll);
+    drag.hit?.node.classList.remove(...marks);
     drag=null;
-    grip.classList.remove('dragging');
+    handle.classList.remove('dragging');
+    if(scope==='dashboard')$(id).classList.remove('layout-moving');
   };
-  grip.addEventListener('pointerdown',event=>{
-    if(event.button!==0)return;
-    drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,hit:null};
-    grip.setPointerCapture(event.pointerId);
+  handle.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!allowed(event))return;
+    drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,hit:null,moving:false};
+    handle.setPointerCapture(event.pointerId);
   });
-  grip.addEventListener('pointermove',event=>{
+  handle.addEventListener('pointermove',event=>{
     if(!drag||drag.pointer!==event.pointerId)return;
-    if(!drag.hit&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5)return;
-    grip.classList.add('dragging');
-    drag.hit?.node.classList.remove('layout-drop-before','layout-drop-after');
-    drag.hit=targetAt(event.clientX,event.clientY);
-    drag.hit?.node.classList.add(drag.hit.after?'layout-drop-after':'layout-drop-before');
+    if(!drag.moving&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5)return;
+    drag.toX=event.clientX;drag.toY=event.clientY;
+    if(!drag.moving){
+      drag.moving=true;
+      handle.classList.add('dragging');
+      if(scope==='dashboard'){
+        $(id).classList.add('layout-moving');
+        // Holding a section near the top or bottom edge scrolls the page.
+        drag.scroll=setInterval(()=>{
+          const step=drag.toY<70?-14:drag.toY>innerHeight-70?14:0;
+          if(step){window.scrollBy({top:step,behavior:'instant'});mark();}
+        },16);
+      }
+    }
+    mark();
   });
-  grip.addEventListener('pointerup',event=>{
+  handle.addEventListener('pointerup',event=>{
     if(!drag||drag.pointer!==event.pointerId)return;
-    const hit=drag.hit??(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>=5?targetAt(event.clientX,event.clientY):null);
+    const hit=drag.hit;
     clear();
     if(hit)reorderLayout(id,hit.target,hit.after);
   });
-  grip.addEventListener('pointercancel',clear);
-  grip.addEventListener('lostpointercapture',clear);
-  return grip;
+  handle.addEventListener('pointercancel',clear);
+  handle.addEventListener('lostpointercapture',clear);
 }
 function mountDashboardGrips(){
-  for(const id of sectionOrder.filter(id=>!viewPages[id]&&id!=='weekdayRatings')){
+  for(const id of Object.keys(dashboardLabels)){
     const node=$(id);
     node.dataset.dashboardItem=id;
     const grip=layoutGrip(id,'dashboard');
     grip.classList.add('dashboard-grip');
     node.prepend(grip);
+    dragToMove(node,id,'dashboard',event=>!dashboardLayout.locked&&event.pointerType==='mouse'&&
+      !event.target.closest('button,a,input,select,textarea,label,summary,canvas,[tabindex],[role=button]'));
   }
 }
 
 function renderLayoutForm(){
+  $('layoutLocked').checked=dashboardLayout.locked;
   $('layoutTheme').value=dashboardLayout.theme;$('layoutDensity').value=dashboardLayout.density;
   const root=$('layoutItems');root.replaceChildren();
   for(const s of dashboardLayout.sections){
     const row=element('div',undefined,'layout-row');
     row.dataset.layoutId=s.id;
-    const label=element('input');label.type='text';label.maxLength=42;label.value=s.label;label.required=true;
-    label.setAttribute('aria-label','Sidebar label for '+originalLabels.get(s.id));
-    label.addEventListener('change',()=>{
-      s.label=label.value.trim()||originalLabels.get(s.id);label.value=s.label;saveLayout();
-    });
+    let label=element('span',s.label);   // Dashboard sections have no menu item to rename
+    if(!isDashboard(s.id)){
+      label=element('input');label.type='text';label.maxLength=42;label.value=s.label;label.required=true;
+      label.setAttribute('aria-label','Sidebar label for '+originalLabels.get(s.id));
+      label.addEventListener('change',()=>{
+        s.label=label.value.trim()||originalLabels.get(s.id);label.value=s.label;saveLayout();
+      });
+    }
     const checkbox=element('input');checkbox.type='checkbox';checkbox.checked=s.show;
     checkbox.setAttribute('aria-label','Show '+originalLabels.get(s.id));
     checkbox.addEventListener('change',()=>{s.show=checkbox.checked;saveLayout();});
@@ -5077,13 +5133,17 @@ function renderLayoutForm(){
     if(!viewPages[s.id])width.append(option('half','Half width'));
     width.value=s.width;
     width.addEventListener('change',()=>{s.width=width.value;saveLayout();});
-    row.append(layoutGrip(s.id,'settings'),label,visibility,width);root.append(row);
+    const grip=layoutGrip(s.id,'settings');
+    if(isDashboard(s.id)&&dashboardLayout.locked){grip.disabled=true;grip.title='Unlock the Dashboard order to move this section';}
+    row.append(grip,label,visibility,width);root.append(row);
   }
 }
 function openLayout(){
   renderLayoutForm();$('layoutDialog').showModal();
 }
 $('openLayout').addEventListener('click',openLayout);
+$('layoutLock').addEventListener('click',()=>setLocked(!dashboardLayout.locked));
+$('layoutLocked').addEventListener('change',()=>setLocked($('layoutLocked').checked));
 $('emptyCustomize').addEventListener('click',openLayout);
 $('layoutTheme').addEventListener('change',()=>{dashboardLayout.theme=$('layoutTheme').value;saveLayout();});
 $('layoutDensity').addEventListener('change',()=>{dashboardLayout.density=$('layoutDensity').value;saveLayout();});
@@ -5124,7 +5184,7 @@ function routeView(scroll=true){
   for(const id of Object.values(viewPages))$(id).hidden=id!==page;
   $('dashboardView').hidden=Boolean(page);
   for(const [id,link] of layoutLinks){
-    const activeLink=id===current||(dashboardNavSections.has(id)&&dashboardNavSections.has(current)&&layoutNav.contains(link));
+    const activeLink=id===current||(id==='breakdown'&&isDashboard(current));
     link.classList.toggle('current',activeLink);
     if(activeLink)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');

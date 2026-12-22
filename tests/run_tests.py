@@ -172,6 +172,8 @@ async def test_import_plain(browser):
     check("phone: menu tabs do not overlap", not overlap)
     check("no page errors (plain import)", not errors, "; ".join(errors))
 
+DASHBOARD = "[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).map(n=>n.id)"
+
 async def test_catalogue_and_layout(browser):
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE)
@@ -193,6 +195,9 @@ async def test_catalogue_and_layout(browser):
     check("colour change comes back from the account", await p.evaluate("document.querySelector('#catalogueView input[type=color]').value") == "#123456")
     nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
     check("layout comes back from the account", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
+    order = await p.evaluate(DASHBOARD)
+    check("older layout: grouped cards keep their place as separate sections", order[7:] == ["overview", "periodSummary", "dailyRatingsCard", "disciplineCard", "ratingTrendCard", "weekdayRatings"], str(order))
     check("no page errors (catalogue/layout)", not errors, "; ".join(errors))
 
 async def test_progress(browser):
@@ -324,7 +329,7 @@ async def test_saved_choices(browser):
     check("choices: a newer change from another device wins", (await seen())[1] == "dark")
 
     # Order, width and visibility of dashboard sections.
-    await p.click("#openLayout")
+    await p.click("#openLayout"); await p.uncheck("#layoutLocked")
     row = "#layoutItems [data-layout-id=goalBalance] "
     await p.focus(row + ".layout-grip"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp")
     await p.select_option(row + "select", "half"); await p.uncheck("#layoutItems [data-layout-id=sevenDays] input[type=checkbox]"); await p.click("#layoutDone")
@@ -340,13 +345,65 @@ async def test_saved_choices(browser):
     check("choices: a backup includes the layout", json.loads(backup["layout"])["theme"] == "dark")
     check("no page errors (saved choices)", not errors, "; ".join(errors))
 
+async def test_dashboard_lock(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "lock@example.com"); await p.set_viewport_size({"width": 1400, "height": 900})
+    order = lambda: p.evaluate(DASHBOARD)
+    async def drag(source, target, side=None, steps=8):
+        """Drags a card by its empty left edge onto the start or end of another card."""
+        await p.evaluate("s=>document.querySelector(s).scrollIntoView({block:'center',behavior:'instant'})", source)
+        a = await p.locator(source).bounding_box(); await p.mouse.move(a["x"] + 8, a["y"] + a["height"] / 2); await p.mouse.down()
+        b = await p.locator(target).bounding_box()
+        x, y = (b["x"] + 12, b["y"] + b["height"] / 2) if side == "left" else (b["x"] + b["width"] - 12, b["y"] + b["height"] / 2) if side == "right" else (b["x"] + 60, b["y"] + 12)
+        await p.mouse.move(x, y, steps=steps); await p.mouse.up(); await p.wait_for_timeout(200)
+    start = await order()
+    check("lock: stands next to the data date, closed", await p.evaluate("document.getElementById('layoutLock').previousElementSibling.id") == "sourceChip" and await p.get_attribute("#layoutLock", "aria-pressed") == "true")
+    check("lock: 13 sections, no handles while locked", len(start) == 13 and await p.locator(".dashboard-grip:visible").count() == 0, str(start))
+    await drag("#checkin", "#consistency", "right")
+    check("lock: a locked card stays in place", await order() == start)
+    await p.click("#layoutLock")
+    check("unlocked: every section has a handle", await p.locator(".dashboard-grip:visible").count() == 13)
+    await drag("#checkin", "#consistency", "right"); now = await order()
+    check("unlocked: a card drags past its neighbour", now[1:3] == ["consistency", "checkin"], str(now))
+    await drag("#checkin", "#consistency", "left")
+    check("unlocked: and back again", await order() == start, str(await order()))
+    stuck = []
+    for i, name in enumerate(start):
+        key = "ArrowUp" if i else "ArrowDown"
+        before = await order(); await p.focus(f"#{name}>.dashboard-grip"); await p.keyboard.press(key)
+        moved = await order(); await p.keyboard.press("ArrowDown" if i else "ArrowUp")
+        if moved == before or await order() != before: stuck.append(name)
+    check("unlocked: every section moves", not stuck, str(stuck))
+
+    # Holding a card at the bottom edge scrolls to sections further down.
+    await p.evaluate("scrollTo({top:0,behavior:'instant'})"); box = await p.locator("#level").bounding_box()
+    await p.evaluate("document.querySelector('#checkin').scrollIntoView({block:'center',behavior:'instant'})")
+    top = await p.evaluate("scrollY"); box = await p.locator("#checkin").bounding_box()
+    await p.mouse.move(box["x"] + 8, box["y"] + 60); await p.mouse.down(); await p.mouse.move(box["x"] + 60, 880, steps=6); await p.wait_for_timeout(700)
+    check("unlocked: the page scrolls while dragging", await p.evaluate("scrollY") > top + 200); await p.mouse.up(); await p.wait_for_timeout(200)
+
+    # The new order and the closed lock come back from the account.
+    await p.click("#layoutLock"); saved = await order(); await p.wait_for_timeout(300)
+    await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
+    await p.reload(); await p.wait_for_timeout(1800)
+    check("lock: order and lock are saved", saved != start and await order() == saved and await p.get_attribute("#layoutLock", "aria-pressed") == "true", str(saved))
+    await p.click("#layoutLock"); await p.reload(); await p.wait_for_timeout(1800)
+    check("lock: stays open until it is closed", await p.get_attribute("#layoutLock", "aria-pressed") == "false")
+    await p.click("#openLayout"); await p.check("#layoutLocked")
+    check("lock: also holds in Customize layout", await p.is_disabled("#layoutItems [data-layout-id=level] .layout-grip") and await p.is_enabled("#layoutItems [data-layout-id=goals] .layout-grip"))
+    for name in start: await p.uncheck(f"#layoutItems [data-layout-id={name}] input[type=checkbox]")
+    check("menu: Dashboard leaves when all its sections are hidden", await p.locator("#layoutNav a[href='#breakdown']").count() == 0)
+    await p.check("#layoutItems [data-layout-id=weekdayRatings] input[type=checkbox]"); await p.click("#layoutDone")
+    await p.click("#layoutNav a[href='#breakdown']"); check("menu: Dashboard opens with any section left", await order() == ["weekdayRatings"])
+    check("no page errors (lock)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
