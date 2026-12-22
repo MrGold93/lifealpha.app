@@ -1,15 +1,17 @@
-/* Progress page, plus the weekly challenges on the Goals page. Colours follow the app's themes. */
-#progressView,#progressDialog,#challengeForm{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
-body[data-theme=dark] :is(#progressView,#progressDialog,#challengeForm){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
+/* Progress sections of the Dashboard, plus the weekly challenges on the Goals page. Colours follow the app's themes. */
+#dashboardView,#progressDialog,#challengeForm{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
+body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
 #progressContent{display:grid;gap:18px;margin-top:18px}
-#progressView small,#challengeForm small{color:var(--muted);font-size:12px}
-#progressView .card>p,#progressView article p,#progressDialog p{margin-top:8px;font-size:13px}
-#progressView a.btn,#challengeForm a.btn{display:inline-flex;align-items:center;text-decoration:none}
-#progressView .heading p{max-width:80ch}
+.pg-slot small,#progressContent small,#challengeForm small{color:var(--muted);font-size:12px}
+.pg-slot .card>p,#progressContent :is(.card>p,article p),#progressDialog p{margin-top:8px;font-size:13px}
+.pg-slot a.btn,#challengeForm a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.pg-slot .heading p{max-width:80ch}
 .pg-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pg-controls>div:last-child{display:flex;gap:7px;flex-wrap:wrap}
 .pg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
-.pg-grid>.card{min-width:0;height:100%}.pg-wide{grid-column:1/-1}
+.pg-grid>.card{min-width:0;height:100%}
+.pg-slot,.pg-slot>.card{height:100%}
+[data-width=half] .pg-radar{grid-template-columns:minmax(0,1fr)}
 .pg-row,.pg-task{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pg-row{flex-wrap:wrap}
 .pg-task{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
@@ -26,7 +28,7 @@ body[data-theme=dark] :is(#progressView,#progressDialog,#challengeForm){--pg-acc
 
 /* The level banner keeps its landscape in every theme. */
 .pg-hero{position:relative;isolation:isolate;overflow:hidden;min-height:250px;padding:26px 30px;border-radius:var(--radius);background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
-#progressView .pg-hero small,.pg-hero p{color:#d6e8df}
+:is(.pg-slot,#progressContent) .pg-hero small,.pg-hero p{color:#d6e8df}
 .pg-hero h2{margin:5px 0 12px;font:400 36px Georgia,serif}.pg-hero p{font-size:13px}
 .pg-hero-text{width:55%}.pg-hero .pg-actions{margin-top:12px}
 .pg-hero .pg-bar{background:#0b1c1880}.pg-hero .pg-bar i{background:#ffdc91}
@@ -59,10 +61,10 @@ body[data-theme=dark] :is(#progressView,#progressDialog,#challengeForm){--pg-acc
 .pg-table tbody th{width:55%;font-weight:600;white-space:normal}.pg-table .pg-bar{height:4px;margin:4px 0 0}
 #pgWeekly .pg-table tbody th{width:28%}
 .pg-table tfoot :is(th,td){font-weight:650;color:var(--pg-accent)}
-.pg-finding,#progressView article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
+.pg-finding,#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
 .pg-finding{margin:12px 0}.pg-finding p{margin-top:6px}
 .pg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:12px;margin-top:14px}
-#progressView article.pg-stats{display:block;margin:0}
+#progressContent article.pg-stats{display:block;margin:0}
 .pg-medal{display:grid;place-items:center;width:44px;height:44px;margin-bottom:10px;border:2px solid var(--line);border-radius:50%;background:#10231f;font-size:20px}
 .pg-medal.earned{border-color:#d6ab4d}
 .pg-periods{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
@@ -76,7 +78,7 @@ body[data-theme=dark] :is(#progressView,#progressDialog,#challengeForm){--pg-acc
 #challengeForm input[type=number]{width:70px}#challengeForm input[type=checkbox]{accent-color:var(--pg-fill)}
 #challengeForm .buttons{margin-top:14px}
 .pg-savebar{position:sticky;bottom:34px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#progressView summary{cursor:pointer;font-weight:650}
+#progressContent summary{cursor:pointer;font-weight:650}
 .pg-guide{display:grid;gap:4px;align-content:start;padding:14px;text-align:left;font-weight:400}
 .pg-spotlight{outline:3px solid var(--pg-gold);outline-offset:3px}
 .reward-xp{display:inline-block;padding:5px 12px;border-radius:20px;background:#286d4b;color:#fff;font-weight:650}
@@ -88,3 +90,5 @@ body[data-theme=dark] :is(#progressView,#progressDialog,#challengeForm){--pg-acc
   .pg-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
   #pgWeekly :is(th,td){padding:8px 4px;font-size:12px;white-space:normal}
 }
+
+#dashboardSections{margin-top:18px}

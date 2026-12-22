@@ -287,6 +287,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
 <aside class="sidebar">
   <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>Time Ledger</div>
   <nav id="layoutNav" aria-label="Dashboard sections">
+    <a href="#level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Level</span></a>
+    <a href="#checkin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Daily check-in</span></a>
+    <a href="#consistency"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Consistency</span></a>
+    <a href="#goalBalance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Goal balance</span></a>
+    <a href="#challenges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Weekly challenges</span></a>
+    <a href="#sevenDays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Last seven days</span></a>
+    <a href="#weekReview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Week over week</span></a>
     <a class="current" href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-12 0v11"/></svg><span class="nav-label">Date ranges</span></a>
     <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Dashboard</span></a>
     <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Catalogue</span></a>
@@ -294,7 +301,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
     <a href="#ratings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4zm3 12h2v-4H7zm4 0h2V8h-2zm4 0h2v-6h-2z"/></svg><span class="nav-label">Daily ratings</span></a>
     <a href="#connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 10l-2 2a3 3 0 004 4l3-3m1 1l2-2a3 3 0 00-4-4l-3 3"/></svg><span class="nav-label">Connections</span></a>
     <a href="#focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">Discipline</span></a>
-    <a href="#progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3m10-4h3v1a3 3 0 01-3 3m-5 4v3m-4 3h8"/></svg><span class="nav-label">Progress</span></a>
     <a href="#goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg><span class="nav-label">Goals</span></a>
     <a href="#entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 2v7m-3.5-3.5h7"/></svg><span class="nav-label">Data</span></a>
     <a href="#weekdayRatings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 19h18M6 16v-4m4 4V8m4 8v-6m4 6V5"/></svg><span class="nav-label">Weekday</span></a>
@@ -303,13 +309,25 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.2</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.3</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
 <div id="dashboardView">
   <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
+  <div class="pg-controls">
+    <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button><button type="button" data-tab="requirements" aria-pressed="false" hidden>Requirements</button></div>
+    <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates"><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div></div>
+  </div>
+  <div id="progressContent"></div>
   <div class="stack layout-grid" id="dashboardSections">
+  <div id="level"><div class="pg-slot" data-part="level"></div></div>
+  <div id="checkin"><div class="pg-slot" data-part="checkin"></div></div>
+  <div id="consistency"><div class="pg-slot" data-part="consistency"></div></div>
+  <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
+  <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
+  <div id="sevenDays"><div class="pg-slot" data-part="sevenDays"></div></div>
+  <div id="weekReview"><div class="pg-slot" data-part="weekReview"></div></div>
   <div id="overview" class="overview-widgets">
   <section class="card" aria-labelledby="timelineTitle" id="timelineSection">
     <div class="heading"><div><h2 id="timelineTitle">Activity timeline</h2><p id="timelineHelp">Drag across the timeline to add a period. Drag again to compare another.</p></div><div class="buttons"><button class="btn" id="addRange">+ Add by date</button><button class="btn quiet" id="clearRanges">Clear all</button></div></div>
@@ -406,14 +424,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   </div>
 </div>
 
-<div id="progressView" hidden>
-  <header class="hero"><div><h1>Progress</h1><p>Your level, streaks and achievements, from your time log.</p></div></header>
-  <div class="pg-controls">
-    <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button><button type="button" data-tab="requirements" aria-pressed="false" hidden>Requirements</button></div>
-    <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates"><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div></div>
-  </div>
-  <div id="progressContent"></div>
-</div>
 <div id="goalsView" hidden>
   <header class="hero"><div><h1>Goals</h1><p>Compare your targets with your daily time log.</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
   <div class="stack">
@@ -435,7 +445,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
       <p class="small" id="goalStatus" role="status"></p><div class="stack" id="goalResults"></div>
     </section>
     <form class="card" id="challengeForm" aria-labelledby="challengeTitle">
-      <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. Results show in Progress.</p></div><a class="btn" href="#progress">See progress</a></div>
+      <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. Results show on the Dashboard.</p></div><a class="btn" href="#challenges">See results</a></div>
       <div id="challengeRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save challenges</button><span class="small" id="challengeStatus" role="status"></span></div>
     </form>
@@ -763,7 +773,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   </div>
 </dialog>
 <dialog id="loggingReward" class="logging-reward" aria-labelledby="loggingRewardTitle" aria-describedby="loggingRewardDetails">
-  <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><p><span class="reward-xp" id="loggingRewardXp"></span></p><p id="loggingRewardSummary"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button> <a class="btn entry-link" href="#progress">See progress</a><p class="small">Click anywhere or press Esc to dismiss.</p></div>
+  <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><p><span class="reward-xp" id="loggingRewardXp"></span></p><p id="loggingRewardSummary"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button> <a class="btn entry-link" href="#level">See progress</a><p class="small">Click anywhere or press Esc to dismiss.</p></div>
 </dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="progress.js"></script>
@@ -4878,16 +4888,19 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const sectionOrder=['overview','breakdown','weekdayRatings','catalogue','insights','ratings','connections','focus','progress','goals','entry','profile'];
-const viewPages={profile:'profileView',progress:'progressView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
+const progressSections=['level','checkin','consistency','goalBalance','challenges','sevenDays','weekReview'];
+const halfWidth=new Set(['checkin','consistency','challenges','sevenDays']);
+const sectionOrder=[...progressSections,'overview','breakdown','weekdayRatings','catalogue','insights','ratings','connections','focus','goals','entry','profile'];
+const viewPages={profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
 const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
 const originalLabels=new Map([...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]));
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
+const dashboardNavSections=new Set([...progressSections,'breakdown','overview','weekdayRatings']);
 const supportedWidths=['full','centered','half'];
 const themes=['original','slate','warm','dark'],densities=['comfortable','compact'];
 function defaultLayout(){
-  return {theme:chatOnLocalServer?'dark':'original',density:'comfortable',sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:'full'}))};
+  return {theme:chatOnLocalServer?'dark':'original',density:'comfortable',sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
 }
 function readLayout(){
   const defaults=defaultLayout();
@@ -4901,15 +4914,14 @@ function readLayout(){
       if(!base)continue;
       pending.delete(row.id);
       const label=typeof row.label==='string'?row.label.trim().slice(0,42):'';
-      const width=supportedWidths.includes(row.width)&&!(viewPages[row.id]&&row.width==='half')?row.width:'full';
+      const width=supportedWidths.includes(row.width)&&!(viewPages[row.id]&&row.width==='half')?row.width:base.width;
       const oldLabel={entry:'Data entry',focus:'Focus log',weekdayRatings:'Weekday ratings',overview:'Overview',breakdown:'Breakdown',behaviour:'Behaviour analysis'}[row.id];
       sections.push({...base,label:label===oldLabel?base.label:label||base.label,show:row.show!==false||(row.id==='insights'&&legacyAnalysisVisible),width});
     }
-    // A layout saved before Progress existed gets it next to Goals.
-    if(pending.has('progress')&&sections.length){
-      const at=sections.findIndex(row=>row.id==='goals');
-      sections.splice(at<0?sections.length:at,0,pending.get('progress'));pending.delete('progress');
-    }
+    // A layout saved before these sections existed gets them at the top of its dashboard.
+    const added=progressSections.filter(id=>pending.has(id)).map(id=>pending.get(id));
+    const at=sections.findIndex(row=>dashboardNavSections.has(row.id));
+    if(at>=0){sections.splice(at,0,...added);for(const row of added)pending.delete(row.id);}
     return {
       theme:themes.includes(saved.theme)?saved.theme:defaults.theme,
       density:densities.includes(saved.density)?saved.density:defaults.density,
@@ -4920,12 +4932,11 @@ function readLayout(){
 let dashboardLayout=readLayout();
 function layoutDestination(){
   const rawHash=location.hash.slice(1);
-  const hash=rawHash==='trends'||rawHash==='behaviour'?'insights':rawHash;
+  const hash=rawHash==='trends'||rawHash==='behaviour'?'insights':rawHash==='progress'?'level':rawHash;
   if(dashboardLayout.sections.some(s=>s.id===hash&&s.show))return hash;
   if(dashboardLayout.sections.some(s=>s.id==='breakdown'&&s.show))return 'breakdown';
   return dashboardLayout.sections.find(s=>s.show)?.id??null;
 }
-const dashboardNavSections=new Set(['breakdown','overview','weekdayRatings']);
 function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
   document.body.dataset.density=dashboardLayout.density;
@@ -4959,6 +4970,7 @@ function applyLayout(){
   $('emptyLayout').hidden=dashboardLayout.sections.some(s=>s.show);
 }
 function saveLayout(){
+  dashboardLayout.savedAt=Date.now();
   applyLayout();routeView(false);
   try{
     localStorage.setItem(layoutKey,JSON.stringify(dashboardLayout));
@@ -5118,7 +5130,6 @@ function routeView(scroll=true){
     else link.removeAttribute('aria-current');
   }
   if(current==='goals'){renderGoals();progress.renderChallenges();}
-  else if(current==='progress')progress.open();
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
@@ -5126,10 +5137,11 @@ function routeView(scroll=true){
   else if(current==='ratings')renderRatings();
   else if(current==='profile')renderProfile();
   else if(!page){
+    progress.open(current!=='breakdown'&&location.hash);   // a link to one section shows the overview
     drawTimeline();drawChart();drawActivityPie();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(scroll){
-    if(page||!location.hash||!current)window.scrollTo(0,0);
+    if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
     else $(current)?.scrollIntoView();
   }
 }
@@ -5141,7 +5153,7 @@ routeView();
 })();
 </script>
 <script type="module">
-import { backend, errorText, isAdminEmail, environment } from './backend.js';
+import { backend, errorText, isAdminEmail } from './backend.js';
 const $ = id => document.getElementById(id);
 const DEFAULT_ACTIVITIES = [{"code": "1.01", "name": "Mindset", "screen": "Screen off"}, {"code": "1.02", "name": "Learning / research", "screen": "Mixed"}, {"code": "1.03", "name": "Work", "screen": "Mixed"}, {"code": "1.04", "name": "Sport", "screen": "Screen off"}, {"code": "1.05", "name": "Reading", "screen": "Mixed"}, {"code": "1.06", "name": "Creation", "screen": "Mixed"}, {"code": "2.01", "name": "Family", "screen": "Mixed"}, {"code": "2.02", "name": "Love", "screen": "Screen off"}, {"code": "2.03", "name": "Nature", "screen": "Screen off"}, {"code": "2.04", "name": "Gaming", "screen": "Mixed"}, {"code": "2.05", "name": "Screen activity", "screen": "Screen on"}, {"code": "2.06", "name": "Socialising", "screen": "Mixed"}, {"code": "2.07", "name": "Music", "screen": "Mixed"}, {"code": "3.01", "name": "Sleep", "screen": "Screen off"}, {"code": "4.01", "name": "Meals", "screen": "Screen off"}, {"code": "4.02", "name": "Errands", "screen": "Mixed"}, {"code": "4.03", "name": "Driving", "screen": "Screen off"}, {"code": "4.04", "name": "Preparation", "screen": "Mixed"}];
 const loadText = text => { $('loadText').textContent = text; };
@@ -5152,6 +5164,15 @@ if (!user) location.replace('./#account');
 else {
   try { await start(user); }
   catch (error) { loadText((errorText(error) || 'Could not open your ledger.') + ' Reload to try again.'); console.error(error); }
+}
+
+function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt) || 0; } catch { return 0; } }
+// Importing time data keeps the customizations of this account that the file does not have itself.
+function keepCustomizations(next, current) {
+  const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
+  return { ...next, state: JSON.stringify(state) };
 }
 
 function emptyLedger() {
@@ -5169,12 +5190,26 @@ async function start(user) {
   await be.saveProfile(user.uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, createdAt: user.created });
 
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
-  const status = () => saving ? 'Saving…' : pending ? 'Unsaved changes…' : failed ? failed : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Saved';
+  const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Saved';
   const show = () => { const el = $('sidebarSync'); if (el) el.textContent = status(); };
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
     through: ($('sourceChip')?.textContent || '').replace(/^Data through /, '')
   });
+  // Layout and theme save right away, and again after a failure until they arrive.
+  let pendingLayout = null, layoutTimer = null;
+  async function pushLayout() {
+    clearTimeout(layoutTimer);
+    const layout = pendingLayout;
+    if (!layout) return;
+    try {
+      await be.saveLedger(user.uid, { layout });
+      record.layout = layout; lastSaved = new Date();
+      if (pendingLayout === layout) pendingLayout = null;
+      if (!pending) failed = '';
+    } catch (error) { failed = 'Not saved: ' + (errorText(error) || 'try again'); layoutTimer = setTimeout(pushLayout, 10000); }
+    show();
+  }
   async function flush() {
     if (saving) { await saving; }
     if (!pending) return;
@@ -5184,24 +5219,26 @@ async function start(user) {
       if (state.length > 900000) throw new Error('Your ledger is too large to save. Download a backup.');
       await be.saveLedger(user.uid, { state });
       await be.saveProfile(user.uid, { stats: stats() });
-      lastSaved = new Date(); failed = '';
-    })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); }).finally(() => { saving = null; show(); });
+      lastSaved = new Date(); if (!pendingLayout) failed = '';
+    })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); clearTimeout(timer); timer = setTimeout(flush, 10000); }).finally(() => { saving = null; show(); });
     return saving;
   }
-  addEventListener('beforeunload', event => { if (pending || saving) { flush(); event.preventDefault(); event.returnValue = ''; } });
+  addEventListener('beforeunload', event => { if (pending || saving || pendingLayout) { flush(); pushLayout(); event.preventDefault(); event.returnValue = ''; } });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
+  const localLayout = () => { try { return localStorage.getItem('time-ledger-layout-v1:' + user.uid) || record.layout; } catch { return record.layout; } };
   window.ledgerCloud = Object.freeze({
     uid: user.uid, user, isAdmin, status,
     queue(getter) { pending = getter; clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
     flush,
-    saveLayout(layout) { be.saveLedger(user.uid, { layout }).catch(() => {}); },
-    backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state }, null, 1); },
+    saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
+    backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state, layout: localLayout() }, null, 1); },
     async logout() { try { await flush(); } catch {} await be.signOut(); location.assign('./'); },
     async importFile(file, password) {
-      const next = await readImport(await file.text(), password);
+      const saved = await be.loadLedger(user.uid);
+      const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));
       await be.saveLedger(user.uid, next);
-      try { localStorage.removeItem('time-ledger-state-v2:' + user.uid); } catch {}
+      try { localStorage.removeItem('time-ledger-state-v2:' + user.uid); if (next.layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
     }
   });
 
@@ -5218,12 +5255,15 @@ async function start(user) {
     }
   } catch (error) { console.warn('Could not bring over old catalogue settings', error); }
 
-  // Layout (tab order, names, widths, theme): the account's copy wins; the older single-user copy is brought over once.
+  // Layout (tab order, names, widths, theme): the newest copy wins; the older single-user copy is brought over once.
   try {
     const legacyLayout = localStorage.getItem('time-ledger-layout-v1');
     if (!record.layout && legacyLayout) { record.layout = legacyLayout; await be.saveLedger(user.uid, { layout: legacyLayout }); }
     if (legacyLayout) localStorage.removeItem('time-ledger-layout-v1');
-    if (record.layout) localStorage.setItem('time-ledger-layout-v1:' + user.uid, record.layout);
+    // This browser's copy is newer when the page was closed before a change reached the account.
+    const key = 'time-ledger-layout-v1:' + user.uid, local = localStorage.getItem(key);
+    if (local && savedAt(local) > savedAt(record.layout)) window.ledgerCloud.saveLayout(local);
+    else if (record.layout) localStorage.setItem(key, record.layout);
   } catch (error) { console.warn('Could not restore the layout', error); }
 
   const app = $('appCode');
@@ -5238,9 +5278,13 @@ async function start(user) {
   const showCurrentTab = () => setTimeout(() => document.querySelector('#layoutNav a.current')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 60);
   addEventListener('hashchange', showCurrentTab); showCurrentTab();
   const run = document.createElement('script'); run.textContent = app.textContent; document.body.append(run);
+  // The same for colours, goals and entries: the app already opened the newest copy, so send it to the account.
+  try {
+    const local = localStorage.getItem('time-ledger-state-v2:' + user.uid);
+    if (local && !pending && savedAt(local) > savedAt(record.state)) window.ledgerCloud.queue(() => local);
+  } catch (error) { console.warn('Could not send the newest copy', error); }
   show();
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
-  if (environment === 'staging') import('./staging-comments.js').then(m => m.mountComments(be, user.uid)).catch(error => console.warn('Comments are unavailable', error));
 }
 
 // ---- Import: backup .json, an older locked/unlocked Time Ledger page, or the original page ----
@@ -5257,7 +5301,8 @@ async function readImport(text, password) {
   if (trimmed.startsWith('{')) {
     const b = JSON.parse(trimmed);
     if (b.format !== 'time-ledger-backup') throw new Error('This isn\u2019t a Time Ledger backup.');
-    return pack(b.ledgerData, b.focusData, b.state);
+    const data = pack(b.ledgerData, b.focusData, b.state);
+    return typeof b.layout === 'string' && savedAt(b.layout) ? { ...data, layout: b.layout } : data;
   }
   const doc = new DOMParser().parseFromString(text, 'text/html');
   const block = id => doc.getElementById(id)?.textContent;

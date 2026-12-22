@@ -1,4 +1,4 @@
-// Progress: levels, daily check-in, consistency, weekly review, achievements and year in review.
+// Progress on the Dashboard: levels, daily check-in, consistency, weekly review, achievements and year in review.
 // Everything is calculated from the ledger that app.html already holds. The few things a person
 // chooses here (weekly challenges, uniform, checked goals, requirements) are saved in their account.
 //
@@ -444,7 +444,7 @@ function goalRadar() {
   const point = (i, r) => [210 + Math.sin(i * 2 * Math.PI / axes.length) * r, 175 - Math.cos(i * 2 * Math.PI / axes.length) * r]
   const polygon = r => axes.map((_, i) => point(i, r).join(',')).join(' ')
   const scores = axes.map(([, n, t]) => t ? n / t : 0)
-  return `<section class="card pg-wide" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'} · Average time against the daily target, capped at 100%. Wake-up, discipline and time log show the share of days completed.</p></div><a class="btn" href="#goals">Edit goals</a></div>
+  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'} · Average time against the daily target, capped at 100%. Wake-up, discipline and time log show the share of days completed.</p></div><a class="btn" href="#goals">Edit goals</a></div>
   <div class="pg-radar"><svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal">
   ${[30, 60, 90, 120].map(r => `<polygon points="${polygon(r)}" class="pg-web"/>`).join('')}
   ${axes.map(([name], i) => {
@@ -480,7 +480,7 @@ function weeklyReport(history) {
   const end = last ? bounds(last.day, 1)[1] : closed
   const week = history.filter(r => r.day > end - 7 && r.day <= end)
   const dates = ledger.fmt(end - 6) + ' – ' + ledger.fmt(end)
-  if (!week.length) return '<section class="card pg-wide" id="pgWeekly"><h2>Week-over-week progress</h2><p>' + dates + ' · No complete days. Choose an earlier review date.</p></section>'
+  if (!week.length) return '<section class="card" id="pgWeekly"><h2>Week-over-week progress</h2><p>' + dates + ' · No complete days. Choose an earlier review date.</p></section>'
   const byDay = new Map(history.map(r => [r.day, r]))
   const pairs = week.filter(r => byDay.has(r.day - 7)), previous = pairs.map(r => byDay.get(r.day - 7))
   const diff = key => mean(pairs, key) - mean(previous, key)
@@ -508,7 +508,7 @@ function weeklyReport(history) {
   let change = 'No common weekdays to compare.'
   if (pairs.length) change = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([label, amount]) => label + ' ' + signed(amount) + ' h/day').join(' · ') + '.'
-  return `<section class="card pg-wide" id="pgWeekly"><div class="heading"><div><h2>Week-over-week progress</h2>
+  return `<section class="card" id="pgWeekly"><div class="heading"><div><h2>Week-over-week progress</h2>
   <p>${dates} · ${week.length} of 7 days complete · ${pairs.length ? 'Compares ' + pairs.length + ' matching weekdays with the week ending ' + ledger.fmt(end - 7) + '.' : 'No matching days the week before. Showing this week alone.'}</p></div><a class="btn" href="#insights">Open Insights</a></div>
   <div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>Prior week</th><th>Review week</th><th>Change</th></tr></thead>
   <tbody>${metric('Productivity', 'productive')}${metric('Work / Creation', 'workCreation')}${metric('Daily rating', 'rating', '%')}${metric('Sleep', 'sleep')}${metric('Family', 'family')}${metric('Learning', 'learning')}${metric('Sport', 'sport')}${metric('Reading', 'reading')}</tbody></table></div>
@@ -707,10 +707,16 @@ function showExperience(end) {
 }
 
 // ---------- page ----------
-const root = el('progressContent')
+// The overview fills sections of the Dashboard (data-part), so they can be moved, resized and hidden
+// like the rest of it. The other tabs take the place of those sections.
+const page = el('dashboardView'), root = el('progressContent')
 let shownEnd = selected
 function render() {
   const year = tab === 'year'
+  root.replaceChildren()
+  for (const part of page.querySelectorAll('[data-part]')) part.replaceChildren()   // only one copy of each id
+  el('dashboardSections').hidden = tab !== 'overview'
+  root.hidden = tab === 'overview'
   for (const button of document.querySelectorAll('#progressTabs button')) button.setAttribute('aria-pressed', String(button.dataset.tab === tab))
   el('progressDates').hidden = year || tab === 'requirements'
   el('progressYears').hidden = !year || !rows.length
@@ -738,18 +744,21 @@ function render() {
   const tiers = badges.slice(0, 5), highest = tiers.findLast(b => b.level), next = tiers.find(b => !b.level)
   const pins = [highest, ...badges.slice(5), track].filter(b => b?.level)
   shownEnd = end
-  root.innerHTML = levelCard(experience(history, end).total, history.length, end) + (year ? annualReport(reviewYear, pins)
-    : tab === 'achievements' ? milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest))
-    : '<div class="pg-grid">' + daily(row) + calendar(history) + goalRadar() + weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])) + recap(history) + weeklyReport(history) + '</div>')
+  const level = levelCard(experience(history, end).total, history.length, end)
+  if (tab === 'overview') {
+    const parts = { level, checkin: daily(row), consistency: calendar(history), goalBalance: goalRadar(),
+      challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), sevenDays: recap(history), weekReview: weeklyReport(history) }
+    for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
+  } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
   mountExplorer(pins, !arrived)
   arrived = true
 }
 function pick(day) { selected = day; render() }
-root.addEventListener('click', event => {
+page.addEventListener('click', event => {
   const target = event.target.closest('[data-act],[data-date],[data-jump]')
   if (!target) return
   const { act, date, jump } = target.dataset
-  if (date !== undefined) { pick(Number(date)); root.querySelector('.picked')?.focus({ preventScroll: true }); return }
+  if (date !== undefined) { pick(Number(date)); page.querySelector('.picked')?.focus({ preventScroll: true }); return }
   if (jump !== undefined) {
     const [, , page, id] = guide[Number(jump)]
     if (page === 'goals') location.hash = '#goals'
@@ -806,7 +815,7 @@ el('challengeForm').addEventListener('submit', event => {
 return {
   settings,
   renderChallenges,
-  open() { refresh(); render() },
+  open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {
     refresh()

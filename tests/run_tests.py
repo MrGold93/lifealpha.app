@@ -162,7 +162,7 @@ async def test_import_plain(browser):
     check("?home still shows the homepage when signed in", await p.is_visible("#navIn"))
     # phone layout
     await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + "app.html"); await p.wait_for_timeout(1500)
-    for view in ["breakdown", "insights", "ratings", "focus", "progress", "goals", "entry", "profile"]:
+    for view in ["breakdown", "insights", "ratings", "focus", "goals", "entry", "profile"]:
         await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(500)
         wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(f"phone: {view} fits the screen", wide <= 1, f"{wide}px too wide")
@@ -198,13 +198,13 @@ async def test_progress(browser):
     await sign_up(p, "progress@example.com")
     async def tab(name): await p.click(f"#progressTabs [data-tab={name}]"); await p.wait_for_timeout(200)
     async def go(view): await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(400)
-    await go("progress")
+    await go("breakdown")
     check("progress: new account starts at level 1", "Level 1" in await p.inner_text("#pgProfile") and "0 of 100 XP" in await p.inner_text("#pgCheckin"))
     for name in ["achievements", "year", "overview"]: await tab(name)
     check("progress: requirements are hidden from users", not await p.is_visible("#progressTabs [data-tab=requirements]"))
     await go("profile"); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
 
-    await go("progress"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
     total = SAMPLE_DAYS * 70
     check("progress: XP is 50 per full log plus 20 per review", f"{total:,} XP" in await p.inner_text("#pgProfile"), await p.inner_text("#pgProfile"))
     check("progress: streak covers the sample", str(SAMPLE_DAYS) in await p.inner_text("#pgCalendar .pg-stats"))
@@ -218,12 +218,19 @@ async def test_progress(browser):
     day = await p.evaluate("document.getElementById('entryDate').value")
     check("progress: check-in opens that day in Data", p.url.endswith("#entry") and day == (datetime.date(1970,1,1)+datetime.timedelta(days=20000+SAMPLE_DAYS-2)).isoformat(), day)
 
+    # The sections sit on the Dashboard in this order, above the earlier ones.
+    await go("breakdown")
+    order = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.id)")
+    check("dashboard: level, check-in, consistency, goal balance come first", order[:4] == ["level", "checkin", "consistency", "goalBalance"] and "overview" in order[7:], str(order))
+    check("dashboard: opens at the top", await p.evaluate("scrollY") == 0)
+    check("dashboard: Progress is no longer a separate page", await p.evaluate("![...document.querySelectorAll('#layoutNav a')].some(a=>a.textContent.trim()==='Progress')"))
+
     # Goals are one list: a goal added on the Goals page is what Progress measures.
     await go("goals"); await p.click("#addGoal"); await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.05")
     await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
     await p.uncheck("#challenge3"); await p.fill("#challengeHours0", "3.5"); await p.click("#challengeForm [type=submit]")
     check("goals: weekly challenges save", "saved" in await p.inner_text("#challengeStatus"))
-    await go("progress"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
     radar, week = await p.inner_text("#pgRadar"), await p.inner_text("#pgWeek")
     check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 45 min" in radar, radar[:200])
     check("progress: uses the weekly challenges from the Goals page", "3.5 h per day" in week and "Sport" not in week, week)
@@ -244,7 +251,7 @@ async def test_progress(browser):
     await p.keyboard.up("Shift"); await p.keyboard.press("Enter"); await p.wait_for_timeout(200)
     await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(400)
     check("progress: completing a day shows its XP", await p.is_visible("#loggingReward") and await p.inner_text("#loggingRewardXp") == "+70 XP")
-    await p.click("#loggingReward a[href='#progress']"); await p.wait_for_timeout(400)
+    await p.click("#loggingReward a[href='#level']"); await p.wait_for_timeout(400)
     check("progress: the message leads to Progress", await p.is_visible("#pgCheckin") and not await p.is_visible("#loggingReward") and "70 of 100 XP" in await p.inner_text("#pgCheckin"))
     await p.set_viewport_size({"width": 390, "height": 844})
     for name in ["overview", "achievements", "year"]:
@@ -255,53 +262,66 @@ async def test_progress(browser):
 
     await p.evaluate("window.ledgerCloud.logout()"); await p.wait_for_timeout(1200)
     await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await p.wait_for_timeout(2500)
-    await go("progress"); await tab("requirements")
+    await go("breakdown"); await tab("requirements")
     await p.fill("#pg-xp-1", "0"); await p.evaluate("document.getElementById('pgRequirements').requestSubmit()")
     check("progress: level steps must increase", "Increase XP" in await p.inner_text("#pgFeedback"))
     await p.fill("#pg-xp-1", "400"); await p.evaluate("document.getElementById('pgRequirements').requestSubmit()"); await tab("overview")
     check("progress: admin can change the requirements", "400 XP" in await p.inner_text("#pgProfile"))
     check("no page errors (progress)", not errors, "; ".join(errors))
 
-async def test_comments(browser):
+async def test_saved_choices(browser):
     errors = []; p = await new_page(browser, errors)
-    await sign_up(p, "comments@example.com"); await p.wait_for_timeout(500)
-    async def comment(selector, text):
-        await p.click("#commentBar button >> nth=0"); await p.click(selector); await p.wait_for_timeout(200)
-        title = await p.inner_text("#commentDialog h2"); await p.fill("#commentDialog textarea", text); await p.click("#commentDialog [type=submit]"); await p.wait_for_timeout(300)
-        return title
-    await p.evaluate("location.hash='#progress'"); await p.wait_for_timeout(400)
-    title = await comment("#pgCalendar h2", "Make the <b>calendar</b> bigger")
-    check("comments: a click names the page and section", title == "Progress · Overview · Consistency", title)
-    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(400)
-    await comment(".slot >> nth=3", "Bigger slots")
-    check("comments: picking does not use the page", not await p.is_visible("#activityDialog"))
-    await p.wait_for_timeout(900)
-    check("comments: only this page's pin shows", await p.locator("#commentPins button").count() == 1)
-    await p.reload(); await p.wait_for_timeout(2500)
-    check("comments: come back from the account", await p.inner_text("#commentBar button >> nth=1") == "2")
-    await p.click("#commentBar button >> nth=1")
-    check("comments: text is shown as written", "Make the <b>calendar</b> bigger" in await p.inner_text("#commentPanel"))
-    await p.click(".comment-item:has-text('calendar') >> text=Show"); await p.wait_for_timeout(1200)
-    check("comments: Show opens the section", p.url.endswith("#progress") and await p.locator("#commentPins button").count() == 1)
-    await p.click(".comment-item:has-text('Bigger slots') >> text=Delete"); await p.wait_for_timeout(300)
-    check("comments: delete removes it", await p.inner_text("#commentBar button >> nth=1") == "1")
-    await p.evaluate("window.ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))"); await p.wait_for_timeout(3200)
-    await p.set_viewport_size({"width": 390, "height": 844}); await p.reload(); await p.wait_for_timeout(2500)
-    check("comments: saving the ledger keeps them", await p.inner_text("#commentBar button >> nth=1") == "1")
-    wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-    check("phone: comments fit the screen", wide <= 1, f"{wide}px too wide")
-    check("no page errors (comments)", not errors, "; ".join(errors))
+    await sign_up(p, "choices@example.com")
+    uid = await p.evaluate("window.ledgerCloud.uid")
+    async def reload(): await p.reload(); await p.wait_for_timeout(1800)
+    async def account(): return await p.evaluate(f"JSON.parse(localStorage.getItem('fake:db'))['ledger/{uid}']")
+    async def forget_browser(): await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
+    async def colour(value):
+        await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(300)
+        await p.evaluate("v=>{const i=document.querySelector('#catalogueView input[type=color]');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))}", value)
+    async def seen():
+        await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(300)
+        value = await p.evaluate("[document.querySelector('#catalogueView input[type=color]').value,document.body.dataset.theme]")
+        return value
+    async def theme(value):
+        await p.click("#openLayout"); await p.select_option("#layoutTheme", value); await p.click("#layoutDone")
 
-async def test_comments_stay_off_live(browser):
-    live = "https://lifealpha.app/"; loaded = []
-    ctx = await browser.new_context(); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
-    async def local(route):
-        path = route.request.url.split(live, 1)[1].split("?")[0].split("#")[0] or "index.html"; loaded.append(path); f = ROOT / path
-        await route.fulfill(status=200 if f.is_file() else 404, body=f.read_bytes() if f.is_file() else b"", content_type=mimetypes.guess_type(str(f))[0] or "text/plain")
-    await ctx.route(live + "**", local)   # every request is answered from this folder; the real site is not contacted
-    p = await ctx.new_page(); await p.goto(live); await p.wait_for_timeout(400)
-    await p.click("#tabSignup"); await p.fill("#emailInput", "live@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_timeout(3000)
-    check("live site never loads comments", "app.html" in loaded and "staging-comments.js" not in loaded and await p.locator("#commentBar").count() == 0, str(loaded))
+    # Reload right after the change, before the delayed save has run.
+    await theme("warm"); await colour("#112233"); await reload()
+    check("choices: survive an immediate reload", await seen() == ["#112233", "warm"], str(await seen()))
+    await p.wait_for_timeout(3000); await forget_browser(); await reload()
+    check("choices: reach the account after an immediate reload", await seen() == ["#112233", "warm"], str(await seen()))
+
+    # Saving fails (offline), the page is closed, and it opens again online.
+    await p.evaluate("void (window.__ledgerFakeBackend.saveLedger=async()=>{throw Object.assign(new Error('offline'),{code:'unavailable'})})")
+    await theme("slate"); await colour("#445566"); await p.wait_for_timeout(3000)
+    check("choices: a failed save is shown", (await p.inner_text("#sidebarSync")).startswith("Not saved"))
+    await reload()
+    check("choices: survive a failed save", await seen() == ["#445566", "slate"], str(await seen()))
+    await p.wait_for_timeout(3000); saved = await account()
+    check("choices: a failed save is sent on the next visit", "#445566" in saved["state"] and json.loads(saved["layout"])["theme"] == "slate")
+
+    # A change made on another device is newer than this browser's copy.
+    await p.evaluate(f"(()=>{{const d=JSON.parse(localStorage.getItem('fake:db')),r=d['ledger/{uid}'],l=JSON.parse(r.layout);l.theme='dark';l.savedAt=Date.now()+1000;r.layout=JSON.stringify(l);localStorage.setItem('fake:db',JSON.stringify(d))}})()")
+    await reload()
+    check("choices: a newer change from another device wins", (await seen())[1] == "dark")
+
+    # Order, width and visibility of dashboard sections.
+    await p.click("#openLayout")
+    row = "#layoutItems [data-layout-id=goalBalance] "
+    await p.focus(row + ".layout-grip"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp")
+    await p.select_option(row + "select", "half"); await p.uncheck("#layoutItems [data-layout-id=sevenDays] input[type=checkbox]"); await p.click("#layoutDone")
+    await p.wait_for_timeout(500); await forget_browser(); await reload(); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400)
+    ids = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].map(n=>n.id).slice(0,3)")
+    check("choices: section order comes back", ids == ["level", "goalBalance", "checkin"], str(ids))
+    check("choices: section width and visibility come back", await p.evaluate("document.getElementById('goalBalance').dataset.width") == "half" and not await p.is_visible("#sevenDays"))
+
+    # Importing older time data keeps the colours and layout; a backup carries them.
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    check("choices: importing time data keeps them", await seen() == ["#445566", "dark"] and await profile_days(p) == str(SAMPLE_DAYS), str(await seen()))
+    backup = json.loads(await p.evaluate("window.ledgerCloud.backup('{}')"))
+    check("choices: a backup includes the layout", json.loads(backup["layout"])["theme"] == "dark")
+    check("no page errors (saved choices)", not errors, "; ".join(errors))
 
 async def main():
     sample_files()
@@ -309,7 +329,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_comments, test_comments_stay_off_live):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
