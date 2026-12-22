@@ -58,7 +58,7 @@ const active = i => settings.enabled[i]
 const checked = day => settings.checked.includes(day)
 
 // ---------- history and XP ----------
-let rows = [], selected = ledger.today(), today = selected, limit = selected, reviewYear = null, tab = 'overview', arrived = false
+let rows = [], activityDays = new Map(), selected = ledger.today(), today = selected, limit = selected, reviewYear = null, tab = 'overview', arrived = false
 function refresh() {
   const wasToday = selected === today
   rows = ledger.days.map(day => {
@@ -71,6 +71,14 @@ function refresh() {
     return { ...ledger.behaviourDay(day), rating: ledger.dailyRatings.get(day).score, work: h('1.03'), workCreation: h('1.03') + h('1.06'),
       family: h('2.01'), learning: h('1.02'), sport: h('1.04'), reading: h('1.05') }
   })
+  // Days with at least one half-hour slot of an activity. Partly logged days count here.
+  activityDays = new Map([['productive', []], ...ledger.activities.map(a => [a.id, []])])
+  for (const day of ledger.startedDays) {
+    const used = new Set(ledger.daySlots(day))
+    const found = ledger.activities.filter((_, i) => used.has(String.fromCharCode(i + 65)))
+    for (const activity of found) activityDays.get(activity.id).push(day)
+    if (found.some(a => a.group.key === 'productive')) activityDays.get('productive').push(day)
+  }
   today = ledger.today()
   if (wasToday) selected = today
   limit = Math.max(ledger.last, today)
@@ -400,6 +408,28 @@ function calendar(history) {
   <div class="pg-stats">${stat('Days logged', count + '/30')}${stat('Day streak', number(streak.current))}${stat('Best streak', number(streak.longest))}</div>
   <div class="pg-calendar">${'Mon Tue Wed Thu Fri Sat Sun'.split(' ').map(d => '<small>' + d + '</small>').join('')}${cells.join('')}</div>
   <p class="pg-key">${[...new Set(days.map(month))].map(m => `<span class="${m % 2 ? '' : 'adjacent'}">Complete · ${names[m]}</span>`).join('')}<span class="partial">Partial</span></p></section>`
+}
+// name, icon, activity (undefined: the time log itself)
+const streakRows = [
+  ['Logging','📅'],['Any productive activity','🚀','productive'],['Working','🛠️','1.03'],['Creating','💡','1.06'],
+  ['Reading','📖','1.05'],['Learning','🎓','1.02'],['Sport','🏃','1.04']
+]
+const weekIndex = day => Math.floor((day + 3) / 7)   // weeks start on Monday
+function streaks(history) {
+  const plural = (n, unit) => `${number(n)} <span>${n === 1 ? unit : unit + 's'}</span>`
+  const when = selected === today ? 'today' : 'on ' + ledger.fmt(selected)
+  const items = streakRows.map(([name, icon, key]) => {
+    const days = (key ? activityDays.get(key) || [] : history.map(r => r.day)).filter(day => day <= selected)
+    const { current, longest, longestEnd, last } = ledger.loggingStreaks(days, selected)
+    const weeks = ledger.loggingStreaks([...new Set(days.map(weekIndex))], weekIndex(selected))
+    const done = last === selected, recent = new Set(days.filter(day => day > selected - 30))
+    const status = done ? '✓ Done ' + when : current ? (selected === today ? 'Not yet today. Log it to keep the streak.' : 'Not ' + when) : last === null ? 'Not logged yet' : 'Last on ' + ledger.fmt(last)
+    const cells = Array.from({ length: 30 }, (_, i) => `<i class="${recent.has(selected - 29 + i) ? 'on' : ''}"></i>`).join('')
+    return `<div class="pg-streak"><div class="pg-streak-name"><b>${icon} ${name}</b><small class="${done ? 'pg-good' : current ? 'pg-gold' : ''}">${status}</small></div>
+    <div class="pg-stats">${stat(current > 1 && current === longest ? 'Current · your best' : 'Current', plural(current, 'day'))}${stat(longest ? 'Best · ' + ledger.fmt(longestEnd).replace(/^\d+ /, '') : 'Best', plural(longest, 'day'))}${stat('Weeks in a row', plural(weeks.current, 'week'))}</div>
+    <div class="pg-streak-days"><div role="img" aria-label="${recent.size} of the last 30 days">${cells}</div><small>${recent.size} of the last 30 days</small></div></div>`
+  }).join('')
+  return `<section class="card" id="pgStreaks"><div class="heading"><div><h2>Streaks</h2><p>Days in a row, through ${ledger.fmt(selected)}. An activity counts from 30 minutes a day, and logging counts when all 48 slots are filled. A week counts with at least one such day.</p></div></div>${items}</section>`
 }
 function weekCard(week) {
   return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div><a class="btn" href="#goals">${settings.enabled.some(Boolean) ? 'Edit' : 'Choose challenges'}</a></div>
@@ -763,7 +793,7 @@ function render() {
   shownEnd = end
   const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
-    const parts = { level, checkin: daily(row), consistency: calendar(history), goalBalance: goalRadar(),
+    const parts = { level, checkin: daily(row), consistency: calendar(history), streaks: streaks(history), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), sevenDays: recap(history), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
