@@ -186,8 +186,12 @@ async def test_versions(browser):
     await p.route("https://lifealpha.app/versions.txt", lambda r: r.fulfill(body=live, headers={"access-control-allow-origin": "*"}))
     check("versions: the menu shows the newest number", await p.inner_text("#openVersions") == f"Version {max(numbers)}")
     await p.click("#openVersions"); await p.wait_for_timeout(500)
-    rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[Number(n.querySelector('b').textContent),n.querySelector('.chip')?.textContent])")
+    rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[Number(n.querySelector('b').textContent),n.querySelector('.version-state')?.textContent])")
     check("versions: the list says what is live and what waits", rows == [[n, "Waiting" if n == max(numbers) else "Live"] for n in sorted(numbers, reverse=True)], str(rows))
+    await p.click("#closeVersions")
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.click("#profileVersion button"); await p.wait_for_timeout(300)
+    check("versions: the list also opens from Profile on a phone", await p.is_visible("#versionList li"))
     await p.click("#closeVersions")
     check("no page errors (versions)", not errors, "; ".join(errors))
 
