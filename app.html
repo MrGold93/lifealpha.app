@@ -138,6 +138,7 @@ body[data-theme=dark] .layout-lock[aria-pressed=false]{color:#ffdc91!important}
 #insightSignals [data-tone="down"] .insight-takeaway{color:var(--comparison-bad,#9e322c)}
 #insightSignals [data-tone="up"] .comparison-bar:first-of-type .timing-fill{background:var(--comparison-good,#1f6a47)}
 #insightSignals [data-tone="down"] .comparison-bar:first-of-type .timing-fill{background:var(--comparison-bad,#9e322c)}
+body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad:#ff9b91}
 #insightsView .report-heading{margin-bottom:16px}
 #main:has(#insightsView:not([hidden]))>.quote-banner{display:none}
 .report-heading p,.report-method{color:var(--muted)}
@@ -233,14 +234,12 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 .exec-block h2 .small{font-weight:500}
 .exec-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
 .exec-tile{display:grid;gap:3px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);border-left:4px solid #8a9690}
-/* Insights colours follow F1 timing: purple improved, green on target, red short */
-#insightsView{--up:#a02bd4;--up-ink:#7d1fa8;--up-soft:#f4e6fb;--met:#1f9a55;--met-ink:#1d6a40;--met-soft:#dff2e6;--short:#d92b2b;--short-ink:#a82020;--short-soft:#fce4e2;--comparison-good:var(--up-ink);--comparison-bad:var(--short-ink)}
-body[data-theme=dark] #insightsView{--up:#c04df0;--up-ink:#dca6fb;--up-soft:#3b2150;--met:#2fbf71;--met-ink:#8fe3b2;--met-soft:#1d3a2a;--short:#f0483e;--short-ink:#ffa59d;--short-soft:#47211f}
+/* KPI and KRI tiles follow F1 timing: purple improved, green on target, red short */
+.exec-tiles,.exec-legend{--up:#a02bd4;--up-ink:#7d1fa8;--up-soft:#f4e6fb;--met:#1f9a55;--met-ink:#1d6a40;--met-soft:#dff2e6;--short:#d92b2b;--short-ink:#a82020;--short-soft:#fce4e2}
+body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6fb;--up-soft:#3b2150;--met:#2fbf71;--met-ink:#8fe3b2;--met-soft:#1d3a2a;--short:#f0483e;--short-ink:#ffa59d;--short-soft:#47211f}
 .exec-tile.up{border-left-color:var(--up)}.exec-tile.met{border-left-color:var(--met)}.exec-tile.short{border-left-color:var(--short)}
-.exec-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:12px;color:var(--muted)}
+.exec-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 10px;font-size:12px;color:var(--muted)}
 .exec-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
-#insightsView .insight-signal[data-tone=up]{border-left-color:var(--up)}#insightsView .insight-signal[data-tone=met]{border-left-color:var(--met)}#insightsView .insight-signal[data-tone=down]{border-left-color:var(--short)}
-#insightsView .trend-positive{color:var(--up-ink)}#insightsView .trend-negative{color:var(--short-ink)}
 .exec-tile-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .exec-tile-label{font-size:12px;font-weight:650;color:var(--muted)}
 .exec-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px;background:#e9eeea;color:#3d4b44;white-space:nowrap}
@@ -249,22 +248,22 @@ body[data-theme=dark] #insightsView{--up:#c04df0;--up-ink:#dca6fb;--up-soft:#3b2
 .exec-target{font-size:11.5px;color:var(--muted)}
 .exec-recs{margin:0;padding-left:22px;display:grid;gap:12px}
 .exec-recs li{padding-left:4px}.exec-recs p{margin:3px 0 0}
-.exec-act{font-size:13px;font-weight:600;color:var(--ink)}
+.exec-act{font-size:13px;font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
 .exec-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
 .exec-okrs{display:grid;gap:14px}
 .exec-okr-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
 .exec-okr-score{font-weight:700;font-variant-numeric:tabular-nums}
 .exec-kr{display:grid;grid-template-columns:1fr;gap:3px;margin:6px 0}
 .exec-kr-label{font-size:13px}.exec-kr-detail{font-size:11.5px;color:var(--muted)}
-.exec-bar{display:block;height:7px;border-radius:7px;background:#e3e9e4;overflow:hidden}.exec-bar span{display:block;height:100%;background:var(--up);border-radius:7px}
-.exec-kr.met .exec-bar span{background:var(--met)}.exec-kr.short .exec-kr-detail{color:var(--short-ink)}
+.exec-bar{display:block;height:7px;border-radius:7px;background:#e3e9e4;overflow:hidden}.exec-bar span{display:block;height:100%;background:#2f9a62;border-radius:7px}
 .exec-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .exec-cell{border-radius:12px;padding:10px 11px;border:1px solid var(--line);min-height:96px}
 .exec-cell strong{display:block;font-size:14px}.exec-cell>.small{display:block;margin-bottom:6px}
 .exec-cell ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px}
 .exec-cell li{display:flex;justify-content:space-between;gap:8px}.exec-cell-value{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
-.exec-cell:is(.keep,.building){background:var(--up-soft)}.exec-cell.watch{background:var(--met-soft)}.exec-cell.act{background:var(--short-soft)}
-body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}#insightsView .up .exec-badge{background:var(--up-soft);color:var(--up-ink)}#insightsView .met .exec-badge{background:var(--met-soft);color:var(--met-ink)}#insightsView .short .exec-badge{background:var(--short-soft);color:var(--short-ink)}body[data-theme=dark] .exec-bar{background:#2c3832}
+.exec-cell.keep{background:#eef7f1}.exec-cell.building{background:#f1f6fb}.exec-cell.watch{background:#fdf6e6}.exec-cell.act{background:#fcefeb}
+body[data-theme=dark] .exec-cell.keep{background:#1f3328}body[data-theme=dark] .exec-cell.building{background:#1d2b38}body[data-theme=dark] .exec-cell.watch{background:#3a321d}body[data-theme=dark] .exec-cell.act{background:#3d2420}
+body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up .exec-badge{background:var(--up-soft);color:var(--up-ink)}.exec-tile.met .exec-badge{background:var(--met-soft);color:var(--met-ink)}.exec-tile.short .exec-badge{background:var(--short-soft);color:var(--short-ink)}body[data-theme=dark] .exec-bar{background:#2c3832}
 .report-detail{margin-top:4px}.report-detail>summary{cursor:pointer;font-weight:650;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);list-style-position:inside}
 .report-detail[open]>summary{margin-bottom:16px}
 @media print{.report-detail:not([open]){display:none}}
@@ -322,7 +321,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}#insightsView
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.9</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.10</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -541,9 +540,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}#insightsView
   <div class="exec-report" id="execReport" aria-live="polite">
     <p class="exec-headline" id="execHeadline"></p>
     <p class="small exec-scope" id="execScope"></p>
-    <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">KPIs <span class="small">what drives progress</span></h2>
+      <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
       <div class="exec-tiles" id="execKpis"></div>
     </section>
     <section class="exec-block" aria-labelledby="execKriTitle">
@@ -3492,7 +3491,7 @@ function renderPerformanceReport(span){
     weekdays.length&&workFree/weekdays.length>.5?'down':'neutral');
   performanceCard(executive,'Recovery and family',latestWeek.length<6?'Limited coverage':protectedBreach?'Guardrail breached':'Within weekly guardrails',
     'Trailing 7 days · Sleep '+performanceHour(sleepWeek)+' · Family '+performanceHour(familyWeek)+' · '+latestWeek.length+' complete days.',
-    protectedBreach?'down':latestWeek.length>=6?'met':'neutral');
+    protectedBreach?'down':latestWeek.length>=6?'up':'neutral');
 
   $('performanceIndex').textContent='Balanced Discipline Index · '+performanceIndex(score)+' · Prior '+performanceIndex(priorScore)+
     (score!==null&&priorScore!==null?' · '+signedHours(score-priorScore,1)+' points':'');
@@ -3511,7 +3510,7 @@ function renderPerformanceReport(span){
   const morning=performanceAverage(latestWeek,'morningGame'),gaming=performanceAverage(latestWeek,'gaming');
   const warning=(title,value,rule,breach,coverage)=>performanceCard(risk,title,performanceHour(value),
     (coverage?(value===null?'No data':breach?'Warning':'Within limit'):'Limited coverage')+' · '+rule,
-    coverage&&value!==null?(breach?'down':'met'):'neutral');
+    coverage&&value!==null?(breach?'down':'up'):'neutral');
   warning('Work below 0.5 h/day',mean('work'),'Selected period',mean('work')<.5,current.length>0);
   warning('Gaming + general screen above 7 h/day',mean('screen'),'Selected period · screen-use proxy',mean('screen')>7,current.length>0);
   warning('Morning gaming at or above 0.5 h/day',morning,'Trailing 7 days · 06:00–12:00',morning>=.5,latestWeek.length>=6);
@@ -3726,7 +3725,7 @@ function renderExecutiveReport(span){
     const head=element('div',undefined,'exec-okr-head');head.append(element('strong',okr.o),element('span',Math.round(avg*100)+'%','exec-okr-score'));
     box.append(head);
     for(const k of okr.krs){
-      const row=element('div',undefined,'exec-kr '+(k.p===1?'met':k.p>0?'up':'short'));
+      const row=element('div',undefined,'exec-kr');
       const bar=element('span',undefined,'exec-bar');const fill=element('span');fill.style.width=Math.round(k.p*100)+'%';bar.append(fill);
       row.append(element('span',k.label,'exec-kr-label'),bar,element('span',k.detail,'exec-kr-detail'));
       box.append(row);
@@ -3754,7 +3753,7 @@ function renderExecutiveReport(span){
     if(!cells[key].length)list.append(element('li','—','small'));
     cell.append(list);matrix.append(cell);
   }
-  $('execMethod').textContent='How to read: KPIs are time you want more of, KRIs are risks to cut. Purple: better than the prior period. Green: on target without a gain. Red: short of target without a gain. A ✓ marks every target you meet. OKR bars: purple is progress from your previous 90 days, green is reached. Targets: about 25% better than your previous 90 days; sleep 7.5 h.';
+  $('execMethod').textContent='How to read: KPIs are time you want more of, KRIs are risks to cut. Purple: better than the prior period. Green: on target without a gain. Red: short of target without a gain. A ✓ marks every target you meet. Targets: about 25% better than your previous 90 days; sleep 7.5 h.';
 }
 function renderReportRecs(span,cur,m,T){
   const root=$('execRecs');root.replaceChildren();
@@ -5054,15 +5053,18 @@ function dragToMove(handle,id,scope,allowed=()=>true){
     const selector=scope==='settings'?'[data-layout-id]':'[data-dashboard-item]';
     const node=document.elementFromPoint(x,y)?.closest(selector);
     const target=node?.getAttribute(selector.slice(1,-1));
-    if(!target||target===id)return null;
+    if(!target)return undefined;   // between sections
+    if(target===id)return null;
     const box=node.getBoundingClientRect();
     // Sections that sit side by side are ordered left to right.
     const side=scope==='dashboard'&&node.dataset.width==='half'&&box.width<node.parentElement.clientWidth*.75;
     return {node,target,side,after:side?x>=box.left+box.width/2:y>=box.top+box.height/2};
   };
   const mark=()=>{
+    const hit=targetAt(drag.toX,drag.toY);
+    if(hit===undefined&&drag.hit)return;   // a gap keeps the place that is already marked
     drag.hit?.node.classList.remove(...marks);
-    drag.hit=targetAt(drag.toX,drag.toY);
+    drag.hit=hit;
     drag.hit?.node.classList.add(drag.hit.after?marks[1]:marks[0]);
     if(drag.hit?.side)drag.hit.node.classList.add(marks[2]);
   };

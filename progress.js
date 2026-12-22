@@ -526,7 +526,7 @@ function weeklyReport(history) {
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([label, amount]) => label + ' ' + signed(amount) + ' h/day').join(' · ') + '.'
   return `<section class="card" id="pgWeekly"><div class="heading"><div><h2>Week-over-week progress</h2>
   <p>${dates} · ${week.length} of 7 days complete · ${pairs.length ? 'Compares ' + pairs.length + ' matching weekdays with the week ending ' + ledger.fmt(end - 7) + '.' : 'No matching days the week before. Showing this week alone.'}</p></div><a class="btn" href="#insights">Open Insights</a></div>
-  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>Prior week</th><th>Review week</th><th>Change</th></tr></thead>
+  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>Prior week</th><th>Current week</th><th>Change</th></tr></thead>
   <tbody>${metric('Productivity', 'productive')}${metric('Work / Creation', 'workCreation')}${metric('Daily rating', 'rating', '%')}${metric('Sleep', 'sleep')}${metric('Family', 'family')}${metric('Learning', 'learning')}${metric('Sport', 'sport')}${metric('Reading', 'reading')}</tbody></table></div>
   <div class="pg-finding" id="pgFinding"><h3>Where productive time changed</h3><p>${change}</p><p>Best day · ${ledger.fmt(top.day)} · ${top.productive} productive hours, including ${top.workCreation} h of work and creation.</p></div>
   <h3>Next week</h3><p class="pg-good">${action}</p>

@@ -187,6 +187,8 @@ async def test_insight_colours(browser):
     check("insights: improved, on target and short are told apart", len(tiles) == 8 and not wrong, str(wrong or tiles))
     colours = {"up": "rgb(160, 43, 212)", "met": "rgb(31, 154, 85)", "short": "rgb(217, 43, 43)"}
     check("insights: purple, green and red", all(t["colour"] == colours[t["status"]] for t in tiles) and len({t["status"] for t in tiles}) > 1, str(tiles))
+    rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell,.insight-signal')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
+    check("insights: only KPI and KRI tiles use those colours", not any(c in rest for c in colours.values()), rest[:300])
     check("no page errors (insights)", not errors, "; ".join(errors))
 
 async def test_catalogue_and_layout(browser):
@@ -409,6 +411,15 @@ async def test_dashboard_lock(browser):
     top = await p.evaluate("scrollY"); box = await p.locator("#checkin").bounding_box()
     await p.mouse.move(box["x"] + 8, box["y"] + 60); await p.mouse.down(); await p.mouse.move(box["x"] + 60, 880, steps=6); await p.wait_for_timeout(700)
     check("unlocked: the page scrolls while dragging", await p.evaluate("scrollY") > top + 200); await p.mouse.up(); await p.wait_for_timeout(200)
+    # Letting go in the gap between two sections uses the marked place.
+    await p.evaluate("document.querySelector('#goalBalance').scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})")
+    g = await p.locator("#goalBalance").bounding_box()
+    a = await p.locator("#consistency>.dashboard-grip").bounding_box()
+    await p.mouse.move(a["x"] + 8, a["y"] + 8); await p.mouse.down(); await p.mouse.move(g["x"] + 60, g["y"] + 12, steps=6); await p.mouse.move(g["x"] + 60, g["y"] - 14)
+    hit = await p.evaluate("([x,y])=>document.elementFromPoint(x,y).closest('[data-dashboard-item]')?.id||'gap'", [g["x"] + 60, g["y"] - 14])
+    marked = await p.locator(".layout-drop-before,.layout-drop-after").count(); await p.mouse.up(); await p.wait_for_timeout(200)
+    check("unlocked: a gap keeps the marked place", hit == "gap" and marked == 1, f"{hit} {marked}")
+    await p.focus("#level>.dashboard-grip"); await p.keyboard.press("ArrowDown")
 
     # The new order and the closed lock come back from the account.
     await p.click("#layoutLock"); saved = await order(); await p.wait_for_timeout(300)
