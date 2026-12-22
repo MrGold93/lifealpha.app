@@ -155,6 +155,12 @@ async def test_import_plain(browser):
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
     check("report shows 3 OKRs and a 4-part matrix", await p.evaluate("document.querySelectorAll('#execOkrs .exec-okr').length===3&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
     check("report has a headline and actions", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelectorAll('#execRecs li').length>=1"))
+    heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle", "#execOkrTitle")]
+    check("report spells out KPI, KRI and OKR", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)", "Objectives and key results (OKRs)"), heads)), str(heads))
+    advice = await p.evaluate("[...document.querySelectorAll('#execRecs li')].map(li=>[...li.querySelectorAll('dt')].map(n=>n.textContent).join()+[...li.querySelectorAll('dd')].every(n=>n.textContent.length>15&&!/undefined|NaN/.test(n.textContent)))")
+    check("every action says what to do, why, and the goal", advice and all(a == "Do this,Why,Goaltrue" for a in advice), str(advice))
+    matrix = await p.inner_text("#execMatrix")
+    check("matrix covers 8 areas with targets", matrix.count("Target ") == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
     await p.click("#reportDetail summary"); await p.wait_for_timeout(800)
     check("detailed analysis opens", await p.evaluate("document.getElementById('reportDetail').open"))
     # stays signed in: the homepage sends a signed-in visitor straight to the ledger
@@ -164,7 +170,7 @@ async def test_import_plain(browser):
     check("?home still shows the homepage when signed in", await p.is_visible("#navIn"))
     # phone layout
     await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + "app.html"); await p.wait_for_timeout(1500)
-    for view in ["breakdown", "insights", "ratings", "focus", "goals", "entry", "profile"]:
+    for view in ["breakdown", "insights", "ratings", "focus", "goals", "resources", "entry", "profile"]:
         await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(500)
         wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(f"phone: {view} fits the screen", wide <= 1, f"{wide}px too wide")
@@ -173,6 +179,33 @@ async def test_import_plain(browser):
     check("no page errors (plain import)", not errors, "; ".join(errors))
 
 DASHBOARD = "[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).map(n=>n.id)"
+
+async def test_resources(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "resources@example.com")
+    go = lambda v: p.evaluate(f"location.hash='#{v}'")
+    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
+    check("resources: tab sits next to Goals", nav.index("resources") == nav.index("goals") + 1, str(nav))
+    await go("resources"); await p.wait_for_timeout(300)
+    check("resources: useful before a goal is set", "No goal set yet" in await p.inner_text("#resourcesContent") and await p.locator(".resource-item").count() >= 6)
+    async def save(title, field=""):
+        await go("goals"); await p.wait_for_timeout(200)
+        await p.fill("#roleTitle", title); await p.select_option("#roleField", field); await p.click("#roleForm [type=submit]")
+        await go("resources"); await p.wait_for_timeout(200)
+        return await p.inner_text("#resourcesContent")
+    for title, field in [("Data scientist", "Data and AI"), ("Marketing manager", "Marketing and sales"), ("Yoga teacher", "Sport and fitness"), ("Nurse", "Healthcare"), ("Project manager", "Leadership")]:
+        text = await save(title)
+        check(f"resources: {title} gets {field}", title in text and "Matched to: " + field in text, text[:120])
+    check("resources: an unknown role says so", "no list for this role yet" in await save("Beekeeper"))
+    check("resources: the field can be chosen", "Matched to: Founder" in await save("Beekeeper", "founder"))
+    links = await p.evaluate("[...document.querySelectorAll('.resource-item a')].map(a=>a.href+' '+a.target+' '+a.rel)")
+    check("resources: links open the shop or the provider in a new tab", all(l.startswith("https://") and "_blank noopener" in l for l in links), str(links))
+    check("resources: links never carry the role", not any("eekeeper" in l for l in links))
+    check("resources: no affiliate claim without an affiliate account", ("affiliate" in await p.inner_text("#resourcesContent")) == any("sponsored" in l for l in links))
+    await p.wait_for_timeout(3500); await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
+    await p.reload(); await p.wait_for_timeout(1800)
+    check("resources: the role is saved to the account", "Beekeeper" in await p.inner_text("#resourcesContent"))
+    check("no page errors (resources)", not errors, "; ".join(errors))
 
 async def test_insight_colours(browser):
     errors = []; p = await new_page(browser, errors)
@@ -442,7 +475,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_resources):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

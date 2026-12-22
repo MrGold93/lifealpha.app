@@ -248,9 +248,17 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-target{font-size:11.5px;color:var(--muted)}
 .exec-recs{margin:0;padding-left:22px;display:grid;gap:12px}
 .exec-recs li{padding-left:4px}.exec-recs p{margin:3px 0 0}
-.exec-act{font-size:13px;font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
-.exec-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
-.exec-okrs{display:grid;gap:14px}
+.exec-recs li>strong{font-size:15px}.exec-recs dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:13px}.exec-recs dt{color:var(--muted);font-weight:650}.exec-recs dd{margin:0}
+.exec-act{font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
+.resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:12px}
+.resource-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.resource-item h3{margin:0;font-size:15px}.resource-item p{margin:0;font-size:13px}.resource-item p.small{font-size:12px}.resource-item .btn{margin-top:auto}
+.resource-role{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.resource-role :is(h2,p){margin:0 0 3px}
+#roleTitle{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+@media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
+:is(.resource-item,.resource-role,#roleForm) a.btn{text-decoration:none}
+.exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.exec-okrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 26px}
 .exec-okr-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
 .exec-okr-score{font-weight:700;font-variant-numeric:tabular-nums}
 .exec-kr{display:grid;grid-template-columns:1fr;gap:3px;margin:6px 0}
@@ -259,8 +267,8 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .exec-cell{border-radius:12px;padding:10px 11px;border:1px solid var(--line);min-height:96px}
 .exec-cell strong{display:block;font-size:14px}.exec-cell>.small{display:block;margin-bottom:6px}
-.exec-cell ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px}
-.exec-cell li{display:flex;justify-content:space-between;gap:8px}.exec-cell-value{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.exec-cell ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px 18px;font-size:13px}
+.exec-cell li{display:grid;gap:4px;align-content:start}.exec-cell-top{display:flex;justify-content:space-between;gap:8px;font-size:13px}.exec-cell-value{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 .exec-cell.keep{background:#eef7f1}.exec-cell.building{background:#f1f6fb}.exec-cell.watch{background:#fdf6e6}.exec-cell.act{background:#fcefeb}
 body[data-theme=dark] .exec-cell.keep{background:#1f3328}body[data-theme=dark] .exec-cell.building{background:#1d2b38}body[data-theme=dark] .exec-cell.watch{background:#3a321d}body[data-theme=dark] .exec-cell.act{background:#3d2420}
 body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up .exec-badge{background:var(--up-soft);color:var(--up-ink)}.exec-tile.met .exec-badge{background:var(--met-soft);color:var(--met-ink)}.exec-tile.short .exec-badge{background:var(--short-soft);color:var(--short-ink)}body[data-theme=dark] .exec-bar{background:#2c3832}
@@ -315,13 +323,14 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <a href="#connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 10l-2 2a3 3 0 004 4l3-3m1 1l2-2a3 3 0 00-4-4l-3 3"/></svg><span class="nav-label">Connections</span></a>
     <a href="#focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">Discipline</span></a>
     <a href="#goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg><span class="nav-label">Goals</span></a>
+    <a href="#resources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zm0 0v14"/></svg><span class="nav-label">Resources</span></a>
     <a href="#entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 2v7m-3.5-3.5h7"/></svg><span class="nav-label">Data</span></a>
     <a href="#profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-label">Profile</span></a>
   </nav>
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="LifeAlpha dashboard version">Build 2026-12-22.11</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="LifeAlpha dashboard version">Build 2026-12-22.12</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -436,6 +445,15 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <div id="goalsView" hidden>
   <header class="hero"><div><h1>Goals</h1><p>Compare your targets with your daily time log.</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
   <div class="stack">
+    <form class="card goal-form" id="roleForm" aria-labelledby="roleFormTitle">
+      <div class="heading"><div><h2 id="roleFormTitle">What do I want to be or do?</h2><p>Name a profession or role. Resources then recommends books, courses and products for it.</p></div><a class="btn" href="#resources">See resources</a></div>
+      <div class="goal-fields">
+        <label>Profession or role<input type="text" id="roleTitle" maxlength="60" list="roleIdeas" autocomplete="off" placeholder="For example, data scientist"></label>
+        <label>Field<select id="roleField"></select></label>
+      </div>
+      <datalist id="roleIdeas"><option value="Software developer"><option value="Data scientist"><option value="UX designer"><option value="Founder"><option value="Project manager"><option value="Marketing manager"><option value="Financial analyst"><option value="Doctor"><option value="Nurse"><option value="Lawyer"><option value="Teacher"><option value="Writer"><option value="Personal trainer"></datalist>
+      <div class="buttons"><button class="btn primary" type="submit">Save role</button><span class="small" id="roleStatus" role="status"></span></div>
+    </form>
     <form class="card goal-form" id="goalForm" hidden>
       <h2 id="goalFormTitle">Add goal</h2>
       <div class="goal-fields">
@@ -459,6 +477,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn primary" type="submit">Save challenges</button><span class="small" id="challengeStatus" role="status"></span></div>
     </form>
   </div>
+</div>
+<div id="resourcesView" hidden>
+  <header class="hero"><div><h1>Resources</h1><p>Books, courses, seminars and products that fit your goals.</p></div></header>
+  <div class="stack" id="resourcesContent"></div>
 </div>
 <div id="profileView" hidden>
   <header class="hero"><div><h1>Profile</h1><p>Your account and the data in it.</p></div></header>
@@ -541,12 +563,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <p class="exec-headline" id="execHeadline"></p>
     <p class="small exec-scope" id="execScope"></p>
     <section class="exec-block" aria-labelledby="execKpiTitle">
-      <h2 id="execKpiTitle">KPIs <span class="small">what drives progress</span></h2>
+      <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
       <div class="exec-tiles" id="execKpis"></div>
     </section>
     <section class="exec-block" aria-labelledby="execKriTitle">
-      <h2 id="execKriTitle">KRIs <span class="small">where productivity leaks</span></h2>
+      <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">where productivity leaks</span></h2>
       <div class="exec-tiles" id="execKris"></div>
     </section>
     <section class="exec-block exec-actions" aria-labelledby="execRecTitle">
@@ -555,13 +577,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     </section>
     <div class="exec-split">
       <section class="exec-block" aria-labelledby="execOkrTitle">
-        <h2 id="execOkrTitle">OKRs <span class="small">next 30 days</span></h2>
+        <h2 id="execOkrTitle">Objectives and key results (OKRs) <span class="small">next 30 days</span></h2>
         <div id="execOkrs" class="exec-okrs"></div>
       </section>
       <section class="exec-block" aria-labelledby="execMatrixTitle">
         <h2 id="execMatrixTitle">Personal development matrix</h2>
         <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by target and trend"></div>
-        <p class="small">Placed by where each area stands against its target and which way it moved versus the prior period.</p>
+        <p class="small">Each area is placed by its target and by its change since the prior period. The bar shows how close it is to the target. ▲ and ▼ show the change.</p>
       </section>
     </div>
     <p class="small exec-method" id="execMethod"></p>
@@ -586,7 +608,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div id="insightSignals" class="insight-signals"></div>
     </section>
     <section class="card board-figure performance-section" aria-labelledby="performanceDisciplineTitle">
-      <div class="heading"><h2 id="performanceDisciplineTitle">Discipline KPIs and KRIs</h2></div>
+      <div class="heading"><h2 id="performanceDisciplineTitle">Discipline: key performance indicators (KPIs) and key risk indicators (KRIs)</h2></div>
       <p id="performanceIndex" class="performance-index"></p>
       <figure class="board-trend"><h3>Rolling 30-day discipline index</h3>
         <svg id="performanceIndexTrend" class="report-trend" viewBox="0 0 640 155" role="img" aria-label="Rolling 30-day balanced discipline index"></svg>
@@ -638,7 +660,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <p class="small board-caption">Priority is importance × gap × urgency. Importance and urgency are planning assumptions. Gaps use the selected period where measurable. Sleep and family time are protected regardless of rank.</p>
     </section>
     <section class="card board-figure performance-section" aria-labelledby="performanceOkrTitle">
-      <div class="heading"><h2 id="performanceOkrTitle">Four-week OKRs and action plan</h2></div>
+      <div class="heading"><h2 id="performanceOkrTitle">Four-week objectives and key results (OKRs) and action plan</h2></div>
       <div class="table-scroll"><table id="performanceOkrs"></table></div>
       <ol class="performance-actions" id="performanceActions"></ol>
       <p class="small board-caption">Track completed deliverables, discretionary screen use and family time quality separately. Logged hours measure time spent.</p>
@@ -788,6 +810,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 </dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="progress.js"></script>
+<script src="resources.js"></script>
 <script type="text/plain" id="appCode">
 
 (function(){
@@ -858,6 +881,7 @@ const focusEdits=Object.create(null);
 const importedExcelWeights=Object.create(null);
 const excelWeightNames=['Productivity','Entertainment','Sleep'];
 const goals=[];
+let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 const timedFocus=Object.create(null);
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -913,6 +937,7 @@ function readLedgerStorage(){
 try{
   const stored=readLedgerStorage();
   savedProgress=stored?.progress;
+  if(typeof stored?.role?.title==='string'&&stored.role.title.trim())roleGoal={title:stored.role.title.trim().slice(0,60),field:typeof stored.role.field==='string'?stored.role.field:''};
   if(Array.isArray(stored?.goals))goals.push(...stored.goals.filter(validGoal));
   for(const name of Array.isArray(stored?.extraCategories)?stored.extraCategories:[]){
     if(typeof name==='string'&&name.trim()&&name.length<=40)appendCategory(name);
@@ -963,7 +988,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 function persistLedger(){
   try{
@@ -3602,12 +3627,14 @@ function renderTopRatedYears(end){
 }
 // ---------- Executive report ----------
 const reportAreas=[
-  {key:'mind',name:'Mind & learning',codes:['1.01','1.02','1.05','1.06'],unit:'day'},
-  {key:'work',name:'Work & career',codes:['1.03'],unit:'day'},
-  {key:'body',name:'Body & outdoors',codes:['1.04','2.03'],unit:'week'},
-  {key:'people',name:'Relationships',codes:['2.01','2.02','2.06'],unit:'day'},
-  {key:'recovery',name:'Sleep & recovery',codes:['3.01'],unit:'day',fixed:7.5},
-  {key:'digital',name:'Screens & gaming',codes:['2.04','2.05'],unit:'day',lower:true}
+  {name:'Learning & reading',codes:['1.02','1.05'],unit:'day',step:'Read or study for 30 minutes at the same time every day.'},
+  {name:'Mindset & creation',codes:['1.01','1.06'],unit:'day',step:'Start the day with 15 minutes before opening any screen.'},
+  {name:'Work & career',codes:['1.03'],unit:'day',step:'Block the first 90 minutes of work for your most important task.'},
+  {name:'Sport',codes:['1.04'],unit:'week',step:'Fix the days and times of your workouts on Sunday.'},
+  {name:'Nature',codes:['2.03'],unit:'week',step:'Take one longer walk outside at the weekend.'},
+  {name:'Relationships',codes:['2.01','2.02','2.06'],unit:'day',step:'Plan one meal or call a day without phones.'},
+  {name:'Sleep & recovery',codes:['3.01'],unit:'day',fixed:7.5,step:'Go to bed at the same time every night this week.'},
+  {name:'Screens & gaming',codes:['2.04','2.05'],unit:'day',lower:true,step:'Choose one evening block without screens.'}
 ];
 function reportDays(a,end){return complete.filter(row=>row[0]>=a&&row[0]<=end);}
 function reportHours(rows,codes){
@@ -3741,7 +3768,14 @@ function renderExecutiveReport(span){
     const onTarget=area.lower?now<=target:now>=target;
     const rising=prior===null?true:area.lower?now<=prior:now>=prior;
     const key=onTarget?(rising?'keep':'watch'):(rising?'building':'act');
-    cells[key].push({name:area.name,value:reportFmtH(now,area.unit),delta:prior===null?'':(now>=prior?'▲':'▼')});
+    const week=area.unit==='week',gap=Math.abs(target-now)*(week?7:1),change=prior===null?0:(now-prior)*(week?7:1);
+    const amount=h=>h<1?Math.max(5,Math.round(h*12)*5)+' min':(Math.round(h*10)/10).toFixed(1)+' h';
+    const every=week?' a week':' a day';
+    cells[key].push({name:area.name,value:reportFmtH(now,area.unit),
+      share:now===0?(area.lower?1:0):Math.min(1,area.lower?target/now:now/target),
+      detail:'Target '+(area.lower?'≤ ':'≥ ')+reportFmtH(target,area.unit)+(prior===null?'':Math.abs(change)<.05?' · same as before':' · '+(change>0?'▲ ':'▼ ')+amount(Math.abs(change))),
+      next:onTarget?(rising?'Hold this level.':'Still on target, but '+(area.lower?'up ':'down ')+amount(Math.abs(change))+every+'. Protect this time.'):
+        (area.lower?'Cut ':'Add ')+amount(gap)+every+' to reach the target. '+area.step});
   }
   const matrix=$('execMatrix');matrix.replaceChildren();
   const labels={keep:['Keep','on target, improving'],watch:['Watch','on target, slipping'],building:['Building','below target, improving'],act:['Act now','below target, slipping']};
@@ -3749,8 +3783,12 @@ function renderExecutiveReport(span){
     const cell=element('div',undefined,'exec-cell '+key);cell.setAttribute('role','cell');
     cell.append(element('strong',labels[key][0]),element('span',labels[key][1],'small'));
     const list=element('ul');
-    for(const a of cells[key]){const li=element('li');li.append(element('span',a.name),element('span',a.delta+' '+a.value,'exec-cell-value'));list.append(li);}
-    if(!cells[key].length)list.append(element('li','—','small'));
+    for(const a of cells[key]){const li=element('li');
+      const top=element('div',undefined,'exec-cell-top'),bar=element('span',undefined,'exec-bar'),fill=element('span');
+      top.append(element('b',a.name),element('span',a.value,'exec-cell-value'));
+      fill.style.width=Math.round(a.share*100)+'%';bar.append(fill);
+      li.append(top,bar,element('span',a.detail,'exec-kr-detail'),element('span',a.next));list.append(li);}
+    if(!cells[key].length)list.append(element('li','Nothing here right now.','small'));
     cell.append(list);matrix.append(cell);
   }
   $('execMethod').textContent='How to read: KPIs are time you want more of, KRIs are risks to cut. Purple: better than the prior period. Green: on target without a gain. Red: short of target without a gain. A ✓ marks every target you meet. Targets: about 25% better than your previous 90 days; sleep 7.5 h.';
@@ -3760,15 +3798,17 @@ function renderReportRecs(span,cur,m,T){
   const recs=[];
   const screen=reportLetters(['2.04','2.05']),gaming=reportLetters(['2.04']);
   const FOCUS=['1.01','1.02','1.03','1.05','1.06'];
+  const amount=h=>h<1?Math.round(h*12)*5+' min':(Math.round(h*10)/10).toFixed(1)+' h';
   // 1. heaviest two-hour screen window
   if(cur.length){
     const perSlot=Array(48).fill(0);
     for(const row of cur){const s=daySlots(row[0]);for(let i=0;i<48;i++)if(screen.has(s[i]))perSlot[i]+=.5;}
     let best=0,at=0;for(let i=0;i<48;i++){const v=[0,1,2,3].reduce((x,k)=>x+perSlot[(i+k)%48],0);if(v>best){best=v;at=i;}}
     const perDay=best/cur.length;
-    if(perDay>=.5)recs.push({impact:perDay*.6,title:'Protect '+clock(at)+'–'+clock((at+4)%48)+', your heaviest screen block',
-      why:'You average '+reportFmtH(perDay)+' on screens or games in these two hours.',
-      act:'Make it a fixed reading, learning or offline slot. Phone and console out of reach. Reclaiming even 60% of it adds '+reportFmtH(perDay*.6)+' of focus.'});
+    if(perDay>=.5)recs.push({impact:perDay*.6,title:'Keep '+clock(at)+'–'+clock((at+4)%48)+' free of screens',
+      act:'At '+clock(at)+', put your phone and console in another room. Read, learn or wind down instead.',
+      why:'This is your heaviest screen time: '+amount(perDay)+' of these two hours on an average day.',
+      goal:'Free '+amount(perDay*.6)+' a day, about '+(perDay*.6*7).toFixed(1)+' h a week.'});
   }
   // 2. gaming days vs focus (current + previous 90 days for a fair sample)
   const wide=reportDays(span.a-90,span.end);
@@ -3776,9 +3816,10 @@ function renderReportRecs(span,cur,m,T){
   {
     const [withG,withoutG,n1,n2]=split(wide,r=>reportHours([r],['2.04'])>=1);
     if(n1>=5&&n2>=5&&withoutG-withG>=.3)recs.push({impact:(withoutG-withG)*Math.min(1,n1/Math.max(1,wide.length))*2,
-      title:'Keep gaming under an hour on weekdays',
-      why:'Days with 1 h+ of gaming averaged '+reportFmtH(withG)+' of focus, against '+reportFmtH(withoutG)+' on other days ('+n1+' vs '+n2+' days).',
-      act:'Schedule gaming as a reward after your focus block, with a timer. Keep it off before noon.'});
+      title:'Limit gaming to 1 hour a day',
+      act:'Finish your focused work first. Then set a 60-minute timer and stop when it rings.',
+      why:'You focused '+amount(withG)+' on days with an hour or more of gaming, and '+amount(withoutG)+' on other days ('+n1+' and '+n2+' days compared).',
+      goal:'No day with more than 1 hour of gaming this week.'});
   }
   // 3. sleep → next-day focus
   {
@@ -3786,9 +3827,10 @@ function renderReportRecs(span,cur,m,T){
     const good=pairs.filter(([s])=>s>=7).map(([,n])=>n),bad=pairs.filter(([s])=>s<7).map(([,n])=>n);
     const g=reportHours(good,FOCUS),bd=reportHours(bad,FOCUS);
     if(good.length>=5&&bad.length>=5&&g-bd>=.25)recs.push({impact:(g-bd)*bad.length/Math.max(1,pairs.length),
-      title:'Sleep 7 hours to lift the next day',
-      why:'After nights of 7 h+, you focused '+reportFmtH(g)+' the next day, against '+reportFmtH(bd)+' after shorter nights.',
-      act:'Screens off at 23:00. Set a fixed wind-down alarm at 22:45.'});
+      title:'Sleep at least 7 hours',
+      act:'Set an alarm for 22:45 to start winding down. Turn screens off at 23:00.',
+      why:'You focused '+amount(g)+' the day after 7 hours of sleep or more, and '+amount(bd)+' after shorter nights.',
+      goal:'7 hours or more on at least 6 of the next 7 nights.'});
   }
   // 4. worst weekday for screens
   if(cur.length>=14){
@@ -3797,24 +3839,29 @@ function renderReportRecs(span,cur,m,T){
     const avg=m.screen[0],worst=vals.reduce((w,v,i)=>v!==null&&(w<0||v>vals[w])?i:w,-1);
     const names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
     if(worst>=0&&vals[worst]-avg>=.75)recs.push({impact:(vals[worst]-avg)/7,
-      title:'Plan '+names[worst]+'s ahead',
-      why:names[worst]+'s average '+reportFmtH(vals[worst])+' of screens and gaming, '+reportFmtH(vals[worst]-avg)+' above your average day.',
-      act:'Book one offline activity (sport, nature, people) for every '+names[worst]+' in the next month.'});
+      title:'Plan something offline on '+names[worst]+'s',
+      act:'Choose one activity for next '+names[worst]+' now, such as sport, a walk or seeing friends, and agree on a time.',
+      why:names[worst]+' is your heaviest screen day: '+amount(vals[worst])+', which is '+amount(vals[worst]-avg)+' more than your average day.',
+      goal:'Bring '+names[worst]+' down to your average of '+amount(avg)+'.'});
   }
   // 5. late nights
   if(m.late[0]!==null&&m.late[0]>T.late+.05)recs.push({impact:.4*(m.late[0]-T.late),
-    title:'Stop screens at 23:00',
-    why:reportPct(m.late[0])+' of days had screens or games after 23:00.',
-    act:'Charge the phone outside the bedroom. Target: no screens after 23:00 on '+Math.round(7*(1-T.late))+' of 7 nights.'});
+    title:'Turn screens off at 23:00',
+    act:'Charge your phone outside the bedroom and use a separate alarm clock.',
+    why:'You used screens or played games after 23:00 on '+reportPct(m.late[0])+' of days.',
+    goal:'No screens after 23:00 on '+Math.round(7*(1-T.late))+' of 7 nights.'});
   // 6. movement
   if(m.active[0]!==null&&m.active[0]<T.active)recs.push({impact:.15,
-    title:'Add three short sport or nature sessions a week',
-    why:'Sport and time outdoors: '+reportFmtH(m.active[0],'week')+' this period.',
-    act:'Swap one evening screen hour for a walk or workout three times a week.'});
+    title:'Move three times a week',
+    act:'Pick three days now. On each one, swap 30 minutes of evening screen time for a walk or a workout.',
+    why:'Sport and time outdoors add up to '+amount(m.active[0]*7)+' a week. Your target is '+amount(T.active*7)+'.',
+    goal:'Three sessions of 30 minutes this week.'});
   recs.sort((x,y)=>y.impact-x.impact);
   for(const r of recs.slice(0,4)){
     const li=element('li');
-    li.append(element('strong',r.title),element('p',r.why,'small'),element('p',r.act,'exec-act'));
+    const lines=element('dl');
+    for(const [name,text,style] of [['Do this',r.act,'exec-act'],['Why',r.why],['Goal',r.goal]])lines.append(element('dt',name),element('dd',text,style));
+    li.append(element('strong',r.title),lines);
     root.append(li);
   }
   if(!recs.length)root.append(element('li','Not enough history yet. Keep logging complete days.','small'));
@@ -4668,6 +4715,20 @@ function renderGoals(){
     wrap.append(table);details.append(wrap);card.append(details);root.append(card);
   }
 }
+function renderRole(){
+  $('roleField').replaceChildren(option('','Match from the role'),...window.lifeAlphaResources.fields.map(field=>option(field.key,field.name)));
+  $('roleTitle').value=roleGoal?.title??'';$('roleField').value=roleGoal?.field??'';
+  $('roleStatus').textContent='';
+}
+$('roleForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const title=$('roleTitle').value.trim(),field=$('roleField').value;
+  roleGoal=title?{title,field}:null;
+  persistLedger();
+  const key=window.lifeAlphaResources.fieldFor(roleGoal);
+  $('roleStatus').textContent=!key?'Role removed.':key==='general'&&!field?'Saved. There is no list for this role yet: choose the closest field to get better matches.':
+    'Saved. Resources shows: '+window.lifeAlphaResources.fields.find(f=>f.key===key).name+'.';
+});
 $('addGoal').addEventListener('click',()=>openGoalForm());
 $('cancelGoal').addEventListener('click',closeGoalForm);
 $('goalType').addEventListener('change',updateGoalFields);
@@ -4906,8 +4967,8 @@ const progressSections=['level','checkin','consistency','goalBalance','challenge
 const halfWidth=new Set(['checkin','consistency','challenges','sevenDays','ratingTrendCard','weekdayRatings']);
 const dashboardLabels={level:'Level',checkin:'Daily check-in',consistency:'Consistency',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
   overview:'Activity timeline',periodSummary:'Period summary',dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
-const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','entry','profile'];
-const viewPages={profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
+const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
+const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
 const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
 const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]),...Object.entries(dashboardLabels)]);
@@ -4951,6 +5012,9 @@ function readLayout(){
     const added=progressSections.filter(id=>pending.has(id)).map(id=>pending.get(id));
     const at=sections.findIndex(row=>isDashboard(row.id));
     if(at>=0){sections.splice(at,0,...added);for(const row of added)pending.delete(row.id);}
+    // The same for the Resources page: it goes next to Goals.
+    const goalsAt=sections.findIndex(row=>row.id==='goals');
+    if(goalsAt>=0&&pending.has('resources')){sections.splice(goalsAt+1,0,pending.get('resources'));pending.delete('resources');}
     return {
       theme:themes.includes(saved.theme)?saved.theme:defaults.theme,
       density:densities.includes(saved.density)?saved.density:defaults.density,
@@ -5200,7 +5264,8 @@ function routeView(scroll=true){
     if(activeLink)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  if(current==='goals'){renderGoals();progress.renderChallenges();}
+  if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name]))});
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
@@ -5241,7 +5306,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
