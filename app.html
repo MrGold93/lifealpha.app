@@ -255,12 +255,6 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-act{font-size:13px;font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
 .exec-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
 .exec-okrs{display:grid;gap:14px}
-.resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:12px}
-.resource-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px}
-.resource-item h3{margin:0;font-size:15px}.resource-item p{margin:0;font-size:13px}.resource-item p.small{font-size:12px}.resource-item .btn{margin-top:auto}
-.resource-role{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.resource-role :is(h2,p){margin:0 0 3px}
-#roleTitle{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
-:is(.resource-item,.resource-role,#roleForm) a.btn{text-decoration:none}
 .exec-okr-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
 .exec-okr-score{font-weight:700;font-variant-numeric:tabular-nums}
 .exec-kr{display:grid;grid-template-columns:1fr;gap:3px;margin:6px 0}
@@ -277,6 +271,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 .report-detail{margin-top:4px}.report-detail>summary{cursor:pointer;font-weight:650;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);list-style-position:inside}
 .report-detail[open]>summary{margin-bottom:16px}
 @media print{.report-detail:not([open]){display:none}}
+/* Resources page and role goal */
+.resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:12px}
+.resource-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.resource-item h3{margin:0;font-size:15px}.resource-item p{margin:0;font-size:13px}.resource-item p.small{font-size:12px}.resource-item .btn{margin-top:auto}
+.resource-role{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.resource-role :is(h2,p){margin:0 0 3px}
+#roleTitle{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+:is(.resource-item,.resource-role,#roleForm) a.btn{text-decoration:none}
 .app-credit{margin-top:28px;padding:16px 0 8px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}.app-credit a{color:inherit;font-weight:650;text-decoration:underline}
 
 /* Report: one headline only; KPI tiles two per row on phones */
