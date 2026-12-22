@@ -11,3 +11,4 @@
 11 | 2026-12-22 | Book covers | Front covers for every book in Resources. Needs version 10.
 12 | 2026-12-22 | Version numbers | Every update has a number, with a list in the app.
 13 | 2026-12-22 | Streaks | Days and weeks in a row for logging, working, creating, reading, learning and sport, on the Dashboard.
+14 | 2026-12-22 | Choose your character | Choose a female or male character in Profile. The character beside your level changes with it. Needs version 12.

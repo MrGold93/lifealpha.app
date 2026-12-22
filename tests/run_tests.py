@@ -495,6 +495,29 @@ async def test_saved_choices(browser):
     check("choices: a backup includes the layout", json.loads(backup["layout"])["theme"] == "dark")
     check("no page errors (saved choices)", not errors, "; ".join(errors))
 
+async def test_character(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "character@example.com")
+    pressed = lambda: p.evaluate("[...document.querySelectorAll('#characterSex [aria-pressed=true]')].map(n=>n.textContent).join()")
+    async def go(view): await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(2200)
+    picture = lambda id: p.evaluate("id=>document.getElementById(id).toDataURL()", id)
+    await go("breakdown"); dashboard = await picture("pgExplorer")
+    await go("profile"); male = await picture("profileCharacter")
+    check("character: starts with the look everyone had before", await pressed() == "Male")
+    await p.click("#characterSex button:text-is('Female')"); await p.wait_for_timeout(200)
+    check("character: the picture in Profile changes at once", await pressed() == "Female" and await picture("profileCharacter") != male)
+    await go("breakdown")
+    check("character: the Dashboard shows the same choice", await picture("pgExplorer") != dashboard)
+    await p.wait_for_timeout(3000)
+    await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
+    await p.reload(); await p.wait_for_timeout(1800); await go("profile")
+    check("character: the choice comes back from the account", await pressed() == "Female")
+    await p.click("#characterSex button:text-is('Male')"); await p.wait_for_timeout(200)
+    check("character: switching back restores the first look", await picture("profileCharacter") == male)
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the character card fits the screen", await p.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
+    check("no page errors (character)", not errors, "; ".join(errors))
+
 async def test_dashboard_lock(browser):
     errors = []; p = await new_page(browser, errors)
     await sign_up(p, "lock@example.com"); await p.set_viewport_size({"width": 1400, "height": 900})
@@ -565,7 +588,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_resources):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_resources, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

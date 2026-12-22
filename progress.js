@@ -1,6 +1,6 @@
 // Progress on the Dashboard: levels, daily check-in, consistency, weekly review, achievements and year in review.
 // Everything is calculated from the ledger that app.html already holds. The few things a person
-// chooses here (weekly challenges, uniform, checked goals, requirements) are saved in their account.
+// chooses here (weekly challenges, character, uniform, checked goals, requirements) are saved in their account.
 //
 // usage: const progress = window.createProgress(ledger, saved, save)
 //   ledger  live view of the time log, supplied by app.html
@@ -30,6 +30,13 @@ const uniforms = [
   ['Navy','#213a5a','#dfbf78','#0c1a31'],
   ['Winter','#e5ebee','#9abcc9','#415468']
 ]
+// The character's build and face. Lengths are in the character's own units: its head is about 100 high.
+const characters = {
+  male: { name: 'Male', chest: 62, shoulder: 62, joint: 23, arm: 1, neck: 19, face: [43, 51, 39], power: .92, ear: 42,
+    eye: 1, brow: 2, lash: .9, tilt: .1, nose: [4.6, 6, 5], lips: ['#873f35', 5, 1.5] },
+  female: { name: 'Female', chest: 54, shoulder: 53, joint: 19, arm: .84, neck: 15, face: [39.5, 49, 37], power: 1, ear: 39,
+    eye: 1.13, brow: 1.3, lash: 1.6, tilt: .01, nose: [3.6, 5, 4], lips: ['#b4504f', 7, 2.3] }
+}
 const defaults = {
   xp: thresholds, days: thresholds.map(() => 0), badges: badgeRules().map(rule => rule[1]),
   hours: challenges.map(c => c[2]), frequency: challenges.map(c => c[3])
@@ -52,6 +59,7 @@ const settings = {
   rules: validRules(savedRules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, savedRules[key]])) : defaults,
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
+  sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 const active = i => settings.enabled[i]
@@ -202,8 +210,7 @@ function portraitRenderer(){
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
   }}
 }
-function mountExplorer(pins,arriving){
-  const canvas=el('pgExplorer')
+function mountExplorer(canvas,pins,arriving){
   const ctx=canvas.getContext('2d')
   canvas.title=pins.map(pin=>pin.name+(pin.tier?" · "+pin.tier:"")).join(", ")
   let animation
@@ -217,6 +224,7 @@ function mountExplorer(pins,arriving){
       ctx.setTransform(scale,0,0,scale,0,0)
     }
     const [name,suit,trim,dark]=uniforms[settings.uniform]
+    const body=characters[settings.sex],female=settings.sex==='female'
     if(portrait===undefined)portrait=portraitRenderer()
     const smooth=portrait?.begin(canvas.width,canvas.height,yaw)
     const faces=[]
@@ -262,7 +270,7 @@ function mountExplorer(pins,arriving){
     function limb(x,y,a,b,z,r,color){
       solid((x+a)/2,(y+b)/2,z,r,Math.hypot(a-x,b-y)/2+r*.45,r,color,Math.atan2(x-a,b-y),.72)
     }
-    solid(0,84,0,62,69,32,suit,0,.62)
+    solid(0,84,0,body.chest,69,32,suit,0,.62)
     solid(0,85,32,3,60,2,dark)
     const skin='#e3a276',hair='#382620'
     solid(0,18,0,33,12,30,dark)
@@ -272,41 +280,51 @@ function mountExplorer(pins,arriving){
       solid(side*27,78,33,20,4,1.5,dark,0,.38)
       solid(side*27,79,35,1.7,1.7,1,'#e1c592')
     }
-    solid(0,6,0,19,23,18,'#b87555')
-    const head=-44+pose*4
-    solid(0,head,0,43,51,39,skin,0,.92)
-    solid(0,head-31,-4,45,26,40,hair)
-    solid(-12,head-39,14,34,17,30,'#49302a',-.21)
-    solid(-17,head-31,28,26,10,14,'#55372d',-.35)
-    solid(27,head-32,21,17,12,16,hair,.56)
-    for(const side of [-1,1]){
-      solid(42*side,head+3,0,6,11,7,skin)
-      solid(43*side,head+4,5,3,6,3,'#b87555')
-      solid(39*side,head-17,4,5,15,12,hair)
-      solid(side*16,head-11,37,9,2,2,hair,side*.1)
-      solid(side*16,head-1,36,7.6,5.3,4,'#fff6df')
-      solid(side*15,head-1,39,4.4,5,2.4,'#285355')
-      solid(side*15,head-1,41,2.9,3.8,1.7,'#162226')
-      solid(side*15-1,head-3,43,1.3,1.3,1,'#ffffff')
-      solid(side*15,head-6,38,7.2,.9,1,hair,side*.05)
-      solid(side*6,head+20,37,6,1.3,2,'#803e32',-side*.32)
+    solid(0,6,0,body.neck,23,body.neck-1,'#b87555')
+    const head=-44+pose*4,face=body.face[2]
+    solid(0,head,0,...body.face,skin,0,body.power)
+    if(female){
+      // Shoulder-length hair, parted on one side and tucked behind the ears.
+      solid(0,head+16,-20,45,62,24,hair,0,.8)
+      solid(0,head-27,-6,43,30,38,hair)
+      solid(-15,head-37,12,30,17,28,'#49302a',-.3)
+      solid(-21,head-29,25,22,9,14,'#55372d',-.62)
+      solid(23,head-33,19,21,13,17,hair,.62)
+      for(const side of [-1,1])solid(41*side,head+17,-7,9,50,17,side<0?'#49302a':hair,-side*.06)
+    }else{
+      solid(0,head-31,-4,45,26,40,hair)
+      solid(-12,head-39,14,34,17,30,'#49302a',-.21)
+      solid(-17,head-31,28,26,10,14,'#55372d',-.35)
+      solid(27,head-32,21,17,12,16,hair,.56)
     }
-    solid(0,head+7,39,4.6,6,5,'#d58b62')
-    solid(0,head+21,37,5,1.5,2,'#873f35')
     for(const side of [-1,1]){
-      solid(60*side,46,0,23,23,26,suit)
-      solid(59*side,33,7,21,7,20,trim,side*.26)
+      solid(body.ear*side,head+3,0,6,11,7,skin)
+      solid((body.ear+1)*side,head+4,5,3,6,3,'#b87555')
+      if(!female)solid(39*side,head-17,4,5,15,12,hair)
+      solid(side*16,head-11,face-2,9,body.brow,2,hair,side*body.tilt)
+      solid(side*16,head-1,face-3,7.6*body.eye,5.3*body.eye,4,'#fff6df')
+      solid(side*15,head-1,face,4.4*body.eye,5*body.eye,2.4,'#285355')
+      solid(side*15,head-1,face+2,2.9*body.eye,3.8*body.eye,1.7,'#162226')
+      solid(side*15-1,head-3,face+4,1.3,1.3,1,'#ffffff')
+      solid(side*15,head-6*body.eye,face-1,7.2*body.eye,body.lash,1,hair,side*.05)
+      solid(side*6,head+20,face-2,6,1.3,2,'#803e32',-side*.32)
+    }
+    solid(0,head+7,face,...body.nose,'#d58b62')
+    solid(0,head+21,face-2,body.lips[1],body.lips[2],2,body.lips[0])
+    for(const side of [-1,1]){
+      solid((body.shoulder-2)*side,46,0,body.joint,body.joint,body.joint+3,suit)
+      solid((body.shoulder-3)*side,56-body.joint,7,body.joint-2,7,body.joint-3,trim,side*.26)
       const lift=side===-1?pose:0
       const shoulder=.3+1.79*lift
-      const x=side*(62+61*Math.sin(shoulder)),y=48+61*Math.cos(shoulder)
-      limb(62*side,48,x,y,0,18,suit)
-      solid(x,y,5,18,18,20,dark)
+      const x=side*(body.shoulder+61*Math.sin(shoulder)),y=48+61*Math.cos(shoulder)
+      limb(body.shoulder*side,48,x,y,0,18*body.arm,suit)
+      solid(x,y,5,18*body.arm,18*body.arm,20*body.arm,dark)
       const bend=2.57*lift
       const depth=21+38*Math.sin(Math.PI*lift)
       const wristX=x-side*65*Math.sin(bend)*lift,wristY=y+65*Math.cos(bend)
-      limb(x,y,wristX,wristY,depth,15,suit)
-      solid(wristX,wristY,depth+5,14,10,14,trim,lift*.65)
-      limb(wristX,wristY,wristX+30*Math.sin(2.16*lift),wristY+30*Math.cos(2.16*lift),depth+10,9,dark)
+      limb(x,y,wristX,wristY,depth,15*body.arm,suit)
+      solid(wristX,wristY,depth+5,14*body.arm,10,14*body.arm,trim,lift*.65)
+      limb(wristX,wristY,wristX+30*Math.sin(2.16*lift),wristY+30*Math.cos(2.16*lift),depth+10,9*body.arm,dark)
     }
     ctx.clearRect(0,0,720,580)
     if(smooth)ctx.drawImage(portrait.surface,0,0,720,580)
@@ -370,13 +388,9 @@ function mountExplorer(pins,arriving){
     yaw=Math.min(.85,Math.max(-.85,yaw+e.movementX*.01))
     draw(0)
   }
-  el('pgUniform').onchange=e=>{
-    settings.uniform=Number(e.target.value)
-    save()
-    draw(0)
-  }
   draw(0)
   if(arriving&&!matchMedia('(prefers-reduced-motion: reduce)').matches)salute()
+  return ()=>draw(0)
 }
 
 // ---------- overview ----------
@@ -656,6 +670,13 @@ function awards(badges) {
   return group('Earned', 'pgEarned', badges.filter(b => b.level)) + group('In progress', 'pgRemaining', badges.filter(b => !b.level))
 }
 
+// The first five badges are tiers of one award: show the highest earned and the next one.
+function medals(history, end, since) {
+  const track = inputTrack(history, end, since), badges = badgeStats(history, end, since)
+  const tiers = badges.slice(0, 5), highest = tiers.findLast(b => b.level), next = tiers.find(b => !b.level)
+  return { track, badges, highest, next, pins: [highest, ...badges.slice(5), track].filter(b => b?.level) }
+}
+
 // ---------- year in review ----------
 function annualReport(year, earned) {
   const period = rows.filter(r => year === 'all' || ledger.date(r.day).getUTCFullYear() === year)
@@ -786,10 +807,7 @@ function render() {
   const since = oneYear ? Date.UTC(reviewYear, 0, 1) / 86400000 : -Infinity
   const end = year ? Math.min(ledger.latest, oneYear ? Date.UTC(reviewYear, 11, 31) / 86400000 : ledger.latest) : selected
   const history = rows.filter(r => r.day <= end), row = history.find(r => r.day === selected)
-  const track = inputTrack(history, end, since), badges = badgeStats(history, end, since)
-  // The first five badges are tiers of one award: show the highest earned and the next one.
-  const tiers = badges.slice(0, 5), highest = tiers.findLast(b => b.level), next = tiers.find(b => !b.level)
-  const pins = [highest, ...badges.slice(5), track].filter(b => b?.level)
+  const { track, badges, highest, next, pins } = medals(history, end, since)
   shownEnd = end
   const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
@@ -797,7 +815,12 @@ function render() {
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), sevenDays: recap(history), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
-  mountExplorer(pins, !arrived)
+  const redraw = mountExplorer(el('pgExplorer'), pins, !arrived)
+  el('pgUniform').onchange = event => {
+    settings.uniform = Number(event.target.value)
+    save()
+    redraw()
+  }
   arrived = true
 }
 function pick(day) { selected = day; render() }
@@ -859,9 +882,30 @@ el('challengeForm').addEventListener('submit', event => {
   el('challengeStatus').textContent = 'Weekly challenges saved.'
 })
 
+// ---------- the character, chosen on the Profile page ----------
+function renderCharacter() {
+  refresh()
+  const redraw = mountExplorer(el('profileCharacter'), medals(rows.filter(r => r.day <= limit), limit).pins)
+  const buttons = Object.entries(characters).map(([sex, { name }]) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = name
+    button.setAttribute('aria-pressed', settings.sex === sex)
+    button.onclick = () => {
+      settings.sex = sex
+      for (const other of buttons) other.setAttribute('aria-pressed', other === button)
+      save()
+      redraw()
+    }
+    return button
+  })
+  el('characterSex').replaceChildren(...buttons)
+}
+
 return {
   settings,
   renderChallenges,
+  renderCharacter,
   open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {
