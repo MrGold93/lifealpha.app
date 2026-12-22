@@ -208,6 +208,75 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .sidebar .side-link{background:transparent;text-decoration:none}
 body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}body.loading #loadScreen{display:grid;min-height:100vh;place-items:center;background:var(--side);color:#d4e3d8;font-size:14px}
 #loadScreen .box{display:grid;justify-items:center;gap:14px}#loadScreen .brandmark{width:42px;height:42px}
+
+.exec-report{display:grid;gap:18px;margin-bottom:18px}
+.exec-headline{font:400 clamp(20px,2.6vw,28px)/1.25 Georgia,serif;letter-spacing:-.02em;margin:0;max-width:62ch}
+.exec-scope,.exec-method{margin:0}
+.exec-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.exec-block h2{font-size:16px;margin:0 0 12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.exec-block h2 .small{font-weight:500}
+.exec-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.exec-tile{display:grid;gap:3px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);border-left:4px solid #8a9690}
+.exec-tile.good{border-left-color:#2f9a62}.exec-tile.warn{border-left-color:#d49a22}.exec-tile.bad{border-left-color:#c8472f}
+.exec-tile-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.exec-tile-label{font-size:12px;font-weight:650;color:var(--muted)}
+.exec-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px;background:#e9eeea;color:#3d4b44;white-space:nowrap}
+.good .exec-badge{background:#dff2e6;color:#1d6a40}.warn .exec-badge{background:#fbefd2;color:#7a5408}.bad .exec-badge{background:#fbe2dc;color:#8d2f1c}
+.exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.exec-delta{font-size:12px;color:var(--muted)}.exec-delta.up{color:#23804f}.exec-delta.down{color:#b23d26}
+.exec-target{font-size:11.5px;color:var(--muted)}
+.exec-recs{margin:0;padding-left:22px;display:grid;gap:12px}
+.exec-recs li{padding-left:4px}.exec-recs p{margin:3px 0 0}
+.exec-act{font-size:13px;font-weight:600;color:var(--green,#24664e)}
+.exec-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.exec-okrs{display:grid;gap:14px}
+.exec-okr-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
+.exec-okr-score{font-weight:700;font-variant-numeric:tabular-nums}
+.exec-kr{display:grid;grid-template-columns:1fr;gap:3px;margin:6px 0}
+.exec-kr-label{font-size:13px}.exec-kr-detail{font-size:11.5px;color:var(--muted)}
+.exec-bar{display:block;height:7px;border-radius:7px;background:#e3e9e4;overflow:hidden}.exec-bar span{display:block;height:100%;background:#2f9a62;border-radius:7px}
+.exec-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.exec-cell{border-radius:12px;padding:10px 11px;border:1px solid var(--line);min-height:96px}
+.exec-cell strong{display:block;font-size:14px}.exec-cell>.small{display:block;margin-bottom:6px}
+.exec-cell ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px}
+.exec-cell li{display:flex;justify-content:space-between;gap:8px}.exec-cell-value{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.exec-cell.keep{background:#eef7f1}.exec-cell.building{background:#f1f6fb}.exec-cell.watch{background:#fdf6e6}.exec-cell.act{background:#fcefeb}
+body[data-theme=dark] .exec-cell.keep{background:#1f3328}body[data-theme=dark] .exec-cell.building{background:#1d2b38}body[data-theme=dark] .exec-cell.watch{background:#3a321d}body[data-theme=dark] .exec-cell.act{background:#3d2420}
+body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-theme=dark] .exec-bar{background:#2c3832}
+.report-detail{margin-top:4px}.report-detail>summary{cursor:pointer;font-weight:650;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);list-style-position:inside}
+.report-detail[open]>summary{margin-bottom:16px}
+@media print{.report-detail:not([open]){display:none}}
+.app-credit{margin-top:28px;padding:16px 0 8px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}.app-credit a{color:inherit;font-weight:650;text-decoration:underline}
+
+/* Report: one headline only; KPI tiles two per row on phones */
+#insightReportTakeaway{display:none}
+@media(max-width:740px){
+  .exec-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .exec-tile{padding:10px}.exec-value{font-size:21px}.exec-tile-top{flex-direction:column;align-items:flex-start;gap:4px}
+  .exec-block{padding:13px}.exec-headline{font-size:20px}
+}
+/* Phones: brand and buttons on one row, tabs in a swipeable strip that never overlaps */
+@media(max-width:740px){
+  .sidebar{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px 8px}
+  .sidebar .brand{flex:1 1 0;min-width:0;width:auto;margin:0;justify-content:flex-start;font-size:18px}
+  .sidebar .customize-layout{order:1;width:auto;min-height:32px;padding:5px 10px;font-size:12px;flex:0 0 auto}
+  .sidebar #openLayout{display:none}
+  .sidebar{max-width:100vw;overflow:hidden}
+  .sidebar nav{order:2;flex:1 1 100%;min-width:0;max-width:100%;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 4px;min-height:0}
+  .sidebar nav::-webkit-scrollbar{display:none}
+  .sidebar nav a{flex:0 0 auto;min-width:auto;white-space:nowrap;overflow-wrap:normal;display:inline-flex;gap:6px;align-items:center;padding:8px 12px;border-radius:999px;font-size:13px;scroll-snap-align:start;background:rgba(255,255,255,.07)}
+  .sidebar nav a .nav-label{display:inline;white-space:nowrap}
+  .sidebar nav a.current{background:#cce7b3;color:#183626}
+  .sidebar .side-note{display:none}
+}
+
+/* Phones: nothing may be wider than the screen */
+@media(max-width:740px){
+  main,main>*,main .card,main section,main .stack>*,main [class*=grid]>*{min-width:0;max-width:100%}
+  main canvas,main svg,main img{max-width:100%}
+  main .heading{flex-wrap:wrap}
+  main table{max-width:100%}
+}
 </style>
 </head>
 <body class="loading">
@@ -434,6 +503,36 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
     <h1 class="report-takeaway" id="insightReportTakeaway" aria-live="polite"></h1>
     <p class="report-dateline" id="insightReportDate"></p>
   </header>
+  <div class="exec-report" id="execReport" aria-live="polite">
+    <p class="exec-headline" id="execHeadline"></p>
+    <p class="small exec-scope" id="execScope"></p>
+    <section class="exec-block" aria-labelledby="execKpiTitle">
+      <h2 id="execKpiTitle">KPIs <span class="small">what drives progress</span></h2>
+      <div class="exec-tiles" id="execKpis"></div>
+    </section>
+    <section class="exec-block" aria-labelledby="execKriTitle">
+      <h2 id="execKriTitle">KRIs <span class="small">where productivity leaks</span></h2>
+      <div class="exec-tiles" id="execKris"></div>
+    </section>
+    <section class="exec-block exec-actions" aria-labelledby="execRecTitle">
+      <h2 id="execRecTitle">Top actions <span class="small">ranked by hours won back</span></h2>
+      <ol class="exec-recs" id="execRecs"></ol>
+    </section>
+    <div class="exec-split">
+      <section class="exec-block" aria-labelledby="execOkrTitle">
+        <h2 id="execOkrTitle">OKRs <span class="small">next 30 days</span></h2>
+        <div id="execOkrs" class="exec-okrs"></div>
+      </section>
+      <section class="exec-block" aria-labelledby="execMatrixTitle">
+        <h2 id="execMatrixTitle">Personal development matrix</h2>
+        <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by target and trend"></div>
+        <p class="small">Placed by where each area stands against its target and which way it moved versus the prior period.</p>
+      </section>
+    </div>
+    <p class="small exec-method" id="execMethod"></p>
+  </div>
+  <details class="report-detail" id="reportDetail">
+    <summary>Detailed analysis <span class="small">trends, correlations, discipline index, recovery</span></summary>
   <div class="stack board-report">
     <section class="card board-figure performance-section" aria-labelledby="performanceExecutiveTitle">
       <div class="heading"><h2 id="performanceExecutiveTitle">Executive insights</h2></div>
@@ -555,6 +654,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
       <p class="small">WoW compares two groups of seven fully logged days. The 30-day option uses consecutive 30-day windows and requires 24 complete days in each window for a comparable change. Month, quarter, and year comparisons use matched calendar dates.</p>
     </section>
   </div>
+  </details>
 </div>
 
 <div id="ratingsView" hidden>
@@ -576,6 +676,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
   </section>
   </div>
 </div>
+<footer class="app-credit">© 2026 Time Ledger · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></footer>
 </main>
 <div class="ledger-chat">
   <section class="card ledger-chat-panel" id="ledgerChatPanel" aria-labelledby="ledgerChatTitle" hidden>
@@ -3456,6 +3557,222 @@ function renderTopRatedYears(end){
   note.textContent='History through '+fmt(end)+' · '+integers.format(selected)+' of '+integers.format(fullyLogged)+
     ' fully logged days scored '+ratingText(threshold)+' or higher. Ties at the cutoff are included. Each percentage is the share of that year’s logged days.';
 }
+// ---------- Executive report ----------
+const reportAreas=[
+  {key:'mind',name:'Mind & learning',codes:['1.01','1.02','1.05','1.06'],unit:'day'},
+  {key:'work',name:'Work & career',codes:['1.03'],unit:'day'},
+  {key:'body',name:'Body & outdoors',codes:['1.04','2.03'],unit:'week'},
+  {key:'people',name:'Relationships',codes:['2.01','2.02','2.06'],unit:'day'},
+  {key:'recovery',name:'Sleep & recovery',codes:['3.01'],unit:'day',fixed:7.5},
+  {key:'digital',name:'Screens & gaming',codes:['2.04','2.05'],unit:'day',lower:true}
+];
+function reportDays(a,end){return complete.filter(row=>row[0]>=a&&row[0]<=end);}
+function reportHours(rows,codes){
+  if(!rows.length)return null;
+  const idx=new Map(activities.map((x,i)=>[x.id,i]));
+  return rows.reduce((sum,row)=>sum+codes.reduce((s,c)=>s+(row[(idx.get(c)??-100)+2]??0)/2,0),0)/rows.length;
+}
+function reportLetters(codes){
+  const idx=new Map(activities.map((x,i)=>[x.id,i]));
+  return new Set(codes.map(c=>idx.has(c)?String.fromCharCode(65+idx.get(c)):null).filter(Boolean));
+}
+function reportLateShare(rows){
+  if(!rows.length)return null;
+  const screen=reportLetters(['2.04','2.05']);
+  const late=rows.filter(row=>{const s=daySlots(row[0]);return [46,47].some(i=>screen.has(s[i]))||[0,1,2,3].some(i=>screen.has(daySlots(row[0]+1)[i]));});
+  return late.length/rows.length;
+}
+function reportShortSleep(rows){return rows.length?rows.filter(row=>reportHours([row],['3.01'])<7).length/rows.length:null;}
+function reportFmtH(v,unit='day'){if(v===null||!Number.isFinite(v))return '—';const n=unit==='week'?v*7:v;return (Math.round(n*10)/10).toFixed(1)+' h'+(unit==='week'?'/wk':'/day');}
+function reportPct(v){return v===null||!Number.isFinite(v)?'—':Math.round(v*100)+'%';}
+function reportStatus(now,target,base,lower){
+  if(now===null||!Number.isFinite(now))return 'none';
+  const good=lower?now<=target:now>=target;if(good)return 'good';
+  const better=lower?now<base:now>base;return better?'warn':'bad';
+}
+function reportDelta(now,prior,fmt,lower){
+  if(now===null||prior===null||!Number.isFinite(now)||!Number.isFinite(prior))return '';
+  const d=now-prior,s=fmt(Math.abs(d)).replace(/^0\.0 h.*$/,'');
+  if(Math.abs(d)<.05)return 'flat vs prior';
+  const up=d>0,good=lower?!up:up;
+  return (up?'▲ ':'▼ ')+fmt(Math.abs(d))+' vs prior'+(good?'':'');
+}
+function reportTile(root,{label,now,prior,target,base,lower,fmt,hint}){
+  const status=reportStatus(now,target,base,lower);
+  const tile=element('div',undefined,'exec-tile '+status);
+  const top=element('div',undefined,'exec-tile-top');
+  top.append(element('span',label,'exec-tile-label'),element('span',{good:'On target',warn:'Improving',bad:'Off track',none:'No data'}[status],'exec-badge'));
+  const delta=reportDelta(now,prior,fmt,lower);
+  const d=element('span',delta,'exec-delta');
+  if(delta&&!delta.startsWith('flat'))d.classList.add((lower?now<prior:now>prior)?'up':'down');
+  tile.append(top,element('strong',fmt(now),'exec-value'),d,element('span',(lower?'Target ≤ ':'Target ≥ ')+fmt(target)+(hint?' · '+hint:''),'exec-target'));
+  root.append(tile);
+}
+function renderExecutiveReport(span){
+  if(!$('execReport'))return;
+  const cur=reportDays(span.a,span.end),prev=reportDays(span.priorA,span.priorEnd);
+  const baseRows=reportDays(span.a-90,span.a-1),base=baseRows.length>=14?baseRows:prev;
+  const H=(rows,codes)=>reportHours(rows,codes);
+  const FOCUS=['1.01','1.02','1.03','1.05','1.06'],DEEP=['1.02','1.03'],ACTIVE=['1.04','2.03'],SCREEN=['2.04','2.05'];
+  const m={
+    focus:[H(cur,FOCUS),H(prev,FOCUS),H(base,FOCUS)],
+    deep:[H(cur,DEEP),H(prev,DEEP),H(base,DEEP)],
+    sleep:[H(cur,['3.01']),H(prev,['3.01']),H(base,['3.01'])],
+    active:[H(cur,ACTIVE),H(prev,ACTIVE),H(base,ACTIVE)],
+    screen:[H(cur,SCREEN),H(prev,SCREEN),H(base,SCREEN)],
+    gaming:[H(cur,['2.04']),H(prev,['2.04']),H(base,['2.04'])],
+    late:[reportLateShare(cur),reportLateShare(prev),reportLateShare(base)],
+    short:[reportShortSleep(cur),reportShortSleep(prev),reportShortSleep(base)]
+  };
+  const b=k=>m[k][2]??m[k][0]??0;
+  const T={
+    focus:Math.min(6,Math.max(b('focus')*1.25,b('focus')+.75)),
+    deep:Math.min(5,Math.max(b('deep')*1.25,b('deep')+.5)),
+    sleep:7.5,
+    active:Math.max(2/7,b('active')*1.5),
+    screen:Math.max(2,b('screen')*.75),
+    gaming:Math.max(.5,b('gaming')*.6),
+    late:Math.max(.2,b('late')-.3),
+    short:Math.max(.1,b('short')-.2)
+  };
+  if(!cur.length){
+    $('execHeadline').textContent='Log a few complete days to see your report.';
+    for(const id of ['execKpis','execKris','execRecs','execOkrs','execMatrix'])$(id).replaceChildren();
+    $('execScope').textContent='';$('execMethod').textContent='';return;
+  }
+  const hFmt=v=>reportFmtH(v),wFmt=v=>reportFmtH(v,'week');
+  // headline
+  const lostVsTarget=Math.max(0,m.screen[0]-T.screen);
+  $('execHeadline').textContent='You focused '+reportFmtH(m.focus[0])+' and spent '+reportFmtH(m.screen[0])+' on screens and gaming. '+
+    (lostVsTarget>.2?'Cutting screens to '+reportFmtH(T.screen)+' frees '+reportFmtH(lostVsTarget)+' for focused work.':'Screen time is within target. Keep building focus.');
+  $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days · compared with '+dateRange(span.priorA,span.priorEnd)+' · targets set from your previous 90 days';
+  // KPIs and KRIs
+  const kpis=$('execKpis'),kris=$('execKris');kpis.replaceChildren();kris.replaceChildren();
+  const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],target:T[k],base:b(k),lower,fmt,hint});
+  t(kpis,'Focused time','focus',hFmt,false,'work, learning, mindset, reading, creation');
+  t(kpis,'Work + learning','deep',hFmt,false);
+  t(kpis,'Sleep','sleep',hFmt,false);
+  t(kpis,'Sport & nature','active',wFmt,false);
+  t(kris,'Screens + gaming','screen',hFmt,true);
+  t(kris,'Gaming','gaming',hFmt,true);
+  t(kris,'Late-night screens','late',reportPct,true,'days with screens after 23:00');
+  t(kris,'Short nights','short',reportPct,true,'nights under 7 h');
+  // recommendations
+  renderReportRecs(span,cur,m,T);
+  // OKRs
+  const okrRoot=$('execOkrs');okrRoot.replaceChildren();
+  const kr=(label,k,fmt,lower)=>{
+    const now=m[k][0],start=b(k),target=T[k];
+    let p=now===null?0:lower?(start-now)/Math.max(1e-6,start-target):(now-start)/Math.max(1e-6,target-start);
+    if((lower&&now<=target)||(!lower&&now>=target))p=1;
+    p=Math.max(0,Math.min(1,p));
+    return {label:label+' '+(lower?'≤ ':'≥ ')+fmt(target),detail:'now '+fmt(now)+' · start '+fmt(start),p};
+  };
+  const okrs=[
+    {o:'Reclaim time from screens',krs:[kr('Screens + gaming','screen',hFmt,true),kr('Gaming','gaming',hFmt,true),kr('Late-night screen days','late',reportPct,true)]},
+    {o:'Grow focused output',krs:[kr('Focused time','focus',hFmt,false),kr('Work + learning','deep',hFmt,false)]},
+    {o:'Recover and move',krs:[kr('Sleep','sleep',hFmt,false),kr('Sport & nature','active',wFmt,false)]}
+  ];
+  for(const okr of okrs){
+    const box=element('div',undefined,'exec-okr');
+    const avg=okr.krs.reduce((s,k)=>s+k.p,0)/okr.krs.length;
+    const head=element('div',undefined,'exec-okr-head');head.append(element('strong',okr.o),element('span',Math.round(avg*100)+'%','exec-okr-score'));
+    box.append(head);
+    for(const k of okr.krs){
+      const row=element('div',undefined,'exec-kr');
+      const bar=element('span',undefined,'exec-bar');const fill=element('span');fill.style.width=Math.round(k.p*100)+'%';bar.append(fill);
+      row.append(element('span',k.label,'exec-kr-label'),bar,element('span',k.detail,'exec-kr-detail'));
+      box.append(row);
+    }
+    okrRoot.append(box);
+  }
+  // development matrix
+  const cells={keep:[],watch:[],building:[],act:[]};
+  for(const area of reportAreas){
+    const now=H(cur,area.codes),prior=H(prev,area.codes),start=H(base,area.codes)??now;
+    if(now===null)continue;
+    const target=area.fixed??(area.lower?Math.max(2,start*.75):Math.max(start*1.15,start+(area.unit==='week'?1/7:.25)));
+    const onTarget=area.lower?now<=target:now>=target;
+    const rising=prior===null?true:area.lower?now<=prior:now>=prior;
+    const key=onTarget?(rising?'keep':'watch'):(rising?'building':'act');
+    cells[key].push({name:area.name,value:reportFmtH(now,area.unit),delta:prior===null?'':(now>=prior?'▲':'▼')});
+  }
+  const matrix=$('execMatrix');matrix.replaceChildren();
+  const labels={keep:['Keep','on target, improving'],watch:['Watch','on target, slipping'],building:['Building','below target, improving'],act:['Act now','below target, slipping']};
+  for(const key of ['building','keep','act','watch']){
+    const cell=element('div',undefined,'exec-cell '+key);cell.setAttribute('role','cell');
+    cell.append(element('strong',labels[key][0]),element('span',labels[key][1],'small'));
+    const list=element('ul');
+    for(const a of cells[key]){const li=element('li');li.append(element('span',a.name),element('span',a.delta+' '+a.value,'exec-cell-value'));list.append(li);}
+    if(!cells[key].length)list.append(element('li','—','small'));
+    cell.append(list);matrix.append(cell);
+  }
+  $('execMethod').textContent='How to read: KPIs are time you want more of, KRIs are risks to cut. Status: On target, Improving (better than your previous 90 days but not at target), Off track (no better than before). Targets: about 25% better than your previous 90 days; sleep 7.5 h.';
+}
+function renderReportRecs(span,cur,m,T){
+  const root=$('execRecs');root.replaceChildren();
+  const recs=[];
+  const screen=reportLetters(['2.04','2.05']),gaming=reportLetters(['2.04']);
+  const FOCUS=['1.01','1.02','1.03','1.05','1.06'];
+  // 1. heaviest two-hour screen window
+  if(cur.length){
+    const perSlot=Array(48).fill(0);
+    for(const row of cur){const s=daySlots(row[0]);for(let i=0;i<48;i++)if(screen.has(s[i]))perSlot[i]+=.5;}
+    let best=0,at=0;for(let i=0;i<48;i++){const v=[0,1,2,3].reduce((x,k)=>x+perSlot[(i+k)%48],0);if(v>best){best=v;at=i;}}
+    const perDay=best/cur.length;
+    if(perDay>=.5)recs.push({impact:perDay*.6,title:'Protect '+clock(at)+'–'+clock((at+4)%48)+', your heaviest screen block',
+      why:'You average '+reportFmtH(perDay)+' on screens or games in these two hours.',
+      act:'Make it a fixed reading, learning or offline slot. Phone and console out of reach. Reclaiming even 60% of it adds '+reportFmtH(perDay*.6)+' of focus.'});
+  }
+  // 2. gaming days vs focus (current + previous 90 days for a fair sample)
+  const wide=reportDays(span.a-90,span.end);
+  const split=(rows,test)=>{const a=rows.filter(test),b2=rows.filter(r=>!test(r));return [reportHours(a,FOCUS),reportHours(b2,FOCUS),a.length,b2.length];};
+  {
+    const [withG,withoutG,n1,n2]=split(wide,r=>reportHours([r],['2.04'])>=1);
+    if(n1>=5&&n2>=5&&withoutG-withG>=.3)recs.push({impact:(withoutG-withG)*Math.min(1,n1/Math.max(1,wide.length))*2,
+      title:'Keep gaming under an hour on weekdays',
+      why:'Days with 1 h+ of gaming averaged '+reportFmtH(withG)+' of focus, against '+reportFmtH(withoutG)+' on other days ('+n1+' vs '+n2+' days).',
+      act:'Schedule gaming as a reward after your focus block, with a timer. Keep it off before noon.'});
+  }
+  // 3. sleep → next-day focus
+  {
+    const pairs=wide.map(r=>[reportHours([r],['3.01']),complete.find(x=>x[0]===r[0]+1)]).filter(([,n])=>n);
+    const good=pairs.filter(([s])=>s>=7).map(([,n])=>n),bad=pairs.filter(([s])=>s<7).map(([,n])=>n);
+    const g=reportHours(good,FOCUS),bd=reportHours(bad,FOCUS);
+    if(good.length>=5&&bad.length>=5&&g-bd>=.25)recs.push({impact:(g-bd)*bad.length/Math.max(1,pairs.length),
+      title:'Sleep 7 hours to lift the next day',
+      why:'After nights of 7 h+, you focused '+reportFmtH(g)+' the next day, against '+reportFmtH(bd)+' after shorter nights.',
+      act:'Screens off at 23:00. Set a fixed wind-down alarm at 22:45.'});
+  }
+  // 4. worst weekday for screens
+  if(cur.length>=14){
+    const by=Array.from({length:7},()=>[]);for(const r of cur)by[date(r[0]).getUTCDay()].push(r);
+    const vals=by.map(rows=>reportHours(rows,['2.04','2.05']));
+    const avg=m.screen[0],worst=vals.reduce((w,v,i)=>v!==null&&(w<0||v>vals[w])?i:w,-1);
+    const names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    if(worst>=0&&vals[worst]-avg>=.75)recs.push({impact:(vals[worst]-avg)/7,
+      title:'Plan '+names[worst]+'s ahead',
+      why:names[worst]+'s average '+reportFmtH(vals[worst])+' of screens and gaming, '+reportFmtH(vals[worst]-avg)+' above your average day.',
+      act:'Book one offline activity (sport, nature, people) for every '+names[worst]+' in the next month.'});
+  }
+  // 5. late nights
+  if(m.late[0]!==null&&m.late[0]>T.late+.05)recs.push({impact:.4*(m.late[0]-T.late),
+    title:'Stop screens at 23:00',
+    why:reportPct(m.late[0])+' of days had screens or games after 23:00.',
+    act:'Charge the phone outside the bedroom. Target: no screens after 23:00 on '+Math.round(7*(1-T.late))+' of 7 nights.'});
+  // 6. movement
+  if(m.active[0]!==null&&m.active[0]<T.active)recs.push({impact:.15,
+    title:'Add three short sport or nature sessions a week',
+    why:'Sport and time outdoors: '+reportFmtH(m.active[0],'week')+' this period.',
+    act:'Swap one evening screen hour for a walk or workout three times a week.'});
+  recs.sort((x,y)=>y.impact-x.impact);
+  for(const r of recs.slice(0,4)){
+    const li=element('li');
+    li.append(element('strong',r.title),element('p',r.why,'small'),element('p',r.act,'exec-act'));
+    root.append(li);
+  }
+  if(!recs.length)root.append(element('li','Not enough history yet. Keep logging complete days.','small'));
+}
 function renderInsights(){
   const asOf=clamp(insightAsOf??latest,completeDates[Math.min(13,completeDates.length-1)]??first,last);
   $('insightReportDate').textContent='Through '+fmt(asOf);
@@ -3474,6 +3791,7 @@ function renderInsights(){
   const patterns=renderPatterns(performanceSpan,scope);
   renderInsightIdeas(patterns,performanceSpan);
   renderPerformanceReport(performanceSpan);
+  renderExecutiveReport(performanceSpan);
   renderBehaviour();
   $('insightMethodTitle').closest('section').hidden=!views.length;
   $('insightRecoverySection').hidden=false;
@@ -3529,6 +3847,7 @@ $('insightDate').addEventListener('change',()=>{
   renderInsights();
 });
 $('insightLatest').addEventListener('click',()=>{insightAsOf=null;renderInsights();});
+$('reportDetail').addEventListener('toggle',()=>{if($('reportDetail').open)renderInsights();});
 $('exportInsightsPdf').addEventListener('click',()=>window.print());
 let prePrintTheme;
 window.addEventListener('beforeprint',()=>{
@@ -4882,6 +5201,8 @@ async function start(user) {
   $('sidebarOwner').textContent = user.email;
   $('adminLink').hidden = !isAdmin;
   $('logoutSide').addEventListener('click', () => window.ledgerCloud.logout());
+  const showCurrentTab = () => setTimeout(() => document.querySelector('#layoutNav a.current')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 60);
+  addEventListener('hashchange', showCurrentTab); showCurrentTab();
   const run = document.createElement('script'); run.textContent = app.textContent; document.body.append(run);
   show();
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
