@@ -155,6 +155,12 @@ async def test_import_plain(browser):
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
     check("report shows 3 OKRs and a 4-part matrix", await p.evaluate("document.querySelectorAll('#execOkrs .exec-okr').length===3&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
     check("report has a headline and actions", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelectorAll('#execRecs li').length>=1"))
+    heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle", "#execOkrTitle")]
+    check("report spells out KPI, KRI and OKR", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)", "Objectives and key results (OKRs)"), heads)), str(heads))
+    advice = await p.evaluate("[...document.querySelectorAll('#execRecs li')].map(li=>[...li.querySelectorAll('dt')].map(n=>n.textContent).join()+[...li.querySelectorAll('dd')].every(n=>n.textContent.length>15&&!/undefined|NaN/.test(n.textContent)))")
+    check("every action says what to do, why, and the goal", advice and all(a == "Do this,Why,Goaltrue" for a in advice), str(advice))
+    matrix = await p.inner_text("#execMatrix")
+    check("matrix covers 8 areas with targets", matrix.count("Target ") == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
     await p.click("#reportDetail summary"); await p.wait_for_timeout(800)
     check("detailed analysis opens", await p.evaluate("document.getElementById('reportDetail').open"))
     # stays signed in: the homepage sends a signed-in visitor straight to the ledger
