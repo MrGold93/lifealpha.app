@@ -89,6 +89,17 @@ async def test_accounts(browser):
     check("homepage shows sign-in for visitors", await p.is_visible("#navOut"))
     check("creator line links to akorsic.com on the homepage", await p.evaluate("!!document.querySelector('footer a[href=\"https://akorsic.com\"]')"))
     check("homepage slot grid has 7 rows x 48 slots", await p.evaluate("document.querySelectorAll('#demoDays svg').length===7 && [...document.querySelectorAll('#demoDays svg')].every(s=>s.querySelectorAll('rect').length===48)"))
+    check("homepage shows the star graph", await p.evaluate("document.querySelectorAll('#homeStar circle').length") == 8)
+    await p.locator("#homeCharacter").scroll_into_view_if_needed(); await p.wait_for_timeout(2500)   # the salute on arrival ends
+    drawn = "(()=>{const c=document.getElementById('homeCharacter');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.reduce((h,v)=>(h*31+v)|0,7)+(c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]?':drawn':':empty')})()"
+    still = await p.evaluate(drawn)
+    check("homepage shows the character", still.endswith(":drawn"), still)
+    await p.focus("#homeCharacter"); await p.keyboard.press("Enter"); await p.wait_for_timeout(700)
+    check("homepage character salutes", await p.evaluate(drawn) != still)
+    await p.set_viewport_size({"width": 390, "height": 844})
+    wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    check("phone: homepage fits the screen", wide <= 1, f"{wide}px too wide")
+    await p.set_viewport_size({"width": 1300, "height": 860})
     await p.goto(BASE + "app.html"); await p.wait_for_timeout(800)
     check("dashboard redirects visitors to the homepage", not p.url.endswith("app.html"), p.url)
 
