@@ -174,6 +174,23 @@ async def test_import_plain(browser):
 
 DASHBOARD = "[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).map(n=>n.id)"
 
+async def test_versions(browser):
+    errors = []; p = await new_page(browser, errors)
+    lines = [l.split(" | ") for l in (ROOT / "versions.txt").read_text(encoding="utf-8").splitlines() if l]
+    numbers = [int(l[0]) for l in lines]
+    check("versions: every update has one number, date, name and description", all(len(l) == 4 for l in lines) and len(set(numbers)) == len(numbers), str(numbers))
+    needs = [(l[0], int(n)) for l in lines for n in re.findall(r"Needs version (\d+)", l[3])]
+    check("versions: nothing is included without the version it needs", all(n in numbers for _, n in needs), str(needs))
+    await sign_up(p, "versions@example.com")
+    live = "\n".join(" | ".join(l) for l in lines if int(l[0]) != max(numbers))
+    await p.route("https://lifealpha.app/versions.txt", lambda r: r.fulfill(body=live, headers={"access-control-allow-origin": "*"}))
+    check("versions: the menu shows the newest number", await p.inner_text("#openVersions") == f"Version {max(numbers)}")
+    await p.click("#openVersions"); await p.wait_for_timeout(500)
+    rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[Number(n.querySelector('b').textContent),n.querySelector('.chip')?.textContent])")
+    check("versions: the list says what is live and what waits", rows == [[n, "Waiting" if n == max(numbers) else "Live"] for n in sorted(numbers, reverse=True)], str(rows))
+    await p.click("#closeVersions")
+    check("no page errors (versions)", not errors, "; ".join(errors))
+
 async def test_insight_colours(browser):
     errors = []; p = await new_page(browser, errors)
     await sign_up(p, "colours@example.com")
@@ -442,7 +459,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_versions):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

@@ -7,7 +7,16 @@ Every change goes through staging first. Nothing is edited directly on `main`.
 | 1. Change | `staging` branch in this repository | All edits are committed here. |
 | 2. Automatic tests | GitHub Actions ("Tests") | Run on every push: sign-up, sign-in, log out, privacy between users, admin page, imports, backup, categories, layout and progress. |
 | 3. Preview | **https://staging.lifealpha.app** (repository `lifealpha-staging`) | `scripts/publish-staging.sh` publishes the staging branch there for a hands-on check. |
-| 4. Release | Pull request `staging` → `main` | Can only be merged when the tests pass. Merging publishes to **https://lifealpha.app**. |
+| 4. Release | Pull request from the chosen version branch → `main` | Can only be merged when the tests pass. Merging publishes to **https://lifealpha.app**. |
+
+## Version numbers
+
+Every update has its own number and its own branch, `version/<number>-<name>`, started from `main`. It adds one line to `versions.txt`: number, date, name, description. The app shows the highest number in the side menu, and a list when you click it. On staging the list also says which versions are live and which wait.
+
+- **Staging** contains all versions: each version branch is merged into `staging`.
+- **Release one version:** merge `main` into its branch, then open a pull request from that branch to `main`. The other versions stay on staging.
+- **After a release:** merge `main` into `staging`.
+- **A version that needs another one** is started from that version's branch and says "Needs version <number>" in its description. Release both, or the earlier one first.
 
 ## Two separate environments
 
