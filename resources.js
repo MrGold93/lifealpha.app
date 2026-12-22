@@ -206,7 +206,7 @@ window.lifeAlphaResources = {
       const pick = goalBooks[goal.type === 'wake' ? 'wake' : goal.activityId]
       if (!pick || seen.has(pick[0])) continue
       seen.add(pick[0]); const item = book(pick)
-      item.prepend(el('span', goal.type === 'wake' ? 'Wake-up goal' : names.get(goal.activityId) + ' goal', 'chip')); extra.push(item)
+      item.prepend(el('span', goal.type === 'wake' ? 'Wake-up goal' : names.get(goal.activityId) + ' goal', 'small')); extra.push(item)
     }
     if (extra.length) root.append(section('For my time goals', 'Based on the targets in Goals.', extra))
     if (affiliate.amazonTag || Object.keys(affiliate.partnerLinks).length)
