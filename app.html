@@ -209,10 +209,10 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .idea-steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .idea-steps span{padding:4px 8px;border-radius:6px;background:var(--line)}
 .ledger-build{display:block;margin-top:3px;font-size:10px;color:inherit}
-.version-button{border:0;padding:2px 0;background:none;text-decoration:underline;cursor:pointer;font-family:inherit}
+.version-button{border:0;padding:2px 0;background:none;text-decoration:underline;cursor:pointer;font-family:inherit;color:inherit}
 #versionList{list-style:none;margin:14px 0 0;padding:0;max-height:min(60vh,520px);overflow:auto}
 #versionList li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
-#versionList b{font-variant-numeric:tabular-nums}#versionList p{grid-column:2/-1;margin:0;font-size:13px;color:var(--muted)}
+#versionList b{font-variant-numeric:tabular-nums;min-width:1.4em}.version-state{font-size:12px;font-weight:650;color:var(--muted)}.version-state.live{color:#1d6a40}body[data-theme=dark] .version-state.live{color:#8fe3b2}#versionList p{grid-column:2/-1;margin:0;font-size:13px;color:var(--muted)}
 .activity-chart-legend{justify-self:center;width:min(100%,255px)}.pie-key{gap:9px}.rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}.rolling-band[data-band=low]{--band-tint:#efaaa6}.rolling-band[data-band=mid]{--band-tint:#f3db79}.rolling-band[data-band=high]{--band-tint:#9bd7a9}body[data-theme=dark] .rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}body[data-theme=dark] .rolling-band[data-band=low]{--band-tint:#633232}body[data-theme=dark] .rolling-band[data-band=mid]{--band-tint:#594921}body[data-theme=dark] .rolling-band[data-band=high]{--band-tint:#285940}.insight-idea a{font-size:11px}
 .idea-source{padding:9px 10px;margin-top:8px;border-left:3px solid #6b947d;background:color-mix(in srgb,var(--card) 55%,transparent);border-radius:4px}.idea-source a,.idea-source p{color:var(--ink)}.rolling-legend .rolling-key-low{background:linear-gradient(90deg,#e2776c,#ffdbd4)!important;color:#211a12!important}.rolling-legend .rolling-key-mid{background:linear-gradient(90deg,#ffe6ad,#e88b31)!important;color:#211a12!important}.rolling-legend .rolling-key-high{background:linear-gradient(90deg,#d6f1d7,#64b982)!important;color:#211a12!important}
 .logging-reward{text-align:center}.logging-reward p{margin:8px 0 12px}.reward-mark{width:42px;height:42px;display:grid;place-items:center;margin:0 auto 8px;border-radius:50%;background:#286d4b;color:#fff;font-size:23px}
@@ -498,6 +498,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <dl class="profile-facts">
         <div><dt>Sign-in</dt><dd id="profileProvider"></dd></div>
         <div><dt>Member since</dt><dd id="profileSince"></dd></div>
+        <div id="profileVersion" hidden><dt>Version</dt><dd><button type="button" class="version-button"></button></dd></div>
         <div><dt>Role</dt><dd id="profileRole"></dd></div>
         <div><dt>Privacy</dt><dd>Only you can see your data</dd></div>
       </dl>
@@ -5318,8 +5319,10 @@ async function showVersions() {
   const response = await fetch('versions.txt', { cache: 'no-cache' });
   const versions = response.ok ? readVersions(await response.text()) : [];
   if (!versions.length) return;
-  $('openVersions').textContent = 'Version ' + versions[0].number; $('openVersions').hidden = false;
-  $('openVersions').addEventListener('click', async () => {
+  const inProfile = $('profileVersion').querySelector('button');
+  $('openVersions').textContent = 'Version ' + versions[0].number; inProfile.textContent = versions[0].number + ' · See all versions';
+  $('openVersions').hidden = $('profileVersion').hidden = false;
+  for (const opener of [$('openVersions'), inProfile]) opener.addEventListener('click', async () => {
     $('versionsDialog').showModal();
     let live = null;
     // The test site compares itself with the live site, so it is clear what still waits for release.
@@ -5332,7 +5335,7 @@ async function showVersions() {
     $('versionList').replaceChildren(...versions.map(v => {
       const row = document.createElement('li'), add = (tag, text, style) => { const n = document.createElement(tag); n.textContent = text; if (style) n.className = style; row.append(n); };
       add('b', v.number); add('strong', v.name);
-      add('span', live ? live.has(v.number) ? 'Live' : 'Waiting' : new Date(v.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), live ? 'chip' : 'small');
+      add('span', live ? live.has(v.number) ? 'Live' : 'Waiting' : new Date(v.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), live ? 'version-state' + (live.has(v.number) ? ' live' : '') : 'small');
       add('p', v.about); return row;
     }));
   });
