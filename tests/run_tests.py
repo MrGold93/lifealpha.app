@@ -174,6 +174,23 @@ async def test_import_plain(browser):
 
 DASHBOARD = "[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).map(n=>n.id)"
 
+async def test_insight_colours(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "colours@example.com")
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
+    tiles = await p.evaluate("""[...document.querySelectorAll('.exec-tile')].map(n=>({status:n.classList[1],badge:n.querySelector('.exec-badge').textContent,
+      gain:n.querySelector('.exec-delta').classList.contains('up'),flat:n.querySelector('.exec-delta').textContent.startsWith('flat'),
+      met:n.querySelector('.exec-target').textContent.includes('✓'),colour:getComputedStyle(n).borderLeftColor}))""")
+    wrong = [t for t in tiles if t["status"] != ("up" if t["gain"] and not t["flat"] else "met" if t["met"] else "short")]
+    check("insights: improved, on target and short are told apart", len(tiles) == 8 and not wrong, str(wrong or tiles))
+    colours = {"up": "rgb(160, 43, 212)", "met": "rgb(31, 154, 85)", "short": "rgb(217, 43, 43)"}
+    check("insights: purple, green and red", all(t["colour"] == colours[t["status"]] for t in tiles) and len({t["status"] for t in tiles}) > 1, str(tiles))
+    rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell,.insight-signal')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
+    check("insights: only KPI and KRI tiles use those colours", not any(c in rest for c in colours.values()), rest[:300])
+    check("no page errors (insights)", not errors, "; ".join(errors))
+
 async def test_catalogue_and_layout(browser):
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE)
@@ -238,8 +255,9 @@ async def test_progress(browser):
     await p.uncheck("#challenge3"); await p.fill("#challengeHours0", "3.5"); await p.click("#challengeForm [type=submit]")
     check("goals: weekly challenges save", "saved" in await p.inner_text("#challengeStatus"))
     await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
-    radar, week = await p.inner_text("#pgRadar"), await p.inner_text("#pgWeek")
+    radar, week = await p.text_content("#pgRadar"), await p.inner_text("#pgWeek")
     check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 45 min" in radar, radar[:200])
+    check("goal balance: only the graph and the score", await p.evaluate("[...document.querySelector('#pgRadar .pg-radar').children].map(n=>n.id||n.tagName).join()") == "svg,pgOverall")
     check("progress: uses the weekly challenges from the Goals page", "3.5 h per day" in week and "Sport" not in week, week)
     check("overall: daily rating is no challenge and no part of the graph", "Daily rating" not in week and "Daily rating" not in await p.text_content("#pgRadar svg"), week)
     # The overall score uses the same ratings as the seven-day card.
@@ -393,6 +411,15 @@ async def test_dashboard_lock(browser):
     top = await p.evaluate("scrollY"); box = await p.locator("#checkin").bounding_box()
     await p.mouse.move(box["x"] + 8, box["y"] + 60); await p.mouse.down(); await p.mouse.move(box["x"] + 60, 880, steps=6); await p.wait_for_timeout(700)
     check("unlocked: the page scrolls while dragging", await p.evaluate("scrollY") > top + 200); await p.mouse.up(); await p.wait_for_timeout(200)
+    # Letting go in the gap between two sections uses the marked place.
+    await p.evaluate("document.querySelector('#goalBalance').scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})")
+    g = await p.locator("#goalBalance").bounding_box()
+    a = await p.locator("#consistency>.dashboard-grip").bounding_box()
+    await p.mouse.move(a["x"] + 8, a["y"] + 8); await p.mouse.down(); await p.mouse.move(g["x"] + 60, g["y"] + 12, steps=6); await p.mouse.move(g["x"] + 60, g["y"] - 14)
+    hit = await p.evaluate("([x,y])=>document.elementFromPoint(x,y).closest('[data-dashboard-item]')?.id||'gap'", [g["x"] + 60, g["y"] - 14])
+    marked = await p.locator(".layout-drop-before,.layout-drop-after").count(); await p.mouse.up(); await p.wait_for_timeout(200)
+    check("unlocked: a gap keeps the marked place", hit == "gap" and marked == 1, f"{hit} {marked}")
+    await p.focus("#level>.dashboard-grip"); await p.keyboard.press("ArrowDown")
 
     # The new order and the closed lock come back from the account.
     await p.click("#layoutLock"); saved = await order(); await p.wait_for_timeout(300)
@@ -415,7 +442,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

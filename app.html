@@ -234,17 +234,21 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 .exec-block h2 .small{font-weight:500}
 .exec-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
 .exec-tile{display:grid;gap:3px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);border-left:4px solid #8a9690}
-.exec-tile.good{border-left-color:#2f9a62}.exec-tile.warn{border-left-color:#d49a22}.exec-tile.bad{border-left-color:#c8472f}
+/* KPI and KRI tiles follow F1 timing: purple improved, green on target, red short */
+.exec-tiles,.exec-legend{--up:#a02bd4;--up-ink:#7d1fa8;--up-soft:#f4e6fb;--met:#1f9a55;--met-ink:#1d6a40;--met-soft:#dff2e6;--short:#d92b2b;--short-ink:#a82020;--short-soft:#fce4e2}
+body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6fb;--up-soft:#3b2150;--met:#2fbf71;--met-ink:#8fe3b2;--met-soft:#1d3a2a;--short:#f0483e;--short-ink:#ffa59d;--short-soft:#47211f}
+.exec-tile.up{border-left-color:var(--up)}.exec-tile.met{border-left-color:var(--met)}.exec-tile.short{border-left-color:var(--short)}
+.exec-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 10px;font-size:12px;color:var(--muted)}
+.exec-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .exec-tile-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .exec-tile-label{font-size:12px;font-weight:650;color:var(--muted)}
 .exec-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px;background:#e9eeea;color:#3d4b44;white-space:nowrap}
-.good .exec-badge{background:#dff2e6;color:#1d6a40}.warn .exec-badge{background:#fbefd2;color:#7a5408}.bad .exec-badge{background:#fbe2dc;color:#8d2f1c}
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.exec-delta{font-size:12px;color:var(--muted)}.exec-delta.up{color:#23804f}.exec-delta.down{color:#b23d26}
+.exec-delta{font-size:12px;color:var(--muted)}.exec-delta.up{color:var(--up-ink)}.exec-delta.down{color:var(--short-ink)}
 .exec-target{font-size:11.5px;color:var(--muted)}
 .exec-recs{margin:0;padding-left:22px;display:grid;gap:12px}
 .exec-recs li{padding-left:4px}.exec-recs p{margin:3px 0 0}
-.exec-act{font-size:13px;font-weight:600;color:var(--green,#24664e)}
+.exec-act{font-size:13px;font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
 .exec-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
 .exec-okrs{display:grid;gap:14px}
 .exec-okr-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
@@ -259,7 +263,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 .exec-cell li{display:flex;justify-content:space-between;gap:8px}.exec-cell-value{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 .exec-cell.keep{background:#eef7f1}.exec-cell.building{background:#f1f6fb}.exec-cell.watch{background:#fdf6e6}.exec-cell.act{background:#fcefeb}
 body[data-theme=dark] .exec-cell.keep{background:#1f3328}body[data-theme=dark] .exec-cell.building{background:#1d2b38}body[data-theme=dark] .exec-cell.watch{background:#3a321d}body[data-theme=dark] .exec-cell.act{background:#3d2420}
-body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-theme=dark] .exec-bar{background:#2c3832}
+body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up .exec-badge{background:var(--up-soft);color:var(--up-ink)}.exec-tile.met .exec-badge{background:var(--met-soft);color:var(--met-ink)}.exec-tile.short .exec-badge{background:var(--short-soft);color:var(--short-ink)}body[data-theme=dark] .exec-bar{background:#2c3832}
 .report-detail{margin-top:4px}.report-detail>summary{cursor:pointer;font-weight:650;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);list-style-position:inside}
 .report-detail[open]>summary{margin-bottom:16px}
 @media print{.report-detail:not([open]){display:none}}
@@ -317,7 +321,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.7</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.10</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -538,6 +542,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
     <p class="small exec-scope" id="execScope"></p>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">KPIs <span class="small">what drives progress</span></h2>
+      <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
       <div class="exec-tiles" id="execKpis"></div>
     </section>
     <section class="exec-block" aria-labelledby="execKriTitle">
@@ -3623,10 +3628,12 @@ function reportLateShare(rows){
 function reportShortSleep(rows){return rows.length?rows.filter(row=>reportHours([row],['3.01'])<7).length/rows.length:null;}
 function reportFmtH(v,unit='day'){if(v===null||!Number.isFinite(v))return '—';const n=unit==='week'?v*7:v;return (Math.round(n*10)/10).toFixed(1)+' h'+(unit==='week'?'/wk':'/day');}
 function reportPct(v){return v===null||!Number.isFinite(v)?'—':Math.round(v*100)+'%';}
-function reportStatus(now,target,base,lower){
+// Like F1 timing: better than the prior period is purple. Otherwise on target is green, and short of it red.
+function reportStatus(now,prior,target,lower){
   if(now===null||!Number.isFinite(now))return 'none';
-  const good=lower?now<=target:now>=target;if(good)return 'good';
-  const better=lower?now<base:now>base;return better?'warn':'bad';
+  const gain=prior===null||!Number.isFinite(prior)?0:lower?prior-now:now-prior;
+  if(gain>=.05)return 'up';
+  return (lower?now<=target:now>=target)?'met':'short';
 }
 function reportDelta(now,prior,fmt,lower){
   if(now===null||prior===null||!Number.isFinite(now)||!Number.isFinite(prior))return '';
@@ -3635,15 +3642,16 @@ function reportDelta(now,prior,fmt,lower){
   const up=d>0,good=lower?!up:up;
   return (up?'▲ ':'▼ ')+fmt(Math.abs(d))+' vs prior'+(good?'':'');
 }
-function reportTile(root,{label,now,prior,target,base,lower,fmt,hint}){
-  const status=reportStatus(now,target,base,lower);
+function reportTile(root,{label,now,prior,target,lower,fmt,hint}){
+  const status=reportStatus(now,prior,target,lower);
+  const met=now!==null&&(lower?now<=target:now>=target);
   const tile=element('div',undefined,'exec-tile '+status);
   const top=element('div',undefined,'exec-tile-top');
-  top.append(element('span',label,'exec-tile-label'),element('span',{good:'On target',warn:'Improving',bad:'Off track',none:'No data'}[status],'exec-badge'));
+  top.append(element('span',label,'exec-tile-label'),element('span',{up:'Improved',met:'On target',short:'Short',none:'No data'}[status],'exec-badge'));
   const delta=reportDelta(now,prior,fmt,lower);
   const d=element('span',delta,'exec-delta');
   if(delta&&!delta.startsWith('flat'))d.classList.add((lower?now<prior:now>prior)?'up':'down');
-  tile.append(top,element('strong',fmt(now),'exec-value'),d,element('span',(lower?'Target ≤ ':'Target ≥ ')+fmt(target)+(hint?' · '+hint:''),'exec-target'));
+  tile.append(top,element('strong',fmt(now),'exec-value'),d,element('span',(lower?'Target ≤ ':'Target ≥ ')+fmt(target)+(met?' ✓':'')+(hint?' · '+hint:''),'exec-target'));
   root.append(tile);
 }
 function renderExecutiveReport(span){
@@ -3686,7 +3694,7 @@ function renderExecutiveReport(span){
   $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days · compared with '+dateRange(span.priorA,span.priorEnd)+' · targets set from your previous 90 days';
   // KPIs and KRIs
   const kpis=$('execKpis'),kris=$('execKris');kpis.replaceChildren();kris.replaceChildren();
-  const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],target:T[k],base:b(k),lower,fmt,hint});
+  const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],target:T[k],lower,fmt,hint});
   t(kpis,'Focused time','focus',hFmt,false,'work, learning, mindset, reading, creation');
   t(kpis,'Work + learning','deep',hFmt,false);
   t(kpis,'Sleep','sleep',hFmt,false);
@@ -3745,7 +3753,7 @@ function renderExecutiveReport(span){
     if(!cells[key].length)list.append(element('li','—','small'));
     cell.append(list);matrix.append(cell);
   }
-  $('execMethod').textContent='How to read: KPIs are time you want more of, KRIs are risks to cut. Status: On target, Improving (better than your previous 90 days but not at target), Off track (no better than before). Targets: about 25% better than your previous 90 days; sleep 7.5 h.';
+  $('execMethod').textContent='How to read: KPIs are time you want more of, KRIs are risks to cut. Purple: better than the prior period. Green: on target without a gain. Red: short of target without a gain. A ✓ marks every target you meet. Targets: about 25% better than your previous 90 days; sleep 7.5 h.';
 }
 function renderReportRecs(span,cur,m,T){
   const root=$('execRecs');root.replaceChildren();
@@ -5045,15 +5053,18 @@ function dragToMove(handle,id,scope,allowed=()=>true){
     const selector=scope==='settings'?'[data-layout-id]':'[data-dashboard-item]';
     const node=document.elementFromPoint(x,y)?.closest(selector);
     const target=node?.getAttribute(selector.slice(1,-1));
-    if(!target||target===id)return null;
+    if(!target)return undefined;   // between sections
+    if(target===id)return null;
     const box=node.getBoundingClientRect();
     // Sections that sit side by side are ordered left to right.
     const side=scope==='dashboard'&&node.dataset.width==='half'&&box.width<node.parentElement.clientWidth*.75;
     return {node,target,side,after:side?x>=box.left+box.width/2:y>=box.top+box.height/2};
   };
   const mark=()=>{
+    const hit=targetAt(drag.toX,drag.toY);
+    if(hit===undefined&&drag.hit)return;   // a gap keeps the place that is already marked
     drag.hit?.node.classList.remove(...marks);
-    drag.hit=targetAt(drag.toX,drag.toY);
+    drag.hit=hit;
     drag.hit?.node.classList.add(drag.hit.after?marks[1]:marks[0]);
     if(drag.hit?.side)drag.hit.node.classList.add(marks[2]);
   };

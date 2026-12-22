@@ -11,7 +11,6 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .pg-grid>.card{min-width:0;height:100%}
 .pg-slot,.pg-slot>.card{height:100%}
-[data-width=half] .pg-radar{grid-template-columns:minmax(0,1fr)}
 .pg-row,.pg-task{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pg-row{flex-wrap:wrap}
 .pg-task{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
@@ -50,7 +49,6 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-key{display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--muted)}
 .pg-key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:3px;background:var(--pg-full);vertical-align:-1px}
 .pg-key .adjacent::before{background:var(--pg-adjacent)}.pg-key .partial::before{background:var(--pg-partial)}
-.pg-radar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
 .pg-radar svg{display:block;width:100%;max-height:390px}
 .pg-radar text{fill:var(--ink);font-size:12px}.pg-radar circle{fill:var(--pg-gold)}
 .pg-web{fill:none;stroke:var(--line)}.pg-shape{fill:var(--pg-fill);fill-opacity:.25;stroke:var(--pg-fill);stroke-width:3}
@@ -82,7 +80,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-guide{display:grid;gap:4px;align-content:start;padding:14px;text-align:left;font-weight:400}
 .pg-spotlight{outline:3px solid var(--pg-gold);outline-offset:3px}
 .reward-xp{display:inline-block;padding:5px 12px;border-radius:20px;background:#286d4b;color:#fff;font-weight:650}
-@media(max-width:1020px){.pg-radar,.pg-summary{grid-template-columns:minmax(0,1fr)}.pg-periods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1020px){.pg-summary{grid-template-columns:minmax(0,1fr)}.pg-periods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){.pg-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
   .pg-hero{padding:18px 18px 0}.pg-hero-text{width:100%}.pg-art{opacity:.35}
