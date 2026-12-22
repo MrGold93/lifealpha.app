@@ -209,6 +209,10 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .idea-steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .idea-steps span{padding:4px 8px;border-radius:6px;background:var(--line)}
 .ledger-build{display:block;margin-top:3px;font-size:10px;color:inherit}
+.version-button{border:0;padding:2px 0;background:none;text-decoration:underline;cursor:pointer;font-family:inherit}
+#versionList{list-style:none;margin:14px 0 0;padding:0;max-height:min(60vh,520px);overflow:auto}
+#versionList li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
+#versionList b{font-variant-numeric:tabular-nums}#versionList p{grid-column:2/-1;margin:0;font-size:13px;color:var(--muted)}
 .activity-chart-legend{justify-self:center;width:min(100%,255px)}.pie-key{gap:9px}.rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}.rolling-band[data-band=low]{--band-tint:#efaaa6}.rolling-band[data-band=mid]{--band-tint:#f3db79}.rolling-band[data-band=high]{--band-tint:#9bd7a9}body[data-theme=dark] .rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}body[data-theme=dark] .rolling-band[data-band=low]{--band-tint:#633232}body[data-theme=dark] .rolling-band[data-band=mid]{--band-tint:#594921}body[data-theme=dark] .rolling-band[data-band=high]{--band-tint:#285940}.insight-idea a{font-size:11px}
 .idea-source{padding:9px 10px;margin-top:8px;border-left:3px solid #6b947d;background:color-mix(in srgb,var(--card) 55%,transparent);border-radius:4px}.idea-source a,.idea-source p{color:var(--ink)}.rolling-legend .rolling-key-low{background:linear-gradient(90deg,#e2776c,#ffdbd4)!important;color:#211a12!important}.rolling-legend .rolling-key-mid{background:linear-gradient(90deg,#ffe6ad,#e88b31)!important;color:#211a12!important}.rolling-legend .rolling-key-high{background:linear-gradient(90deg,#d6f1d7,#64b982)!important;color:#211a12!important}
 .logging-reward{text-align:center}.logging-reward p{margin:8px 0 12px}.reward-mark{width:42px;height:42px;display:grid;place-items:center;margin:0 auto 8px;border-radius:50%;background:#286d4b;color:#fff;font-size:23px}
@@ -333,7 +337,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="LifeAlpha dashboard version">Build 2026-12-22.13</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><button type="button" class="ledger-build version-button" id="openVersions" hidden></button></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -811,6 +815,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <dialog id="loggingReward" class="logging-reward" aria-labelledby="loggingRewardTitle" aria-describedby="loggingRewardDetails">
   <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><p><span class="reward-xp" id="loggingRewardXp"></span></p><p id="loggingRewardSummary"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button> <a class="btn entry-link" href="#level">See progress</a><p class="small">Click anywhere or press Esc to dismiss.</p></div>
 </dialog>
+<dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="progress.js"></script>
 <script src="resources.js"></script>
@@ -5292,7 +5297,7 @@ routeView();
 })();
 </script>
 <script type="module">
-import { backend, errorText, isAdminEmail } from './backend.js';
+import { backend, errorText, isAdminEmail, environment } from './backend.js';
 const $ = id => document.getElementById(id);
 const DEFAULT_ACTIVITIES = [{"code": "1.01", "name": "Mindset", "screen": "Screen off"}, {"code": "1.02", "name": "Learning / research", "screen": "Mixed"}, {"code": "1.03", "name": "Work", "screen": "Mixed"}, {"code": "1.04", "name": "Sport", "screen": "Screen off"}, {"code": "1.05", "name": "Reading", "screen": "Mixed"}, {"code": "1.06", "name": "Creation", "screen": "Mixed"}, {"code": "2.01", "name": "Family", "screen": "Mixed"}, {"code": "2.02", "name": "Love", "screen": "Screen off"}, {"code": "2.03", "name": "Nature", "screen": "Screen off"}, {"code": "2.04", "name": "Gaming", "screen": "Mixed"}, {"code": "2.05", "name": "Screen activity", "screen": "Screen on"}, {"code": "2.06", "name": "Socialising", "screen": "Mixed"}, {"code": "2.07", "name": "Music", "screen": "Mixed"}, {"code": "3.01", "name": "Sleep", "screen": "Screen off"}, {"code": "4.01", "name": "Meals", "screen": "Screen off"}, {"code": "4.02", "name": "Errands", "screen": "Mixed"}, {"code": "4.03", "name": "Driving", "screen": "Screen off"}, {"code": "4.04", "name": "Preparation", "screen": "Mixed"}];
 const loadText = text => { $('loadText').textContent = text; };
@@ -5304,6 +5309,35 @@ else {
   try { await start(user); }
   catch (error) { loadText((errorText(error) || 'Could not open your ledger.') + ' Reload to try again.'); console.error(error); }
 }
+
+// ---- Version numbers: versions.txt has one line per update that this copy of the site contains ----
+const readVersions = text => text.split('\n').map(line => line.split(' | ')).filter(row => /^\d+$/.test(row[0]) && row.length === 4)
+  .map(([number, day, name, about]) => ({ number: Number(number), day, name, about })).sort((a, b) => b.number - a.number);
+async function showVersions() {
+  const response = await fetch('versions.txt', { cache: 'no-cache' });
+  const versions = response.ok ? readVersions(await response.text()) : [];
+  if (!versions.length) return;
+  $('openVersions').textContent = 'Version ' + versions[0].number; $('openVersions').hidden = false;
+  $('openVersions').addEventListener('click', async () => {
+    $('versionsDialog').showModal();
+    let live = null;
+    // The test site compares itself with the live site, so it is clear what still waits for release.
+    if (environment !== 'production') try {
+      const list = await fetch('https://lifealpha.app/versions.txt', { cache: 'no-cache' });
+      if (list.ok) live = new Set(readVersions(await list.text()).map(v => v.number));
+      else if (list.status === 404) live = new Set([1, 2, 3, 4, 5, 6, 7]);   // the live site had these before it had this list
+    } catch {}
+    $('versionsNote').textContent = live ? 'Live: on lifealpha.app. Waiting: only on the test site.' : 'Updates in this copy of the site, newest first.';
+    $('versionList').replaceChildren(...versions.map(v => {
+      const row = document.createElement('li'), add = (tag, text, style) => { const n = document.createElement(tag); n.textContent = text; if (style) n.className = style; row.append(n); };
+      add('b', v.number); add('strong', v.name);
+      add('span', live ? live.has(v.number) ? 'Live' : 'Waiting' : new Date(v.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), live ? 'chip' : 'small');
+      add('p', v.about); return row;
+    }));
+  });
+  $('closeVersions').addEventListener('click', () => $('versionsDialog').close());
+}
+showVersions().catch(() => {});
 
 function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt) || 0; } catch { return 0; } }
 // Importing time data keeps the customizations of this account that the file does not have itself.
