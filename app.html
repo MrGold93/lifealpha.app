@@ -278,6 +278,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   main table{max-width:100%}
 }
 </style>
+<link rel="stylesheet" href="progress.css">
 </head>
 <body class="loading">
 <div id="loadScreen"><div class="box"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span><span id="loadText">Loading your ledger…</span></div></div>
@@ -293,6 +294,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
     <a href="#ratings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4zm3 12h2v-4H7zm4 0h2V8h-2zm4 0h2v-6h-2z"/></svg><span class="nav-label">Daily ratings</span></a>
     <a href="#connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 10l-2 2a3 3 0 004 4l3-3m1 1l2-2a3 3 0 00-4-4l-3 3"/></svg><span class="nav-label">Connections</span></a>
     <a href="#focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">Discipline</span></a>
+    <a href="#progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3m10-4h3v1a3 3 0 01-3 3m-5 4v3m-4 3h8"/></svg><span class="nav-label">Progress</span></a>
     <a href="#goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg><span class="nav-label">Goals</span></a>
     <a href="#entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 2v7m-3.5-3.5h7"/></svg><span class="nav-label">Data</span></a>
     <a href="#weekdayRatings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 19h18M6 16v-4m4 4V8m4 8v-6m4 6V5"/></svg><span class="nav-label">Weekday</span></a>
@@ -301,7 +303,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-21.7</span></div>
+  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span><span class="ledger-build" title="Time Ledger dashboard version">Build 2026-12-22.1</span></div>
 </aside>
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -404,6 +406,14 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   </div>
 </div>
 
+<div id="progressView" hidden>
+  <header class="hero"><div><h1>Progress</h1><p>Your level, streaks and achievements, from your time log.</p></div></header>
+  <div class="pg-controls">
+    <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button><button type="button" data-tab="requirements" aria-pressed="false" hidden>Requirements</button></div>
+    <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates"><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div></div>
+  </div>
+  <div id="progressContent"></div>
+</div>
 <div id="goalsView" hidden>
   <header class="hero"><div><h1>Goals</h1><p>Compare your targets with your daily time log.</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
   <div class="stack">
@@ -424,6 +434,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
       <label>Period <select id="goalPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
       <p class="small" id="goalStatus" role="status"></p><div class="stack" id="goalResults"></div>
     </section>
+    <form class="card" id="challengeForm" aria-labelledby="challengeTitle">
+      <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. Results show in Progress.</p></div><a class="btn" href="#progress">See progress</a></div>
+      <div id="challengeRows"></div>
+      <div class="buttons"><button class="btn primary" type="submit">Save challenges</button><span class="small" id="challengeStatus" role="status"></span></div>
+    </form>
   </div>
 </div>
 <div id="profileView" hidden>
@@ -748,8 +763,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}body[data-the
   </div>
 </dialog>
 <dialog id="loggingReward" class="logging-reward" aria-labelledby="loggingRewardTitle" aria-describedby="loggingRewardDetails">
-  <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button><p class="small">Click anywhere or press Esc to dismiss.</p></div>
+  <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><p><span class="reward-xp" id="loggingRewardXp"></span></p><p id="loggingRewardSummary"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button> <a class="btn entry-link" href="#progress">See progress</a><p class="small">Click anywhere or press Esc to dismiss.</p></div>
 </dialog>
+<dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
+<script src="progress.js"></script>
 <script type="text/plain" id="appCode">
 
 (function(){
@@ -820,6 +837,7 @@ const focusEdits=Object.create(null);
 const importedExcelWeights=Object.create(null);
 const excelWeightNames=['Productivity','Entertainment','Sleep'];
 const goals=[];
+let savedProgress;
 const timedFocus=Object.create(null);
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
@@ -873,6 +891,7 @@ function readLedgerStorage(){
 }
 try{
   const stored=readLedgerStorage();
+  savedProgress=stored?.progress;
   if(Array.isArray(stored?.goals))goals.push(...stored.goals.filter(validGoal));
   for(const name of Array.isArray(stored?.extraCategories)?stored.extraCategories:[]){
     if(typeof name==='string'&&name.trim()&&name.length<=40)appendCategory(name);
@@ -923,7 +942,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 function persistLedger(){
   try{
@@ -1676,6 +1695,9 @@ function showLoggingReward(day){
   for(let d=day;throughDay.has(d);d--)run++;
   const n=run+(run===1?' day':' days');
   $('loggingRewardDetails').textContent=fmt(day)+' · 48/48 slots. '+(day>=today-1?n+' in a row.':n+' in a row through this date.');
+  const result=progress.day(day);
+  $('loggingRewardXp').textContent='+'+result.xp+' XP';
+  $('loggingRewardSummary').textContent='Rating '+wholeRating(result.rating)+' · '+result.productive+' h productive · '+result.sleep+' h sleep. Level '+result.level+', '+integers.format(result.xpLeft)+' XP'+(result.daysLeft?' and '+result.daysLeft+' days':'')+' to the next.';
   $('loggingReward').showModal();
 }
 $('loggingReward').addEventListener('click',()=>$('loggingReward').close());
@@ -4652,6 +4674,12 @@ if(chatWindow){
   document.title='Ask Time Ledger';
   try{sharedChatSummary=sessionStorage.getItem(chatSummaryKey)??'';}catch{}
 }
+const progress=window.createProgress({
+  get days(){return completeDates;},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
+  goals,activities,daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
+  today:localToday,isAdmin:window.ledgerCloud.isAdmin,
+  openDay(day){setEntryDay(day);location.hash='#entry';}
+},savedProgress,persistLedger);
 function showSharedChatSummary(){
   if(!sharedChatSummary)return;
   $('ledgerChatContext').checked=true;
@@ -4850,8 +4878,8 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const sectionOrder=['overview','breakdown','weekdayRatings','catalogue','insights','ratings','connections','focus','goals','entry','profile'];
-const viewPages={profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
+const sectionOrder=['overview','breakdown','weekdayRatings','catalogue','insights','ratings','connections','focus','progress','goals','entry','profile'];
+const viewPages={profile:'profileView',progress:'progressView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
 const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
 const originalLabels=new Map([...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]));
@@ -4876,6 +4904,11 @@ function readLayout(){
       const width=supportedWidths.includes(row.width)&&!(viewPages[row.id]&&row.width==='half')?row.width:'full';
       const oldLabel={entry:'Data entry',focus:'Focus log',weekdayRatings:'Weekday ratings',overview:'Overview',breakdown:'Breakdown',behaviour:'Behaviour analysis'}[row.id];
       sections.push({...base,label:label===oldLabel?base.label:label||base.label,show:row.show!==false||(row.id==='insights'&&legacyAnalysisVisible),width});
+    }
+    // A layout saved before Progress existed gets it next to Goals.
+    if(pending.has('progress')&&sections.length){
+      const at=sections.findIndex(row=>row.id==='goals');
+      sections.splice(at<0?sections.length:at,0,pending.get('progress'));pending.delete('progress');
     }
     return {
       theme:themes.includes(saved.theme)?saved.theme:defaults.theme,
@@ -5084,7 +5117,8 @@ function routeView(scroll=true){
     if(activeLink)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  if(current==='goals')renderGoals();
+  if(current==='goals'){renderGoals();progress.renderChallenges();}
+  else if(current==='progress')progress.open();
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();

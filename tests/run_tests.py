@@ -5,6 +5,7 @@ in-browser stand-in for Firebase (tests/fake_backend.js) that enforces the same
 access rules as firestore.rules. All data is generated sample data.
 
 Run:  python tests/run_tests.py          (exit code 0 = all passed)
+      python tests/run_tests.py progress  (only the tests whose name contains a word)
 Env:  CHROME_PATH=/path/to/chrome         (optional; defaults to Playwright's Chromium)
 """
 import asyncio, base64, gzip, hashlib, json, mimetypes, os, random, re, sys, tempfile
@@ -38,7 +39,7 @@ def sample_files():
     for d in range(start, start + SAMPLE_DAYS):
         s = "".join(rnd.choice(letters) for _ in range(48))
         slots[str(d)] = s
-        days.append([d] + [s.count(c) for c in letters])
+        days.append([d, 1] + [s.count(c) for c in letters])   # day, fully logged, slots per activity
     ledger = json.dumps({"activities": activities, "days": days, "slots": slots})
     plain = (f'<!doctype html><html><body><script type="application/json" id="portableLedger">{{"savedAt":0}}</script>'
              f'<script type="application/json" id="focusWorkbookData">{{}}</script>'
@@ -146,7 +147,7 @@ async def test_import_plain(browser):
     check("plain file needs no password", not await p.is_visible("#importPassword"))
     await p.click("#importSubmit"); await p.wait_for_timeout(5000)
     imported = await profile_days(p)
-    check("plain file imports the same data as the locked one", imported == EXPECTED.get("days") and await p.inner_text("#profileThrough") == LAST_DAY, f"{imported} vs {EXPECTED.get('days')}")
+    check("plain file imports the same data as the locked one", imported == EXPECTED.get("days", str(SAMPLE_DAYS)) and await p.inner_text("#profileThrough") == LAST_DAY, f"{imported} vs {EXPECTED.get('days')}")
     # Insights report with sample data
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
@@ -161,7 +162,7 @@ async def test_import_plain(browser):
     check("?home still shows the homepage when signed in", await p.is_visible("#navIn"))
     # phone layout
     await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + "app.html"); await p.wait_for_timeout(1500)
-    for view in ["breakdown", "insights", "ratings", "focus", "entry", "profile"]:
+    for view in ["breakdown", "insights", "ratings", "focus", "progress", "goals", "entry", "profile"]:
         await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(500)
         wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(f"phone: {view} fits the screen", wide <= 1, f"{wide}px too wide")
@@ -192,13 +193,83 @@ async def test_catalogue_and_layout(browser):
     check("layout comes back from the account", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
     check("no page errors (catalogue/layout)", not errors, "; ".join(errors))
 
+async def test_progress(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "progress@example.com")
+    async def tab(name): await p.click(f"#progressTabs [data-tab={name}]"); await p.wait_for_timeout(200)
+    async def go(view): await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(400)
+    await go("progress")
+    check("progress: new account starts at level 1", "Level 1" in await p.inner_text("#pgProfile") and "0 of 100 XP" in await p.inner_text("#pgCheckin"))
+    for name in ["achievements", "year", "overview"]: await tab(name)
+    check("progress: requirements are hidden from users", not await p.is_visible("#progressTabs [data-tab=requirements]"))
+    await go("profile"); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+
+    await go("progress"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    total = SAMPLE_DAYS * 70
+    check("progress: XP is 50 per full log plus 20 per review", f"{total:,} XP" in await p.inner_text("#pgProfile"), await p.inner_text("#pgProfile"))
+    check("progress: streak covers the sample", str(SAMPLE_DAYS) in await p.inner_text("#pgCalendar .pg-stats"))
+    await p.click("#pgCheckin [data-act=goals]"); await p.click("#closeProgressDialog")
+    check("progress: checking goals adds 10 XP", f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
+    await p.click("#pgCheckin [data-act=goals]"); await p.click("#closeProgressDialog")
+    check("progress: goals count once per day", f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
+    await p.click("#progressBack"); await p.wait_for_timeout(200)
+    check("progress: an earlier date shows the level at that point", f"{total - 70:,} XP" in await p.inner_text("#pgProfile"))
+    await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(400)
+    day = await p.evaluate("document.getElementById('entryDate').value")
+    check("progress: check-in opens that day in Data", p.url.endswith("#entry") and day == (datetime.date(1970,1,1)+datetime.timedelta(days=20000+SAMPLE_DAYS-2)).isoformat(), day)
+
+    # Goals are one list: a goal added on the Goals page is what Progress measures.
+    await go("goals"); await p.click("#addGoal"); await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.05")
+    await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
+    await p.uncheck("#challenge3"); await p.fill("#challengeHours0", "3.5"); await p.click("#challengeForm [type=submit]")
+    check("goals: weekly challenges save", "saved" in await p.inner_text("#challengeStatus"))
+    await go("progress"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    radar, week = await p.inner_text("#pgRadar"), await p.inner_text("#pgWeek")
+    check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 45 min" in radar, radar[:200])
+    check("progress: uses the weekly challenges from the Goals page", "3.5 h per day" in week and "Sport" not in week, week)
+    await p.select_option("#pgUniform", "2")
+    await tab("achievements")
+    check("progress: lists earned and open badges", await p.is_visible("#pgEarned article") and await p.is_visible("#pgRemaining article"))
+    await tab("year")
+    check("progress: year in review adds up to 100%", "100%" in await p.inner_text("#pgYear tfoot") and await p.is_visible("#pgRecords"))
+    await p.wait_for_timeout(3500)
+    await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
+    await p.reload(); await p.wait_for_timeout(2000); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    check("progress: choices come back from the account", await p.evaluate("document.getElementById('pgUniform').value") == "2" and "3.5 h per day" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
+
+    # Completing a day shows one message, with the XP in it.
+    await go("entry"); await p.click("#entryToday")
+    await p.focus(".slot[data-slot='0']"); await p.keyboard.down("Shift")
+    for _ in range(47): await p.keyboard.press("ArrowRight")
+    await p.keyboard.up("Shift"); await p.keyboard.press("Enter"); await p.wait_for_timeout(200)
+    await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(400)
+    check("progress: completing a day shows its XP", await p.is_visible("#loggingReward") and await p.inner_text("#loggingRewardXp") == "+70 XP")
+    await p.click("#loggingReward a[href='#progress']"); await p.wait_for_timeout(400)
+    check("progress: the message leads to Progress", await p.is_visible("#pgCheckin") and not await p.is_visible("#loggingReward") and "70 of 100 XP" in await p.inner_text("#pgCheckin"))
+    await p.set_viewport_size({"width": 390, "height": 844})
+    for name in ["overview", "achievements", "year"]:
+        await tab(name)
+        wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        check(f"phone: progress {name} fits the screen", wide <= 1, f"{wide}px too wide")
+    await p.set_viewport_size({"width": 1300, "height": 860})
+
+    await p.evaluate("window.ledgerCloud.logout()"); await p.wait_for_timeout(1200)
+    await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await p.wait_for_timeout(2500)
+    await go("progress"); await tab("requirements")
+    await p.fill("#pg-xp-1", "0"); await p.evaluate("document.getElementById('pgRequirements').requestSubmit()")
+    check("progress: level steps must increase", "Increase XP" in await p.inner_text("#pgFeedback"))
+    await p.fill("#pg-xp-1", "400"); await p.evaluate("document.getElementById('pgRequirements').requestSubmit()"); await tab("overview")
+    check("progress: admin can change the requirements", "400 XP" in await p.inner_text("#pgProfile"))
+    check("no page errors (progress)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress):
+            if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
             except Exception as e:
