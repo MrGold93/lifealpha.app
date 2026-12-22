@@ -164,7 +164,7 @@ async def test_import_plain(browser):
     check("?home still shows the homepage when signed in", await p.is_visible("#navIn"))
     # phone layout
     await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + "app.html"); await p.wait_for_timeout(1500)
-    for view in ["breakdown", "insights", "ratings", "focus", "goals", "entry", "profile"]:
+    for view in ["breakdown", "insights", "ratings", "focus", "goals", "resources", "entry", "profile"]:
         await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(500)
         wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(f"phone: {view} fits the screen", wide <= 1, f"{wide}px too wide")
@@ -190,6 +190,33 @@ async def test_versions(browser):
     check("versions: the list says what is live and what waits", rows == [[n, "Waiting" if n == max(numbers) else "Live"] for n in sorted(numbers, reverse=True)], str(rows))
     await p.click("#closeVersions")
     check("no page errors (versions)", not errors, "; ".join(errors))
+
+async def test_resources(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "resources@example.com")
+    go = lambda v: p.evaluate(f"location.hash='#{v}'")
+    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
+    check("resources: tab sits next to Goals", nav.index("resources") == nav.index("goals") + 1, str(nav))
+    await go("resources"); await p.wait_for_timeout(300)
+    check("resources: useful before a goal is set", "No goal set yet" in await p.inner_text("#resourcesContent") and await p.locator(".resource-item").count() >= 6)
+    async def save(title, field=""):
+        await go("goals"); await p.wait_for_timeout(200)
+        await p.fill("#roleTitle", title); await p.select_option("#roleField", field); await p.click("#roleForm [type=submit]")
+        await go("resources"); await p.wait_for_timeout(200)
+        return await p.inner_text("#resourcesContent")
+    for title, field in [("Data scientist", "Data and AI"), ("Marketing manager", "Marketing and sales"), ("Yoga teacher", "Sport and fitness"), ("Nurse", "Healthcare"), ("Project manager", "Leadership")]:
+        text = await save(title)
+        check(f"resources: {title} gets {field}", title in text and "Matched to: " + field in text, text[:120])
+    check("resources: an unknown role says so", "no list for this role yet" in await save("Beekeeper"))
+    check("resources: the field can be chosen", "Matched to: Founder" in await save("Beekeeper", "founder"))
+    links = await p.evaluate("[...document.querySelectorAll('.resource-item a')].map(a=>a.href+' '+a.target+' '+a.rel)")
+    check("resources: links open the shop or the provider in a new tab", all(l.startswith("https://") and "_blank noopener" in l for l in links), str(links))
+    check("resources: links never carry the role", not any("eekeeper" in l for l in links))
+    check("resources: no affiliate claim without an affiliate account", ("affiliate" in await p.inner_text("#resourcesContent")) == any("sponsored" in l for l in links))
+    await p.wait_for_timeout(3500); await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
+    await p.reload(); await p.wait_for_timeout(1800)
+    check("resources: the role is saved to the account", "Beekeeper" in await p.inner_text("#resourcesContent"))
+    check("no page errors (resources)", not errors, "; ".join(errors))
 
 async def test_insight_colours(browser):
     errors = []; p = await new_page(browser, errors)
@@ -459,7 +486,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_versions):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_versions, test_resources):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

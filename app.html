@@ -255,6 +255,12 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-act{font-size:13px;font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
 .exec-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
 .exec-okrs{display:grid;gap:14px}
+.resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:12px}
+.resource-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.resource-item h3{margin:0;font-size:15px}.resource-item p{margin:0;font-size:13px}.resource-item p.small{font-size:12px}.resource-item .btn{margin-top:auto}
+.resource-role{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.resource-role :is(h2,p){margin:0 0 3px}
+#roleTitle{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+:is(.resource-item,.resource-role,#roleForm) a.btn{text-decoration:none}
 .exec-okr-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
 .exec-okr-score{font-weight:700;font-variant-numeric:tabular-nums}
 .exec-kr{display:grid;grid-template-columns:1fr;gap:3px;margin:6px 0}
@@ -319,6 +325,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <a href="#connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 10l-2 2a3 3 0 004 4l3-3m1 1l2-2a3 3 0 00-4-4l-3 3"/></svg><span class="nav-label">Connections</span></a>
     <a href="#focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">Discipline</span></a>
     <a href="#goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg><span class="nav-label">Goals</span></a>
+    <a href="#resources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zm0 0v14"/></svg><span class="nav-label">Resources</span></a>
     <a href="#entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 2v7m-3.5-3.5h7"/></svg><span class="nav-label">Data</span></a>
     <a href="#profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-label">Profile</span></a>
   </nav>
@@ -440,6 +447,15 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <div id="goalsView" hidden>
   <header class="hero"><div><h1>Goals</h1><p>Compare your targets with your daily time log.</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
   <div class="stack">
+    <form class="card goal-form" id="roleForm" aria-labelledby="roleFormTitle">
+      <div class="heading"><div><h2 id="roleFormTitle">What do I want to be or do?</h2><p>Name a profession or role. Resources then recommends books, courses and products for it.</p></div><a class="btn" href="#resources">See resources</a></div>
+      <div class="goal-fields">
+        <label>Profession or role<input type="text" id="roleTitle" maxlength="60" list="roleIdeas" autocomplete="off" placeholder="For example, data scientist"></label>
+        <label>Field<select id="roleField"></select></label>
+      </div>
+      <datalist id="roleIdeas"><option value="Software developer"><option value="Data scientist"><option value="UX designer"><option value="Founder"><option value="Project manager"><option value="Marketing manager"><option value="Financial analyst"><option value="Doctor"><option value="Nurse"><option value="Lawyer"><option value="Teacher"><option value="Writer"><option value="Personal trainer"></datalist>
+      <div class="buttons"><button class="btn primary" type="submit">Save role</button><span class="small" id="roleStatus" role="status"></span></div>
+    </form>
     <form class="card goal-form" id="goalForm" hidden>
       <h2 id="goalFormTitle">Add goal</h2>
       <div class="goal-fields">
@@ -463,6 +479,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn primary" type="submit">Save challenges</button><span class="small" id="challengeStatus" role="status"></span></div>
     </form>
   </div>
+</div>
+<div id="resourcesView" hidden>
+  <header class="hero"><div><h1>Resources</h1><p>Books, courses, seminars and products that fit your goals.</p></div></header>
+  <div class="stack" id="resourcesContent"></div>
 </div>
 <div id="profileView" hidden>
   <header class="hero"><div><h1>Profile</h1><p>Your account and the data in it.</p></div></header>
@@ -793,6 +813,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="progress.js"></script>
+<script src="resources.js"></script>
 <script type="text/plain" id="appCode">
 
 (function(){
@@ -863,6 +884,7 @@ const focusEdits=Object.create(null);
 const importedExcelWeights=Object.create(null);
 const excelWeightNames=['Productivity','Entertainment','Sleep'];
 const goals=[];
+let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 const timedFocus=Object.create(null);
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -918,6 +940,7 @@ function readLedgerStorage(){
 try{
   const stored=readLedgerStorage();
   savedProgress=stored?.progress;
+  if(typeof stored?.role?.title==='string'&&stored.role.title.trim())roleGoal={title:stored.role.title.trim().slice(0,60),field:typeof stored.role.field==='string'?stored.role.field:''};
   if(Array.isArray(stored?.goals))goals.push(...stored.goals.filter(validGoal));
   for(const name of Array.isArray(stored?.extraCategories)?stored.extraCategories:[]){
     if(typeof name==='string'&&name.trim()&&name.length<=40)appendCategory(name);
@@ -968,7 +991,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 function persistLedger(){
   try{
@@ -4673,6 +4696,20 @@ function renderGoals(){
     wrap.append(table);details.append(wrap);card.append(details);root.append(card);
   }
 }
+function renderRole(){
+  $('roleField').replaceChildren(option('','Match from the role'),...window.lifeAlphaResources.fields.map(field=>option(field.key,field.name)));
+  $('roleTitle').value=roleGoal?.title??'';$('roleField').value=roleGoal?.field??'';
+  $('roleStatus').textContent='';
+}
+$('roleForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const title=$('roleTitle').value.trim(),field=$('roleField').value;
+  roleGoal=title?{title,field}:null;
+  persistLedger();
+  const key=window.lifeAlphaResources.fieldFor(roleGoal);
+  $('roleStatus').textContent=!key?'Role removed.':key==='general'&&!field?'Saved. There is no list for this role yet: choose the closest field to get better matches.':
+    'Saved. Resources shows: '+window.lifeAlphaResources.fields.find(f=>f.key===key).name+'.';
+});
 $('addGoal').addEventListener('click',()=>openGoalForm());
 $('cancelGoal').addEventListener('click',closeGoalForm);
 $('goalType').addEventListener('change',updateGoalFields);
@@ -4911,8 +4948,8 @@ const progressSections=['level','checkin','consistency','goalBalance','challenge
 const halfWidth=new Set(['checkin','consistency','challenges','sevenDays','ratingTrendCard','weekdayRatings']);
 const dashboardLabels={level:'Level',checkin:'Daily check-in',consistency:'Consistency',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
   overview:'Activity timeline',periodSummary:'Period summary',dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
-const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','entry','profile'];
-const viewPages={profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
+const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
+const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
 const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
 const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]),...Object.entries(dashboardLabels)]);
@@ -4956,6 +4993,9 @@ function readLayout(){
     const added=progressSections.filter(id=>pending.has(id)).map(id=>pending.get(id));
     const at=sections.findIndex(row=>isDashboard(row.id));
     if(at>=0){sections.splice(at,0,...added);for(const row of added)pending.delete(row.id);}
+    // The same for the Resources page: it goes next to Goals.
+    const goalsAt=sections.findIndex(row=>row.id==='goals');
+    if(goalsAt>=0&&pending.has('resources')){sections.splice(goalsAt+1,0,pending.get('resources'));pending.delete('resources');}
     return {
       theme:themes.includes(saved.theme)?saved.theme:defaults.theme,
       density:densities.includes(saved.density)?saved.density:defaults.density,
@@ -5205,7 +5245,8 @@ function routeView(scroll=true){
     if(activeLink)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  if(current==='goals'){renderGoals();progress.renderChallenges();}
+  if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name]))});
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
@@ -5275,7 +5316,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
