@@ -90,6 +90,7 @@ async def test_accounts(browser):
     check("creator line links to akorsic.com on the homepage", await p.evaluate("!!document.querySelector('footer a[href=\"https://akorsic.com\"]')"))
     check("homepage slot grid has 7 rows x 48 slots", await p.evaluate("document.querySelectorAll('#demoDays svg').length===7 && [...document.querySelectorAll('#demoDays svg')].every(s=>s.querySelectorAll('rect').length===48)"))
     check("homepage shows the star graph", await p.evaluate("document.querySelectorAll('#homeStar circle').length") == 8)
+    check("homepage shows 90 daily ratings", await p.evaluate("document.querySelectorAll('#homeRatings rect').length") == 90)
     await p.locator("#homeCharacter").scroll_into_view_if_needed(); await p.wait_for_timeout(2500)   # the salute on arrival ends
     drawn = "(()=>{const c=document.getElementById('homeCharacter');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.reduce((h,v)=>(h*31+v)|0,7)+(c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]?':drawn':':empty')})()"
     still = await p.evaluate(drawn)
