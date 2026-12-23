@@ -75,6 +75,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-week-columns{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:130px;margin-bottom:6px;border-bottom:1px solid var(--line)}.one .pg-week-columns{height:90px}
 .pg-week-columns>div{flex:0 1 26px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.pg-week-columns>div:hover i{outline:2px solid var(--ink)}
 .pg-week-columns span{flex:none;height:16px;margin-bottom:2px;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}.pg-week-columns>div:last-child span{color:var(--ink);font-weight:700}.pg-week-columns i{flex:none;height:calc((100% - 18px)*var(--share));width:100%;border-radius:4px 4px 0 0}
+@media(max-width:600px){.pg-clusters:not(.one) .pg-week-columns{height:96px}}
 :is(.pg-week-key,.pg-week-columns) i{background:color-mix(in srgb,var(--pg-fill) var(--shade),var(--card))}
 .pg-table tfoot :is(th,td){font-weight:650;color:var(--pg-accent)}
 .pg-finding,#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
