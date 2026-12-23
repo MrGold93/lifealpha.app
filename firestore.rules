@@ -1,6 +1,6 @@
 rules_version = '2';
 // LifeAlpha: each user reads and writes only their own data.
-// Admins can see the list of accounts (users/{uid}) but never anyone's time data (users/{uid}/private/...).
+// Admins can see the list of accounts (users/{uid}, with the list from Resources if its owner shares it) but never anyone's time data (users/{uid}/private/...).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
