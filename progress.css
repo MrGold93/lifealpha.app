@@ -68,6 +68,14 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-by-year tr:not(:first-child)>*{border:0;padding-top:1px;padding-bottom:1px;font-size:12px;font-weight:400;color:var(--muted)}.pg-by-year tr:last-child>*{padding-bottom:12px}.pg-by-year tr:first-child>*{border-bottom:0;padding-bottom:3px;font-weight:650}
 .pg-year-bar{display:grid;grid-template-columns:36px 1fr;align-items:center;font-variant-numeric:tabular-nums}.pg-table .pg-year-bar .pg-bar{height:9px;margin:0;border-radius:3px;background:none}.pg-year-bar .pg-bar i{border-radius:3px;background:color-mix(in srgb,var(--pg-fill) var(--shade),var(--card))}
 #pgWeekly .pg-table tbody th{width:28%}
+/* week over week: a cluster of columns per activity, one column per week */
+#pgWeekly>h3{margin:16px 0 4px}#pgWeekly summary{margin-top:14px;cursor:pointer}
+.pg-week-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:12px}.pg-week-key span{display:flex;align-items:center;gap:6px}.pg-week-key i{width:12px;height:12px;border-radius:3px}
+.pg-clusters{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(86px,1fr);gap:6px;overflow-x:auto;padding-bottom:4px}.pg-cluster>:is(b,small){display:block;text-align:center;font-size:11.5px;white-space:nowrap}.pg-cluster:last-child{border-left:1px solid var(--line);padding-left:8px}
+.pg-week-columns{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:130px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.pg-week-columns>div{flex:0 1 26px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.pg-week-columns>div:hover i{outline:2px solid var(--ink)}
+.pg-week-columns span{flex:none;height:16px;margin-bottom:2px;font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}.pg-week-columns>div:last-child span{color:var(--ink);font-weight:700}.pg-week-columns i{flex:none;height:calc((100% - 18px)*var(--share));width:100%;border-radius:4px 4px 0 0}
+:is(.pg-week-key,.pg-week-columns) i{background:color-mix(in srgb,var(--pg-fill) var(--shade),var(--card))}
 .pg-table tfoot :is(th,td){font-weight:650;color:var(--pg-accent)}
 .pg-finding,#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
 .pg-finding{margin:12px 0}.pg-finding p{margin-top:6px}
