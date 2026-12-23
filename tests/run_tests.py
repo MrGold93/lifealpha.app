@@ -645,11 +645,8 @@ async def test_drivers(browser):
     found = await p.evaluate("""()=>{let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
       const days=Array.from({length:800},(_,i)=>({day:i,period:String(Math.floor(i/90)),helps:rnd()<.5?1:0,era:rnd()<(i>=360?.8:.2)?1:0,chance:rnd()<.5?1:0,noise:rnd()}))
       for(const d of days)d.out=(d.day>=360?20:0)+4*d.helps+5*d.noise
-      return window.lifeDrivers.find(days,['helps','era','chance'].map(k=>({name:k,value:d=>d[k]})).concat({name:'own',value:d=>d.helps,own:true}),d=>d.out).map(l=>[l.factor.name,l.same&&[l.same.clear,l.same.difference],l.next?.clear])}""")
-    by = {row[0]: row for row in found}
-    check("drivers: finds the habit that helps, and its size", by["helps"][1][0] and 3.2 < by["helps"][1][1] < 4.8, str(found))
-    check("drivers: a better year and chance are not taken for a link", not by["era"][1][0] and not by["chance"][1][0], str(found))
-    check("drivers: a part of the outcome is only compared with the next day", by["own"][1] is None, str(found))
+      return window.lifeDrivers.find(days,['helps','era','chance'].map(k=>({name:k,value:d=>d[k]})),d=>d.out).map(l=>[l.factor.name,l.difference])}""")
+    check("drivers: finds the habit that helps, not a better year or chance", [f[0] for f in found] == ["helps"] and 3.2 < found[0][1] < 4.8, str(found))
     activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))
     letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; codes = [chr(65 + i) for i in range(len(activities))]
     rnd = random.Random(3); slots = {}
@@ -662,13 +659,9 @@ async def test_drivers(browser):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
-    for outcome in ("Daily rating", "Productive time", "Goals"):
-        await p.click(f"#driverOutcomes >> text={outcome}")
-        more, less, table = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#drivers details")]
-        check(f"drivers: advice for {outcome.lower()}", "200 fully logged days" in await p.inner_text("#driverScope") and "NaN" not in more + less and "undefined" not in more + less and "Nature" not in less and "Sleep" not in less, more + " / " + less)
-        if outcome == "Productive time":
-            check("drivers: suggests less gaming, and counts the last 30 days", "Gaming" in less and "of your last 30 logged days. Try" in less, less)
-            await p.click("#drivers summary"); check("drivers: the table keeps what is not suggested", "Nature" in await p.inner_text("#driverTable"))
+    more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#driverNote")]
+    check("drivers: suggests more work and less gaming, with the last 30 days", more.startswith("Work") and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in less and "200 full days" in note, more + " / " + less)
+    check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     await p.click("#reportDetail summary"); await p.wait_for_timeout(500)
     scopes = [await p.inner_text(x) for x in ("#patternScope", "#behaviourScope", "#timingChartScope")]
     check("insights: patterns use all days", all("200 fully logged days" in x for x in scopes), str(scopes))

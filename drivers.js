@@ -1,5 +1,5 @@
 // What goes with better and worse days, from the whole time log. Insights shows it as "do more" and "do less".
-// Every factor (hours of an activity, or a habit) is compared with an outcome of the same day and of the next day.
+// Every factor (hours of an activity, or a habit) is compared with the result of the same day.
 window.lifeDrivers = (() => {
 'use strict'
 const GROUP = 30        // a comparison needs this many days on both sides
@@ -33,12 +33,12 @@ function sides(values) {
   return high > low ? { high, low } : { high: sorted.find(v => v > low) ?? Infinity, low }
 }
 
-function link(days, factor, outcome, side, shift) {
-  const used = days.filter(day => Number.isFinite(factor.value(day)) && outcome.has(day.day + shift))
+function link(days, factor, outcome, side) {
+  const used = days.filter(day => Number.isFinite(factor.value(day)) && outcome.has(day.day))
   const x = centred(used, factor.value), pairs = [], high = [], low = []
   for (const day of used) {
     if (!x.has(day.day)) continue
-    const value = factor.value(day), y = outcome.get(day.day + shift)
+    const value = factor.value(day), y = outcome.get(day.day)
     pairs.push([x.get(day.day), y])
     if (value >= side.high) high.push(y); else if (value <= side.low) low.push(y)
   }
@@ -49,22 +49,19 @@ function link(days, factor, outcome, side, shift) {
   if (!xx || !yy) return null
   const r = xy / Math.sqrt(xx * yy), difference = mean(high) - mean(low)
   const t = Math.abs(r) * Math.sqrt((pairs.length - 2) / Math.max(1e-9, 1 - r * r))
-  return { r, difference, high: high.length, low: low.length, clear: t >= CLEAR && Math.sign(r) === Math.sign(difference) }
+  return t >= CLEAR && Math.sign(r) === Math.sign(difference) ? difference : null
 }
 
-// days: [{ day, period, ... }] · factors: [{ name, value(day), own? }] · outcome(day): a number, or null
-// own: the factor is part of the outcome, so only the next day tells something new
+// days: [{ day, period, ... }] · factors: [{ name, value(day) }] · outcome(day): a number
+// Returns the clear links, the most helpful first: the factor, where "a lot" begins, and the difference in the outcome.
 function find(days, factors, outcome) {
   const results = centred(days, outcome)
-  return factors.map(factor => {
+  return factors.flatMap(factor => {
     const values = days.map(factor.value).filter(Number.isFinite)
-    if (!values.length) return null
-    const side = sides(values)
-    const same = factor.own ? null : link(days, factor, results, side, 0), next = link(days, factor, results, side, 1)
-    // The same day decides when it is clear, otherwise the next day.
-    const main = same?.clear ? same : next?.clear ? next : null
-    return same || next ? { factor, side, same, next, effect: main ? main.difference : 0 } : null
-  }).filter(Boolean).sort((a, b) => b.effect - a.effect)
+    if (!values.length) return []
+    const side = sides(values), difference = link(days, factor, results, side)
+    return difference === null ? [] : [{ factor, side, difference }]
+  }).sort((a, b) => b.difference - a.difference)
 }
 return { find }
 })()
