@@ -33,3 +33,7 @@
 33 | 2026-12-23 | My list in Resources | Mark books, courses and products as wanted, in progress or finished, rate and review them, and add your own. You choose if you share your list.
 34 | 2026-12-23 | New version format | The footer shows the version, such as 1.01.01.23.15: main version, year, month, day since the start, and the update of that day.
 35 | 2026-12-23 | Pop-up samples in Admin | A Celebrations tab in Admin shows a sample of every pop-up: days, ranks, levels, badges, records and streaks.
+36 | 2026-12-23 | Years next to each other | All history in Year in review shows the time per activity for every year, the newest year first.
+37 | 2026-12-23 | Creator akorsic | The footer of every page names akorsic as the creator, with a link to akorsic.com.
+38 | 2026-12-23 | Insights from all data | Every graph in Insights uses all your data, and a short list shows what to do more and less for a higher daily rating.
+39 | 2026-12-23 | Week over week as columns | Week over week on the Dashboard shows the last four weeks as clustered columns in one row, the activity with the most time first, with gaming and screen time.

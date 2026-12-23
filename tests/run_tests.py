@@ -91,7 +91,7 @@ async def test_accounts(browser):
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE); await p.wait_for_timeout(500)
     check("homepage shows sign-in for visitors", await p.is_visible("#navOut"))
-    check("creator line links to akorsic.com on the homepage", await p.evaluate("!!document.querySelector('footer a[href=\"https://akorsic.com\"]')"))
+    check("creator line links to akorsic.com on the homepage", await p.evaluate("document.querySelector('footer a[href=\"https://akorsic.com\"]')?.textContent==='akorsic'"))
     check("homepage slot grid has 7 rows x 48 slots", await p.evaluate("document.querySelectorAll('#demoDays svg').length===7 && [...document.querySelectorAll('#demoDays svg')].every(s=>s.querySelectorAll('rect').length===48)"))
     check("homepage shows the star graph", await p.evaluate("document.querySelectorAll('#homeStar circle').length") == 8)
     check("homepage shows a rank badge", await p.locator("#homeRank svg").count() == 1 and await p.get_attribute("#homeRank", "title") in await p.evaluate("lifeRanks.ranks.map(r=>r.name)"))
@@ -117,7 +117,7 @@ async def test_accounts(browser):
     await sign_up(p, "alice@example.com", "alice-pass-123", "Alice Example")
     check("sign-up opens the dashboard", p.url.endswith("app.html") and await p.is_visible(".layout"), p.url)
     check("new account starts empty", (await profile_days(p)) == "0")
-    check("creator line on the dashboard", await p.evaluate("!!document.querySelector('.app-credit a[href=\"https://akorsic.com\"]')"))
+    check("creator line on the dashboard", await p.evaluate("document.querySelector('.app-credit a[href=\"https://akorsic.com\"]')?.textContent==='akorsic'"))
     check("new user is not admin", await p.inner_text("#profileRole") == "User" and not await p.is_visible("#adminLink"))
     alice = await p.evaluate("window.ledgerCloud.uid")
     await p.evaluate("window.ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{},note:'alice-edit'}))"); await p.wait_for_timeout(3500)
@@ -125,7 +125,7 @@ async def test_accounts(browser):
     await p.goto(BASE + "admin.html"); await p.wait_for_timeout(800)
     check("non-admin cannot use the admin page", "only for admins" in await p.inner_text("#state"))
     check("non-admin cannot see the requirements", not await p.is_visible("#requirementsForm") and not await p.is_visible("#tabs"))
-    check("creator line on the admin page", await p.evaluate("!!document.querySelector('.credit a[href=\"https://akorsic.com\"]')"))
+    check("creator line on the admin page", await p.evaluate("document.querySelector('.credit a[href=\"https://akorsic.com\"]')?.textContent==='akorsic'"))
     await p.goto(BASE + "app.html#profile"); await p.wait_for_timeout(1500)
     await p.click("#profileLogout"); await p.wait_for_timeout(1200)
     check("log out returns to the homepage", p.url.rstrip("/") + "/" == BASE and await p.is_visible("#navOut"), p.url)
@@ -638,6 +638,65 @@ async def test_my_list(browser):
     check("my list: an item can be removed", await p.locator(".my-list-row").count() == 2 and await card("Compression socks").locator("select").input_value() == "")
     check("no page errors (my list)", not errors, "; ".join(errors))
 
+async def test_years_by_activity(browser):
+    """Year in review, All history: every activity has one bar per calendar year, the newest year first."""
+    errors = []; p = await new_page(browser, errors)
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))
+    letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; name = {a["code"]: a["name"] for a in activities}
+    day = lambda *d: (datetime.date(*d) - datetime.date(1970, 1, 1)).days
+    # Work 10 h and gaming 14 h a day for 4 days of 2022, work 20 h and gaming 4 h for 2 days of 2023, and only gaming on 1 day of 2024.
+    slots = {**{str(day(2022, 12, d)): letter["1.03"] * 20 + letter["2.04"] * 28 for d in range(28, 32)}, **{str(day(2023, 1, d)): letter["1.03"] * 40 + letter["2.04"] * 8 for d in (1, 2)}, str(day(2024, 1, 1)): letter["2.04"] * 48}
+    codes = [chr(65 + i) for i in range(len(activities))]
+    ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
+    (TMP / "years.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
+    await sign_up(p, "years@example.com"); await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "years.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.click("#progressTabs [data-tab=year]"); await p.wait_for_timeout(200)
+    check("years: one year has one bar per activity", not await p.locator(".pg-by-year").count() and await p.locator("#pgYear tbody tr").count() == 1)
+    await p.select_option("#progressYears", "all"); await p.wait_for_timeout(200)
+    groups = await p.evaluate("[...document.querySelectorAll('.pg-by-year')].map(g=>[...g.rows].map(r=>[...r.cells].map(c=>c.innerText.trim())))")
+    check("years: the highest total first, and the newest year first", groups == [
+        [[name["2.04"], "88", "52.4%"], ["2024", "24", "100%"], ["2023", "8", "16.7%"], ["2022", "56", "58.3%"]],
+        [[name["1.03"], "80", "47.6%"], ["2024", "0", "0%"], ["2023", "40", "83.3%"], ["2022", "40", "41.7%"]]], str(groups))
+    widths = await p.evaluate("[...document.querySelectorAll('.pg-by-year .pg-bar i')].map(i=>Math.round(i.getBoundingClientRect().width/i.parentNode.getBoundingClientRect().width*100))")
+    check("years: all bars share one scale", widths == [43, 14, 100, 0, 71, 71], str(widths))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
+    check("phone: years fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (years)", not errors, str(errors)); await p.close()
+async def test_drivers(browser):
+    """Insights: all data, and what goes with better and worse days."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "drivers@example.com"); await p.wait_for_timeout(500)
+    # A habit that helps, one that is only common in the better year, and pure chance.
+    found = await p.evaluate("""()=>{let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+      const days=Array.from({length:800},(_,i)=>({day:i,period:String(Math.floor(i/90)),helps:rnd()<.5?1:0,era:rnd()<(i>=360?.8:.2)?1:0,chance:rnd()<.5?1:0,noise:rnd()}))
+      for(const d of days)d.out=(d.day>=360?20:0)+4*d.helps+5*d.noise
+      return window.lifeDrivers.find(days,['helps','era','chance'].map(k=>({name:k,value:d=>d[k]})),d=>d.out).map(l=>[l.factor.name,l.difference])}""")
+    check("drivers: finds the habit that helps, not a better year or chance", [f[0] for f in found] == ["helps"] and 3.2 < found[0][1] < 4.8, str(found))
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))
+    letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; codes = [chr(65 + i) for i in range(len(activities))]
+    rnd = random.Random(3); slots = {}
+    for d in range(19000, 19200):
+        game, nature = rnd.random() < .5, rnd.random() < .5   # both take time from work, but only gaming may be suggested to cut
+        work = 20 - 10 * game - 8 * nature + rnd.randint(0, 2)
+        slots[str(d)] = (letter["3.01"] * 16 + letter["1.03"] * work + letter["2.04"] * 8 * game + letter["2.03"] * 6 * nature).ljust(48, letter["2.05"])
+    ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
+    (TMP / "drivers.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
+    more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#driverNote")]
+    check("drivers: suggests more work and less gaming, with the last 30 days", more.startswith("Work") and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in less and "200 full days" in note, more + " / " + less)
+    check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
+    await p.click("#reportDetail summary"); await p.wait_for_timeout(500)
+    scopes = [await p.inner_text(x) for x in ("#patternScope", "#behaviourScope", "#timingChartScope")]
+    check("insights: patterns use all days", all("200 fully logged days" in x for x in scopes), str(scopes))
+    check("insights: the trends start with the first days", "in all data" in await p.inner_text("#reportTrendTitle") and "8 Jan" in await p.inner_text("#performanceIndexTrendNote"), await p.inner_text("#performanceIndexTrendNote"))
+    await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
+    check("insights: the weekly trend covers all weeks", "First week" in await p.inner_text("#reportTrendSummary") and await p.evaluate("Math.max(...[...document.querySelectorAll('#reportProductiveTrend polyline')].map(l=>l.points.length))") == 28)
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: insights fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (drivers)", not errors, str(errors)); await p.close()
+
 async def test_streaks(browser):
     errors = []; p = await new_page(browser, errors)
     app = (ROOT / "app.html").read_text(encoding="utf-8")
@@ -693,6 +752,34 @@ async def test_streaks(browser):
     wide = await p.evaluate("Math.max(document.documentElement.scrollWidth-document.documentElement.clientWidth,...[...document.querySelectorAll('.pg-streak *')].map(n=>n.getBoundingClientRect().right-document.querySelector('#pgStreaks').getBoundingClientRect().right))")
     check("phone: streaks fit the screen", wide <= 1, f"{wide}px too wide")
     check("no page errors (streaks)", not errors, "; ".join(errors))
+
+async def test_week_columns(browser):
+    """Dashboard: week over week as clustered columns, one column per week."""
+    errors = []; p = await new_page(browser, errors)
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))
+    letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; codes = [chr(65 + i) for i in range(len(activities))]
+    monday = (datetime.date(2024, 1, 1) - datetime.date(1970, 1, 1)).days
+    # Work of 2, 4, 6 and 8 h a day in four weeks. The third week misses its Sunday, on which the fourth has no work.
+    slots = {}
+    for week in range(4):
+        for d in range(7):
+            if (week, d) != (2, 6): slots[str(monday + 7 * week + d)] = (letter["1.03"] * (0 if (week, d) == (3, 6) else 4 * (week + 1))).ljust(48, letter["3.01"])
+    ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
+    (TMP / "weeks.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
+    await sign_up(p, "weeks@example.com"); await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "weeks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    work = p.locator(".pg-cluster").filter(has_text="Work / Creation"); text = await work.inner_text()
+    check("weeks: every week has its column, on the same weekdays", (await work.locator(".pg-week-columns span").all_inner_texts()) == ["2.0", "4.0", "6.0", "8.0"] and "+2 h\n(+33.3%)" in text, text)
+    names = await p.locator(".pg-cluster b").all_inner_texts(); tops = await p.locator(".pg-cluster").evaluate_all("ns=>new Set(ns.map(n=>Math.round(n.getBoundingClientRect().top))).size")
+    check("weeks: one row, the most time first, with gaming and screen time", tops == 1 and names[0] == "Sleep" and {"Gaming", "Screen time"} < set(names) and names[-1] == "Daily rating %" and len(names) == 10, str(names))
+    heights = await work.evaluate("n=>[...n.querySelectorAll('i')].map(i=>i.getBoundingClientRect().height)")
+    check("weeks: the columns are in proportion", all(abs(h / heights[0] - i - 1) < .03 for i, h in enumerate(heights)), str(heights))
+    check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
+    await p.click("#pgWeekly summary"); check("weeks: the table has the same numbers", "6 h\t8 h\t+2 h (+33.3%)" in await p.inner_text("#pgWeekly table"), await p.inner_text("#pgWeekly table"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
+    check("phone: week columns fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.pg-week-columns')].every(n=>n.scrollWidth<=n.clientWidth)"))
+    check("no page errors (weeks)", not errors, str(errors)); await p.close()
 
 async def test_insight_colours(browser):
     errors = []; p = await new_page(browser, errors)
@@ -1071,7 +1158,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
