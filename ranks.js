@@ -1,6 +1,7 @@
 // The 24 ranks: Bronze 1-6, Silver 1-6, Gold 1-6 and six top ranks, with their badges.
 // A rank places the latest 14-day average of the daily rating on a bell curve over the rating's whole scale, 0 to 200%.
 // The steps between ranks are equal parts of a bell curve, so most weeks land in the middle and few at either end.
+// With a skew, the steps on one side of the middle are longer and on the other side shorter.
 // Used by progress.js (the badge next to the character) and admin.html (where an admin sets the curve).
 window.lifeRanks = (() => {
   'use strict'
@@ -78,20 +79,29 @@ window.lifeRanks = (() => {
 
   // ---------- the bell curve ----------
   // Daily ratings run from 0% (every slot takes a point away) to 200% (every slot adds one, so without any sleep).
-  // The middle of the curve and its spread (standard deviation), in rating percent.
+  // The middle of the curve (its peak) and its spread (standard deviation), in rating percent.
+  // Skew, from -60 to 60, stretches one side by that percentage and shortens the other: above 0 the side with the
+  // high ratings gets longer, so the top ranks are harder to reach. Curves saved without a skew have none.
   const highest = 200
-  const defaults = { middle: 80, spread: 35 }
+  const defaults = { middle: 80, spread: 35, skew: 0 }, mostSkew = 60
+  const spreads = ({ spread, skew = 0 }) => [spread * (1 - skew / 100), spread * (1 + skew / 100)]   // below and above the middle
   const edge = 2   // the lowest rank ends two spreads below the middle, the highest starts two above
   const validCurve = curve => Number.isFinite(curve?.middle) && Number.isFinite(curve?.spread) && curve.spread >= 1 &&
-    curve.middle - edge * curve.spread > 0 && curve.middle + edge * curve.spread < highest
+    Number.isFinite(curve.skew ?? 0) && Math.abs(curve.skew ?? 0) <= mostSkew &&
+    curve.middle - edge * spreads(curve)[0] > 0 && curve.middle + edge * spreads(curve)[1] < highest
+  const step = 2 * edge / (ranks.length - 2)   // between two ranks, in spreads
+  const ratingAt = (place, curve) => curve.middle + place * spreads(curve)[place < 0 ? 0 : 1]   // `place` in spreads from the middle
+  const startOf = i => -edge + (i - 1) * step
   // The rating each rank starts at.
-  const starts = ({ middle, spread }) => ranks.map((_, i) => i ? middle + spread * (-edge + (i - 1) * 2 * edge / (ranks.length - 2)) : 0)
+  const starts = curve => ranks.map((_, i) => i ? ratingAt(startOf(i), curve) : 0)
+  // How high the curve is at a rating, from 0 to 1.
+  const height = (rating, curve) => Math.exp(-(((rating - curve.middle) / spreads(curve)[rating < curve.middle ? 0 : 1]) ** 2) / 2)
   const rankFor = (rating, curve) => starts(curve).filter(start => rating >= start - 1e-9).length
 
   // On the way down, a rank is kept until the average is half a step below its start, so it does not flicker at the edge.
   // On the way up there is no buffer.
-  const buffer = ({ spread }) => spread * 2 * edge / (ranks.length - 2) / 2
-  const keptFrom = (rank, curve) => rank > 1 ? starts(curve)[rank - 1] - buffer(curve) : 0
+  const buffer = curve => spreads(curve).map(side => side * step / 2)   // in percentage points, below and above the middle
+  const keptFrom = (rank, curve) => rank > 1 ? ratingAt(startOf(rank - 1) - step / 2, curve) : 0
 
   const span = 14        // days in the average
   const placement = 14   // fully logged days before the first rank
@@ -127,5 +137,5 @@ window.lifeRanks = (() => {
     }
     return { rank: 0, average: null, days: 0, quarter: null }
   }
-  return { ranks, badge, defaults, validCurve, starts, buffer, placement, highest, measure, measureYear, curve: defaults }
+  return { ranks, badge, defaults, validCurve, mostSkew, starts, height, buffer, placement, highest, measure, measureYear, curve: defaults }
 })()
