@@ -415,13 +415,12 @@ async def test_streaks(browser):
     check("streaks: a missed day keeps the streak until the day is over", values["Working"][:2] == [34, 34] and status["Working"].startswith("Not on"), str(values))
     values, _ = await on(end - 4)
     check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [1, 34] and values["Creating"][:2] == [0, 0], str(values))
-    check("streaks: the calendar shows the same logging streak", values["Logging"][0] == await p.evaluate("parseInt(document.querySelectorAll('#pgCalendar .pg-stats strong')[1].textContent)"))
     # a Dashboard arranged before streaks existed keeps its order
     await p.evaluate("""(()=>{const k='time-ledger-layout-v1:'+window.ledgerCloud.uid,s=[...document.querySelectorAll('#dashboardSections>*')].map(n=>({id:n.id,show:true,width:n.dataset.width})).filter(r=>r.id!=='streaks');
       s.push(s.shift());const layout=JSON.stringify({theme:'original',density:'comfortable',savedAt:Date.now()+9000,sections:s});localStorage.setItem(k,layout);window.ledgerCloud.saveLayout(layout)})()""")
     await p.wait_for_timeout(3500); await p.reload(); await p.wait_for_timeout(1800)
     order = await p.evaluate(DASHBOARD)
-    check("streaks: an arranged Dashboard keeps its order", order[:4] == ["checkin", "consistency", "streaks", "goalBalance"] and order[-1] == "level", str(order))
+    check("streaks: an arranged Dashboard keeps its order", order[:3] == ["checkin", "streaks", "goalBalance"] and order[-1] == "level", str(order))
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     wide = await p.evaluate("Math.max(document.documentElement.scrollWidth-document.documentElement.clientWidth,...[...document.querySelectorAll('.pg-streak *')].map(n=>n.getBoundingClientRect().right-document.querySelector('#pgStreaks').getBoundingClientRect().right))")
     check("phone: streaks fit the screen", wide <= 1, f"{wide}px too wide")
@@ -467,7 +466,7 @@ async def test_catalogue_and_layout(browser):
     check("layout comes back from the account", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     order = await p.evaluate(DASHBOARD)
-    check("older layout: grouped cards keep their place as separate sections", order[8:] == ["overview", "periodSummary", "dailyRatingsCard", "disciplineCard", "ratingTrendCard", "weekdayRatings"], str(order))
+    check("older layout: grouped cards keep their place as separate sections", order[7:] == ["overview", "periodSummary", "dailyRatingsCard", "disciplineCard", "ratingTrendCard", "weekdayRatings"], str(order))
     check("no page errors (catalogue/layout)", not errors, "; ".join(errors))
 
 async def test_progress(browser):
@@ -485,7 +484,9 @@ async def test_progress(browser):
     focus = EXPECTED["focus"]
     total = SAMPLE_DAYS * 70 + sum(focus)
     check("progress: XP is 50 per full log plus 20 per review plus Focus", f"{total:,} XP" in await p.inner_text("#pgProfile"), await p.inner_text("#pgProfile"))
-    check("progress: streak covers the sample", str(SAMPLE_DAYS) in await p.inner_text("#pgCalendar .pg-stats"))
+    await tab("achievements")
+    check("progress: streak covers the sample", f"Best {SAMPLE_DAYS}" in await p.inner_text("#pgInputs"))
+    await tab("overview")
     await p.click("#pgCheckin [data-act=goals]"); await p.click("#closeProgressDialog")
     check("progress: checking goals adds 10 XP", f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
     await p.click("#pgCheckin [data-act=goals]"); await p.click("#closeProgressDialog")
@@ -526,7 +527,7 @@ async def test_progress(browser):
     # The sections sit on the Dashboard in this order, above the earlier ones.
     await go("breakdown")
     order = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.id)")
-    check("dashboard: level, check-in, consistency, streaks, goal balance come first", order[:5] == ["level", "checkin", "consistency", "streaks", "goalBalance"] and "overview" in order[8:], str(order))
+    check("dashboard: level, check-in, streaks, goal balance come first", order[:4] == ["level", "checkin", "streaks", "goalBalance"] and "overview" in order[7:], str(order))
     check("dashboard: opens at the top", await p.evaluate("scrollY") == 0)
     check("dashboard: Progress is no longer a separate page", await p.evaluate("![...document.querySelectorAll('#layoutNav a')].some(a=>a.textContent.trim()==='Progress')"))
 
@@ -676,7 +677,7 @@ async def test_saved_choices(browser):
     # Order, width and visibility of dashboard sections.
     await p.click("#openLayout"); await p.uncheck("#layoutLocked")
     row = "#layoutItems [data-layout-id=goalBalance] "
-    await p.focus(row + ".layout-grip"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp")
+    await p.focus(row + ".layout-grip"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp")
     await p.select_option(row + "select", "half"); await p.uncheck("#layoutItems [data-layout-id=sevenDays] input[type=checkbox]"); await p.click("#layoutDone")
     await p.wait_for_timeout(500); await forget_browser(); await reload(); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400)
     ids = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].map(n=>n.id).slice(0,3)")
@@ -726,14 +727,14 @@ async def test_dashboard_lock(browser):
         await p.mouse.move(x, y, steps=steps); await p.mouse.up(); await p.wait_for_timeout(200)
     start = await order()
     check("lock: stands next to the data date, closed", await p.evaluate("document.getElementById('layoutLock').previousElementSibling.id") == "sourceChip" and await p.get_attribute("#layoutLock", "aria-pressed") == "true")
-    check("lock: 14 sections, no handles while locked", len(start) == 14 and await p.locator(".dashboard-grip:visible").count() == 0, str(start))
-    await drag("#checkin", "#consistency", "right")
+    check("lock: 13 sections, no handles while locked", len(start) == 13 and await p.locator(".dashboard-grip:visible").count() == 0, str(start))
+    await drag("#challenges", "#sevenDays", "right")
     check("lock: a locked card stays in place", await order() == start)
     await p.click("#layoutLock")
-    check("unlocked: every section has a handle", await p.locator(".dashboard-grip:visible").count() == 14)
-    await drag("#checkin", "#consistency", "right"); now = await order()
-    check("unlocked: a card drags past its neighbour", now[1:3] == ["consistency", "checkin"], str(now))
-    await drag("#checkin", "#consistency", "left")
+    check("unlocked: every section has a handle", await p.locator(".dashboard-grip:visible").count() == 13)
+    await drag("#challenges", "#sevenDays", "right"); now = await order()
+    check("unlocked: a card drags past its neighbour", now.index("challenges") == now.index("sevenDays") + 1, str(now))
+    await drag("#challenges", "#sevenDays", "left")
     check("unlocked: and back again", await order() == start, str(await order()))
     stuck = []
     for i, name in enumerate(start):
@@ -753,9 +754,9 @@ async def test_dashboard_lock(browser):
         if await p.evaluate("scrollY") > top + 200: break
     check("unlocked: the page scrolls while dragging", await p.evaluate("scrollY") > top + 200); await p.mouse.up(); await p.wait_for_timeout(200)
     # Letting go in the gap between two sections uses the marked place.
-    await p.evaluate("document.querySelector('#streaks').scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})")
-    g = await p.locator("#streaks").bounding_box()
-    a = await p.locator("#consistency>.dashboard-grip").bounding_box()
+    await p.evaluate("document.querySelector('#goalBalance').scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})")
+    g = await p.locator("#goalBalance").bounding_box()
+    a = await p.locator("#level>.dashboard-grip").bounding_box()
     await p.mouse.move(a["x"] + 8, a["y"] + 8); await p.mouse.down(); await p.mouse.move(g["x"] + 60, g["y"] + 12, steps=6); await p.mouse.move(g["x"] + 60, g["y"] - 14)
     hit = await p.evaluate("([x,y])=>document.elementFromPoint(x,y).closest('[data-dashboard-item]')?.id||'gap'", [g["x"] + 60, g["y"] - 14])
     marked = await p.locator(".layout-drop-before,.layout-drop-after").count(); await p.mouse.up(); await p.wait_for_timeout(200)
@@ -775,6 +776,11 @@ async def test_dashboard_lock(browser):
     check("menu: Dashboard leaves when all its sections are hidden", await p.locator("#layoutNav a[href='#breakdown']").count() == 0)
     await p.check("#layoutItems [data-layout-id=weekdayRatings] input[type=checkbox]"); await p.click("#layoutDone")
     await p.click("#layoutNav a[href='#breakdown']"); check("menu: Dashboard opens with any section left", await order() == ["weekdayRatings"])
+    # A layout from before the Consistency card was removed: the check-in no longer leaves half a row empty.
+    await p.evaluate("""(()=>{const k='time-ledger-layout-v1:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k));s.savedAt=Date.now()+5000;for(const r of s.sections)r.show=true;
+      s.sections=[{id:'checkin',show:true,width:'half'},{id:'consistency',show:true,width:'half'},...s.sections.filter(r=>r.id!=='checkin')];localStorage.setItem(k,JSON.stringify(s))})()""")
+    await p.reload(); await p.wait_for_timeout(1800)
+    check("old layout: Consistency is gone and the check-in fills its row", (await order())[0] == "checkin" and await p.locator("#consistency,#pgCalendar").count() == 0 and await p.evaluate("document.getElementById('checkin').dataset.width") == "full")
     check("no page errors (lock)", not errors, "; ".join(errors))
 
 async def main():

@@ -355,7 +355,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
   <div id="checkin"><div class="pg-slot" data-part="checkin"></div></div>
-  <div id="consistency"><div class="pg-slot" data-part="consistency"></div></div>
   <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
   <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
@@ -5017,9 +5016,9 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['level','checkin','consistency','streaks','goalBalance','challenges','sevenDays','weekReview'];
-const halfWidth=new Set(['checkin','consistency','challenges','sevenDays','ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',checkin:'Daily check-in',consistency:'Consistency',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
+const progressSections=['level','checkin','streaks','goalBalance','challenges','sevenDays','weekReview'];
+const halfWidth=new Set(['challenges','sevenDays','ratingTrendCard','weekdayRatings']);
+const dashboardLabels={level:'Level',checkin:'Daily check-in',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
   overview:'Activity timeline',periodSummary:'Period summary',dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
@@ -5052,6 +5051,9 @@ function readLayout(){
     const saved=JSON.parse(localStorage.getItem(layoutKey)||'null');
     if(!saved)return defaults;
     const pending=new Map(defaults.sections.map(row=>[row.id,row])),sections=[];
+    // The check-in shared its row with the Consistency card, which is gone: it takes the whole row now.
+    const old=Array.isArray(saved.sections)?saved.sections.findIndex(row=>row?.id==='consistency'):-1;
+    for(const row of old<0?[]:[saved.sections[old-1],saved.sections[old+1]])if(row?.id==='checkin'&&row.width==='half')row.width='full';
     const legacyAnalysisVisible=Array.isArray(saved.sections)&&saved.sections.some(row=>row?.id==='behaviour'&&row.show!==false);
     if(Array.isArray(saved.sections))for(const row of splitSections(saved.sections)){
       const base=pending.get(row?.id);
