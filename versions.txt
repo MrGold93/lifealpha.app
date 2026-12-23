@@ -38,3 +38,4 @@
 38 | 2026-12-23 | Insights from all data | Every graph in Insights uses all your data, and a short list shows what to do more and less for a higher daily rating.
 39 | 2026-12-23 | Week over week as columns | Week over week on the Dashboard shows the last four weeks as clustered columns in one row, the activity with the most time first, with gaming and screen time.
 40 | 2026-12-23 | Much more in Resources | Many more books, certifications, courses, apps, products, magazines and news for every career field. A click on a book shows who recommends it. Admin lists the affiliate programmes.
+42 | 2026-12-23 | Activity input on phones | Tap one or more times, then choose one activity for all of them. Hold and drag selects a longer time.
