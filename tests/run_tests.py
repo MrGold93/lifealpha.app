@@ -496,17 +496,30 @@ async def test_versions(browser):
     check("versions: every update has one number, date, name and description", all(len(l) == 4 for l in lines) and len(set(numbers)) == len(numbers), str(numbers))
     needs = [(l[0], int(n)) for l in lines for n in re.findall(r"Needs version (\d+)", l[3])]
     check("versions: nothing is included without the version it needs", all(n in numbers for _, n in needs), str(needs))
+    # main version . year . month . day since the first version . number of that day
+    days = {int(l[0]): datetime.date.fromisoformat(l[1]) for l in lines}; first = days[min(numbers)]
+    assert (max(days.values()) - first).days < 28   # after that, this simple rule needs months
+    def code(n):
+        d = days[n]; months = (d.year - first.year) * 12 + d.month - first.month - (d.day < first.day)
+        y, m = divmod(first.year * 12 + first.month - 1 + months, 12); since = (d - datetime.date(y, m + 1, first.day)).days + 1
+        return f"1.{months // 12 + 1:02}.{months % 12 + 1:02}.{since:02}.{n - max([k for k in numbers if days[k] < d], default=0):02}"
+    codes = {n: code(n) for n in numbers}
     await sign_up(p, "versions@example.com")
     live = "\n".join(" | ".join(l) for l in lines if int(l[0]) != max(numbers))
     await p.route("https://lifealpha.app/versions.txt", lambda r: r.fulfill(body=live, headers={"access-control-allow-origin": "*"}))
-    check("versions: the menu shows the newest number", await p.inner_text("#openVersions") == f"Version {max(numbers)}")
+    check("versions: the menu shows the newest number", await p.inner_text("#openVersions") == f"Version {codes[max(numbers)]}")
     await p.click("#openVersions"); await p.wait_for_timeout(500)
-    rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[Number(n.querySelector('b').textContent),n.querySelector('.version-state')?.textContent])")
-    check("versions: the list says what is live and what waits", rows == [[n, "Waiting" if n == max(numbers) else "Live"] for n in sorted(numbers, reverse=True)], str(rows))
+    rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[n.querySelector('b').textContent,n.querySelector('.version-state')?.textContent])")
+    check("versions: the list says what is live and what waits", rows == [[codes[n], "Waiting" if n == max(numbers) else "Live"] for n in sorted(numbers, reverse=True)], str(rows))
+    check("versions: a needed version has the new number too", f"Needs version {codes[22]}" in await p.inner_text("#versionList"))
     await p.click("#closeVersions")
     await p.set_viewport_size({"width": 390, "height": 844}); await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.click("#profileVersion button"); await p.wait_for_timeout(300)
-    check("versions: the list also opens from Profile on a phone", await p.is_visible("#versionList li"))
+    check("versions: the list also opens from Profile on a phone", await p.is_visible("#versionList li") and await p.evaluate("document.querySelector('#versionList').scrollWidth<=document.querySelector('#versionList').clientWidth"))
+    # Later months and years, with a first version on the 21st.
+    source = (ROOT / "app.html").read_text(encoding="utf-8"); code = source[source.index("const mainVersion = 1;"):source.index("async function showVersions")]
+    later = await p.evaluate("code=>{const codes=new Function(code+';return versionCodes')();return [...codes([[9,'2028-02-20'],[8,'2027-12-21'],[7,'2027-12-20'],[6,'2027-02-20'],[5,'2027-01-21'],[4,'2027-01-20'],[3,'2027-01-12'],[2,'2027-01-12'],[1,'2026-12-21']].map(([number,day])=>({number,day}))).values()]}", code)
+    check("versions: months and years count from the first version", later == ["1.02.02.31.01", "1.02.01.01.01", "1.01.12.30.01", "1.01.02.31.01", "1.01.02.01.01", "1.01.01.31.01", "1.01.01.23.02", "1.01.01.23.01", "1.01.01.01.01"], str(later))
     await p.click("#closeVersions")
     check("no page errors (versions)", not errors, "; ".join(errors))
 

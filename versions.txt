@@ -31,3 +31,4 @@
 31 | 2026-12-23 | Shorter rank details | The window with all ranks shows only your 14-day average and your highest one.
 32 | 2026-12-23 | Celebrations | A small message when you earn a badge or level, beat your own record, reach a record streak or do better than last week.
 33 | 2026-12-23 | My list in Resources | Mark books, courses and products as wanted, in progress or finished, rate and review them, and add your own. You choose if you share your list.
+34 | 2026-12-23 | New version format | Versions read like 1.01.01.23.15: main version, year, month, day since the start, and the update of that day.

@@ -5390,12 +5390,26 @@ else {
 // ---- Version numbers: versions.txt has one line per update that this copy of the site contains ----
 const readVersions = text => text.split('\n').map(line => line.split(' | ')).filter(row => /^\d+$/.test(row[0]) && row.length === 4)
   .map(([number, day, name, about]) => ({ number: Number(number), day, name, about })).sort((a, b) => b.number - a.number);
+// What people see instead of the running number: version.year.month.day.number of that day, such as 1.01.01.23.15.
+// Year, month and day count from the day of the first version, so its own day is 1.01.01.01.
+const mainVersion = 1;
+function versionCodes(versions) {
+  const [firstYear, firstMonth, firstDay] = versions.at(-1).day.split('-').map(Number), two = n => String(n).padStart(2, '0'), codes = new Map();
+  for (const { number, day } of versions) {
+    const [year, month, date] = day.split('-').map(Number), months = (year - firstYear) * 12 + month - firstMonth - (date < firstDay ? 1 : 0);
+    const days = Math.round((Date.UTC(year, month - 1, date) - Date.UTC(firstYear, firstMonth - 1 + months, firstDay)) / 86400000);
+    const earlier = Math.max(0, ...versions.filter(v => v.day < day).map(v => v.number));
+    codes.set(number, [mainVersion, two(Math.floor(months / 12) + 1), two(months % 12 + 1), two(days + 1), two(number - earlier)].join('.'));
+  }
+  return codes;
+}
 async function showVersions() {
   const response = await fetch('versions.txt', { cache: 'no-cache' });
   const versions = response.ok ? readVersions(await response.text()) : [];
   if (!versions.length) return;
+  const codes = versionCodes(versions), newest = codes.get(versions[0].number);
   const inProfile = $('profileVersion').querySelector('button');
-  $('openVersions').textContent = 'Version ' + versions[0].number; inProfile.textContent = versions[0].number + ' · See all versions';
+  $('openVersions').textContent = 'Version ' + newest; inProfile.textContent = newest + ' · See all versions';
   $('openVersions').hidden = $('profileVersion').hidden = false;
   for (const opener of [$('openVersions'), inProfile]) opener.addEventListener('click', async () => {
     $('versionsDialog').showModal();
@@ -5409,9 +5423,9 @@ async function showVersions() {
     $('versionsNote').textContent = live ? 'Live: on lifealpha.app. Waiting: only on the test site.' : 'Updates in this copy of the site, newest first.';
     $('versionList').replaceChildren(...versions.map(v => {
       const row = document.createElement('li'), add = (tag, text, style) => { const n = document.createElement(tag); n.textContent = text; if (style) n.className = style; row.append(n); };
-      add('b', v.number); add('strong', v.name);
+      add('b', codes.get(v.number)); add('strong', v.name);
       add('span', live ? live.has(v.number) ? 'Live' : 'Waiting' : new Date(v.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), live ? 'version-state' + (live.has(v.number) ? ' live' : '') : 'small');
-      add('p', v.about); return row;
+      add('p', v.about.replace(/version (\d+)/g, (text, n) => 'version ' + (codes.get(Number(n)) ?? n))); return row;
     }));
   });
   $('closeVersions').addEventListener('click', () => $('versionsDialog').close());
