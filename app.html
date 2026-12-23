@@ -792,6 +792,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><p><span class="reward-xp" id="loggingRewardXp"></span></p><p id="loggingRewardSummary"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button> <a class="btn entry-link" href="#level">See progress</a><p class="small">Click anywhere or press Esc to dismiss.</p></div>
 </dialog>
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
+<dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><button class="btn primary" type="button">Continue</button></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="rules.js"></script>
 <script src="ranks.js"></script>
@@ -973,7 +974,9 @@ try{
 function ledgerSnapshot(){
   return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
+let rankTimer=null;
 function persistLedger(){
+  clearTimeout(rankTimer);rankTimer=setTimeout(()=>progress.checkRank(),300);   // after the ratings are recalculated
   try{
     localStorage.setItem(ledgerKey,JSON.stringify(ledgerSnapshot()));
   }catch{}
@@ -4713,6 +4716,7 @@ const progress=window.createProgress({
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
 window.currentRank=()=>progress.rank();
+window.watchRank=()=>progress.watchRank();
 window.useRankCurve=curve=>progress.useRankCurve(curve);
 window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
 function showSharedChatSummary(){
@@ -5409,6 +5413,7 @@ async function start(user) {
     const curve = await be.loadRankCurve();
     if (window.lifeRanks.validCurve(curve)) window.useRankCurve(curve);
   } catch (error) { console.warn('Default rank curve in use', error); }
+  window.watchRank();
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
 }
 

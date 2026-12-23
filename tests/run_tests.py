@@ -64,13 +64,15 @@ async def serve(route):
         return await route.fulfill(status=404, body="not found")
     await route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(str(f))[0] or "text/plain")
 
-async def new_page(browser, errors):
+async def new_page(browser, errors, rank_popup=False):
     ctx = await browser.new_context(viewport={"width": 1300, "height": 860}, accept_downloads=True)
     await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
     await ctx.route(BASE + "**", serve)
     page = await ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)[:200]))
     page.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    if not rank_popup:   # imported samples come with a first rank: close its message wherever it is in the way
+        await page.add_locator_handler(page.locator("#rankChange[open]"), lambda: page.click("#rankChange button"))
     return page
 
 async def sign_up(p, email, password="pass-12345678", name="Test User"):
@@ -225,6 +227,49 @@ async def test_ranks(browser):
       return [...document.querySelectorAll('#pgProfile :is(.pg-tag,h2,.pg-row b,.pg-row small)')].every(n=>{const b=box(n);return b.left>=a.right||b.right<=a.left||b.top>=a.bottom||b.bottom<=a.top})})()""")
     check("phone: the badge covers no text", free)
     check("no page errors (ranks)", not errors, "; ".join(errors))
+
+async def test_popup_for_rank(browser):
+    errors = []; p = await new_page(browser, errors, rank_popup=True)
+    await sign_up(p, "popup@example.com"); await p.wait_for_timeout(600)
+    today = await p.evaluate("(()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5})()")
+    letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
+    of = lambda code: chr(65 + letters.index(code))
+    popup = lambda: p.is_visible("#rankChange")
+    async def load(slots):
+        """Replaces the time log, as another device would, and opens the app again."""
+        await p.evaluate("""slots=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid;window.ledgerCloud.queue(()=>JSON.stringify({...JSON.parse(localStorage.getItem(k)),slots,savedAt:Date.now()+1000}));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))}""", slots)
+        await p.reload(); await p.wait_for_timeout(2000)
+    async def close(): await p.click("#rankChange button"); await p.wait_for_timeout(200)
+    neutral = of("4.01") * 48; half = of("1.03") * 24 + of("4.01") * 24   # ratings of 100% and 150%
+    days = lambda n, slots, end=1: {str(today - end - i): slots for i in range(n)}
+    check("rank pop-up: none without a rank", not await popup())
+    await load(days(14, neutral))
+    check("rank pop-up: the first rank", await popup() and await p.inner_text("#rankChangeTitle") == "Your first rank" and await p.inner_text("#rankChangeName") == "Gold 4")
+    await close(); await p.reload(); await p.wait_for_timeout(2000)
+    check("rank pop-up: comes once", not await popup())
+    await load(days(14, half))
+    check("rank pop-up: rank up, with both badges", await popup() and await p.inner_text("#rankChangeTitle") == "Rank up!" and await p.inner_text("#rankChangeName") == "Global" and await p.locator("#rankChangeBadges svg").count() == 2)
+    check("rank pop-up: the top rank has no next one", "highest rank" in await p.inner_text("#rankChangeDetails"), await p.inner_text("#rankChangeDetails"))
+    await close(); await load(days(14, neutral))
+    check("rank pop-up: rank down, with the way back", await popup() and await p.inner_text("#rankChangeTitle") == "Rank down" and "50 percentage points to get back to Global" in await p.inner_text("#rankChangeDetails"), await p.inner_text("#rankChangeDetails"))
+    await p.set_viewport_size({"width": 390, "height": 844})
+    check("phone: the rank pop-up fits", await p.evaluate("(()=>{const d=document.getElementById('rankChange'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&d.scrollWidth<=d.clientWidth+1})()"))
+    await p.set_viewport_size({"width": 1300, "height": 860}); await close()
+    # Completing a day on the website: the day's own message comes first, then the rank.
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryToday")
+    await p.focus(".slot[data-slot='0']"); await p.keyboard.down("Shift")
+    for _ in range(47): await p.keyboard.press("ArrowDown")
+    await p.keyboard.up("Shift"); await p.keyboard.press("Enter"); await p.wait_for_timeout(150)
+    await p.fill("#activitySearch", "Work"); await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(700)
+    check("rank pop-up: waits for the message of the day", await p.is_visible("#loggingReward") and not await popup())
+    await p.click("#closeLoggingReward"); await p.wait_for_timeout(400)
+    check("rank pop-up: then tells the new rank", await popup() and await p.inner_text("#rankChangeName") == "Gold 5", await p.inner_text("#rankChangeName"))
+    await close()
+    # A new curve is no achievement or failure of the person.
+    await p.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('fake:db'));d['settings/ranks']={middle:65,spread:27.5};localStorage.setItem('fake:db',JSON.stringify(d))})()")
+    await p.reload(); await p.wait_for_timeout(2000)
+    check("rank pop-up: none when only the curve changed", not await popup())
+    check("no page errors (rank pop-up)", not errors, "; ".join(errors))
 
 async def test_versions(browser):
     errors = []; p = await new_page(browser, errors)
@@ -543,7 +588,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_versions, test_ranks):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_versions, test_ranks, test_popup_for_rank):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

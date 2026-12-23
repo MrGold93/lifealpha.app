@@ -31,6 +31,7 @@ const settings = {
   rules: readRules(saved),
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
+  seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 const active = i => settings.enabled[i]
@@ -83,6 +84,30 @@ const rankAt = end => window.lifeRanks[tab === 'year' ? 'measureYear' : 'measure
 function rankBadge(end) {
   const { rank } = rankAt(end), name = window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'
   return `<button type="button" class="pg-rank" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}</button>`
+}
+// Tells the person when their rank has changed since the last time. A new curve from the admin changes ranks
+// without anyone's doing, so then the new rank is only remembered.
+let watchingRank = false
+function checkRank() {
+  if (!watchingRank) return
+  const { measure, starts, ranks, badge, curve } = window.lifeRanks, { middle, spread } = curve
+  const { rank, average } = measure(ledger.dailyRatings, ledger.latest, curve), seen = settings.seenRank
+  const sameCurve = seen?.middle === middle && seen?.spread === spread
+  if (sameCurve && seen.rank === rank) return
+  // One message at a time: wait until an open one, such as "Day fully logged", is closed.
+  const open = document.querySelector('dialog[open]')
+  if (open) { open.addEventListener('close', () => setTimeout(checkRank), { once: true }); return }
+  settings.seenRank = { rank, middle, spread }
+  save()
+  if (!sameCurve || !rank) return
+  const up = rank > seen.rank, from = starts(curve), points = value => number(Math.max(.1, Math.ceil(value * 10 - 1e-6) / 10)) + ' percentage points'
+  const next = up ? (ranks[rank] ? `${points(from[rank] - average)} to ${ranks[rank].name}` : 'This is the highest rank.') : `${points(from[seen.rank - 1] - average)} to get back to ${ranks[seen.rank - 1].name}`
+  el('rankChange').className = up ? 'up' : 'down'
+  el('rankChangeTitle').textContent = !seen.rank ? 'Your first rank' : up ? 'Rank up!' : 'Rank down'
+  el('rankChangeBadges').innerHTML = (seen.rank ? `<div class="old">${badge(seen.rank)}</div><span aria-hidden="true">→</span>` : '') + `<div class="new">${badge(rank)}</div>`
+  el('rankChangeName').textContent = ranks[rank - 1].name
+  el('rankChangeDetails').textContent = `14-day average ${number(average)}% · ${next}`
+  el('rankChange').showModal()
 }
 function showRanks(end) {
   const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter } = rankAt(end)
@@ -730,6 +755,7 @@ el('progressBack').addEventListener('click', () => pick(selected - 1))
 el('progressNext').addEventListener('click', () => pick(selected + 1))
 el('progressToday').addEventListener('click', () => pick(today))
 el('progressLatest').addEventListener('click', () => pick(ledger.latest))
+el('rankChange').addEventListener('click', () => el('rankChange').close())
 el('closeProgressDialog').addEventListener('click', () => el('progressDialog').close())
 
 // ---------- weekly challenges, edited on the Goals page ----------
@@ -756,6 +782,9 @@ return {
   useRules(saved) { settings.rules = readRules(saved); if (page.offsetParent) { refresh(); render() } },
   // The rank through the latest complete day, for the Admin page's overview.
   rank: () => window.lifeRanks.measure(ledger.dailyRatings, ledger.latest, window.lifeRanks.curve).rank,
+  checkRank,
+  // From now on, a changed rank is announced. Called once the curve is known.
+  watchRank() { watchingRank = true; checkRank() },
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
