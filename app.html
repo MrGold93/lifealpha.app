@@ -478,7 +478,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn primary" type="submit">Save goal</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div>
     </form>
     <form class="card" id="starForm" aria-labelledby="starTitle">
-      <div class="heading"><div><h2 id="starTitle">Points in your star graph</h2><p>Every point of Goal balance on the Dashboard, with the target it is measured against.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
+      <div class="heading"><div><h2 id="starTitle">Points in your star graph</h2><p>Every point of Goal balance on the Dashboard, with its target for a week.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save targets</button><span class="small" id="starStatus" role="status"></span></div>
     </form>
@@ -4821,7 +4821,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,activities,daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
+  goals,renderGoals,activities,daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
   today:localToday,
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
