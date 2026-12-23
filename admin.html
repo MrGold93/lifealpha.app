@@ -89,9 +89,8 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
   <form id="ranksForm" hidden>
     <p class="sub">A rank places someone's latest 14-day average rating on this curve. Daily ratings run from 0% to 200%. On the way down, a rank is kept until the average is <span id="curveBuffer"></span> percentage points below its start.</p>
     <div class="card" id="curveCard"><svg id="curve" viewBox="0 0 960 250" role="img" aria-label="Bell curve with the 24 ranks"></svg></div>
-    <div class="card save"><label>Middle of the curve (%) <input required type="number" id="curveMiddle" min="3" max="197" step="0.5"></label><label>Spread (%) <input required type="number" id="curveSpread" min="1" max="70" step="0.5"></label><label>Skew (%) <input required type="number" id="curveSkew" min="-60" max="60" step="1"></label>
-      <button type="submit">Save curve</button><button type="button" id="curveDefaults">Load defaults</button><span id="curveFeedback" role="status"></span>
-      <p class="note" style="flex-basis:100%;margin:0">Above 0, the skew stretches the side with the high ratings, so the top ranks are harder to reach. Below 0, it stretches the side with the low ratings.</p></div>
+    <div class="card save"><label>Middle of the curve (%) <input required type="number" id="curveMiddle" min="3" max="197" step="0.5"></label><label>Spread (%) <input required type="number" id="curveSpread" min="1" max="49.5" step="0.5"></label>
+      <button type="submit">Save curve</button><button type="button" id="curveDefaults">Load defaults</button><span id="curveFeedback" role="status"></span></div>
     <div class="card ladder"><h2>Ranks</h2><div id="ladder"></div><p class="note" id="ladderNote"></p></div>
   </form>
   <section id="resourcesTab" hidden>
@@ -206,21 +205,21 @@ async function setUpRequirements(uid) {
 // The ranks: one curve for every account, and how many accounts hold each rank.
 const rankOf = user => Number.isInteger(user.stats?.rank) && window.lifeRanks.ranks[user.stats.rank - 1] ? user.stats.rank : 0;
 async function setUpRanks() {
-  const { ranks, badge, defaults, validCurve, starts, height, buffer, placement, highest } = window.lifeRanks;
+  const { ranks, badge, defaults, validCurve, starts, placement, highest } = window.lifeRanks;
   let users = [];
   const percent = value => value.toFixed(1).replace('.0', '') + '%';
-  const read = () => ({ middle: $('curveMiddle').valueAsNumber, spread: $('curveSpread').valueAsNumber, skew: $('curveSkew').valueAsNumber });
-  const fill = curve => { $('curveMiddle').value = curve.middle; $('curveSpread').value = curve.spread; $('curveSkew').value = curve.skew ?? 0; draw(); };
+  const read = () => ({ middle: $('curveMiddle').valueAsNumber, spread: $('curveSpread').valueAsNumber });
+  const fill = curve => { $('curveMiddle').value = curve.middle; $('curveSpread').value = curve.spread; draw(); };
   const say = text => { $('curveFeedback').textContent = text; };
   function draw() {
     const curve = read();
     if (!validCurve(curve)) return;
-    const from = starts(curve), x = rating => rating / highest * 960, y = share => 200 - 170 * height(share, curve);
+    const from = starts(curve), x = rating => rating / highest * 960, y = share => 200 - 170 * Math.exp(-(((share - curve.middle) / curve.spread) ** 2) / 2);
     $('curve').innerHTML = ranks.map((rank, i) => {
       const a = from[i], b = from[i + 1] ?? highest, line = Array.from({ length: 13 }, (_, k) => a + (b - a) * k / 12).map(s => x(s).toFixed(1) + ' ' + y(s).toFixed(1));
       return b > a ? `<path d="M${x(a).toFixed(1)} 200L${line.join('L')}L${x(b).toFixed(1)} 200Z" fill="${rank.chart}" stroke="#fff"><title>${rank.name} · from ${percent(a)}</title></path>` : '';
     }).join('') + [0, 50, 100, 150, 200].map(s => `<text x="${Math.min(940, Math.max(14, x(s)))}" y="220">${s}%</text>`).join('') + '<text x="480" y="243">14-day average of the daily rating</text>';
-    $('curveBuffer').textContent = [...new Set(buffer(curve).map(points => points.toFixed(1)))].join(' (below the middle) or ') + (curve.skew ? ' (above it)' : '');
+    $('curveBuffer').textContent = window.lifeRanks.buffer(read()).toFixed(1);
     $('ladder').innerHTML = ranks.map((rank, i) => {
       const count = users.filter(user => rankOf(user) === i + 1).length;
       return `<div>${badge(i + 1)}<b>${rank.name}</b>${i ? 'from ' + percent(from[i]) : 'below ' + percent(from[1])} · ${count} ${count === 1 ? 'user' : 'users'}</div>`;
@@ -228,7 +227,7 @@ async function setUpRanks() {
     const without = users.filter(user => !rankOf(user)).length;
     $('ladderNote').textContent = `${without} ${without === 1 ? 'account has' : 'accounts have'} no rank yet. A first rank takes ${placement} fully logged days. Ranks update when someone opens the app.`;
   }
-  $('ranksForm').oninput = () => { say(validCurve(read()) ? '' : 'The ranks must fit between 0% and 200%. Lower the spread, or change the middle or the skew.'); draw(); };
+  $('ranksForm').oninput = () => { say(validCurve(read()) ? '' : 'The middle plus twice the spread must stay below 200%, and minus twice the spread above 0%.'); draw(); };
   $('curveDefaults').onclick = () => { fill(defaults); say('Defaults loaded. Save to use them.'); };
   $('ranksForm').onsubmit = async event => {
     event.preventDefault();
