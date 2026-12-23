@@ -443,19 +443,36 @@ function medals(history, end, since) {
 function annualReport(year, earned) {
   const period = rows.filter(r => year === 'all' || ledger.date(r.day).getUTCFullYear() === year)
   if (!period.length) return '<section class="card"><h2>Year in review</h2><p>No complete days yet. Your review appears after your first fully logged day.</p></section>'
-  const times = ledger.activities.map(a => ({ name: a.name, hours: 0, screen: a.screen.key === 'on' }))
-  for (const row of period) for (const slot of ledger.daySlots(row.day)) times[slot.charCodeAt(0) - 65].hours += .5
+  // All history also counts every calendar year on its own.
+  const yearOf = row => ledger.date(row.day).getUTCFullYear(), logged = new Map()
+  for (const row of period) logged.set(yearOf(row), (logged.get(yearOf(row)) || 0) + 24)
+  const years = year === 'all' && logged.size > 1 ? [...logged.keys()].sort((a, b) => b - a) : []
+  const times = ledger.activities.map(a => ({ name: a.name, hours: 0, screen: a.screen.key === 'on', years: new Map() }))
+  for (const row of period) for (const slot of ledger.daySlots(row.day)) {
+    const time = times[slot.charCodeAt(0) - 65]
+    time.hours += .5
+    if (years.length) time.years.set(yearOf(row), (time.years.get(yearOf(row)) || 0) + .5)
+  }
   times.sort((a, b) => b.hours - a.hours)
   const total = period.length * 24, screen = times.filter(a => a.screen).reduce((sum, a) => sum + a.hours, 0)
   const best = period.reduce((a, b) => a.rating > b.rating ? a : b), productive = mean(period, 'productive')
+  const line = (name, hours, all) => `<tr><th scope="row">${name}</th><td>${number(hours)}</td><td>${number(hours / all * 100)}%</td></tr>`
+  // One scale for all bars, so that years and activities can be compared.
+  const longest = Math.max(...times.flatMap(a => [...a.years.values()]))
+  const byYear = a => years.map((y, i) => {
+    const hours = a.years.get(y) || 0
+    return line(`<span class="pg-year-bar" style="--shade:${100 - 60 * i / (years.length - 1)}%">${y}${bar(hours / longest)}</span>`, hours, logged.get(y))
+  }).join('')
+  const activityRows = times.filter(a => a.hours > 0).map(a => years.length
+    ? `<tbody class="pg-by-year">${line(escapeText(a.name), a.hours, total)}${byYear(a)}</tbody>`
+    : line(escapeText(a.name) + bar(a.hours / total), a.hours, total)).join('')
   return `<section class="card" id="pgYear"><div class="heading"><h2>${year === 'all' ? 'All history' : year + ' in review'}</h2><p>${period.length} complete days · ${ledger.fmt(period[0].day)} – ${ledger.fmt(period.at(-1).day)}</p></div>
   <div class="pg-summary"><article><h3>Daily averages</h3><div class="pg-stats">
   ${stat('Productive', number(productive) + ' h')}${stat('Rating', number(mean(period, 'rating')) + '%')}${stat('Sleep', number(mean(period, 'sleep')) + ' h')}${stat('Family', number(mean(period, 'family')) + ' h')}</div></article>
   <article><h3>Period totals</h3><div class="pg-stats">${stat('Productive', number(productive * period.length) + ' h')}${stat('Gaming', number(mean(period, 'gaming') * period.length) + ' h')}${stat('Screen on', number(screen) + ' h')}</div></article></div>
   <p>Screen on includes all activities marked Screen on (${number(screen / total * 100)}% of logged time). Highest rating: ${number(best.rating)}% on ${ledger.fmt(best.day)}.</p>
-  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Activity</th><th>Hours</th><th>Share</th></tr></thead><tbody>
-  ${times.filter(a => a.hours > 0).map(a => `<tr><th scope="row">${escapeText(a.name)}${bar(a.hours / total)}</th><td>${number(a.hours)}</td><td>${number(a.hours / total * 100)}%</td></tr>`).join('')}
-  </tbody><tfoot><tr><th>Total</th><td>${number(total)}</td><td>100%</td></tr></tfoot></table></div></section>${records(period, earned)}`
+  ${years.length ? '<p class="small">Every bar shows the hours in that year. The share next to a year is of the time logged in that year, so years with fewer logged days can be compared too.</p>' : ''}
+  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Activity</th><th>Hours</th><th>Share</th></tr></thead>${years.length ? activityRows : `<tbody>${activityRows}</tbody>`}<tfoot><tr><th>Total</th><td>${number(total)}</td><td>100%</td></tr></tfoot></table></div></section>${records(period, earned)}`
 }
 function records(period, earned) {
   const fields = [['Productive hours','productive',' h'],['Day rating','rating','%'],['Focus block','longest',' min'],['Work / Creation','workCreation',' h'],['Learning','learning',' h']]

@@ -64,6 +64,9 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-table{margin:12px 0;font-variant-numeric:tabular-nums}
 .pg-table :is(th,td):not(:first-child){text-align:right}
 .pg-table tbody th{width:55%;font-weight:600;white-space:normal}.pg-table .pg-bar{height:4px;margin:4px 0 0}
+/* All history: every activity with one bar per year, the newest first and in the strongest shade */
+.pg-by-year tr:not(:first-child)>*{border:0;padding-top:1px;padding-bottom:1px;font-size:12px;font-weight:400;color:var(--muted)}.pg-by-year tr:last-child>*{padding-bottom:12px}.pg-by-year tr:first-child>*{border-bottom:0;padding-bottom:3px;font-weight:650}
+.pg-year-bar{display:grid;grid-template-columns:36px 1fr;align-items:center;font-variant-numeric:tabular-nums}.pg-table .pg-year-bar .pg-bar{height:9px;margin:0;border-radius:3px;background:none}.pg-year-bar .pg-bar i{border-radius:3px;background:color-mix(in srgb,var(--pg-fill) var(--shade),var(--card))}
 #pgWeekly .pg-table tbody th{width:28%}
 .pg-table tfoot :is(th,td){font-weight:650;color:var(--pg-accent)}
 .pg-finding,#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
