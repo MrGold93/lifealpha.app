@@ -95,9 +95,12 @@ function levelFor(xp, count) {
   const next = steps[index + 1] ?? base + stride
   return { level: index + 1, base, next, xpLeft: Math.max(0, next - xp), daysLeft: Math.max(0, (days[index + 1] || 0) - count) }
 }
-// XP added on the shown day and in the 7 and 30 days up to it, shortest period last. Each period includes the shorter ones.
+// XP added in the shown day's calendar year, in the 30 and 7 days up to it and on the day itself.
+// The longest period comes first, which in January is not the year. Each period includes the shorter ones.
 function recentXp(xp, end) {
-  return [['month', 'Last 30 days', 30], ['week', 'Last 7 days', 7], ['day', end === today ? 'Today' : ledger.fmt(end), 1]].map(([key, label, days]) => {
+  const yearOf = day => ledger.date(day).getUTCFullYear(), year = yearOf(end), yearDays = end - Date.UTC(year, 0, 1) / 86400000 + 1
+  return [['year', year === yearOf(today) ? 'This year' : String(year), yearDays], ['month', 'Last 30 days', 30], ['week', 'Last 7 days', 7], ['day', end === today ? 'Today' : ledger.fmt(end), 1]]
+    .sort((a, b) => b[2] - a[2]).map(([key, label, days]) => {
     const before = experience(rows.filter(r => r.day <= end - days), end - days).total
     return { key, label, before, gain: xp - before }
   })
