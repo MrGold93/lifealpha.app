@@ -124,6 +124,7 @@ body[data-theme=dark] .layout-lock[aria-pressed=false]{color:#ffdc91!important}
 #catalogueTables .catalogue-table thead th:nth-child(4){width:24%}
 #catalogueTables .catalogue-table thead th:nth-child(5){width:14%}
 #catalogueTables .catalogue-table tbody th{overflow-wrap:anywhere}
+#catalogueTables .catalogue-table :is(th,td):nth-child(3){white-space:normal}
 @supports(grid-template-rows:subgrid){
   #catalogueTables .catalogue-card{grid-row:span 3;grid-template-rows:subgrid}
 }
