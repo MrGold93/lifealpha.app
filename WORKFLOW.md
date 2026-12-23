@@ -13,6 +13,8 @@ Every change goes through staging first. Nothing is edited directly on `main`.
 
 Every update has its own number and its own branch, `version/<number>-<name>`, started from `main`. It adds one line to `versions.txt`: number, date, name, description. The app shows the highest number in the side menu, and a list when you click it. On staging the list also says which versions are live and which wait.
 
+People see the number as `1.01.01.23.15`: main version, year, month and day since the first version (2026-12-21 is `1.01.01.01`), and the number of the update on that day. The app works it out from the running number and the date in `versions.txt`, so branches and `versions.txt` keep the running number. The main version is `mainVersion` in `app.html`.
+
 - **Staging** contains all versions: each version branch is merged into `staging`.
 - **Release one version:** merge `main` into its branch, then open a pull request from that branch to `main`. The other versions stay on staging.
 - **After a release:** merge `main` into `staging`.
