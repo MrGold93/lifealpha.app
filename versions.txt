@@ -6,3 +6,22 @@
 6 | 2026-12-22 | Discipline points | Discipline points count towards XP.
 7 | 2026-12-22 | Goal balance and F1 colours | Only the graph and score in Goal balance. Purple, green and red for performance and risk indicators.
 8 | 2026-12-22 | LifeAlpha name | The site is called LifeAlpha everywhere instead of Time Ledger.
+9 | 2026-12-22 | Clearer Insights | Indicators spelled out, actions that say what to do and why, and a larger development matrix.
+10 | 2026-12-22 | Resources | Name a profession or role in Goals and get books, courses, seminars and products for it.
+11 | 2026-12-22 | Book covers | Front covers for every book in Resources. Needs version 10.
+12 | 2026-12-22 | Version numbers | Every update has a number, with a list in the app.
+13 | 2026-12-22 | Streaks | Days and weeks in a row for logging, working, creating, reading, learning and sport, on the Dashboard.
+14 | 2026-12-22 | Choose your character | Choose a female or male character in Profile. The character beside your level changes with it. Needs version 12.
+15 | 2026-12-22 | Requirements in Admin | Level and badge requirements moved from the Dashboard to the Admin page, for admins only.
+16 | 2026-12-22 | Character on the home page | The character, the star graph and 90 days of daily ratings on the public home page, with example data. Needs version 14.
+17 | 2026-12-23 | Recent XP | The XP bar shows XP from the day, the last 7 days and the last 30 days in different shades.
+18 | 2026-12-23 | Scores for every day | Productivity, Entertainment and Sleep in Daily ratings are calculated for days entered on the website too.
+19 | 2026-12-23 | Focus points | Fokus is now Focus and is calculated for each day: 5 points for every half-hour block of Work or Creation.
+20 | 2026-12-23 | Catalogue points | The activity catalogue shows what each activity counts towards, and ratings and imports use those same Excel weights. Needs version 18.
+21 | 2026-12-23 | Completed periods | Daily inputs shows how many days, weeks, months, quarters, half-years and years you have completed.
+22 | 2026-12-23 | Ranks | Bronze, Silver, Gold and six top ranks next to your character, from your 14-day average rating. A small buffer keeps your rank on the way down. Set the bell curve in Admin. Needs version 15.
+23 | 2026-12-23 | Latest rating | Goal balance shows the rating of the last complete day while a day is not fully logged.
+24 | 2026-12-23 | No Consistency card | The Consistency card is gone from the Dashboard, and the daily check-in uses the whole row.
+25 | 2026-12-23 | Rank pop-up | An animation turns your old badge into the new one. When you go down, it names three things to work on. Needs version 22.
+26 | 2026-12-23 | Star graph goals | Every point of the star graph is listed in Goals, where you change its weekly target.
+27 | 2026-12-23 | Goal balance periods | The star graph covers the last 14 days and the overall rating the last 90.
