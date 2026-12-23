@@ -1,5 +1,5 @@
 // The 24 ranks: Bronze 1-6, Silver 1-6, Gold 1-6 and six top ranks, with their badges.
-// A rank compares the latest 14-day average of the daily rating with the person's highest 14-day average so far.
+// A rank places the latest 14-day average of the daily rating on a bell curve over the rating's whole scale, 0 to 200%.
 // The steps between ranks are equal parts of a bell curve, so most weeks land in the middle and few at either end.
 // Used by progress.js (the badge next to the character) and admin.html (where an admin sets the curve).
 window.lifeRanks = (() => {
@@ -77,30 +77,29 @@ window.lifeRanks = (() => {
   }
 
   // ---------- the bell curve ----------
-  // Shares of the person's own highest 14-day average, in percent: the middle of the curve and its spread (standard deviation).
-  const defaults = { middle: 76, spread: 11 }
+  // Daily ratings run from 0% (every slot takes a point away) to 200% (every slot adds one, so without any sleep).
+  // The middle of the curve and its spread (standard deviation), in rating percent.
+  const highest = 200
+  const defaults = { middle: 80, spread: 35 }
   const edge = 2   // the lowest rank ends two spreads below the middle, the highest starts two above
   const validCurve = curve => Number.isFinite(curve?.middle) && Number.isFinite(curve?.spread) && curve.spread >= 1 &&
-    curve.middle - edge * curve.spread > 0 && curve.middle + edge * curve.spread <= 100
-  // The percentage each rank starts at.
+    curve.middle - edge * curve.spread > 0 && curve.middle + edge * curve.spread < highest
+  // The rating each rank starts at.
   const starts = ({ middle, spread }) => ranks.map((_, i) => i ? middle + spread * (-edge + (i - 1) * 2 * edge / (ranks.length - 2)) : 0)
-  const rankFor = (share, curve) => starts(curve).filter(start => share >= start - 1e-9).length
+  const rankFor = (rating, curve) => starts(curve).filter(start => rating >= start - 1e-9).length
 
   const span = 14        // days in the average
-  const placement = 28   // fully logged days before the first rank, so that the first two weeks are not their own record
+  const placement = 14   // fully logged days before the first rank
   // ratings: day -> { logged, score }. Only fully logged days count, and a record needs 14 of them in a row.
   function measure(ratings, end, curve) {
     const score = day => { const r = ratings.get(day); return r?.logged === 48 && Number.isFinite(r.score) ? r.score : null }
     const latest = day => Array.from({ length: span }, (_, i) => score(day - i)).filter(value => value !== null)
     const mean = values => values.reduce((a, b) => a + b, 0) / values.length
     const days = [...ratings.keys()].filter(day => day <= end && score(day) !== null)
-    let best = 0
-    for (const day of days) { const values = latest(day); if (values.length === span) best = Math.max(best, mean(values)) }
-    const now = latest(end), result = { rank: 0, days: days.length, placement, best, average: now.length ? mean(now) : null }
-    if (days.length < placement || !best || !now.length) return result
-    result.share = Math.min(100, 100 * result.average / best)
-    result.rank = rankFor(result.share, curve)
-    return result
+    let best = null
+    for (const day of days) { const values = latest(day); if (values.length === span) best = Math.max(best ?? 0, mean(values)) }
+    const now = latest(end), average = now.length ? mean(now) : null
+    return { rank: days.length < placement || average === null ? 0 : rankFor(average, curve), days: days.length, placement, best, average }
   }
-  return { ranks, badge, defaults, validCurve, starts, placement, measure, curve: defaults }
+  return { ranks, badge, defaults, validCurve, starts, placement, highest, measure, curve: defaults }
 })()
