@@ -58,7 +58,7 @@ function refresh() {
       hours[id] = (hours[id] || 0) + .5
     }
     const h = id => hours[id] || 0
-    return { ...ledger.behaviourDay(day), rating: ledger.dailyRatings.get(day).score, work: h('1.03'), workCreation: h('1.03') + h('1.06'),
+    return { ...ledger.behaviourDay(day), rating: ledger.dailyRatings.get(day).score, screenTime: h('2.05'), work: h('1.03'), workCreation: h('1.03') + h('1.06'),
       family: h('2.01'), learning: h('1.02'), sport: h('1.04'), reading: h('1.05') }
   })
   // Days with at least one half-hour slot of an activity. Partly logged days count here.
@@ -314,9 +314,11 @@ function recap(history) {
   <p class="pg-good">Highest rating · ${number(best.rating)}% on ${ledger.fmt(best.day)}</p></section>`
 }
 const weekRange = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const weekMetrics = [['Productivity', 'productive'], ['Work / Creation', 'workCreation'], ['Sleep', 'sleep'], ['Family', 'family'], ['Learning', 'learning'], ['Sport', 'sport'], ['Reading', 'reading']]
+const weekMetrics = [['Productivity', 'productive'], ['Work / Creation', 'workCreation'], ['Sleep', 'sleep'], ['Family', 'family'], ['Learning', 'learning'], ['Sport', 'sport'], ['Reading', 'reading'], ['Gaming', 'gaming'], ['Screen time', 'screenTime']]
+const lessIsBetter = new Set(['gaming', 'screenTime'])
 // Clustered columns: for every activity one column per week, the newest week last and in the strongest shade.
 // All weeks use the same weekdays, those that the table compares, so a missing day does not tilt the picture.
+// All activities stand in one row, the one with the most time first, and the daily rating at the end on its own scale.
 function weekColumns(history, end, weekdays, change) {
   const weeks = [3, 2, 1, 0].map(ago => {
     const last = end - 7 * ago, days = history.filter(r => r.day > last - 7 && r.day <= last && weekdays.has((end - r.day) % 7))
@@ -324,14 +326,15 @@ function weekColumns(history, end, weekdays, change) {
   })
   const short = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const cluster = (name, key, unit, max) => `<div class="pg-cluster"><div class="pg-week-columns">${weeks.map(({ label, days, shade }) => {
-    const value = mean(days, key), text = value === null ? '–' : unit === '%' ? Math.round(value) + '%' : short(value)
+    const value = mean(days, key), text = value === null ? '–' : unit === '%' ? Math.round(value) : short(value)
     return `<div title="${name} · ${label} · ${value === null ? 'no complete days' : number(value) + unit + ' a day on average, ' + days.length + (days.length === 1 ? ' day' : ' days')}"><span>${text}</span><i style="--share:${value > 0 ? value / max : 0};--shade:${shade}%"></i></div>`
-  }).join('')}</div><b>${name}</b><small>${change(key, unit)}</small></div>`
+  }).join('')}</div><b>${name}</b><small>${change(key, unit).replace(' (', '<br>(')}</small></div>`
   const highest = keys => Math.max(...keys.flatMap(key => weeks.map(w => mean(w.days, key) ?? 0)), .5)
-  const hours = highest(weekMetrics.map(([, key]) => key))
+  const hours = highest(weekMetrics.map(([, key]) => key)), all = weeks.flatMap(w => w.days)
+  const sorted = [...weekMetrics].sort((a, b) => mean(all, b[1]) - mean(all, a[1]))
   return `<div class="pg-week-key">${weeks.map(w => `<span><i style="--shade:${w.shade}%"></i>${w.label}</span>`).join('')}</div>
-  <h3>Hours a day</h3><div class="pg-clusters">${weekMetrics.map(([name, key]) => cluster(name, key, ' h', hours)).join('')}</div>
-  <h3>Daily rating</h3><div class="pg-clusters one">${cluster('Average', 'rating', '%', highest(['rating']))}</div>`
+  <h3>Hours a day, most time first</h3>
+  <div class="pg-clusters" tabindex="0" role="group" aria-label="Hours a day in the last four weeks">${sorted.map(([name, key]) => cluster(name, key, ' h', hours)).join('')}${cluster('Daily rating %', 'rating', '%', highest(['rating']))}</div>`
 }
 function weeklyReport(history) {
   const sunday = bounds(selected, 1)[1]
@@ -348,7 +351,7 @@ function weeklyReport(history) {
   const top = week.reduce((a, b) => a.productive >= b.productive ? a : b)
   function change(key, unit) {
     if (!pairs.length) return '—'
-    const prior = mean(previous, key), delta = diff(key), tone = !delta ? '' : delta > 0 ? 'pg-good' : 'pg-gold'
+    const prior = mean(previous, key), delta = diff(key), tone = !delta ? '' : delta > 0 !== lessIsBetter.has(key) ? 'pg-good' : 'pg-gold'
     return `<span class="${tone}">${key === 'rating' ? signed(delta) + ' pp' : signed(delta) + unit + (prior > 0 ? ' (' + signed(100 * delta / prior) + '%)' : '')}</span>`
   }
   function metric(name, key, unit = ' h') {
