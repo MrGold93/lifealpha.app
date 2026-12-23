@@ -247,8 +247,9 @@ function goalMetrics() {
     const count = dates.filter(met).length, due = dates.length * perWeek / 7
     return [name, Math.min(count, due), due, `${what} on ${count} of ${dates.length} days · Goal ${perWeek} ${perWeek === 1 ? 'day' : 'days'} a week`]
   }
-  // Every day with discipline values counts, a day with a negative total as 0.
-  const pointsGoal = settings.star.disciplinePoints, points = mean(dates.filter(day => focus.has(day)).map(day => ({ sum: Math.max(0, focus.get(day).total) })), 'sum')
+  // Every day with discipline values counts, a day with a negative total as 0. A day with nothing entered yet does not.
+  const entered = day => focus.has(day) && (logged(day) > 0 || focus.get(day).values.some((value, i) => i !== 1 && value !== null))
+  const pointsGoal = settings.star.disciplinePoints, points = mean(dates.filter(entered).map(day => ({ sum: Math.max(0, focus.get(day).total) })), 'sum')
   axes.push(['Discipline', Math.min(points ?? 0, pointsGoal), points === null ? 0 : pointsGoal, (points === null ? '' : 'Avg ' + number(points) + ' points a day · ') + 'Goal ' + pointsGoal + ' points a day'], daysMet('Time log', day => logged(day) === FULL_DAY, settings.star.timeLog, 'All 48 slots'))
   return axes
 }
