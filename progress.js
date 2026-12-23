@@ -95,7 +95,7 @@ function xpBar(recent, xp, base, next) {
     return width > 0 ? `<i class="pg-xp-${key}" style="flex-basis:${width}%"></i>` : ''
   })
   return `<div class="pg-bar pg-xp">${parts.join('')}</div>
-  <div class="pg-xp-key">${recent.toReversed().map(r => `<span class="pg-xp-${r.key}">${r.label} <b>+${number(r.gain)}</b></span>`).join('')}<span class="pg-xp-earlier">Earlier</span></div>`
+  <div class="pg-xp-key"><span class="pg-xp-earlier">Earlier</span>${recent.map(r => `<span class="pg-xp-${r.key}">${r.label} <b>+${number(r.gain)}</b></span>`).join('')}</div>`
 }
 // The rank of the 14-day average, as a picture next to the character. ranks.js has the ranks and the curve.
 const rankAt = end => window.lifeRanks.measure(ledger.dailyRatings, end, window.lifeRanks.curve)
@@ -422,7 +422,7 @@ function showGoals(row) {
 }
 function showExperience(end) {
   const history = rows.filter(r => r.day <= end), xp = experience(history, end)
-  const recent = recentXp(xp.total, end).toReversed().map(r => r.label + ' · +' + number(r.gain) + ' XP').join('<br>')
+  const recent = recentXp(xp.total, end).map(r => r.label + ' · +' + number(r.gain) + ' XP').join('<br>')
   show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Focus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
   <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>`)
 }
