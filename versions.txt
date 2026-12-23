@@ -17,3 +17,4 @@
 17 | 2026-12-23 | Recent XP | The XP bar shows XP from the day, the last 7 days and the last 30 days in different shades.
 18 | 2026-12-23 | Scores for every day | Productivity, Entertainment and Sleep in Daily ratings are calculated for days entered on the website too.
 19 | 2026-12-23 | Focus points | Fokus is now Focus and is calculated for each day: 5 points for every half-hour block of Work or Creation.
+20 | 2026-12-23 | Catalogue points | The activity catalogue shows what each activity counts towards, and ratings and imports use those same Excel weights. Needs version 18.

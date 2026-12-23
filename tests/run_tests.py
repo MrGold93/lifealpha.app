@@ -221,6 +221,20 @@ async def test_daily_shares(browser):
     values, rating = await row()
     check("shares: the finished day is right and replaces old imported values", [v.split("%")[0] for v in values] == ["37.5", "-12.5", "-33.3"], str(values))
     check("shares: together they give the daily rating", rating.startswith("91.7"), rating)
+    # The points in the catalogue are the ones the ratings use, also after an activity is moved.
+    weights = {"+1": ["Productivity", {"1.01", "1.02", "1.03", "1.04", "1.05", "1.06", "2.01", "2.07", "4.02", "4.04"}], "0": ["Neutral", {"2.02", "2.03", "4.01", "4.03"}]}
+    async def catalogue():
+        await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(300)
+        return await p.evaluate("Object.fromEntries([...document.querySelectorAll('.catalogue-drag-row')].map(r=>[r.querySelector('[data-edit-id]').dataset.editId,[r.querySelector('.catalogue-points').firstChild.textContent,r.querySelector('.catalogue-points small').textContent,r.querySelector('.activity-code').textContent]]))")
+    await p.evaluate("document.getElementById('loggingReward').close()")
+    shown = await catalogue()
+    expected = {i: [n, name] for n, (name, ids) in weights.items() for i in ids} | {i: ["\u22121", "Entertainment"] for i in ("2.04", "2.05", "2.06")} | {"3.01": ["\u22121", "Sleep"]}
+    check("points: the catalogue shows the Excel weight of all 18 activities", {i: v[:2] for i, v in shown.items()} == expected, str(shown))
+    await p.click("[data-edit-id='2.04']"); await p.select_option("#catalogueGroup", index=0); await p.click("#catalogueForm [type=submit]"); await p.wait_for_timeout(300)
+    moved = (await catalogue())["2.04"]
+    check("points: a moved activity keeps its weight", moved[:2] == ["\u22121", "Entertainment"] and moved[2] != "2.04", str(moved))
+    again, rating = await row()
+    check("points: the ratings stay the same after the move", again == values and rating.startswith("91.7"), str(again))
     check("no page errors (daily shares)", not errors, "; ".join(errors))
 
 async def test_focus_points(browser):

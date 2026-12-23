@@ -42,7 +42,7 @@ body[data-theme=slate]{--paper:#eef3f8;--side:#172b42;--line:#d8e1ec;--ink:#182a
 #entry[data-width=half] .entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .layout-row{grid-template-columns:27px minmax(100px,1fr) auto minmax(95px,.55fr)}.layout-grip{display:inline-grid;place-items:center;width:26px;height:27px;padding:0;border:1px solid #d8e3d9;border-radius:6px;background:#f3f7f3;color:#456b56;font-size:19px;line-height:1;cursor:grab;touch-action:none;user-select:none}.layout-grip:hover,.layout-grip:focus-visible{background:#e4f0e6;color:#24563b}.layout-grip.dragging{cursor:grabbing;background:#d5e9da}.layout-grid>[data-dashboard-item]{position:relative}.dashboard-grip{position:absolute;top:-8px;right:10px;z-index:2;height:20px;width:25px;font-size:16px}.layout-drop-before{box-shadow:inset 0 3px 0 #2b8558}.layout-drop-after{box-shadow:inset 0 -3px 0 #2b8558}@media(max-width:740px){.layout-row{grid-template-columns:26px minmax(100px,1fr) auto}.layout-row select{grid-column:2;grid-row:2}}
 .rating-axis-controls{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:end;margin:3px 0 7px}.rating-axis-controls label{display:grid;grid-template-columns:1fr auto;gap:1px 5px;flex:1 1 98px;font-size:11px;color:var(--muted)}.rating-axis-controls input{grid-column:1/-1;width:100%;margin:1px 0;accent-color:#24664e}.rating-axis-controls output{font-weight:650;color:var(--ink)}.rating-axis-controls .btn{min-height:26px;padding:3px 6px;font-size:10px}
-.catalogue-form input[type=number]{width:100%;border:1px solid #cbdaca;border-radius:8px;padding:8px 10px}.catalogue-points{font-variant-numeric:tabular-nums;white-space:nowrap}
+.catalogue-form input[type=number]{width:100%;border:1px solid #cbdaca;border-radius:8px;padding:8px 10px}.catalogue-points{font-variant-numeric:tabular-nums;white-space:nowrap}.catalogue-points small{display:block;font-size:11px;color:var(--muted)}
 .quote-banner{display:flex;align-items:baseline;gap:12px;padding:12px 15px;margin-bottom:19px;border:1px solid var(--line);border-left:3px solid #37775a;border-radius:10px;background:var(--card);color:var(--ink)}.quote-banner .quote-label{flex:none;color:var(--muted);font-size:11px;font-weight:650}.quote-banner blockquote{margin:0;font:italic 16px/1.35 Georgia,serif}@media(max-width:540px){.quote-banner{display:grid;gap:3px;padding:9px 11px;margin-bottom:11px}.quote-banner blockquote{font-size:15px}}
 .quote-author{font-size:11px;font-style:normal;text-align:right;color:var(--muted);margin-left:auto;white-space:nowrap}.quote-author span{font-size:10px}.rating-calculation{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}@media(max-width:540px){.quote-author{margin-left:0;text-align:left}.quote-author br{display:none}.quote-author span{margin-left:5px}}
 
@@ -119,9 +119,9 @@ body[data-theme=dark] .layout-lock[aria-pressed=false]{color:#ffdc91!important}
 #catalogueTables .catalogue-card .category-actions{justify-content:flex-end}
 #catalogueTables .catalogue-card .table-scroll{align-self:start}
 #catalogueTables .catalogue-table{table-layout:fixed;width:100%;min-width:305px}
-#catalogueTables .catalogue-table thead th:nth-child(1){width:18%}
-#catalogueTables .catalogue-table thead th:nth-child(3){width:22%}
-#catalogueTables .catalogue-table thead th:nth-child(4){width:13%}
+#catalogueTables .catalogue-table thead th:nth-child(1){width:17%}
+#catalogueTables .catalogue-table thead th:nth-child(3){width:17%}
+#catalogueTables .catalogue-table thead th:nth-child(4){width:24%}
 #catalogueTables .catalogue-table thead th:nth-child(5){width:14%}
 #catalogueTables .catalogue-table tbody th{overflow-wrap:anywhere}
 @supports(grid-template-rows:subgrid){
@@ -558,7 +558,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <h2 id="categoryDialogTitle">Category</h2><label>Name <input id="categoryName" required maxlength="40"></label>
     <p id="categoryError" role="status"></p><div class="dialog-footer"><button class="btn" id="cancelCategory" type="button">Cancel</button><button class="btn primary" type="submit">Save category</button></div>
   </form></dialog>
-  <header class="hero"><div><h1>Activity catalogue</h1><p>Drag an activity into another category, or choose its category under Edit.</p></div><div class="buttons"><button class="btn" id="addCategory" type="button">+ Add category</button><a class="btn entry-link" href="#entry">Back to time log</a></div></header>
+  <header class="hero"><div><h1>Activity catalogue</h1><p>Drag an activity into another category, or choose its category under Edit.</p><p class="small">Points are your Excel weights for each half hour: +1 for Productivity, −1 for Entertainment and for Sleep, 0 for the rest. Every daily rating uses them, and they stay the same when you rename or move an activity.</p></div><div class="buttons"><button class="btn" id="addCategory" type="button">+ Add category</button><a class="btn entry-link" href="#entry">Back to time log</a></div></header>
   <p class="catalogue-summary" id="catalogueStatus" role="status">Set one colour per category. Subcategories inherit shades of that colour.</p>
   <div class="catalogue-grid" id="catalogueTables"></div>
   <details class="card deleted-activities" id="deletedActivities" hidden>
@@ -794,7 +794,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <label for="catalogueGroup">Category<select id="catalogueGroup"><option value="productive">Productive</option><option value="leisure">Leisure</option><option value="sleep">Sleep</option><option value="other">Other</option></select></label>
       </div>
     </div>
-    <div class="catalogue-form"><label for="cataloguePoints">Points per 30 minutes<input id="cataloguePoints" readonly type="number" min="-1" max="1" step="0.01" value="0" required aria-describedby="cataloguePointsHelp"></label><p class="small" id="cataloguePointsHelp">Original Excel weights are fixed. New activities start at 0.</p></div>
+    <div class="catalogue-form"><label for="cataloguePoints">Points per 30 minutes<input id="cataloguePoints" readonly type="number" min="-1" max="1" step="0.01" value="0" required aria-describedby="cataloguePointsHelp"></label><p class="small" id="cataloguePointsHelp">These are your Excel weights, so they are fixed. New activities count 0.</p></div>
     <p class="message" id="catalogueMessage" role="status"></p>
     <div class="dialog-footer picker-actions"><button type="button" class="btn danger" id="deleteActivity" hidden>Delete activity</button><div class="buttons"><button type="button" class="btn" id="catalogueCancel">Cancel</button><button type="submit" class="btn primary">Save activity</button></div></div>
   </form>
@@ -933,8 +933,15 @@ function validPoints(value){return typeof value==='number'&&Number.isFinite(valu
 function validActivity(value){
   return value&&typeof value.name==='string'&&Boolean(value.name.trim())&&value.name.length<=60&&(value.points===undefined||validPoints(value.points))&&screens.some(s=>s.name===value.screen);
 }
-const ratingCredits=new Set(['1.01','2.01','1.02','1.03','1.04','1.05','4.02','1.06','4.04','2.07']);
-const ratingDeductions=new Set(['2.04','2.05','2.06','3.01']);
+// The one point system: the weights of the original spreadsheet, per half-hour slot. The catalogue shows them, and
+// daily ratings, Productivity, Entertainment, Sleep and import reviews are calculated from them.
+// Activities keep their weight when they are renamed or moved. All others, new ones included, are neutral.
+const pointWeights=[
+  {name:'Productivity',points:1,ids:new Set(['1.01','1.02','1.03','1.04','1.05','1.06','2.01','2.07','4.02','4.04'])},
+  {name:'Entertainment',points:-1,ids:new Set(['2.04','2.05','2.06'])},
+  {name:'Sleep',points:-1,ids:new Set(['3.01'])}
+];
+function excelWeight({id}){return pointWeights.find(w=>w.ids.has(id));}
 function rebuildCatalogue(){
   for(const group of groups)group.color=(group.key==='sleep'?null:groupColours[group.key])??originalGroupColours.get(group.key);
   activities.length=0;
@@ -2535,7 +2542,9 @@ function renderCatalogue(){
       edit.dataset.editId=activity.id;
       edit.setAttribute('aria-label','Edit or move '+activity.name);
       const actions=element('td');actions.append(edit);
-      row.append(codeCell,name,element('td',activity.screen.name),element('td',(activity.points>0?'+':'')+String(activity.points),'catalogue-points'),actions);
+      const pointsCell=element('td',(activity.points>0?'+':'')+String(activity.points).replace('-','−'),'catalogue-points');
+      pointsCell.append(element('small',excelWeight(activity)?.name??'Neutral'));
+      row.append(codeCell,name,element('td',activity.screen.name),pointsCell,actions);
     }
     const scroll=element('div',undefined,'table-scroll');scroll.append(table);
     card.append(title,controls,scroll);root.append(card);
@@ -3990,7 +3999,7 @@ window.addEventListener('afterprint',()=>{
 });
 
 
-function originalRatingPoints({id}){return ratingCredits.has(id)?1:ratingDeductions.has(id)?-1:0;}
+function originalRatingPoints(activity){return excelWeight(activity)?.points??0;}
 function rateDay(row){
   let balance=0,logged=0;
   // Productivity, Entertainment and Sleep as in the original spreadsheet (columns BK, BL and BM of its Data tab):
@@ -4000,7 +4009,7 @@ function rateDay(row){
     const slots=row[i+2]??0;
     logged+=slots;
     balance+=a.points*100*slots;
-    if(a.points)sums[a.points>0?0:a.id==='3.01'?2:1]+=a.points*slots;
+    if(a.points)sums[pointWeights.indexOf(excelWeight(a))]+=a.points*slots;
   }
   return {day:row[0],logged,balance,score:logged?100+balance/logged:null,shares:logged?sums.map(sum=>sum/logged):[null,null,null]};
 }
@@ -4355,7 +4364,7 @@ function planLedgerImport(data,replaceBrowserEntries=false){
       const taken=new Set(available.flatMap(a=>[a.id,a.code]));
       let key=code;
       if(taken.has(key))key=Array.from({length:99},(_,i)=>code.split('.')[0]+'.'+String(i+1).padStart(2,'0')).find(c=>!taken.has(c));
-      const entry={code:key,name:details.name,screen:screens.some(s=>s.name===details.screen)?details.screen:'Unknown',points:validPoints(details.points)?details.points:0};
+      const entry={code:key,name:details.name,screen:screens.some(s=>s.name===details.screen)?details.screen:'Unknown',points:0};
       if(key&&validActivity(entry)){
         activity={id:key,code:key,name:entry.name,i:available.length};
         available.push(activity);created.push(entry);
@@ -4420,12 +4429,12 @@ function planLedgerImport(data,replaceBrowserEntries=false){
   }
   return {changes,disciplineChanges,weightChanges,newActivities,added,replaced,conflicts,unknown,invalid,review};
 }
-function importDayRating(slots,catalogue,weight){
+function importDayRating(slots,catalogue){
   let logged=0,points=0;
   for(const slot of slots){
     if(slot==='-')continue;
     logged++;
-    points+=weight(catalogue[slot.charCodeAt(0)-65]);
+    points+=originalRatingPoints(catalogue[slot.charCodeAt(0)-65]);
   }
   return {logged,points,rating:logged?ratingText(100+100*points/logged)+(logged<48?' (provisional)':''):'Pending'};
 }
@@ -4437,12 +4446,11 @@ function renderImportDays(plan){
     const after=plan.changes.get(day)??before;
     const additions=[...after].filter((slot,i)=>slot!==before[i]&&before[i]==='-').length;
     const replacements=[...after].filter((slot,i)=>slot!==before[i]&&before[i]!=='-').length;
-    const original=importDayRating(after,catalogue,originalRatingPoints);
-    const current=importDayRating(after,catalogue,a=>a.points);
+    const current=importDayRating(after,catalogue);
     const details=element('details',undefined,'import-day');
-    const summary=element('summary',fmt(day)+' · '+original.logged+'/48 slots after merge · '+additions+' to add'+(replacements?' · '+replacements+' to replace':''));
-    const excelPoints=(original.points>0?'+':'')+decimal.format(original.points);
-    summary.append(element('span','Daily rating '+current.rating+' · Original Excel rating '+original.rating+' · Excel weight total '+excelPoints+' points','small import-day-info'));
+    const summary=element('summary',fmt(day)+' · '+current.logged+'/48 slots after merge · '+additions+' to add'+(replacements?' · '+replacements+' to replace':''));
+    const excelPoints=(current.points>0?'+':'')+decimal.format(current.points);
+    summary.append(element('span','Daily rating '+current.rating+' · Excel weight total '+excelPoints+' points','small import-day-info'));
     if(discipline){
       const show=value=>value===null?'blank':focusNumber.format(value);
       // Focus is calculated from the time log, so an imported value is not shown.
