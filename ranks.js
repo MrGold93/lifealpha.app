@@ -101,5 +101,18 @@ window.lifeRanks = (() => {
     const now = latest(end), average = now.length ? mean(now) : null
     return { rank: days.length < placement || average === null ? 0 : rankFor(average, curve), days: days.length, placement, best, average }
   }
-  return { ranks, badge, defaults, validCurve, starts, placement, highest, measure, curve: defaults }
+  // The rank of a year: the average rating of its last quarter, up to the day `end`.
+  // A quarter needs 14 fully logged days. Without them, the quarter before it in the same year counts.
+  function measureYear(ratings, end, curve) {
+    const date = new Date(end * 86400000), year = date.getUTCFullYear()
+    for (let quarter = Math.floor(date.getUTCMonth() / 3); quarter >= 0; quarter--) {
+      const [from, next] = [quarter, quarter + 1].map(q => Date.UTC(year, q * 3, 1) / 86400000), scores = []
+      for (let day = from; day < next && day <= end; day++) { const r = ratings.get(day); if (r?.logged === 48 && Number.isFinite(r.score)) scores.push(r.score) }
+      if (scores.length < placement) continue
+      const average = scores.reduce((a, b) => a + b, 0) / scores.length
+      return { rank: rankFor(average, curve), average, days: scores.length, quarter: `Q${quarter + 1} ${year}` }
+    }
+    return { rank: 0, average: null, days: 0, quarter: null }
+  }
+  return { ranks, badge, defaults, validCurve, starts, placement, highest, measure, measureYear, curve: defaults }
 })()
