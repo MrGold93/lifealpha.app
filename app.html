@@ -741,12 +741,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   </section>
   <section class="card" aria-labelledby="ratingTitle">
     <div class="heading">
-      <div><h2 id="ratingTitle">Day-by-day results</h2><p>Higher Productivity and Entertainment percentages are greener. Sleep is greenest at −33.33%. Collapsed weeks average imported percentages over the trailing seven days.</p></div>
+      <div><h2 id="ratingTitle">Day-by-day results</h2><p>Higher Productivity and Entertainment percentages are greener. Sleep is greenest at −33.33%. Collapsed weeks average the fully logged days of the trailing seven days.</p></div>
       <div class="buttons"><label class="weekday-option"><input id="ratingWeeks" type="checkbox" checked> Collapse older weeks</label><label class="small">Sort by <select id="ratingSort"><option value="date">Newest first</option><option value="score">Highest rating</option></select></label></div>
     </div>
     <div class="table-scroll"><table id="ratingTable"></table></div>
     <div class="toolbar rating-pager"><span id="ratingPager" class="small" role="status"></span><div class="buttons"><button class="btn" id="ratingPrev">Previous</button><button class="btn" id="ratingNext">Next</button></div></div>
-    <details class="rating-method"><summary>How daily ratings and Excel points work</summary><p class="small">Productivity, Entertainment and Sleep come from columns BK, BL and BM of the Data tab. A dash means no value was imported for that day or rolling period.</p><p class="small">Partial days show provisional ratings. An average of +0.25 points per logged slot gives a 125.0% daily rating.</p></details>
+    <details class="rating-method"><summary>How daily ratings and Excel points work</summary><p class="small">Productivity, Entertainment and Sleep are calculated from the logged activities of each day, imported or entered here, with the formula of columns BK, BL and BM of the Data tab: Productivity is the share of logged slots with activities that add points, Entertainment is the share with gaming, screen activity and socialising, and Sleep is the share asleep. The last two count as negative, and 100% plus all three is the daily rating.</p><p class="small">Partial days show provisional ratings. An average of +0.25 points per logged slot gives a 125.0% daily rating.</p></details>
   </section>
   </div>
 </div>
@@ -3980,12 +3980,16 @@ window.addEventListener('afterprint',()=>{
 function originalRatingPoints({id}){return ratingCredits.has(id)?1:ratingDeductions.has(id)?-1:0;}
 function rateDay(row){
   let balance=0,logged=0;
+  // Productivity, Entertainment and Sleep as in the original spreadsheet (columns BK, BL and BM of its Data tab):
+  // the share of the logged slots that add points, that take points away, and that are sleep. The last two count as negative.
+  const sums=[0,0,0];
   for(const [i,a] of activities.entries()){
     const slots=row[i+2]??0;
     logged+=slots;
     balance+=a.points*100*slots;
+    if(a.points)sums[a.points>0?0:a.id==='3.01'?2:1]+=a.points*slots;
   }
-  return {day:row[0],logged,balance,score:logged?100+balance/logged:null};
+  return {day:row[0],logged,balance,score:logged?100+balance/logged:null,shares:logged?sums.map(sum=>sum/logged):[null,null,null]};
 }
 function buildRatings(){
   dailyRatings=new Map(currentDays.map(row=>[row[0],rateDay(row)]));
@@ -4015,7 +4019,7 @@ function renderRatings(){
   const rollingScale=[Math.min(...rollingValues),Math.max(...rollingValues)];
   const dailyScale=[Math.min(...completeValues),Math.max(...completeValues)];
   const weightScales=excelWeightNames.map((name,i)=>{
-    const values=all.map(r=>importedExcelWeights[r.day]?.[i]).filter(Number.isFinite);
+    const values=all.filter(r=>r.logged===48).map(r=>r.shares[i]);
     const scores=values.map(value=>excelWeightColorValue(name,value));
     if(name==='Sleep')return [Math.min(0,...scores)||-1,0];
     return scores.length?[Math.min(...scores),Math.max(...scores)]:[0,1];
@@ -4060,10 +4064,12 @@ function renderRatings(){
     }
     const collapsed=record.toggle&&!record.expanded;
     const weights=excelWeightNames.map((name,i)=>{
-      const value=collapsed?rollingRating(r.day,7,rating=>importedExcelWeights[rating.day]?.[i]).value:importedExcelWeights[r.day]?.[i];
+      const value=collapsed?rollingRating(r.day,7,rating=>rating.shares[i]).value:r.shares[i];
       const cell=element('td',undefined,'num');
-      cell.append(value==null?'—':heatBadge(percentShare(value),excelWeightColorValue(name,value),weightScales[i]));
-      const source=collapsed?'7-day average of imported percentages':'Imported daily percentage';
+      if(value===null)cell.append('—');
+      else if(collapsed||r.logged===48)cell.append(heatBadge(percentShare(value),excelWeightColorValue(name,value),weightScales[i]));
+      else cell.append(percentShare(value));
+      const source=collapsed?'7-day average of fully logged days':'Share of the '+r.logged+' logged slots';
       cell.title=source+(name==='Sleep'?' · Closest to −33.33% is greener.':' · Higher is greener.');
       return cell;
     });

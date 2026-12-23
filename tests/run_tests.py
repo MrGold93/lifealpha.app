@@ -193,6 +193,34 @@ async def test_import_plain(browser):
 
 DASHBOARD = "[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).map(n=>n.id)"
 
+async def test_daily_shares(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "shares@example.com")
+    # Percentages imported while the day was still half empty: the ones of the finished day replace them.
+    today = await p.evaluate("(()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5})()")
+    await p.evaluate("""day=>{localStorage.setItem('time-ledger-state-v2:'+window.ledgerCloud.uid,JSON.stringify({savedAt:Date.now()+1000,importedExcelWeights:{[day]:[.5,-.5,0]}}))}""", today)
+    await p.reload(); await p.wait_for_timeout(1500)
+    async def enter(first, last, activity):
+        await p.focus(f".slot[data-slot='{first}']"); await p.keyboard.down("Shift")
+        for _ in range(last - first): await p.keyboard.press("ArrowDown")
+        await p.keyboard.up("Shift"); await p.keyboard.press("Enter"); await p.wait_for_timeout(150)
+        await p.fill("#activitySearch", activity); await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(250)
+    async def row():
+        await p.evaluate("location.hash='#ratings'"); await p.wait_for_timeout(300)
+        if await p.is_checked("#ratingWeeks"): await p.uncheck("#ratingWeeks")
+        cells = await p.locator("#ratingTable tbody tr >> nth=0").locator("td").all_inner_texts()
+        await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
+        return [c.replace("\u2212", "-") for c in cells[-3:]], cells[-4]
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryToday")
+    await enter(0, 15, "Sleep"); await enter(16, 19, "Work")
+    values, _ = await row()
+    check("shares: a day entered on the website has all three, out of its logged slots", [v.split("%")[0] for v in values] == ["20.0", "0.0", "-80.0"], str(values))
+    await enter(20, 33, "Work"); await enter(34, 39, "Gaming"); await enter(40, 47, "Meals")
+    values, rating = await row()
+    check("shares: the finished day is right and replaces old imported values", [v.split("%")[0] for v in values] == ["37.5", "-12.5", "-33.3"], str(values))
+    check("shares: together they give the daily rating", rating.startswith("91.7"), rating)
+    check("no page errors (daily shares)", not errors, "; ".join(errors))
+
 async def test_versions(browser):
     errors = []; p = await new_page(browser, errors)
     lines = [l.split(" | ") for l in (ROOT / "versions.txt").read_text(encoding="utf-8").splitlines() if l]
@@ -637,7 +665,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_resources, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_daily_shares, test_resources, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
