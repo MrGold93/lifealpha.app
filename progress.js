@@ -284,6 +284,7 @@ function weeklyReport(history) {
 
 // ---------- achievements ----------
 const periods = ['Day','Week','Month','Quarter','Half-year','Year']
+const periodNames = [['day','days'],['week','weeks'],['month','months'],['quarter','quarters'],['half-year','half-years'],['year','years']]
 function bounds(day, index) {
   const d = ledger.date(day)
   if (index < 2) {
@@ -298,7 +299,9 @@ function bounds(day, index) {
 function inputTrack(history, end, since = -Infinity) {
   const days = history.map(r => r.day)
   const track = { name: 'Daily inputs', icon: '📅', days, streak: ledger.loggingStreaks(days, end), level: 0 }
-  for (let i = periods.length - 1; i >= 0; i--) {
+  // How many of each calendar period have been filled completely.
+  track.totals = periods.map(() => 0)
+  for (let i = 0; i < periods.length; i++) {
     let earned = 0, last, run = 0, previous
     for (const day of days) {
       run = previous === day - 1 ? run + 1 : 1
@@ -307,7 +310,8 @@ function inputTrack(history, end, since = -Infinity) {
       const [a, b] = bounds(day, i)
       if (day === b && run >= b - a + 1) { earned++; last = day }
     }
-    if (earned) return { ...track, tier: periods[i], level: earned, last }
+    track.totals[i] = earned
+    if (earned) Object.assign(track, { tier: periods[i], level: earned, last })
   }
   return track
 }
@@ -316,7 +320,7 @@ function milestones(track) {
   <p>Streak ${track.streak.current} · Best ${number(track.streak.longest)}${track.level ? ' · ' + track.icon + ' ' + track.tier + ' × ' + number(track.level) : ''}</p></div>
   <div class="pg-periods">${periods.map((name, i) => {
     const [a, b] = bounds(selected, i), n = track.days.filter(day => day >= a && day <= selected).length, target = b - a + 1
-    return `<div title="${ledger.fmt(a)} – ${ledger.fmt(b)} · All 48 slots per day"><div class="pg-row"><b>${name}</b><small>${n}/${target}${n === target ? ' ✓' : ''}</small></div>${bar(n / target)}</div>`
+    return `<div title="${ledger.fmt(a)} – ${ledger.fmt(b)} · All 48 slots per day"><div class="pg-row"><b>${name}</b><small>${n}/${target}${n === target ? ' ✓' : ''}</small></div>${bar(n / target)}<p class="pg-total"><b>${number(track.totals[i])}</b> ${periodNames[i][track.totals[i] === 1 ? 0 : 1]} completed</p></div>`
   }).join('')}</div></section>`
 }
 const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭']

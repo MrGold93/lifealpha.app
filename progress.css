@@ -82,6 +82,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-medal.earned{border-color:#d6ab4d}
 .pg-periods{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .pg-periods .pg-bar{margin-bottom:0}
+.pg-total{margin:8px 0 0;font-size:12px;color:var(--muted)}.pg-total b{display:block;font-size:22px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
 .pg-summary{display:grid;grid-template-columns:1.28fr 1fr;gap:12px}.pg-summary .pg-stats{margin-bottom:0}
 #pgRequirements{margin-top:0}
 #pgRequirements .card>.pg-row,#challengeRows>.pg-row{padding:8px 0;border-bottom:1px solid var(--line)}

@@ -454,8 +454,27 @@ async def test_progress(browser):
     await p.click("#pgProfile [data-act=xp]")
     check("recent XP: listed under How XP works", f"Last 7 days · +{gains[1]:,} XP" in await p.inner_text("#progressMessage"), await p.inner_text("#progressMessage"))
     await p.click("#closeProgressDialog")
+    # Every calendar period that is filled from its first to its last day counts once.
+    def completed(end):
+        days = [datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + n) for n in range(end)]
+        logged, total = set(days), [len(days), 0, 0, 0, 0, 0]
+        for d in days:
+            after = d + datetime.timedelta(days=1)
+            starts = [d - datetime.timedelta(days=6) if d.weekday() == 6 else None]
+            for span in (1, 3, 6, 12):
+                starts.append(datetime.date(d.year, d.month - span + 1, 1) if after.day == 1 and d.month % span == 0 else None)
+            for i, start in enumerate(starts, 1):
+                total[i] += start is not None and start in logged
+        return total
+    await tab("achievements")
+    totals = [int(x.replace(",", "")) for x in await p.locator("#pgInputs .pg-total b").all_inner_texts()]
+    check("daily inputs: shows how many of each period are completed", totals == completed(SAMPLE_DAYS) and totals[1] > 1, str(totals))
+    await tab("overview")
     await p.click("#progressBack"); await p.wait_for_timeout(200)
     check("progress: an earlier date shows the level at that point", f"{total - 70 - focus[-1]:,} XP" in await p.inner_text("#pgProfile"))
+    await tab("achievements")
+    check("daily inputs: an earlier date shows the totals at that point", int((await p.inner_text("#pgInputs .pg-total b >> nth=0")).replace(",", "")) == SAMPLE_DAYS - 1)
+    await tab("overview")
     await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(400)
     day = await p.evaluate("document.getElementById('entryDate').value")
     check("progress: check-in opens that day in Data", p.url.endswith("#entry") and day == (datetime.date(1970,1,1)+datetime.timedelta(days=20000+SAMPLE_DAYS-2)).isoformat(), day)
