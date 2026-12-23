@@ -742,10 +742,14 @@ async def test_streaks(browser):
         slots[str(d)] = s
         rows.append([d, int("-" not in s)] + [s.count(chr(65 + i)) for i in range(len(activities))])
     ledger = json.dumps({"activities": activities, "days": rows, "slots": slots})
-    (TMP / "streaks.html").write_text('<!doctype html><script type="application/json" id="portableLedger">{"savedAt":0}</script><script type="application/json" id="focusWorkbookData">{}</script>'
+    # Discipline: work gives 5 Focus points a day. J.R. cancels them out on one day and outweighs them on another.
+    # N.R. earns points on the day without work.
+    focus = json.dumps({str(end - 5): [0, None, 10], str(end - 2): [-5, None, 0], str(end - 9): [-30, None, 0]})
+    (TMP / "streaks.html").write_text('<!doctype html><script type="application/json" id="portableLedger">{"savedAt":0}</script>'
+        f'<script type="application/json" id="focusWorkbookData">{focus}</script>'
         f'<script type="application/json" id="ledgerData">{ledger}</script>')
     await sign_up(p, "streaks@example.com")
-    check("streaks: a new account starts at zero", (await p.inner_text("#pgStreaks")).count("Not logged yet") == 7)
+    check("streaks: a new account starts at zero", (await p.inner_text("#pgStreaks")).count("Not logged yet") == 8)
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "streaks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
@@ -758,15 +762,18 @@ async def test_streaks(browser):
     # current days, best days, weeks in a row, days in the last 30
     values, status = await on(end)
     expected = {"Logging": [39, 39, 6, 29], "Any productive activity": [5, 34, 6, 29], "Working": [5, 34, 6, 29], "Creating": [1, 1, 1, 1],
-                "Reading": [0, 10, 0, 0], "Learning": [0, 0, 0, 0], "Sport": [0, 1, 6, 4]}
+                "Reading": [0, 10, 0, 0], "Learning": [0, 0, 0, 0], "Sport": [0, 1, 6, 4], "Discipline": [2, 30, 6, 28]}
     weeks = lambda days: {(d + 3) // 7 for d in days}
     mondays = [d for d in range(start, end + 1) if (d + 3) % 7 == 0]
     expected["Sport"] = [0, 1, len(mondays), sum(d > end - 30 for d in mondays)]
-    for name in ("Logging", "Any productive activity", "Working"): expected[name][2] = len(weeks(range(start, end + 1)))
+    for name in ("Logging", "Any productive activity", "Working", "Discipline"): expected[name][2] = len(weeks(range(start, end + 1)))
     check("streaks: days, best, weeks and last 30 days are right", values == expected, f"{values} vs {expected}")
     check("streaks: an unfinished day keeps the logging streak open", status["Logging"].startswith("Not on"), str(status))
     check("streaks: a partly logged day counts for an activity", status["Creating"].startswith("✓ Done"), str(status))
+    values, status = await on(end - 2)
+    check("streaks: a day without discipline points does not count", status["Discipline"].startswith("Not on") and status["Working"].startswith("✓ Done"), str(status))
     values, status = await on(end - 5)
+    check("streaks: discipline counts on a day without work", status["Discipline"].startswith("✓ Done"), str(status))
     check("streaks: a missed day keeps the streak until the day is over", values["Working"][:2] == [34, 34] and status["Working"].startswith("Not on"), str(values))
     values, _ = await on(end - 4)
     check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [1, 34] and values["Creating"][:2] == [0, 0], str(values))
