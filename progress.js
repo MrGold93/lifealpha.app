@@ -55,18 +55,20 @@ const settings = {
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 const active = i => settings.enabled[i]
-// Weekly targets of the star graph's points: hours for Work / Creation and the challenges, days for the other two.
+// Weekly targets of the star graph's points: hours for Work / Creation and the challenges, days for the time log.
+// Discipline has points instead: the average of a day (J.R. + Focus + N.R.) that counts as 100%.
 // null: seven times the hours per day of the weekly challenge.
 const starDays = days => Number.isInteger(days) && days >= 1 && days <= 7
 const starHours = hours => hours > 0 && hours <= 168 && Number.isInteger(2 * hours)
 settings.star = {
   workWeek: starHours(saved?.star?.workWeek) ? saved.star.workWeek : null,
   challengeWeeks: challenges.map((_, i) => starHours(saved?.star?.challengeWeeks?.[i]) ? saved.star.challengeWeeks[i] : null),
-  discipline: starDays(saved?.star?.discipline) ? saved.star.discipline : 7,
+  disciplinePoints: saved?.star?.disciplinePoints >= 1 && saved.star.disciplinePoints <= 1000 ? Math.round(saved.star.disciplinePoints) : 200,
   timeLog: starDays(saved?.star?.timeLog) ? saved.star.timeLog : 7
 }
 const workWeek = () => settings.star.workWeek ?? 7 * settings.rules.hours[0]
 const challengeWeek = i => settings.star.challengeWeeks[i] ?? 7 * settings.rules.hours[i]
+const starPoints = points => Number.isInteger(points) && points >= 1 && points <= 1000
 const goalDays = { daily: 7, weekdays: 5, weekends: 2 }
 const checked = day => settings.checked.includes(day)
 
@@ -459,7 +461,9 @@ function goalMetrics() {
     const count = dates.filter(met).length, due = dates.length * perWeek / 7
     return [name, Math.min(count, due), due, `${what} on ${count} of ${dates.length} days · Goal ${perWeek} ${perWeek === 1 ? 'day' : 'days'} a week`]
   }
-  axes.push(daysMet('Discipline', day => disciplineDone(focus, day), settings.star.discipline, 'All three values'), daysMet('Time log', day => logged(day) === FULL_DAY, settings.star.timeLog, 'All 48 slots'))
+  // Every day with discipline values counts, a day with a negative total as 0.
+  const pointsGoal = settings.star.disciplinePoints, points = mean(dates.filter(day => focus.has(day)).map(day => ({ sum: Math.max(0, focus.get(day).total) })), 'sum')
+  axes.push(['Discipline', Math.min(points ?? 0, pointsGoal), points === null ? 0 : pointsGoal, (points === null ? '' : 'Avg ' + number(points) + ' points a day · ') + 'Goal ' + pointsGoal + ' points a day'], daysMet('Time log', day => logged(day) === FULL_DAY, settings.star.timeLog, 'All 48 slots'))
   return axes
 }
 // The average daily rating of the days in the graph, shown like the overall score on a player card.
@@ -843,7 +847,7 @@ function renderStarGoals() {
   const weekly = ledger.goals.length ? [] : challenges.map(([name], i) => active(i) ? row(name, 'Total time in a week', field('starChallenge' + i, name, challengeWeek(i), 'hours / week', 168, .5)) : '')
   el('starRows').innerHTML = [
     row('Work / Creation', 'Work and Creation together', field('starWork', 'Work / Creation', workWeek(), 'hours / week', 168, .5)), ...own, ...weekly,
-    row('Discipline', 'Days with J.R., Focus and N.R. recorded', field('starDiscipline', 'Discipline', settings.star.discipline, 'days / week', 7, 1)),
+    row('Discipline', 'J.R. + Focus + N.R., the average of a day', field('starDiscipline', 'Discipline', settings.star.disciplinePoints, 'points / day', 1000, 1)),
     row('Time log', 'Days with all 48 slots filled', field('starTimeLog', 'Time log', settings.star.timeLog, 'days / week', 7, 1))
   ].join('')
   el('starStatus').textContent = ''
@@ -856,9 +860,9 @@ el('starForm').addEventListener('submit', event => {
   const next = {
     workWeek: hours('starWork', star.workWeek, workWeek()),
     challengeWeeks: star.challengeWeeks.map((week, i) => hours('starChallenge' + i, week, challengeWeek(i))),
-    discipline: el('starDiscipline').valueAsNumber, timeLog: el('starTimeLog').valueAsNumber
+    disciplinePoints: el('starDiscipline').valueAsNumber, timeLog: el('starTimeLog').valueAsNumber
   }
-  if (![next.workWeek, ...next.challengeWeeks].every(week => week === null || starHours(week)) || !starDays(next.discipline) || !starDays(next.timeLog)) { el('starStatus').textContent = 'Use half-hour steps and 1 to 7 days.'; return }
+  if (![next.workWeek, ...next.challengeWeeks].every(week => week === null || starHours(week)) || !starPoints(next.disciplinePoints) || !starDays(next.timeLog)) { el('starStatus').textContent = 'Use half-hour steps, whole points and 1 to 7 days.'; return }
   settings.star = next
   // A goal of the person's own is stored per day, in whole minutes.
   ledger.goals.forEach((goal, i) => {
