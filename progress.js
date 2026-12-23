@@ -444,7 +444,7 @@ function goalMetrics() {
   axes.push(['Discipline', dates.filter(day => disciplineDone(focus, day)).length, dates.length, 'All three values'], ['Time log', dates.filter(day => logged(day) === FULL_DAY).length, dates.length, 'All 48 slots'])
   return axes
 }
-// The average daily rating of the days in the graph, shown like the overall score on a player card.
+// The average daily rating of the last 90 days, shown like the overall score on a player card.
 function overallScore() {
   const span = n => rows.filter(r => r.day > selected - n && r.day <= selected)
   const quarter = span(90), score = mean(quarter, 'rating'), whole = value => value === null ? '—' : Math.round(value)

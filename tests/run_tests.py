@@ -290,7 +290,7 @@ async def test_progress(browser):
     # The graph covers 14 days and the overall score 90, both ending on the shown day.
     last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     async def after(days):
-        await p.fill("#", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#", "change"); await p.wait_for_timeout(150)
+        await p.fill("#progressDay", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#progressDay", "change"); await p.wait_for_timeout(150)
         log = await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].at(-1).textContent")
         return log.split(" · ")[1], await p.inner_text("#pgOverall small >> nth=1")
     check("goal balance: the graph covers 14 days", "Last 14 days" in await p.inner_text("#pgRadar") and [(await after(n))[0] for n in (0, 13, 14)] == ["100%", "7%", "0%"], str([await after(n) for n in (0, 13, 14)]))
