@@ -3944,13 +3944,13 @@ function renderReportRecs(span,cur,m,T){
 }
 // ---------- what to do more and less ----------
 const driverOutcomes=[
-  {key:'rating',name:'Daily rating',unit:' points',text:'Your daily rating is calculated from the time you log, so part of the same-day link is built in. The next day is not, so a next-day link says more.'},
-  {key:'productive',name:'Productive time',unit:' h',text:'Productive activities are part of productive time, so they are only compared with the next day.'},
-  {key:'goals',name:'Goals',unit:' points',text:'Goals is the share of your star graph goals that a day reached. Part of the same-day link is built in, because the goals count logged time.'}
+  {key:'rating',name:'Daily rating',unit:' points',least:1,text:'Your daily rating is calculated from the time you log, so part of the same-day link is built in. The next day is not, so a next-day link says more.'},
+  {key:'productive',name:'Productive time',unit:' h',least:.25,text:'Productive activities are part of productive time, so they are only compared with the next day.'},
+  {key:'goals',name:'Goals',unit:' points',least:1,text:'Goals is the share of your star graph goals that a day reached. Part of the same-day link is built in, because the goals count logged time.'}
 ];
 let driverOutcome='rating';
 // Time that is never suggested to cut, whatever the numbers say.
-const protectedTime=new Set(['2.01','2.02','2.06','4.01']);
+const protectedTime=new Set(['1.04','2.01','2.02','2.03','2.06','4.01']);
 function driverDays(end){
   const letters=new Map(activities.map((a,i)=>[a.id,String.fromCharCode(65+i)]));
   const sleepSlots=new Set(activities.flatMap((a,i)=>a.group===groups[2]?[String.fromCharCode(65+i)]:[]));
@@ -3979,8 +3979,8 @@ function driverFactors(outcome){
     {name:'A productive block of 90 min or longer',value:d=>d.block,own:productive},
     {name:'Screens after 23:00',value:d=>d.late},
     {name:'Gaming before noon',value:d=>d.morningGame},
-    {name:'Sleep under 7 h',value:d=>d.short},
-    {name:'Sleep of 9 h or more',value:d=>d.long},
+    {name:'Sleep under 7 h',value:d=>d.short,adviceless:true},
+    {name:'Sleep of 9 h or more',value:d=>d.long,adviceless:true},
     {name:'In bed before midnight',value:d=>d.bed},
     {name:'Up by 08:00',value:d=>d.wake}
   ];
@@ -3993,7 +3993,9 @@ function renderDrivers(end){
   }));
   const shares=spec.key==='goals'?progress.goalShares():null;
   const links=window.lifeDrivers.find(days,driverFactors(spec.key),d=>shares?shares.get(d.day):d[spec.key]);
-  const more=links.filter(l=>l.effect>0).slice(0,6),less=links.filter(l=>l.effect<0&&!l.factor.keep).reverse().slice(0,6);
+  // Only links large enough to notice become advice. The length of sleep stays in the table: advice to sleep less would not be healthy.
+  const advice=links.filter(l=>!l.factor.adviceless&&Math.abs(l.effect)>=spec.least);
+  const more=advice.filter(l=>l.effect>0).slice(0,6),less=advice.filter(l=>l.effect<0&&!l.factor.keep).reverse().slice(0,6);
   const signed=n=>signedHours(n,1)+spec.unit,hours=h=>h<1?h*60+' min':h+' h';
   const isHigh=l=>d=>l.factor.value(d)>=l.side.high;
   const against=l=>!l.factor.hours?'Days with it, against days without':
@@ -4026,7 +4028,7 @@ function renderDrivers(end){
     const line=body.insertRow(),head=element('th',l.factor.name);head.scope='row';line.append(head);
     for(const x of [l.same,l.next])line.append(element('td',x?signed(x.difference)+(x.clear?'':' (not clear)'):'—','num'),element('td',x?signedHours(x.r):'—','num'));
   }
-  $('driverNote').textContent='Every day is compared only with days of the same quarter and the same part of the week, so a good year or a weekend does not distort the result. A link shows what goes together in your log, not what causes it. Time with people, meals and sleep are never suggested to cut.';
+  $('driverNote').textContent='Every day is compared only with days of the same quarter and the same part of the week, so a good year or a weekend does not distort the result. A link shows what goes together in your log, not what causes it. Sleep, meals, sport, nature and time with people are never suggested to cut.';
 }
 function renderInsights(){
   const asOf=clamp(insightAsOf??latest,completeDates[Math.min(13,completeDates.length-1)]??first,last);
