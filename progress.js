@@ -291,8 +291,9 @@ function overallScore() {
   const quarter = span(90), score = mean(quarter, 'rating'), whole = value => value === null ? '—' : Math.round(value)
   // A day has a rating once all 48 slots are logged. Until then the card shows the last rated day, under its own date.
   const rated = rows.findLast(r => r.day <= selected), day = !rated || rated.day === selected ? 'This day' : ledger.fmt(rated.day).replace(/ \d{4}$/, '')
-  const tier = score === null ? '' : score >= 75 ? 'gold' : score >= 60 ? 'silver' : 'bronze'
-  return `<div class="pg-overall ${tier}" id="pgOverall" title="Bronze below 60, silver from 60, gold from 75">
+  // The colour follows the overall rating as shown, so a card that says 60 has the colour of 60.
+  const [silver, gold] = settings.rules.overall, tier = score === null ? '' : whole(score) >= gold ? 'gold' : whole(score) >= silver ? 'silver' : 'bronze'
+  return `<div class="pg-overall ${tier}" id="pgOverall" title="Colour of the overall rating: bronze below ${silver}, silver from ${silver}, gold from ${gold}">
   <div class="pg-ovr"><strong>${whole(score)}</strong><small>Overall</small></div>
   <div><b>Daily rating</b><small>${quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90'}</small>
   <div class="pg-ovr-stats">${stat(day, whole(rated?.rating ?? null))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`

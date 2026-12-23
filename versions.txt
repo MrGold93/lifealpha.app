@@ -27,3 +27,4 @@
 27 | 2026-12-23 | Goal balance periods | The star graph covers the last 14 days and the overall rating the last 90.
 28 | 2026-12-23 | Rank on the home page | The home page shows the rank badge next to the character and the overall daily rating below Goal balance.
 29 | 2026-12-23 | XP this year | The XP bar and its labels also show how much XP you earned this year.
+30 | 2026-12-23 | Overall rating colours | The card below Goal balance takes its colour from the overall rating. Set in Admin where silver and gold start.

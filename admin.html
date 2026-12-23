@@ -31,6 +31,8 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .save{position:sticky;bottom:34px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;box-shadow:0 6px 24px #17282018}
 .reasons{margin-top:18px}.reasons summary{cursor:pointer;font-weight:650}.reasons ul{columns:2;gap:24px;margin:12px 0 0;padding-left:18px}.reasons li{margin-bottom:8px;break-inside:avoid}
 #ranksForm .sub{margin-bottom:18px}#curve{display:block;width:100%}#curve text{font-size:12px;fill:var(--muted);text-anchor:middle}.save label input{width:86px;margin-left:6px;padding:6px 8px;border:1px solid #cbdaca;border-radius:8px;font:inherit}
+.overall{margin-bottom:18px}.overall h2+p{color:var(--muted);font-size:13px;margin:4px 0 0}.colours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.colours>div{padding:14px 16px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-height:64px;box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}.colours label{display:flex;align-items:center;gap:8px}.colours input{width:78px;padding:6px 8px;border:1px solid #0004;border-radius:8px;background:#fff;color:#20262b;font:inherit}
+.colours .bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}.colours .silver{background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);color:#20262b}.colours .gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}@media(max-width:640px){.colours{grid-template-columns:1fr}}
 .ladder{margin-top:18px}#ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:12px}#ladder>div{text-align:center;font-size:12px;color:var(--muted)}#ladder b{display:block;color:var(--ink);font-size:13px}.rank-badge{display:block;width:100%;height:auto}td .rank-badge{width:62px}
 [hidden]{display:none!important}
 @media(max-width:760px){#ladder{grid-template-columns:repeat(3,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1fr)}.reasons ul{columns:1}}
@@ -64,6 +66,10 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
     </div>
   </div>
   <form id="requirementsForm" hidden>
+    <section class="card overall"><h2>Overall rating colours</h2><p>The card below Goal balance takes its colour from the overall rating, the 90-day average. Ratings run from 0 to 200.</p>
+      <div class="colours"><div class="bronze"><b>Bronze</b><span>below <output id="bronzeBelow"></output></span></div>
+      <div class="silver"><b>Silver</b><label>from <input required type="number" id="overall-0" min="1" max="199" step="1"></label></div>
+      <div class="gold"><b>Gold</b><label>from <input required type="number" id="overall-1" min="2" max="200" step="1"></label></div></div></section>
     <div class="pair">
       <section class="card"><h2>Level requirements</h2><p>Both minimums apply. Set days to zero for XP alone. After the last level, the final XP interval repeats.</p><div id="levelRules"></div></section>
       <section class="card"><h2>Badge requirements</h2><p>Calendar awards always require full calendar periods.</p><div id="badgeRules"></div></section>
@@ -102,7 +108,7 @@ const REASONS = [
   ['Meaning', 'Choose the daily goals that matter to you and track progress.']
 ];
 
-// Level and badge requirements of the admin's own account. They live in the account's saved state, next to its time log.
+// Level and badge requirements and the rating colours of the admin's own account. They live in the account's saved state, next to its time log.
 async function setUpRequirements(uid) {
   const { defaults, badgeRules, validRules, readRules } = window.progressRules;
   const localKey = 'time-ledger-state-v2:' + uid;
@@ -125,7 +131,9 @@ async function setUpRequirements(uid) {
     return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : 'Days', 1, max)}</div></div>`;
   }).join('');
   $('reasons').innerHTML = REASONS.map(([name, detail]) => `<li><b>${name}.</b> ${detail}</li>`).join('');
-  const fill = rules => { for (const key of ['xp', 'days', 'badges']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); };
+  const fill = rules => { for (const key of ['xp', 'days', 'badges', 'overall']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); showBronze(); };
+  const showBronze = () => { $('bronzeBelow').textContent = $('overall-0').value; };
+  $('overall-0').oninput = showBronze;
   const say = text => { $('feedback').textContent = text; };
   const submit = $('requirementsForm').querySelector('[type=submit]');
 
@@ -135,7 +143,8 @@ async function setUpRequirements(uid) {
   $('requirementsForm').onsubmit = async event => {
     event.preventDefault();
     const read = key => defaults[key].map((_, i) => $(key + '-' + i).valueAsNumber);
-    const edited = { xp: read('xp'), days: read('days'), badges: read('badges') };
+    const edited = { xp: read('xp'), days: read('days'), badges: read('badges'), overall: read('overall') };
+    if (!(edited.overall[0] < edited.overall[1])) return say('Gold must start above silver.');
     if (!validRules({ ...defaults, ...edited })) return say('Increase XP with every level and keep minimum days equal or increasing.');
     submit.disabled = true; say('Saving…');
     try {

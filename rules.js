@@ -1,4 +1,4 @@
-// Level and badge requirements and weekly challenges: the defaults, and the check for a person's own values.
+// Level and badge requirements, the colours of the overall rating and weekly challenges: the defaults, and the check for a person's own values.
 // Used by progress.js (the Dashboard) and admin.html (where an admin edits the requirements).
 window.progressRules = (() => {
   'use strict'
@@ -31,6 +31,7 @@ window.progressRules = (() => {
   }
   const defaults = {
     xp: thresholds, days: thresholds.map(() => 0), badges: badgeRules().map(rule => rule[1]),
+    overall: [60, 75],   // the overall rating at which the card in Goal balance turns silver and gold; bronze below
     hours: challenges.map(c => c[2]), frequency: challenges.map(c => c[3])
   }
   function validRules(candidate) {
@@ -41,6 +42,7 @@ window.progressRules = (() => {
         if (!Number.isSafeInteger(v) || v > 10000000) return false
         if (key === 'frequency') return v >= 1 && v <= 7
         if (key === 'badges') return v >= 1
+        if (key === 'overall') return v >= 1 && v <= 200 && (i === 0 || v > a[i - 1])
         return i === 0 ? v === 0 : key === 'xp' ? v > a[i - 1] : v >= a[i - 1]
       }))
   }
