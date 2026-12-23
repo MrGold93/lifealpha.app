@@ -22,3 +22,4 @@
 22 | 2026-12-23 | Ranks | Bronze, Silver, Gold and six top ranks next to your character, from your 14-day average against your highest. Set the bell curve in Admin. Needs version 15.
 23 | 2026-12-23 | Latest rating | Goal balance shows the rating of the last complete day while a day is not fully logged.
 24 | 2026-12-23 | No Consistency card | The Consistency card is gone from the Dashboard, and the daily check-in uses the whole row.
+22 | 2026-12-23 | Ranks | Bronze, Silver, Gold and six top ranks next to your character, from your 14-day average rating. Set the bell curve in Admin. Needs version 15.

@@ -275,12 +275,12 @@ async def test_ranks(browser):
     check("ranks: 24 of them, Bronze, Silver and Gold 1-6 and 6 top ranks", await p.evaluate("(n=>n.length===24&&new Set(n).size===24&&['Bronze','Silver','Gold'].every((m,i)=>[1,2,3,4,5,6].every(k=>n[i*6+k-1]===m+' '+k)))(lifeRanks.ranks.map(r=>r.name))"))
     check("ranks: every badge is a different picture", await p.evaluate("new Set(lifeRanks.ranks.map((r,i)=>lifeRanks.badge(i+1).replace(/rank\\d+/g,''))).size") == 24)
     check("ranks: a new account has none", await p.get_attribute("#pgProfile .pg-rank", "title") == "No rank yet")
-    # Ratings on a flat history with a chosen last two weeks: the share of the record decides the rank.
+    # Ratings on a flat history with a chosen last two weeks: their average decides the rank.
     measure = """([days,last])=>{const m=new Map();for(let d=1;d<=days;d++)m.set(d,{logged:48,score:d>days-14?last:100});m.set(days+1,{logged:20,score:500});const r=lifeRanks.measure(m,days+1,lifeRanks.defaults);return [r.rank,Math.round(r.best)]}"""
-    results = [(await p.evaluate(measure, [60, share]))[0] for share in (10, 53.9, 54, 76, 97.9, 98, 100)]
-    check("ranks: follow the share of the highest 14-day average", results == [1, 1, 2, 13, 23, 24, 24], str(results))
-    check("ranks: need 28 fully logged days", [(await p.evaluate(measure, [n, 100]))[0] for n in (27, 28)] == [0, 24])
-    check("ranks: equal steps of a bell curve", await p.evaluate("(s=>{const w=s.slice(2).map((v,i)=>v-s[i+1]);return s[0]===0&&Math.max(...w)-Math.min(...w)<1e-9&&Math.abs((s[1]+s[23])/2-76)<1e-9})(lifeRanks.starts(lifeRanks.defaults))"))
+    results = [(await p.evaluate(measure, [60, share]))[0] for share in (0, 9.9, 10, 80, 149.9, 150, 200)]
+    check("ranks: follow the 14-day average, up to 200%", results == [1, 1, 2, 13, 23, 24, 24], str(results))
+    check("ranks: need 14 fully logged days", [(await p.evaluate(measure, [n, 160]))[0] for n in (13, 14)] == [0, 24])
+    check("ranks: equal steps of a bell curve", await p.evaluate("(s=>{const w=s.slice(2).map((v,i)=>v-s[i+1]);return s[0]===0&&Math.max(...w)-Math.min(...w)<1e-9&&Math.abs((s[1]+s[23])/2-80)<1e-9})(lifeRanks.starts(lifeRanks.defaults))"))
     try:
         await p.evaluate("window.__ledgerFakeBackend.saveRankCurve({middle:50,spread:10})"); check("ranks: users cannot change the curve", False)
     except Exception as e:
@@ -299,8 +299,8 @@ async def test_ranks(browser):
     ladder = await p.locator("#ladder>div").all_inner_texts()
     check("admin ranks: counts the users of each rank", len(ladder) == 24 and [t.split("\n")[0] for t in ladder if "1 user" in t and "11 user" not in t] == [rank], str(ladder[:3]))
     check("admin ranks: shows the curve", await p.locator("#curve path").count() == 24)
-    await p.fill("#curveMiddle", "90"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(200)
-    check("admin ranks: refuses a curve that no one can top", "100% at most" in await p.inner_text("#curveFeedback"))
+    await p.fill("#curveMiddle", "140"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(200)
+    check("admin ranks: refuses a curve that no one can top", "below 200%" in await p.inner_text("#curveFeedback"))
     await p.fill("#curveMiddle", "20"); await p.fill("#curveSpread", "5"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(300)
     check("admin ranks: saved", "Saved for everyone" in await p.inner_text("#curveFeedback"))
     await p.set_viewport_size({"width": 390, "height": 844})

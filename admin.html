@@ -72,9 +72,9 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
     <details class="card reasons"><summary>12 reasons to return</summary><ul id="reasons"></ul></details>
   </form>
   <form id="ranksForm" hidden>
-    <p class="sub">A rank compares someone's latest 14-day average rating with their own highest 14-day average. The curve sets how much of that record each rank takes.</p>
+    <p class="sub">A rank places someone's latest 14-day average rating on this curve. Daily ratings run from 0% to 200%.</p>
     <div class="card" id="curveCard"><svg id="curve" viewBox="0 0 960 250" role="img" aria-label="Bell curve with the 24 ranks"></svg></div>
-    <div class="card save"><label>Middle of the curve (%) <input required type="number" id="curveMiddle" min="3" max="98" step="0.5"></label><label>Spread (%) <input required type="number" id="curveSpread" min="1" max="49" step="0.5"></label>
+    <div class="card save"><label>Middle of the curve (%) <input required type="number" id="curveMiddle" min="3" max="197" step="0.5"></label><label>Spread (%) <input required type="number" id="curveSpread" min="1" max="49.5" step="0.5"></label>
       <button type="submit">Save curve</button><button type="button" id="curveDefaults">Load defaults</button><span id="curveFeedback" role="status"></span></div>
     <div class="card ladder"><h2>Ranks</h2><div id="ladder"></div><p class="note" id="ladderNote"></p></div>
   </form>
@@ -158,7 +158,7 @@ async function setUpRequirements(uid) {
 // The ranks: one curve for every account, and how many accounts hold each rank.
 const rankOf = user => Number.isInteger(user.stats?.rank) && window.lifeRanks.ranks[user.stats.rank - 1] ? user.stats.rank : 0;
 async function setUpRanks() {
-  const { ranks, badge, defaults, validCurve, starts, placement } = window.lifeRanks;
+  const { ranks, badge, defaults, validCurve, starts, placement, highest } = window.lifeRanks;
   let users = [];
   const percent = value => value.toFixed(1).replace('.0', '') + '%';
   const read = () => ({ middle: $('curveMiddle').valueAsNumber, spread: $('curveSpread').valueAsNumber });
@@ -167,11 +167,11 @@ async function setUpRanks() {
   function draw() {
     const curve = read();
     if (!validCurve(curve)) return;
-    const from = starts(curve), x = share => share * 9.6, y = share => 200 - 170 * Math.exp(-(((share - curve.middle) / curve.spread) ** 2) / 2);
+    const from = starts(curve), x = rating => rating / highest * 960, y = share => 200 - 170 * Math.exp(-(((share - curve.middle) / curve.spread) ** 2) / 2);
     $('curve').innerHTML = ranks.map((rank, i) => {
-      const a = from[i], b = from[i + 1] ?? 100, line = Array.from({ length: 13 }, (_, k) => a + (b - a) * k / 12).map(s => x(s).toFixed(1) + ' ' + y(s).toFixed(1));
+      const a = from[i], b = from[i + 1] ?? highest, line = Array.from({ length: 13 }, (_, k) => a + (b - a) * k / 12).map(s => x(s).toFixed(1) + ' ' + y(s).toFixed(1));
       return b > a ? `<path d="M${x(a).toFixed(1)} 200L${line.join('L')}L${x(b).toFixed(1)} 200Z" fill="${rank.chart}" stroke="#fff"><title>${rank.name} · from ${percent(a)}</title></path>` : '';
-    }).join('') + [0, 20, 40, 60, 80, 100].map(s => `<text x="${Math.min(940, Math.max(14, x(s)))}" y="220">${s}%</text>`).join('') + '<text x="480" y="243">Share of the highest 14-day average</text>';
+    }).join('') + [0, 50, 100, 150, 200].map(s => `<text x="${Math.min(940, Math.max(14, x(s)))}" y="220">${s}%</text>`).join('') + '<text x="480" y="243">14-day average of the daily rating</text>';
     $('ladder').innerHTML = ranks.map((rank, i) => {
       const count = users.filter(user => rankOf(user) === i + 1).length;
       return `<div>${badge(i + 1)}<b>${rank.name}</b>${i ? 'from ' + percent(from[i]) : 'below ' + percent(from[1])} · ${count} ${count === 1 ? 'user' : 'users'}</div>`;
@@ -179,7 +179,7 @@ async function setUpRanks() {
     const without = users.filter(user => !rankOf(user)).length;
     $('ladderNote').textContent = `${without} ${without === 1 ? 'account has' : 'accounts have'} no rank yet. A first rank takes ${placement} fully logged days. Ranks update when someone opens the app.`;
   }
-  $('ranksForm').oninput = () => { say(validCurve(read()) ? '' : 'The middle plus twice the spread can be 100% at most, and minus twice the spread must stay above 0%.'); draw(); };
+  $('ranksForm').oninput = () => { say(validCurve(read()) ? '' : 'The middle plus twice the spread must stay below 200%, and minus twice the spread above 0%.'); draw(); };
   $('curveDefaults').onclick = () => { fill(defaults); say('Defaults loaded. Save to use them.'); };
   $('ranksForm').onsubmit = async event => {
     event.preventDefault();

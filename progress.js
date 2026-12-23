@@ -105,7 +105,7 @@ function rankBadge(end) {
 }
 function showRanks(end) {
   const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best } = rankAt(end)
-  const status = rank ? `14-day average ${number(average)}% · Your highest ${number(best)}%` :
+  const status = rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}` :
     days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
