@@ -220,7 +220,126 @@ const goalBooks = {
   '3.01': ['Why We Sleep', 'Matthew Walker', 'What sleep does for body and mind.']
 }
 
+// ---------- my list: status, rating and review ----------
+const kinds = {
+  book: { name: 'Book', states: { want: 'Want to read', now: 'Reading', done: 'Read' } },
+  course: { name: 'Course or seminar', states: { want: 'Want to take', now: 'Taking', done: 'Completed' } },
+  product: { name: 'Product', states: { want: 'Want it', done: 'Have it' } }
+}
+const maxItems = 300, maxReview = 1000
+const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
+// The items recommended on this page. One that a person typed in gets the same spelling.
+const recommended = new Map([...Object.values(resourceFields).flatMap(field => [...field.books.map(([name, by]) => ({ kind: 'book', name, by })),
+  ...field.courses.map(([name, by]) => ({ kind: 'course', name, by })), ...field.products.map(([name]) => ({ kind: 'product', name, by: '' }))]),
+  ...Object.values(goalBooks).map(([name, by]) => ({ kind: 'book', name, by }))].map(item => [itemKey(item), item]))
+// Items from a saved account or from another person's account: anything unexpected is dropped.
+function readItems(saved) {
+  const items = new Map()
+  for (const item of Array.isArray(saved) ? saved.slice(0, maxItems) : []) {
+    if (!Object.hasOwn(kinds, item?.kind) || typeof item.name !== 'string' || !item.name.trim() || !Object.hasOwn(kinds[item.kind].states, item.status)) continue
+    const text = (value, length) => typeof value === 'string' ? value.trim().slice(0, length) : ''
+    const clean = { kind: item.kind, name: text(item.name, 120), by: text(item.by, 120), status: item.status,
+      rating: Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5 ? item.rating : 0, review: text(item.review, maxReview) }
+    items.set(itemKey(clean), Object.assign(clean, recommended.get(itemKey(clean))))
+  }
+  return [...items.values()]
+}
+const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n }
+// Shows and changes the list. `library` is { items, share }: share is null until the person has chosen.
+function myList(library, fieldName, save) {
+  const find = item => library.items.find(other => itemKey(other) === itemKey(item))
+  const updates = new Set(), box = el('section', '', 'card my-list'), rows = el('div', '', 'my-list-rows'), count = el('p')
+  const changed = () => { save(); for (const update of updates) update() }
+  // The same item can be on the page twice, in the list and among the recommendations: both follow every change.
+  function controls(item) {
+    const { states } = kinds[item.kind], root = el('div', '', 'item-controls'), status = el('select'), stars = el('div', '', 'item-stars'), review = el('details'), summary = el('summary'), text = el('textarea'), done = el('button', 'Save review', 'btn')
+    status.setAttribute('aria-label', 'Status of ' + item.name)
+    status.append(new Option('Add to my list', ''), ...Object.entries(states).map(([value, name]) => new Option(name, value)))
+    status.onchange = () => {
+      const saved = find(item)
+      if (!status.value) library.items.splice(library.items.indexOf(saved), 1)
+      else if (saved) saved.status = status.value
+      else if (library.items.length < maxItems) library.items.push({ kind: item.kind, name: item.name, by: item.by ?? '', status: status.value, rating: 0, review: '' })
+      changed()
+      if (status.value && library.share === null) askToShare()
+    }
+    stars.setAttribute('role', 'group'); stars.setAttribute('aria-label', 'Rating of ' + item.name)
+    const buttons = [1, 2, 3, 4, 5].map(n => {
+      const star = el('button', '★'); star.type = 'button'; star.setAttribute('aria-label', n + (n === 1 ? ' star' : ' stars'))
+      star.onclick = () => { const saved = find(item); saved.rating = saved.rating === n ? 0 : n; changed() }
+      return star
+    })
+    stars.append(...buttons)
+    text.maxLength = maxReview; text.rows = 3; text.setAttribute('aria-label', 'Review of ' + item.name); text.placeholder = 'What did you take from it? Who would it help?'
+    const keep = () => { const saved = find(item); if (saved && saved.review !== text.value.trim()) { saved.review = text.value.trim(); changed() } }
+    text.onchange = keep
+    done.type = 'button'; done.onclick = () => { keep(); review.open = false }
+    review.append(summary, text, done)
+    const update = () => {
+      const saved = find(item), tried = !!saved && saved.status !== 'want'
+      status.value = saved?.status ?? ''
+      root.classList.toggle('saved', !!saved)
+      stars.hidden = review.hidden = !tried
+      buttons.forEach((star, i) => { star.classList.toggle('on', i < (saved?.rating ?? 0)); star.setAttribute('aria-pressed', String(i + 1 === saved?.rating)) })
+      summary.textContent = saved?.review ? 'My review' : 'Write a review'
+      if (document.activeElement !== text) text.value = saved?.review ?? ''
+    }
+    updates.add(update); update()
+    root.append(status, stars, review)
+    return { root, update }
+  }
+  // ---- the list itself ----
+  const shown = new Map()
+  function updateRows() {
+    for (const [key, { row, update }] of shown) if (!library.items.some(item => itemKey(item) === key)) { row.remove(); updates.delete(update); shown.delete(key) }
+    for (const item of library.items) if (!shown.has(itemKey(item))) {
+      const row = el('div', '', 'my-list-row'), words = el('div'), { root, update } = controls(item)
+      words.append(el('b', item.name), el('small', [kinds[item.kind].name, item.by].filter(Boolean).join(' · ')))
+      row.append(words, root); rows.append(row); shown.set(itemKey(item), { row, update })
+    }
+    const n = status => library.items.filter(item => item.status === status).length
+    count.textContent = library.items.length ? `${n('now')} in progress · ${n('done')} finished or owned · ${n('want')} wanted` : 'Choose a status on any book, course or product below, or add your own.'
+    share.checked = library.share === true
+  }
+  const add = el('form', '', 'my-list-add'), kind = el('select'), name = el('input'), by = el('input'), addButton = el('button', 'Add', 'btn'), note = el('span', '', 'small')
+  kind.setAttribute('aria-label', 'Type'); kind.append(...Object.entries(kinds).map(([value, k]) => new Option(k.name, value)))
+  name.required = true; name.maxLength = by.maxLength = 120; name.placeholder = 'Something that isn’t listed'; name.setAttribute('aria-label', 'Title or name')
+  by.placeholder = 'Author or provider'; by.setAttribute('aria-label', 'Author or provider'); note.setAttribute('role', 'status')
+  add.append(kind, name, by, addButton, note)
+  add.onsubmit = event => {
+    event.preventDefault()
+    const item = { kind: kind.value, name: name.value.trim(), by: by.value.trim(), status: 'want', rating: 0, review: '' }
+    note.textContent = !item.name ? 'Enter a title or name.' : find(item) ? 'It is already in your list.' : library.items.length >= maxItems ? 'The list is full.' : ''
+    if (note.textContent) return
+    library.items.push(Object.assign(item, recommended.get(itemKey(item)))); name.value = by.value = ''; changed()
+    note.textContent = 'Added. Choose its status in the list.'
+    if (library.share === null) askToShare()
+  }
+  const sharing = el('label', '', 'my-list-share'), share = el('input'), words = el('span')
+  share.type = 'checkbox'; share.onchange = () => { library.share = share.checked; changed() }
+  words.append(el('b', 'Share my list with LifeAlpha'), el('small', `Your list, ratings and reviews, and your career field (${fieldName}). The overview shows no names. Turn it off and your shared list is removed.`))
+  sharing.append(share, words)
+  function askToShare() {
+    const dialog = el('dialog'), inner = el('div', '', 'dialog-inner'), foot = el('div', '', 'dialog-footer'), yes = el('button', 'Share', 'btn primary'), no = el('button', 'Keep private', 'btn'), title = el('h2', 'Share your list?')
+    dialog.id = 'shareList'; title.id = 'shareListTitle'; dialog.setAttribute('aria-labelledby', title.id); yes.type = no.type = 'button'
+    inner.append(title, el('p', `It helps LifeAlpha see what people with your career goal read and look for, so the recommendations get better.`),
+      el('p', `Shared: your list, ratings and reviews, and your career field (${fieldName}). The overview shows no names. Your time log is not shared. You can change this in My list.`), foot)
+    foot.append(no, yes); dialog.append(inner); document.body.append(dialog)
+    const answer = value => { library.share = value; changed(); dialog.close() }
+    yes.onclick = () => answer(true); no.onclick = () => answer(false)
+    dialog.onclose = () => dialog.remove()   // closed without an answer: nothing is shared, and the question comes again
+    dialog.showModal()
+  }
+  box.append(el('h2', 'My list'), count, rows, add, sharing)
+  updates.add(updateRows); updateRows()
+  return { box, controls: item => controls(item).root }
+}
+
 window.lifeAlphaResources = {
+  kinds, itemKey, readItems,
+  readLibrary: saved => ({ items: readItems(saved?.items), share: typeof saved?.share === 'boolean' ? saved.share : null }),
+  // What the account's summary holds for the admin: nothing, unless the person shares the list.
+  shared(library, role) { return library.share ? { field: this.fieldFor(role) ?? '', items: library.items } : { field: '', items: [] } },
   fields: Object.entries(resourceFields).map(([key, { name }]) => ({ key, name })),
   fieldFor(role) {
     if (!role?.title) return null
@@ -228,26 +347,26 @@ window.lifeAlphaResources = {
     const title = role.title.toLowerCase()
     return matchOrder.find(key => resourceFields[key].match.test(title)) ?? 'general'
   },
-  render(root, { role, goals, names }) {
-    const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n }
+  render(root, { role, goals, names, library = this.readLibrary(), save = () => {} }) {
+    const key = this.fieldFor(role), mine = myList(library, key ? resourceFields[key].name : 'not set yet', save)
     const shop = query => {
       const url = new URL('/s', affiliate.amazonStore)
       url.searchParams.set('k', query)
       if (affiliate.amazonTag) url.searchParams.set('tag', affiliate.amazonTag)
       return url.href
     }
-    const card = (title, by, why, href, action) => {
+    const card = (kind, title, by, why, href, action) => {
       const box = el('article', '', 'resource-item'), link = el('a', action, 'btn')
       const paid = href.startsWith(affiliate.amazonStore) ? affiliate.amazonTag : affiliate.partnerLinks[href]
       link.href = affiliate.partnerLinks[href] ?? href; link.target = '_blank'; link.rel = 'noopener' + (paid ? ' sponsored' : '')
       link.setAttribute('aria-label', action + ': ' + title)
       box.append(el('h3', title))
       if (by) box.append(el('p', by, 'small'))
-      box.append(el('p', why), link)
+      box.append(el('p', why), mine.controls({ kind, name: title, by }), link)
       return box
     }
     const book = ([title, author, why]) => {
-      const item = card(title, author, why, shop(title + ' ' + author), 'Find on Amazon')
+      const item = card('book', title, author, why, shop(title + ' ' + author), 'Find on Amazon')
       const frame = el('div', '', 'book-cover'), plain = el('div', '', 'book-plain')
       plain.setAttribute('aria-hidden', 'true'); plain.append(el('b', title), el('span', author)); frame.append(plain)
       if (covers[title]) {
@@ -267,17 +386,17 @@ window.lifeAlphaResources = {
       return box
     }
     root.replaceChildren()
-    const key = this.fieldFor(role), intro = el('section', '', 'card resource-role'), words = el('div'), change = el('a', key ? 'Change goal' : 'Set my goal', key ? 'btn' : 'btn primary')
+    const intro = el('section', '', 'card resource-role'), words = el('div'), change = el('a', key ? 'Change goal' : 'Set my goal', key ? 'btn' : 'btn primary')
     change.href = '#goals'
     words.append(el('p', key ? 'My goal' : 'No goal set yet', 'small'), el('h2', key ? role.title : 'What do I want to be or do?'),
       el('p', !key ? 'Set a profession or role in Goals, and this page will match it. Until then, these fit any profession.'
         : key === 'general' && !role.field ? 'There is no list for this role yet, so these fit any profession. You can choose the closest field in Goals.'
           : 'Matched to: ' + resourceFields[key].name))
-    intro.append(words, change); root.append(intro)
+    intro.append(words, change); root.append(intro, mine.box)
     const field = resourceFields[key ?? 'general']
     root.append(section('Books', '', field.books.map(book)),
-      section('Courses and seminars', 'Dates and prices are on the provider’s page.', field.courses.map(([name, by, why, href]) => card(name, by, why, href, 'Open page'))),
-      section('Products', '', field.products.map(([name, why]) => card(name, '', why, shop(name), 'Find on Amazon'))))
+      section('Courses and seminars', 'Dates and prices are on the provider’s page.', field.courses.map(([name, by, why, href]) => card('course', name, by, why, href, 'Open page'))),
+      section('Products', '', field.products.map(([name, why]) => card('product', name, '', why, shop(name), 'Find on Amazon'))))
     const seen = new Set(field.books.map(b => b[0])), extra = []
     for (const goal of goals) {
       const pick = goalBooks[goal.type === 'wake' ? 'wake' : goal.activityId]
