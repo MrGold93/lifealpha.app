@@ -37,3 +37,4 @@
 37 | 2026-12-23 | Creator akorsic | The footer of every page names akorsic as the creator, with a link to akorsic.com.
 38 | 2026-12-23 | Insights from all data | Every graph in Insights uses all your data, and a short list shows what to do more and less for a higher daily rating.
 39 | 2026-12-23 | Week over week as columns | Week over week on the Dashboard shows the last four weeks as clustered columns in one row, the activity with the most time first, with gaming and screen time.
+40 | 2026-12-23 | Much more in Resources | How top people in each career field got there, with sources, and many more books, certifications, courses, apps, products, magazines and news. Admin lists the affiliate programmes.
