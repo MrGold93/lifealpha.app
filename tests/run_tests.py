@@ -674,7 +674,9 @@ async def test_progress(browser):
     bar = await p.evaluate("""(()=>{const b=document.querySelector('.pg-xp').getBoundingClientRect(),parts=[...document.querySelectorAll('.pg-xp i')].map(i=>[i.className,i.getBoundingClientRect(),getComputedStyle(i).backgroundColor]);
       return {names:parts.map(x=>x[0]),widths:parts.map(x=>x[1].width),shades:new Set(parts.map(x=>x[2])).size,inside:parts.at(-1)[1].right<=b.right+1}})()""")
     check("recent XP: every label with XP has its part on the bar", len(bar["names"]) >= 4 and await p.locator("#pgProfile .pg-xp-key .pg-xp-earlier b").count() == 1, str(bar))
-    check("recent XP: every part has its own visible shade", bar["names"][-1] == "pg-xp-day" and bar["shades"] == len(bar["names"]) and min(bar["widths"]) >= 6 and bar["inside"], str(bar))
+    own = [a - b for a, b in zip(gains, [0] + gains)][::-1]   # each period without the shorter ones in it
+    check("recent XP: every part has its own shade", bar["names"][-1] == "pg-xp-day" and bar["shades"] == len(bar["names"]) and bar["inside"], str(bar))
+    check("recent XP: the parts are as wide as their XP", all(abs(w / sum(bar["widths"]) - xp / (total + 10)) < .002 for w, xp in zip(bar["widths"][-4:], own)), f"{bar} {own}")
     await p.click("#pgProfile [data-act=xp]")
     check("recent XP: listed under How XP works", f"Last 7 days · +{gains[1]:,} XP" in await p.inner_text("#progressMessage"), await p.inner_text("#progressMessage"))
     await p.click("#closeProgressDialog")
