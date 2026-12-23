@@ -1,6 +1,5 @@
-// The larger part of the Resources tab: how top people in each field got there, and what goes with it.
+// The larger part of the Resources tab: more books, products, courses and so on, and who recommends which book.
 //
-// Every fact about a person comes from the page in `source`. Keep it that way when you add someone.
 // books: [title, author, why] · products: [name, why] · certs, courses, tools, news: [name, provider, why, address]
 window.resourceLibrary = (() => {
   const edx = query => 'https://www.edx.org/search?q=' + encodeURIComponent(query)
@@ -24,54 +23,38 @@ window.resourceLibrary = (() => {
     { name: 'Blinkist', hosts: ['blinkist.com'], pays: 'Not stated', network: 'Impact', join: 'https://www.blinkist.com/en/affiliates.html', link: '' }
   ]
 
-  const people = {
-    torvalds: { name: 'Linus Torvalds', known: 'Created Linux and Git', school: 'Computer science (MSc), University of Helsinki',
-      did: 'Programmed from the age of 11 and wrote his own tools. A textbook on operating systems led him to write Linux.', read: ['Operating Systems: Design and Implementation'], source: 'https://en.wikipedia.org/wiki/Linus_Torvalds' },
-    ng: { name: 'Andrew Ng', known: 'Founder of DeepLearning.AI, co-founder of Coursera', school: 'Carnegie Mellon (BS), MIT (MS), Berkeley (PhD)',
-      did: 'Advises reading about two research papers a week for a year, and rebuilding the methods yourself.', read: [], source: 'https://www.kdnuggets.com/2019/09/advice-building-machine-learning-career-research-papers-andrew-ng.html' },
-    li: { name: 'Fei-Fei Li', known: 'Led ImageNet, the data set that changed computer vision', school: 'Physics at Princeton, electrical engineering at Caltech (PhD)',
-      did: 'Focused on large data sets when most of her field worked on the algorithms.', read: [], source: 'https://www.alumni.caltech.edu/fei-fei-li/' },
-    scher: { name: 'Paula Scher', known: 'Partner at Pentagram since 1991', school: 'Tyler School of Art (BFA)',
-      did: 'Designed up to 150 record covers a year early on. Drew on Art Deco, Russian constructivism and old wood type.', read: [], source: 'https://en.wikipedia.org/wiki/Paula_Scher' },
-    ive: { name: 'Jony Ive', known: 'Led design at Apple', school: 'Industrial design, Newcastle Polytechnic',
-      did: 'Worked at a small studio first, then joined Apple in 1992. Influenced by the Bauhaus and Dieter Rams.', read: [], source: 'https://en.wikipedia.org/wiki/Jony_Ive' },
-    kipchoge: { name: 'Eliud Kipchoge', known: 'Olympic marathon champion', school: '',
-      did: 'Reads as part of his routine, and has gone back to Who Moved My Cheese? many times.', read: ['Who Moved My Cheese?', 'Talking to Strangers', 'The Infinite Game'], source: 'https://worldathletics.org/personal-best/culture/eliud-kipchoge-lockdown-reading-list' },
-    lebron: { name: 'LeBron James', known: 'Four-time NBA champion', school: '',
-      did: 'Treats sleep as his most important recovery, naps on game days, and uses cold plunges, compression and stretching.', read: [], source: 'https://fortune.com/well/article/lebron-james-biohacking-regimen-routine/' },
-    gawande: { name: 'Atul Gawande', known: 'Surgeon and author', school: 'Stanford, Oxford, Harvard (MD and MPH)',
-      did: 'Asked a retired surgeon to watch him operate and coach him, years into his career.', read: [], source: 'https://www.ted.com/podcasts/surgeon-atul-gawande-wants-everyone-to-have-a-coach-transcript' },
-    nightingale: { name: 'Florence Nightingale', known: 'Founder of modern nursing', school: 'Nursing training at Kaiserswerth, Germany',
-      did: 'Used statistics to improve care, and was the first woman elected to the Royal Statistical Society.', read: [], source: 'https://nursing.utexas.edu/news/what-florence-nightingale-can-teach-us-about-nursing-today' },
-    ogilvy: { name: 'David Ogilvy', known: 'Founder of Ogilvy & Mather', school: '',
-      did: 'Said nobody should work in advertising before reading Scientific Advertising seven times.', read: ['Scientific Advertising'], source: 'https://en.wikipedia.org/wiki/Scientific_Advertising' },
-    godin: { name: 'Seth Godin', known: 'Author of This Is Marketing', school: '',
-      did: 'Recommends books on positioning, new markets and doing creative work.', read: ['Crossing the Chasm', 'Positioning', 'Scientific Advertising', 'The War of Art'], source: 'https://www.shortform.com/best-books/person/seth-godin-recommended-books-reading-list-336' },
-    buffett: { name: 'Warren Buffett', known: 'Led Berkshire Hathaway', school: 'Columbia, where Benjamin Graham taught him',
-      did: 'Built his approach on The Intelligent Investor, above all chapters 8 and 20.', read: ['The Intelligent Investor'], source: 'https://fs.blog/warren-buffett-the-best-book-on-investing-and-what-it-can-teach-you' },
-    dalio: { name: 'Ray Dalio', known: 'Founder of Bridgewater Associates', school: '',
-      did: 'Reads history and science to understand markets, and has meditated almost daily since 1969.', read: ['The Lessons of History'], source: 'https://www.cnbc.com/2018/01/24/4-books-that-billionaire-ray-dalio-thinks-everyone-should-read.html' },
-    stevenson: { name: 'Bryan Stevenson', known: 'Civil rights lawyer, author of Just Mercy', school: 'Eastern University, Harvard Law and the Harvard Kennedy School',
-      did: 'Found his direction while working with the Southern Center for Human Rights.', read: [], source: 'https://en.wikipedia.org/wiki/Bryan_Stevenson' },
-    ginsburg: { name: 'Ruth Bader Ginsburg', known: 'US Supreme Court justice', school: 'Cornell',
-      did: 'Said a literature course with Vladimir Nabokov taught her to choose words and their order with care.', read: [], source: 'https://www.mentalfloss.com/literature/authors/what-vladimir-nabokov-taught-ruth-bader-ginsburg' },
-    bezos: { name: 'Jeff Bezos', known: 'Founder of Amazon', school: '',
-      did: 'Amazon’s leaders worked from a shared reading list on customers, focus and how companies fail.', read: ['Sam Walton: Made in America', 'The Innovator’s Dilemma', 'Good to Great', 'The Goal', 'The Mythical Man-Month'], source: 'https://fs.blog/jeff-bezoss-reading-list/' },
-    blakely: { name: 'Sara Blakely', known: 'Founder of Spanx', school: '',
-      did: 'Listened again and again to Wayne Dyer’s tapes on having no limits, from the age of 16.', read: [], source: 'https://www.fastcompany.com/91537120/sara-blakely-wayne-dyer-spanx-habits-teen-years' },
-    khan: { name: 'Sal Khan', known: 'Founder of Khan Academy', school: 'MIT (bachelor’s and MEng), Harvard (MBA)',
-      did: 'Started by tutoring his cousin Nadia in 2004.', read: [], source: 'https://en.wikipedia.org/wiki/Sal_Khan' },
-    atwell: { name: 'Nancie Atwell', known: 'First winner of the Global Teacher Prize', school: '',
-      did: 'Lets students choose their own books. They read about 40 a year.', read: [], source: 'https://en.wikipedia.org/wiki/Nancie_Atwell' },
-    king: { name: 'Stephen King', known: 'Author of more than 60 novels', school: '',
-      did: 'Wrote 2,000 words a day for years, and reads up to 80 books a year.', read: [], source: 'https://www.mentalfloss.com/literature/authors/stephen-king-daily-routine' },
-    morrison: { name: 'Toni Morrison', known: 'Winner of the Nobel Prize in Literature', school: 'Howard (BA), Cornell (MA)',
-      did: 'Worked as an editor at Random House and wrote from about five in the morning.', read: [], source: 'https://www.mentalfloss.com/literature/authors/toni-morrison-author-facts' },
-    nadella: { name: 'Satya Nadella', known: 'CEO of Microsoft', school: 'Chicago Booth (MBA, weekend programme)',
-      did: 'Flew from Seattle to Chicago for his MBA while working. Buys more books and online courses than he can finish.', read: [], source: 'https://news.uchicago.edu/story/microsoft-ceo-honed-business-skills-booth' },
-    nooyi: { name: 'Indra Nooyi', known: 'CEO of PepsiCo, 2006 to 2018', school: 'Madras Christian College, IIM Calcutta (MBA), Yale',
-      did: 'Spent six years in consulting, then worked at Motorola and ABB before PepsiCo.', read: [], source: 'https://www.womenshistory.org/education-resources/biographies/indra-nooyi' }
+  // Who recommends which book. Every line comes from the page next to it: keep it that way when you add one.
+  const known = {
+    Atwood: 'Jeff Atwood, co-founder of Stack Overflow', Bezos: 'Jeff Bezos, founder of Amazon', Buffett: 'Warren Buffett, investor',
+    Dalio: 'Ray Dalio, founder of Bridgewater', Ferriss: 'Tim Ferriss, author and podcaster', Gates: 'Bill Gates, co-founder of Microsoft',
+    Gilbert: 'Elizabeth Gilbert, author', Gladwell: 'Malcolm Gladwell, author', Godin: 'Seth Godin, marketing author',
+    Horowitz: 'Ben Horowitz, co-founder of Andreessen Horowitz', King: 'Stephen King, author', Kipchoge: 'Eliud Kipchoge, Olympic marathon champion',
+    Munger: 'Charlie Munger, investor', Musk: 'Elon Musk, CEO of Tesla and SpaceX', Nadella: 'Satya Nadella, CEO of Microsoft', Obama: 'Barack Obama, former US president',
+    Ogilvy: 'David Ogilvy, founder of Ogilvy & Mather', Sandberg: 'Sheryl Sandberg, former COO of Meta'
   }
+  const recommendations = [
+    ['Atwood', 'https://blog.codinghorror.com/recommended-reading-for-developers/', ['Code Complete', 'The Mythical Man-Month', 'The Pragmatic Programmer', 'Don’t Make Me Think', 'The Design of Everyday Things']],
+    ['Bezos', 'https://fs.blog/jeff-bezoss-reading-list/', ['Sam Walton: Made in America', 'The Innovator’s Dilemma', 'Good to Great', 'The Goal', 'The Mythical Man-Month']],
+    ['Buffett', 'https://www.weforum.org/stories/leadership/18-books-warren-buffett-thinks-everyone-should-read', ['The Intelligent Investor', 'Security Analysis']],
+    ['Dalio', 'https://www.cnbc.com/2018/01/24/4-books-that-billionaire-ray-dalio-thinks-everyone-should-read.html', ['The Lessons of History']],
+    ['Ferriss', 'https://mostrecommendedbooks.com/people/tim-ferriss-recommended-books', ['Bird by Bird', 'Four Thousand Weeks']],
+    ['Gates', 'https://bookriot.com/bill-gates-book-recommendations/', ['Shoe Dog', 'Mindset', 'Why We Sleep', 'Thinking, Fast and Slow']],
+    ['Gates', 'https://www.shortform.com/best-books/person/bill-gates-recommended-books-reading-list-28906', ['Principles', 'When Breath Becomes Air']],
+    ['Gilbert', 'https://www.goodreads.com/interviews/show/1059.Elizabeth_Gilbert', ['The Artist’s Way']],
+    ['Gladwell', 'https://atulgawande.com/?p=54', ['The Checklist Manifesto']],
+    ['Godin', 'https://www.shortform.com/best-books/person/seth-godin-recommended-books-reading-list-336', ['Crossing the Chasm', 'Positioning', 'Scientific Advertising', 'The War of Art', 'So Good They Can’t Ignore You']],
+    ['Horowitz', 'https://www.shortform.com/best-books/person/ben-horowitz-recommended-books-reading-list-455', ['The Innovator’s Dilemma', 'High Output Management', 'The Lean Startup', 'Zero to One']],
+    ['King', 'https://medium.com/new-writers-welcome/stephen-king-recommends-only-one-book-on-writing-7f2c86f82f8d', ['The Elements of Style']],
+    ['Kipchoge', 'https://worldathletics.org/personal-best/culture/eliud-kipchoge-lockdown-reading-list', ['Who Moved My Cheese?', 'Talking to Strangers', 'The Infinite Game']],
+    ['Munger', 'https://www.inc.com/jessica-stillman/10-book-recommendations-from-warren-buffett-s-right-hand-man.html', ['Influence', 'Getting to Yes']],
+    ['Musk', 'https://interestingengineering.com/lists/11-book-recommendations-from-elon-musks-reading-list', ['Zero to One']],
+    ['Nadella', 'https://www.weforum.org/stories/2020/01/all-the-books-microsoft-ceo-satya-nadella-talked-about-at-davos/', ['Mindset']],
+    ['Obama', 'https://shortform.com/best-books/person/barack-obama-recommended-books-reading-list-7425', ['Thinking, Fast and Slow', 'Being Mortal']],
+    ['Ogilvy', 'https://en.wikipedia.org/wiki/Scientific_Advertising', ['Scientific Advertising']],
+    ['Sandberg', 'https://www.themuse.com/advice/7-books-sheryl-sandberg-thinks-you-should-readbut-only-if-you-want-to-be-awesome-at-work', ['The Lean Startup']]
+  ]
+  // The people who recommend a book: [{ who, source }]
+  const recommendedBy = title => recommendations.filter(([, , titles]) => titles.includes(title)).map(([id, source]) => ({ who: known[id], source }))
 
   const economist = ['The Economist', '', 'Weekly world news, business and politics.', 'https://www.economist.com/']
   const ft = ['Financial Times', '', 'Daily business and market news.', 'https://www.ft.com/']
@@ -83,7 +66,6 @@ window.resourceLibrary = (() => {
 
   const fields = {
     general: {
-      people: ['nadella', 'buffett', 'lebron', 'king'],
       books: [mindset, ['Essentialism', 'Greg McKeown', 'Do fewer things, and do them well.'],
         ['The 7 Habits of Highly Effective People', 'Stephen Covey', 'A classic on priorities and working with others.'],
         ['Thinking, Fast and Slow', 'Daniel Kahneman', 'How judgement goes wrong, and when to slow down.'],
@@ -99,8 +81,7 @@ window.resourceLibrary = (() => {
       news: [economist, hbr, ['TED Talks', '', 'Short talks by people at the top of their field.', 'https://www.ted.com/talks'], ['Aeon', '', 'Long essays on ideas and culture.', 'https://aeon.co/']]
     },
     software: {
-      people: ['torvalds', 'bezos'],
-      books: [['Operating Systems: Design and Implementation', 'Andrew Tanenbaum and Albert Woodhull', 'The textbook behind the start of Linux.'],
+      books: [['Operating Systems: Design and Implementation', 'Andrew Tanenbaum and Albert Woodhull', 'The textbook that led Linus Torvalds to write Linux.'],
         ['Code Complete', 'Steve McConnell', 'A thorough guide to building software well.'],
         ['The Mythical Man-Month', 'Frederick Brooks', 'Why adding people to a late project makes it later.'],
         ['Structure and Interpretation of Computer Programs', 'Harold Abelson and Gerald Jay Sussman', 'Learn to think in programs.'],
@@ -118,7 +99,6 @@ window.resourceLibrary = (() => {
       news: [['Hacker News', '', 'What developers are reading today.', 'https://news.ycombinator.com/'], ['Ars Technica', '', 'Technology news with technical depth.', 'https://arstechnica.com/'], ['InfoQ', '', 'Software architecture and engineering practice.', 'https://www.infoq.com/'], ['The Pragmatic Engineer', '', 'A newsletter on engineering at large companies.', 'https://newsletter.pragmaticengineer.com/']]
     },
     data: {
-      people: ['ng', 'li'],
       books: [['The Worlds I See', 'Fei-Fei Li', 'Her own story, from immigrant to leading researcher.'],
         ['An Introduction to Statistical Learning', 'Gareth James and others', 'The main methods, explained with examples.'],
         ['Deep Learning', 'Ian Goodfellow, Yoshua Bengio and Aaron Courville', 'The theory of neural networks.'],
@@ -136,7 +116,6 @@ window.resourceLibrary = (() => {
       news: [['The Batch', 'DeepLearning.AI', 'Andrew Ng’s weekly newsletter on AI.', 'https://www.deeplearning.ai/the-batch/'], ['MIT Technology Review', '', 'What new technology means.', 'https://www.technologyreview.com/'], ['Nature', '', 'New research from every science.', 'https://www.nature.com/'], ['FlowingData', '', 'Charts and how they are made.', 'https://flowingdata.com/']]
     },
     design: {
-      people: ['scher', 'ive'],
       books: [['Make It Bigger', 'Paula Scher', 'Her work, and how she got clients to say yes.'],
         ['As Little Design as Possible', 'Sophie Lovell', 'The work of Dieter Rams.'],
         ['The Elements of Typographic Style', 'Robert Bringhurst', 'The reference on type.'],
@@ -154,10 +133,9 @@ window.resourceLibrary = (() => {
       news: [['Dezeen', '', 'Architecture and design news.', 'https://www.dezeen.com/'], ['It’s Nice That', '', 'New creative work every day.', 'https://www.itsnicethat.com/'], ['Eye Magazine', '', 'An international review of graphic design.', 'https://www.eyemagazine.com/'], ['Smashing Magazine', '', 'Practical articles on web design.', 'https://www.smashingmagazine.com/']]
     },
     fitness: {
-      people: ['kipchoge', 'lebron'],
-      books: [['Who Moved My Cheese?', 'Spencer Johnson', 'A short story about change. Kipchoge keeps returning to it.'],
-        ['The Infinite Game', 'Simon Sinek', 'Play for the long term. On Kipchoge’s list.'],
-        ['Talking to Strangers', 'Malcolm Gladwell', 'Why we misread people. On Kipchoge’s list.'],
+      books: [['Who Moved My Cheese?', 'Spencer Johnson', 'A short story about dealing with change.'],
+        ['The Infinite Game', 'Simon Sinek', 'Play for the long term.'],
+        ['Talking to Strangers', 'Malcolm Gladwell', 'Why we misread people.'],
         ['Peak', 'Anders Ericsson and Robert Pool', 'How experts practise.'],
         ['The Sports Gene', 'David Epstein', 'What is talent and what is training.'],
         ['Starting Strength', 'Mark Rippetoe', 'The basic barbell lifts, step by step.']],
@@ -171,7 +149,6 @@ window.resourceLibrary = (() => {
       news: [['Runner’s World', '', 'Training plans and running news.', 'https://www.runnersworld.com/'], ['Outside', '', 'Endurance, outdoor sport and health.', 'https://www.outsideonline.com/'], ['The Athletic', '', 'In-depth sports reporting.', 'https://www.nytimes.com/athletic/'], ['Stronger by Science', '', 'Strength research explained.', 'https://www.strongerbyscience.com/']]
     },
     health: {
-      people: ['gawande', 'nightingale'],
       books: [['Complications', 'Atul Gawande', 'A surgeon on learning, doubt and mistakes.'],
         ['Notes on Nursing', 'Florence Nightingale', 'The 1859 book on what good care needs.'],
         ['The Emperor of All Maladies', 'Siddhartha Mukherjee', 'A history of cancer and the people who fought it.'],
@@ -188,8 +165,7 @@ window.resourceLibrary = (() => {
       news: [['The Lancet', '', 'Research and comment on global health.', 'https://www.thelancet.com/'], ['The New England Journal of Medicine', '', 'New trials and case reviews.', 'https://www.nejm.org/'], ['STAT', '', 'News on medicine and biotech.', 'https://www.statnews.com/'], ['The BMJ', '', 'Clinical research and practice.', 'https://www.bmj.com/']]
     },
     marketing: {
-      people: ['ogilvy', 'godin'],
-      books: [['Scientific Advertising', 'Claude Hopkins', 'The book Ogilvy wanted everyone to read seven times.'],
+      books: [['Scientific Advertising', 'Claude Hopkins', 'Test, measure and give people a reason to buy.'],
         ['Ogilvy on Advertising', 'David Ogilvy', 'His own rules, with examples.'],
         ['Positioning', 'Al Ries and Jack Trout', 'Own one idea in the customer’s mind.'],
         ['Crossing the Chasm', 'Geoffrey Moore', 'Move a new product from fans to the mainstream.'],
@@ -207,11 +183,10 @@ window.resourceLibrary = (() => {
       news: [['Adweek', '', 'News on brands and agencies.', 'https://www.adweek.com/'], ['Marketing Week', '', 'Strategy and careers in marketing.', 'https://www.marketingweek.com/'], ['Seth’s Blog', 'Seth Godin', 'One short idea every day.', 'https://seths.blog/'], hbr]
     },
     finance: {
-      people: ['buffett', 'dalio'],
       books: [['Security Analysis', 'Benjamin Graham and David Dodd', 'The deeper book by Buffett’s teacher.'],
         ['The Essays of Warren Buffett', 'Warren Buffett and Lawrence Cunningham', 'His letters, sorted by subject.'],
         ['Principles', 'Ray Dalio', 'The rules he wrote down for work and life.'],
-        ['The Lessons of History', 'Will and Ariel Durant', 'One of the books Dalio recommends to everyone.'],
+        ['The Lessons of History', 'Will and Ariel Durant', 'Patterns from thousands of years in about 100 pages.'],
         ['A Random Walk Down Wall Street', 'Burton Malkiel', 'The case for simple, low-cost investing.'],
         ['Barbarians at the Gate', 'Bryan Burrough and John Helyar', 'The story of one famous takeover.']],
       certs: [['CFA Program', 'CFA Institute', 'Three levels, for investment careers.', 'https://www.cfainstitute.org/programs'],
@@ -224,7 +199,6 @@ window.resourceLibrary = (() => {
       news: [economist, ft, wsj, ['Berkshire Hathaway letters', 'Warren Buffett', 'Every shareholder letter since 1977, free.', 'https://www.berkshirehathaway.com/letters/letters.html']]
     },
     law: {
-      people: ['stevenson', 'ginsburg'],
       books: [['Just Mercy', 'Bryan Stevenson', 'His cases, and why he kept going.'],
         ['My Own Words', 'Ruth Bader Ginsburg', 'Her speeches and writing.'],
         ['The Rule of Law', 'Tom Bingham', 'What the phrase means, by a senior judge.'],
@@ -238,10 +212,9 @@ window.resourceLibrary = (() => {
       news: [['SCOTUSblog', '', 'Every US Supreme Court case explained.', 'https://www.scotusblog.com/'], ['Verfassungsblog', '', 'Debate on constitutional law in Europe.', 'https://verfassungsblog.de/'], ['Law.com', '', 'News on firms and courts.', 'https://www.law.com/'], economist]
     },
     founder: {
-      people: ['bezos', 'blakely'],
-      books: [['Sam Walton: Made in America', 'Sam Walton with John Huey', 'On Amazon’s reading list: the founder of Walmart.'],
-        ['The Innovator’s Dilemma', 'Clayton Christensen', 'On Amazon’s reading list: why good companies miss change.'],
-        goodToGreat, ['The Goal', 'Eliyahu Goldratt and Jeff Cox', 'On Amazon’s reading list: find the one bottleneck.'],
+      books: [['Sam Walton: Made in America', 'Sam Walton with John Huey', 'The founder of Walmart in his own words.'],
+        ['The Innovator’s Dilemma', 'Clayton Christensen', 'Why good companies miss change.'],
+        goodToGreat, ['The Goal', 'Eliyahu Goldratt and Jeff Cox', 'Find the one bottleneck, told as a story.'],
         ['The Everything Store', 'Brad Stone', 'How Amazon was built.'], ['Shoe Dog', 'Phil Knight', 'The founder of Nike on the hard early years.']],
       certs: [],
       courses: [['Entrepreneurship Essentials', 'Harvard Business School Online', 'Find, test and finance an idea.', 'https://online.hbs.edu/courses/entrepreneurship-essentials'],
@@ -252,7 +225,6 @@ window.resourceLibrary = (() => {
       news: [economist, ['TechCrunch', '', 'Startup and funding news.', 'https://techcrunch.com/'], ['Y Combinator blog', '', 'Advice from people who fund startups.', 'https://www.ycombinator.com/blog'], ['Inc.', '', 'For owners of growing companies.', 'https://www.inc.com/']]
     },
     teaching: {
-      people: ['khan', 'atwell'],
       books: [['In the Middle', 'Nancie Atwell', 'How she runs a class of readers and writers.'],
         ['The Reading Zone', 'Nancie Atwell', 'Help students become readers for life.'],
         ['The One World Schoolhouse', 'Salman Khan', 'His case for learning at your own pace.'],
@@ -268,7 +240,6 @@ window.resourceLibrary = (() => {
       news: [['Edutopia', '', 'Classroom ideas that work.', 'https://www.edutopia.org/'], ['Tes', '', 'News and resources for teachers.', 'https://www.tes.com/'], ['Education Week', '', 'News on schools and policy.', 'https://www.edweek.org/'], ['The Marginalian', '', 'Essays on literature, science and life.', 'https://www.themarginalian.org/']]
     },
     creative: {
-      people: ['king', 'morrison'],
       books: [['The Source of Self-Regard', 'Toni Morrison', 'Her essays and speeches.'],
         ['The Creative Act', 'Rick Rubin', 'A producer on paying attention.'],
         ['The Artist’s Way', 'Julia Cameron', 'Twelve weeks to get creative again.'],
@@ -283,7 +254,6 @@ window.resourceLibrary = (() => {
       news: [['The New Yorker', '', 'Reporting, fiction and criticism.', 'https://www.newyorker.com/'], ['The Paris Review', '', 'Long interviews with writers.', 'https://www.theparisreview.org/'], ['Poets & Writers', '', 'Contests, grants and publishers.', 'https://www.pw.org/'], ['Creative Review', '', 'Commercial creative work.', 'https://www.creativereview.co.uk/']]
     },
     leader: {
-      people: ['nadella', 'nooyi'],
       books: [['Hit Refresh', 'Satya Nadella', 'How he changed the culture at Microsoft.'],
         ['My Life in Full', 'Indra Nooyi', 'Work, family and leading PepsiCo.'], goodToGreat,
         ['Multipliers', 'Liz Wiseman', 'Leaders who bring out more in others.'],
@@ -302,7 +272,7 @@ window.resourceLibrary = (() => {
     }
   }
 
-  // The same for every field: time is what this site is about.
+  // Added to every field: time is what this site is about.
   const time = {
     books: [['Getting Things Done', 'David Allen', 'Get tasks out of your head and into a system.'],
       ['Four Thousand Weeks', 'Oliver Burkeman', 'Choose well, because time is limited.'],
@@ -313,5 +283,5 @@ window.resourceLibrary = (() => {
       ['Blinkist', '', 'Main ideas of a book in about 15 minutes.', 'https://www.blinkist.com/']],
     products: [['Pomodoro timer cube', 'Turn it over to start 25 minutes.'], ['Weekly desk planner', 'See the whole week on one page.'], ['Phone lock box', 'Keep the phone away during a focus block.'], ['Sunrise alarm clock', 'Wake up with light for an early start.']]
   }
-  return { programmes, people, fields, time }
+  return { programmes, recommendations, recommendedBy, fields, time }
 })()

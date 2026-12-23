@@ -4,7 +4,7 @@
 // Every Amazon link then carries it and the page shows the disclosure that Amazon requires.
 // Other programmes, such as Coursera's, are in resource-library.js with the rest of the lists.
 const affiliate = { amazonStore: 'https://www.amazon.com', amazonTag: '' }
-const { programmes, people, fields: moreFields, time: timeItems } = window.resourceLibrary
+const { programmes, recommendedBy, fields: moreFields, time: timeItems } = window.resourceLibrary
 // Where a link goes: its affiliate address once that programme is joined, else the plain one.
 function outgoing(address) {
   const host = new URL(address).hostname
@@ -148,12 +148,13 @@ const resourceFields = {
   }
 }
 for (const [key, more] of Object.entries(moreFields)) {
-  const field = resourceFields[key]
-  for (const kind of ['books', 'products', 'courses']) field[kind].push(...more[kind])
-  Object.assign(field, { people: more.people.map(id => people[id]), certs: more.certs, tools: more.tools, news: more.news })
-  // Books that these people read or wrote come first.
-  const theirs = ([title, author]) => field.people.some(p => p.read.includes(title) || author.includes(p.name))
-  field.books.sort((a, b) => theirs(b) - theirs(a))
+  const field = Object.assign(resourceFields[key], { certs: more.certs, tools: more.tools, news: more.news })
+  field.courses.push(...more.courses)
+  field.books.push(...more.books)
+  field.products.push(...more.products)
+  for (const list of ['books', 'products', 'tools']) field[list] = [...field[list], ...timeItems[list].filter(([name]) => !field[list].some(item => item[0] === name))]
+  // Books that someone well known recommends come first.
+  field.books.sort((a, b) => !!recommendedBy(b[0]).length - !!recommendedBy(a[0]).length)
 }
 // Front covers come from Open Library (openlibrary.org/dev/docs/api/covers): book title -> cover number.
 // A book without one, or whose picture does not load, shows a plain cover with its title and author.
@@ -326,8 +327,8 @@ const shownFirst = 4   // cards of a section before "Show all"
 const maxItems = 300, maxReview = 1000
 const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
 // The items recommended on this page. One that a person typed in gets the same spelling.
-const recommended = new Map([...[...Object.values(resourceFields), timeItems].flatMap(field => [
-  ...Object.entries({ books: 'book', courses: 'course', certs: 'cert', tools: 'tool', news: 'news' }).flatMap(([list, kind]) => (field[list] ?? []).map(([name, by]) => ({ kind, name, by }))),
+const recommended = new Map([...Object.values(resourceFields).flatMap(field => [
+  ...Object.entries({ books: 'book', courses: 'course', certs: 'cert', tools: 'tool', news: 'news' }).flatMap(([list, kind]) => field[list].map(([name, by]) => ({ kind, name, by }))),
   ...field.products.map(([name]) => ({ kind: 'product', name, by: '' }))]),
   ...Object.values(goalBooks).map(([name, by]) => ({ kind: 'book', name, by }))].map(item => [itemKey(item), item]))
 // Items from a saved account or from another person's account: anything unexpected is dropped.
@@ -437,7 +438,7 @@ window.lifeAlphaResources = {
   kinds, itemKey, readItems,
   // For the Admin page: every programme, how many recommendations it covers, and if its links are set up.
   programmes() {
-    const lists = [...Object.values(resourceFields), timeItems], addresses = new Set(lists.flatMap(f => ['courses', 'certs', 'tools', 'news'].flatMap(list => (f[list] ?? []).map(item => item[3]))))
+    const lists = Object.values(resourceFields), addresses = new Set(lists.flatMap(f => ['courses', 'certs', 'tools', 'news'].flatMap(list => f[list].map(item => item[3]))))
     const onAmazon = new Set([...recommended.values()].filter(item => item.kind === 'book' || item.kind === 'product').map(itemKey)).size
     return [{ name: 'Amazon Associates', pays: '4.5% on printed books, 3–4% on most products', network: 'Own programme', join: 'https://affiliate-program.amazon.com/', items: onAmazon, active: !!affiliate.amazonTag },
       ...programmes.map(p => ({ name: p.name, pays: p.pays, network: p.network, join: p.join, active: !!p.link,
@@ -473,8 +474,7 @@ window.lifeAlphaResources = {
       box.append(el('p', why), mine.controls({ kind, name: title, by }), link)
       return box
     }
-    const book = ([title, author, why]) => {
-      const item = card('book', title, author, why, shop(title + ' ' + author), 'Find on Amazon')
+    const cover = (title, author) => {
       const frame = el('div', '', 'book-cover'), plain = el('div', '', 'book-plain')
       plain.setAttribute('aria-hidden', 'true'); plain.append(el('b', title), el('span', author)); frame.append(plain)
       if (covers[title]) {
@@ -484,7 +484,26 @@ window.lifeAlphaResources = {
         picture.src = 'https://covers.openlibrary.org/b/id/' + covers[title] + '-M.jpg'
         frame.append(picture)
       }
-      item.prepend(frame)
+      return frame
+    }
+    // A click on a book shows it larger, with the people who recommend it.
+    const openBook = ([title, author, why], link) => {
+      const dialog = el('dialog'), inner = el('div', '', 'dialog-inner book-details'), foot = el('div', '', 'dialog-footer'), close = el('button', 'Close', 'btn'), head = el('h2', title), by = recommendedBy(title), shopLink = link.cloneNode(true)
+      dialog.id = 'bookDetails'; head.id = 'bookDetailsTitle'; dialog.setAttribute('aria-labelledby', head.id)
+      inner.append(cover(title, author), head, el('p', author, 'small'), el('p', why))
+      if (by.length) {
+        const list = el('ul')
+        for (const { who, source } of by) { const row = el('li'), a = el('a', who); a.href = source; a.target = '_blank'; a.rel = 'noopener'; row.append(a); list.append(row) }
+        inner.append(el('h3', 'Recommended by'), list)
+      }
+      shopLink.classList.add('primary'); close.type = 'button'; close.onclick = () => dialog.close(); dialog.onclose = () => dialog.remove()
+      foot.append(close, shopLink); inner.append(foot); dialog.append(inner); document.body.append(dialog); dialog.showModal()
+    }
+    const book = pick => {
+      const [title, author, why] = pick, item = card('book', title, author, why, shop(title + ' ' + author), 'Find on Amazon')
+      const open = el('button', '', 'book-open')
+      open.type = 'button'; open.setAttribute('aria-label', 'About ' + title); open.append(cover(title, author))
+      open.onclick = () => openBook(pick, item.querySelector('a.btn')); item.prepend(open)
       return item
     }
     const section = (title, note, items) => {
@@ -500,13 +519,6 @@ window.lifeAlphaResources = {
       }
       return box
     }
-    const person = ({ name, known, school, did, read, source }) => {
-      const box = el('article', '', 'resource-item resource-person'), facts = el('dl'), link = el('a', 'Source')
-      for (const [label, text] of [['Studied', school], ['Did', did], ['Read', read.join(', ')]]) if (text) facts.append(el('dt', label), el('dd', text))
-      link.href = source; link.target = '_blank'; link.rel = 'noopener'; link.setAttribute('aria-label', 'Source: ' + name)
-      box.append(el('h3', name), el('p', known, 'small'), facts, link)
-      return box
-    }
     const linked = (kind, action) => ([name, by, why, href]) => card(kind, name, by, why, href, action)
     const product = ([name, why]) => card('product', name, '', why, shop(name), 'Find on Amazon')
     root.replaceChildren()
@@ -518,29 +530,27 @@ window.lifeAlphaResources = {
           : 'Matched to: ' + resourceFields[key].name))
     intro.append(words, change); root.append(intro, mine.box)
     const field = resourceFields[key ?? 'general']
-    const seen = new Set(field.books.map(b => b[0])), extra = []
-    const fresh = item => !seen.has(item[0]) && !!seen.add(item[0])
+    // Books for the person's time goals: one that is on the list already only gets the goal's name.
+    const books = field.books.map(pick => ({ pick, goal: '' }))
     for (const goal of goals) {
-      const pick = goalBooks[goal.type === 'wake' ? 'wake' : goal.activityId]
-      if (!pick || !fresh(pick)) continue
-      const item = book(pick)
-      item.prepend(el('span', goal.type === 'wake' ? 'Wake-up goal' : names.get(goal.activityId) + ' goal', 'small')); extra.push(item)
+      const pick = goalBooks[goal.type === 'wake' ? 'wake' : goal.activityId], label = goal.type === 'wake' ? 'Wake-up goal' : names.get(goal.activityId) + ' goal'
+      if (!pick) continue
+      const listed = books.find(b => b.pick[0] === pick[0])
+      if (!listed) books.push({ pick, goal: label })
+      else if (!listed.goal) listed.goal = label
     }
     const sections = [
-      ['People', section('How top people got there', 'What they studied, did and read.', field.people.map(person))],
-      ['Books', section('Books', '', field.books.map(pick => {
-        const item = book(pick), reader = field.people.find(p => p.read.includes(pick[0]))
-        if (reader) item.querySelector('h3').after(el('span', 'Read by ' + reader.name, 'resource-reader'))
+      ['Books', section('Books', 'Click a book to see who recommends it.', books.map(({ pick, goal }) => {
+        const item = book(pick)
+        if (goal) item.querySelector('h3').before(el('span', goal, 'small'))
         return item
       }))],
       ['Certifications', section('Certifications', 'Requirements and prices are on the provider’s page.', field.certs.map(linked('cert', 'Open page')))],
       ['Courses', section('Courses and seminars', 'Dates and prices are on the provider’s page.', field.courses.map(linked('course', 'Open page')))],
       ['Apps', section('Apps and tools', '', field.tools.map(linked('tool', 'Open page')))],
       ['Products', section('Products', '', field.products.map(product))],
-      ['News', section('Magazines and news', '', field.news.map(linked('news', 'Open page')))],
-      ['Time', section('Time and focus', 'For any profession.', [...timeItems.books.filter(fresh).map(book), ...timeItems.tools.map(linked('tool', 'Open page')), ...timeItems.products.map(product)])],
-      ['My time goals', extra.length ? section('For my time goals', 'Based on the targets in Goals.', extra) : null]
-    ].filter(([, box]) => box?.querySelector('.resource-item'))
+      ['News', section('Magazines and news', '', field.news.map(linked('news', 'Open page')))]
+    ].filter(([, box]) => box.querySelector('.resource-item'))
     // One type at a time, with everything in it, or all types with the first few of each.
     const tabs = el('div', '', 'seg resource-tabs')
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Type')

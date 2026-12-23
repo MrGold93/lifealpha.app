@@ -565,21 +565,27 @@ async def test_resources(browser):
         for(const n of root.querySelectorAll('.resource-item'))if(n.querySelector('a').textContent==='Find on Amazon'&&n.querySelector('.small')&&!/^https:\\/\\/covers\\.openlibrary\\.org\\/b\\/id\\/\\d+-M\\.jpg$/.test(n.querySelector('.book-cover img')?.src??''))bad.push(n.querySelector('h3').textContent)}
       return bad}""", fields)
     check("resources: every book has a front cover", len(fields) == 13 and not plain, str(plain))
-    gaps = await p.evaluate("""keys=>{const L=window.resourceLibrary,bad=[],all=[...Object.entries(L.fields),['time',{...L.time,people:[],certs:[],courses:[],news:[]}]];
-      for(const [key,f] of all){if(key!=='time'&&(!keys.includes(key)||f.people.length<2||f.news.length<4||f.tools.length<2))bad.push(key);
-        for(const id of f.people)if(!L.people[id]?.source.startsWith('https://'))bad.push(id);
+    await p.evaluate("""keys=>{window.__titles=keys.flatMap(field=>{const root=document.createElement('div');window.lifeAlphaResources.render(root,{role:{title:'x',field},goals:['3.01'].map(activityId=>({activityId})),names:new Map()});return [...root.querySelectorAll('.book-open')].map(n=>n.parentNode.querySelector('h3').textContent)})}""", fields)
+    gaps = await p.evaluate("""keys=>{const L=window.resourceLibrary,bad=[],all=[...Object.entries(L.fields),['time',{...L.time,certs:[],courses:[],news:[]}]];
+      for(const [key,f] of all){if(key!=='time'&&(!keys.includes(key)||f.news.length<4||f.tools.length<2))bad.push(key);
+        if(key==='time')for(const [id,source,titles] of L.recommendations)for(const t of titles)if(!source.startsWith('https://')||L.recommendedBy(t).some(x=>!x.who)||!all.some(([,f])=>f.books.some(b=>b[0]===t))&&!window.__titles.includes(t))bad.push(id+': '+t);
         for(const i of [...f.certs,...f.courses,...f.tools,...f.news])if(i.length!==4||!i[2]||!i[3].startsWith('https://'))bad.push(i[0]);
         for(const i of f.books)if(i.length!==3)bad.push(i[0]);for(const i of f.products)if(i.length!==2)bad.push(i[0])}
       return bad.concat(keys.filter(k=>!L.fields[k]))}""", fields)
-    check("resources: every field has people with a source, tools and news", not gaps, str(gaps))
+    check("resources: every field has tools and news, and every recommendation a source and a listed book", not gaps, str(gaps))
     # Tabs show one type in full; "All" shows the first four of each.
     visible = lambda: p.evaluate("[...document.querySelectorAll('.resource-grid')].filter(n=>n.offsetParent).map(n=>[...n.children].filter(c=>c.offsetParent).length)")
     counts = await visible()
-    check("resources: all types start short", len(counts) == 8 and max(counts) == 4, str(counts))
+    check("resources: all types start short", len(counts) == 6 and max(counts) == 4, str(counts))
     await p.click(".resource-tabs >> text=Books"); counts = await visible()
     check("resources: one tab shows everything of its type", len(counts) == 1 and counts[0] >= 10, str(counts))
     await p.locator(".resource-more:visible").click(); check("resources: a section can be shortened", await visible() == [4])
     await p.click(".resource-tabs >> text=All"); await p.locator(".resource-more:visible").first.click(); check("resources: a section can be opened", max(await visible()) >= 10)
+    await p.click(".book-open[aria-label='About Mindset']"); text = await p.inner_text("#bookDetails")
+    check("resources: a click on a book names who recommends it", "Recommended by" in text and "Bill Gates" in text and "Satya Nadella" in text and await p.locator("#bookDetails li a[href^='https://']").count() == 2, text)
+    await p.click("#bookDetails >> text=Close"); check("resources: the book closes again", not await p.locator("#bookDetails").count())
+    tabs = await p.locator(".resource-tabs button").all_inner_texts()
+    check("resources: time books are under Books", tabs == ["All", "Books", "Certifications", "Courses", "Apps", "Products", "News"] and await p.locator(".book-open[aria-label='About Getting Things Done']").count() == 1, str(tabs))
     paid = await p.evaluate("""()=>{const L=window.resourceLibrary,p=L.programmes.find(p=>p.name==='Coursera'),root=document.createElement('div');p.link='https://imp.example.net/c/1/2/3?u={encoded}';
       window.lifeAlphaResources.render(root,{role:{title:'x',field:'data'},goals:[],names:new Map()});p.link='';
       const links=[...root.querySelectorAll('.resource-item a')];return {paid:links.filter(a=>a.rel.includes('sponsored')).map(a=>a.href),plain:links.filter(a=>/coursera/.test(a.href)&&!a.rel.includes('sponsored')).length,told:root.textContent.includes('may earn a commission')}}""")
