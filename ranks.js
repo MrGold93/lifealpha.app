@@ -88,6 +88,11 @@ window.lifeRanks = (() => {
   const starts = ({ middle, spread }) => ranks.map((_, i) => i ? middle + spread * (-edge + (i - 1) * 2 * edge / (ranks.length - 2)) : 0)
   const rankFor = (rating, curve) => starts(curve).filter(start => rating >= start - 1e-9).length
 
+  // On the way down, a rank is kept until the average is half a step below its start, so it does not flicker at the edge.
+  // On the way up there is no buffer.
+  const buffer = ({ spread }) => spread * 2 * edge / (ranks.length - 2) / 2
+  const keptFrom = (rank, curve) => rank > 1 ? starts(curve)[rank - 1] - buffer(curve) : 0
+
   const span = 14        // days in the average
   const placement = 14   // fully logged days before the first rank
   // ratings: day -> { logged, score }. Only fully logged days count, and a record needs 14 of them in a row.
@@ -95,11 +100,19 @@ window.lifeRanks = (() => {
     const score = day => { const r = ratings.get(day); return r?.logged === 48 && Number.isFinite(r.score) ? r.score : null }
     const latest = day => Array.from({ length: span }, (_, i) => score(day - i)).filter(value => value !== null)
     const mean = values => values.reduce((a, b) => a + b, 0) / values.length
-    const days = [...ratings.keys()].filter(day => day <= end && score(day) !== null)
-    let best = null
-    for (const day of days) { const values = latest(day); if (values.length === span) best = Math.max(best ?? 0, mean(values)) }
-    const now = latest(end), average = now.length ? mean(now) : null
-    return { rank: days.length < placement || average === null ? 0 : rankFor(average, curve), days: days.length, placement, best, average }
+    const complete = [...ratings.keys()].filter(day => day <= end && score(day) !== null)
+    // Every day in turn, because the buffer depends on the rank of the day before.
+    let best = null, average = null, rank = 0, days = 0
+    for (let day = Math.min(...complete); day <= end; day++) {
+      const values = latest(day)
+      if (score(day) !== null) days++
+      average = values.length ? mean(values) : null
+      if (values.length === span) best = Math.max(best ?? 0, average)
+      if (days < placement || average === null) { rank = 0; continue }
+      const reached = rankFor(average, curve)
+      if (reached > rank || average < keptFrom(rank, curve) - 1e-9) rank = reached
+    }
+    return { rank, days, placement, best, average, keptFrom: rank ? keptFrom(rank, curve) : null }
   }
   // The rank of a year: the average rating of its last quarter, up to the day `end`.
   // A quarter needs 14 fully logged days. Without them, the quarter before it in the same year counts.
@@ -114,5 +127,5 @@ window.lifeRanks = (() => {
     }
     return { rank: 0, average: null, days: 0, quarter: null }
   }
-  return { ranks, badge, defaults, validCurve, starts, placement, highest, measure, measureYear, curve: defaults }
+  return { ranks, badge, defaults, validCurve, starts, buffer, placement, highest, measure, measureYear, curve: defaults }
 })()
