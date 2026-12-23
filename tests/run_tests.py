@@ -280,6 +280,10 @@ async def test_ranks(browser):
     results = [(await p.evaluate(measure, [60, share]))[0] for share in (0, 9.9, 10, 80, 149.9, 150, 200)]
     check("ranks: follow the 14-day average, up to 200%", results == [1, 1, 2, 13, 23, 24, 24], str(results))
     check("ranks: need 14 fully logged days", [(await p.evaluate(measure, [n, 160]))[0] for n in (13, 14)] == [0, 24])
+    # Year in review: the average of the year's last quarter, or of an earlier one when that has too few days.
+    yearly = """([year,months])=>{const m=new Map();for(const [month,days,score] of months)for(let d=0;d<days;d++)m.set(Date.UTC(year,month,1)/864e5+d,{logged:48,score});const r=lifeRanks.measureYear(m,Date.UTC(year,11,31)/864e5,lifeRanks.defaults);return [r.quarter,r.rank,r.average===null?null:Math.round(r.average)]}"""
+    years = [await p.evaluate(yearly, [2025, m]) for m in ([[0, 31, 160], [8, 30, 160], [9, 31, 80], [11, 31, 100]], [[6, 20, 160], [9, 13, 20]], [[3, 13, 100]])]
+    check("ranks: a year has the rank of its last quarter", years == [["Q4 2025", 14, 90], ["Q3 2025", 24, 160], [None, 0, None]], str(years))
     check("ranks: equal steps of a bell curve", await p.evaluate("(s=>{const w=s.slice(2).map((v,i)=>v-s[i+1]);return s[0]===0&&Math.max(...w)-Math.min(...w)<1e-9&&Math.abs((s[1]+s[23])/2-80)<1e-9})(lifeRanks.starts(lifeRanks.defaults))"))
     try:
         await p.evaluate("window.__ledgerFakeBackend.saveRankCurve({middle:50,spread:10})"); check("ranks: users cannot change the curve", False)
@@ -294,6 +298,9 @@ async def test_ranks(browser):
     check("ranks: the badge is next to the character", rank in names and await p.is_visible("#pgProfile .pg-rank svg"), str(rank))
     await p.click("#pgProfile .pg-rank")
     check("ranks: a click shows all badges and marks the current one", await p.locator(".pg-ranks svg").count() == 24 and await p.get_attribute(".pg-ranks .current", "title") == rank)
+    await p.click("#closeProgressDialog"); await p.click("#progressTabs [data-tab=year]"); await p.wait_for_timeout(200); await p.click("#pgProfile .pg-rank")
+    status = await p.inner_text("#progressMessage p")
+    check("ranks: Year in review names the quarter", re.match(r"Average rating of Q[1-4] 20\d\d", status) is not None, status)
     await p.click("#closeProgressDialog"); await p.reload(); await p.wait_for_timeout(2500)   # opening the app reports the rank
     await p.goto(BASE + "admin.html#ranks"); await p.wait_for_timeout(1000)
     ladder = await p.locator("#ladder>div").all_inner_texts()

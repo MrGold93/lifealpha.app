@@ -97,15 +97,17 @@ function xpBar(recent, xp, base, next) {
   return `<div class="pg-bar pg-xp">${parts.join('')}</div>
   <div class="pg-xp-key"><span class="pg-xp-earlier">Earlier</span>${recent.map(r => `<span class="pg-xp-${r.key}">${r.label} <b>+${number(r.gain)}</b></span>`).join('')}</div>`
 }
-// The rank of the 14-day average, as a picture next to the character. ranks.js has the ranks and the curve.
-const rankAt = end => window.lifeRanks.measure(ledger.dailyRatings, end, window.lifeRanks.curve)
+// The rank as a picture next to the character: of the 14-day average, or in Year in review of the year's last quarter.
+// ranks.js has the ranks and the curve.
+const rankAt = end => window.lifeRanks[tab === 'year' ? 'measureYear' : 'measure'](ledger.dailyRatings, end, window.lifeRanks.curve)
 function rankBadge(end) {
   const { rank } = rankAt(end), name = window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'
   return `<button type="button" class="pg-rank" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}</button>`
 }
 function showRanks(end) {
-  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best } = rankAt(end)
-  const status = rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}` :
+  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter } = rankAt(end)
+  const status = tab === 'year' ? (rank ? `Average rating of ${quarter} · ${number(average)}% · ${days} fully logged days` : 'No quarter of this year has 14 fully logged days.') :
+    rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}` :
     days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
@@ -544,7 +546,7 @@ return {
   // Requirements saved on the Admin page while this page is open.
   useRules(saved) { settings.rules = readRules(saved); if (page.offsetParent) { refresh(); render() } },
   // The rank through the latest complete day, for the Admin page's overview.
-  rank: () => rankAt(ledger.latest).rank,
+  rank: () => window.lifeRanks.measure(ledger.dailyRatings, ledger.latest, window.lifeRanks.curve).rank,
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
