@@ -4055,6 +4055,8 @@ function renderRatings(){
     if(name==='Sleep')return [Math.min(0,...scores)||-1,0];
     return scores.length?[Math.min(...scores),Math.max(...scores)]:[0,1];
   });
+  // The scales come from the fully logged days. Days in progress are coloured on them too.
+  const heat=(label,value,scale)=>completeValues.length?heatBadge(label,value,scale):label;
   drawDailyRatingsChart();
   const byScore=$('ratingSort').value==='score';
   if(byScore)all.sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||b.day-a.day);
@@ -4079,8 +4081,8 @@ function renderRatings(){
     link.addEventListener('click',()=>setEntryDay(r.day));
     th.append(link);
     const score=element('td',undefined,'num');
-    if(r.logged===48)score.append(heatBadge(ratingText(r.score),r.score,dailyScale));
-    else score.append(r.score===null?'—':ratingText(r.score),element('span','Provisional'));
+    score.append(r.score===null?'—':heat(ratingText(r.score),r.score,dailyScale));
+    if(r.logged!==48)score.append(element('span','Provisional'));
     const trend=averages.get(r.day),average=element('td',undefined,'num');
     average.append(trend===null?'—':heatBadge(ratingText(trend),trend,rollingScale));
     const change=element('td',undefined,'num');
@@ -4098,8 +4100,7 @@ function renderRatings(){
       const value=collapsed?rollingRating(r.day,7,rating=>rating.shares[i]).value:r.shares[i];
       const cell=element('td',undefined,'num');
       if(value===null)cell.append('—');
-      else if(collapsed||r.logged===48)cell.append(heatBadge(percentShare(value),excelWeightColorValue(name,value),weightScales[i]));
-      else cell.append(percentShare(value));
+      else cell.append(heat(percentShare(value).replace('-','−'),excelWeightColorValue(name,value),weightScales[i]));
       const source=collapsed?'7-day average of fully logged days':'Share of the '+r.logged+' logged slots';
       cell.title=source+(name==='Sleep'?' · Closest to −33.33% is greener.':' · Higher is greener.');
       return cell;

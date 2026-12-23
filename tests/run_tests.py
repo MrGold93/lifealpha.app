@@ -222,6 +222,12 @@ async def test_daily_shares(browser):
     await enter(20, 33, "Work"); await enter(34, 39, "Gaming"); await enter(40, 47, "Meals")
     values, rating = await row()
     check("shares: the finished day is right and replaces old imported values", [v.split("%")[0] for v in values] == ["37.5", "-12.5", "-33.3"], str(values))
+    # A day in progress next to a finished one: the same coloured badges in every column.
+    await p.evaluate("""day=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k));s.slots[day-1]=s.slots[day].slice(0,20)+'-'.repeat(28);s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", today)
+    await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("location.hash='#ratings'"); await p.wait_for_timeout(300)
+    if await p.is_checked("#ratingWeeks"): await p.uncheck("#ratingWeeks")
+    badges = await p.evaluate("[...document.querySelectorAll('#ratingTable tbody tr')].map(r=>[...r.cells].slice(-4).map(c=>!!c.querySelector('.rolling-band')?.style.backgroundColor))")
+    check("shares: days in progress are coloured like finished days", badges == [[True] * 4] * 2, str(badges))
     check("shares: together they give the daily rating", rating.startswith("91.7"), rating)
     # The points in the catalogue are the ones the ratings use, also after an activity is moved.
     weights = {"+1": ["Productivity", {"1.01", "1.02", "1.03", "1.04", "1.05", "1.06", "2.01", "2.07", "4.02", "4.04"}], "0": ["Neutral", {"2.02", "2.03", "4.01", "4.03"}]}
