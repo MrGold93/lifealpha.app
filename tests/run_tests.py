@@ -435,8 +435,9 @@ async def test_dashboard_lock(browser):
     await p.mouse.move(box["x"] + 8, box["y"] + 60); await p.mouse.down(); await p.mouse.move(box["x"] + 60, 880, steps=6); await p.wait_for_timeout(700)
     check("unlocked: the page scrolls while dragging", await p.evaluate("scrollY") > top + 200); await p.mouse.up(); await p.wait_for_timeout(200)
     # Letting go in the gap between two sections uses the marked place.
-    await p.evaluate("document.querySelector('#goalBalance').scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})")
-    g = await p.locator("#goalBalance").bounding_box()
+    now = await order(); below = "#" + now[now.index("level") + 1]
+    await p.evaluate("s=>{document.querySelector(s).scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})}", below)
+    g = await p.locator(below).bounding_box()
     a = await p.locator("#level>.dashboard-grip").bounding_box()
     await p.mouse.move(a["x"] + 8, a["y"] + 8); await p.mouse.down(); await p.mouse.move(g["x"] + 60, g["y"] + 12, steps=6); await p.mouse.move(g["x"] + 60, g["y"] - 14)
     hit = await p.evaluate("([x,y])=>document.elementFromPoint(x,y).closest('[data-dashboard-item]')?.id||'gap'", [g["x"] + 60, g["y"] - 14])
