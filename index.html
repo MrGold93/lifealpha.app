@@ -46,6 +46,16 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .tag{color:#ffdc91;font-size:12px;font-weight:650}.scene .xp{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .xp-bar{height:7px;margin:7px 0 12px;border-radius:7px;overflow:hidden;background:#0b1c1880}.xp-bar i{display:block;width:41%;height:100%;border-radius:7px;background:#ffdc91}
 #homeCharacter{position:absolute;right:0;bottom:0;width:62%;height:94%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
+#homeRank{position:absolute;z-index:1;top:20px;right:22px;width:112px;filter:drop-shadow(0 4px 8px #0007)}.rank-badge{display:block;width:100%;height:auto}
+/* The score card, as below the star graph on the Dashboard. */
+.pg-overall{display:flex;align-items:center;gap:18px;width:min(100%,370px);margin:10px auto 0;padding:14px 20px;border-radius:16px;color:#20262b;background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}
+.pg-overall.gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}
+.pg-overall.bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}
+.pg-overall small,#pgRadar .pg-overall small{display:block;color:inherit;opacity:.85}
+.pg-ovr{text-align:center;padding-right:18px;border-right:1px solid currentColor}
+.pg-ovr strong{display:block;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.pg-ovr small{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.pg-ovr-stats{display:flex;gap:18px;margin-top:8px}.pg-ovr-stats strong{font-size:19px}
 #homeCharacter:focus-visible{outline:3px solid #ffdc91;outline-offset:-4px}
 .balance{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}.balance h3{font-size:18px}.balance .tag{color:#855a10}.balance p{margin-top:4px;color:var(--muted);font-size:14px}
 #homeStar{margin:auto 0}#homeStar svg{display:block;width:100%;overflow:visible}#homeStar text{fill:var(--ink);font-size:13px}#homeStar circle{fill:#855a10}
@@ -120,15 +130,16 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   <section class="showcase" id="showcase">
     <div class="wrap">
       <h2>Level up your character. Keep your life in balance.</h2>
-      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win, and the star graph shows how close you are to each goal.</p>
+      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The star graph shows how close you are to each goal, and the score below it sums up your daily ratings.</p>
       <div class="showcase-grid">
         <div class="scene"><div class="scene-art"></div>
           <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
             <div class="xp"><b>22,960 XP</b><small>30,000 XP</small></div><div class="xp-bar"><i></i></div>
             <p>Click to salute. Drag to turn.</p></div>
           <canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas>
+          <div id="homeRank"></div>
         </div>
-        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goal balance</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
+        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goal balance</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div><div id="homeOverall"></div></div>
       </div>
       <div class="balance ratings">
         <div class="head"><div><span class="tag">Example · Last 90 days</span><h3>Daily rating</h3><p>Every fully logged day gets a score from how you spent it. The line shows whether you are improving.</p></div>
@@ -189,8 +200,9 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 <footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></span><span>Your data is yours. Admins can see who has an account, never what's in it.</span></div></footer>
 
 <script src="figures.js"></script>
+<script src="ranks.js"></script>
 <script>
-// Example character, star graph and daily ratings, with made-up values.
+// Example character, rank, star graph, score and daily ratings, with made-up values.
 (function(){
   const medals=[['Bronze','🥉'],['Early advantage','🌅'],['Active lifestyle','🏃'],['Productive week','🚀'],['Lifelong learner','🎓']].map(([name,icon])=>({name,icon}));
   const canvas=document.getElementById('homeCharacter');
@@ -209,6 +221,15 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     `<svg viewBox="0 0 90 100" preserveAspectRatio="none" role="img" aria-label="Example: daily ratings over 90 days. The 7-day average rises from ${Math.round(average[0])}% to ${Math.round(average[89])}%.">`+
     shown.map((v,i)=>`<rect x="${i+.12}" y="${100-v}" width=".76" height="${v}"><title>${v}%</title></rect>`).join('')+
     `<polyline points="${line}" stroke="#fff" stroke-width="6"/><polyline points="${line}" stroke="#7042a2" stroke-width="3"/></svg>`;
+
+  // The rank and the score card follow from the same ratings, with the same rules as in the app.
+  const mean=values=>values.reduce((a,b)=>a+b,0)/values.length,score=Math.round(mean(shown));
+  const {rank}=lifeRanks.measure(new Map(ratings.map((v,day)=>[day,{logged:48,score:v}])),ratings.length-1,lifeRanks.defaults);
+  document.getElementById('homeRank').innerHTML=lifeRanks.badge(rank);
+  document.getElementById('homeRank').title=lifeRanks.ranks[rank-1].name;
+  const stat=(label,value)=>`<div><strong>${value}</strong><small>${label}</small></div>`;
+  document.getElementById('homeOverall').innerHTML=`<div class="pg-overall ${score>=75?'gold':score>=60?'silver':'bronze'}"><div class="pg-ovr"><strong>${score}</strong><small>Overall</small></div>
+    <div><b>Daily rating</b><small>90-day average</small><div class="pg-ovr-stats">${stat('Today',ratings.at(-1))}${stat('7 days',Math.round(average.at(-1)))}${stat('Best day',Math.max(...shown))}</div></div></div>`;
 })();
 </script>
 <script>

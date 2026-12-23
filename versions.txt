@@ -25,3 +25,4 @@
 25 | 2026-12-23 | Rank pop-up | An animation turns your old badge into the new one. When you go down, it names three things to work on. Needs version 22.
 26 | 2026-12-23 | Star graph goals | Every point of the star graph is listed in Goals, where you change its weekly target.
 27 | 2026-12-23 | Goal balance periods | The star graph covers the last 14 days and the overall rating the last 90.
+28 | 2026-12-23 | Rank on the home page | The home page shows the rank badge next to the character and the overall daily rating below Goal balance.
