@@ -78,7 +78,7 @@ function refresh() {
 }
 const disciplineDone = (focus, day) => focus.get(day)?.values.every(v => v !== null) === true
 const discipline = day => disciplineDone(ledger.focus(), day)
-// J.R., Fokus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
+// J.R., Focus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
 const disciplinePoints = (focus, day) => Math.max(0, Math.round(focus.get(day)?.total ?? 0))
 const logged = day => ledger.dailyRatings.get(day)?.logged || 0
 const bonus = day => logged(day) === FULL_DAY ? 20 + (checked(day) ? 10 : 0) : 0
@@ -585,7 +585,7 @@ function badgeRules() {
     ['Productive week', 25, 'hours of productive activity', r => r.productive, true],
     ['Reading habit', 2, 'hours of reading', r => r.reading, true],
     ['Balanced day', 10, 'days with 3+ productive hours, 7+ hours of sleep and 2+ family hours', r => r.productive >= 3 && r.sleep >= 7 && r.family >= 2],
-    ['Discipline', 7, 'fully logged days with J.R., Fokus and N.R. recorded', (r, focus) => disciplineDone(focus, r.day)],
+    ['Discipline', 7, 'fully logged days with J.R., Focus and N.R. recorded', (r, focus) => disciplineDone(focus, r.day)],
     ['Rested focus', 3, 'days with 7+ hours of sleep and a 90-minute focus block', r => r.sleep >= 7 && r.longest >= 90, true],
     ['Learn and create', 2, 'days with 30+ minutes of learning and 1+ hour of creation', r => r.learning >= .5 && r.workCreation - r.work >= 1, true],
     ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true]
@@ -718,7 +718,7 @@ function showGoals(row) {
 }
 function showExperience(end) {
   const history = rows.filter(r => r.day <= end), xp = experience(history, end)
-  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Fokus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
+  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Focus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
   <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>`)
 }
 
