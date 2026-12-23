@@ -9,18 +9,19 @@ window.lifeRanks = (() => {
     Silver: ['#ffffff','#b3bfca','#5c6a77','#36424d','#151b20'],
     Gold: ['#fff6c2','#efb92f','#925f06','#4a380e','#1d1604']
   }
-  // name, colours (light, middle, dark, plate top, plate bottom), emblem
+  // Gold and steel on blue, brighter with every rank. name, colours (light, middle, dark, plate top, plate bottom), emblem
+  const gold = ['#fff3b8','#f0b93a','#8d5a08'], steel = ['#ffffff','#b9c8d8','#55677c']
   const top = [
-    ['Guardian', ['#d8fff0','#45c79a','#12664b','#164a3b','#071d17'], 'shield'],
-    ['Champion', ['#dcedff','#4d97ee','#173f86','#183766','#08142a'], 'swords'],
-    ['Falcon', ['#f1e2ff','#a56bf0','#4c1f94','#3b2168','#150a2a'], 'wings'],
-    ['Crown', ['#ffe3e3','#ef5964','#861722','#591a25','#22080d'], 'crown'],
-    ['Diamond', ['#ffffff','#6fe3f5','#14788f','#125266','#051e27'], 'diamond'],
-    ['Legend', ['#fffbe0','#ffcf4a','#b3590c','#5b1c78','#1a0730'], 'legend']
+    ['Elite Guardian', [...gold,'#2d4a6b','#0d1826'], 'rifles'],
+    ['Distinguished', [...gold,'#2a5182','#0b1a30'], 'marshal'],
+    ['Eagle', [...gold,'#275a9c','#0a1c3a'], 'eagle'],
+    ['Master Eagle', [...gold,'#2360b4','#091e45'], 'laurelEagle'],
+    ['Supreme', [...gold,'#1d66cc','#081f52'], 'supreme'],
+    ['Global', [...gold,'#1b74ea','#0a1d5e'], 'globe']
   ]
   const ranks = [
-    ...Object.keys(metals).flatMap(metal => [1,2,3,4,5,6].map(step => ({ name: metal + ' ' + step, colours: metals[metal], metal, step }))),
-    ...top.map(([name, colours, emblem]) => ({ name, colours, emblem }))
+    ...Object.keys(metals).flatMap(metal => [1,2,3,4,5,6].map(step => ({ name: metal + ' ' + step, colours: metals[metal], chart: metals[metal][1], metal, step }))),
+    ...top.map(([name, colours, emblem]) => ({ name, colours, emblem, chart: colours[3] }))
   ]
 
   // ---------- badges ----------
@@ -34,15 +35,24 @@ window.lifeRanks = (() => {
     const angle = Math.atan2(23 * Math.sin(turn), 38 * Math.cos(turn)) * 180 / Math.PI - 24 * side
     return `<ellipse cx="${x}" cy="${y}" rx="5" ry="2.1" transform="rotate(${angle.toFixed(0)} ${x} ${y})"/>`
   }).join(''))
-  const wings = mirrored('<path d="M50 38C38 38 22 32 10 14C24 21 36 22 50 24Z"/><path d="M50 46C40 47 28 43 19 32C30 36 40 36 50 36Z"/><path d="M50 53C43 54 35 52 29 45C36 47 43 46 50 46Z"/>')
-  const crown = (y, scale) => `<g transform="translate(60 ${y}) scale(${scale})"><path d="M-22 14L-26 -10L-12 1L0 -16L12 1L26 -10L22 14Z"/><path d="M-22 17H22V22H-22Z"/><circle cx="-26" cy="-13" r="3"/><circle cy="-19" r="3"/><circle cx="26" cy="-13" r="3"/></g>`
+  // A rifle that points up to the right, drawn along a horizontal line and then turned.
+  const rifle = '<g transform="translate(60 31) rotate(-32)"><path d="M-37 -2L-22 -4H-8L-6 -6H12L14 -4H22V-5.500H36V-2.500H40V-.5H22V1.500H8L6 3H3C4 8 7 12 11 15L6 18C1 14 -2 9 -3 3H-7L-10 12H-15L-13 3H-20L-35 8Z"/><path d="M30 -5V-9H32.500V-5Z"/></g>'
+  const feather = (x1, y1, x2, y2, w) => { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w, f = v => v.toFixed(1)
+    return `<path d="M${f(x1 - nx)} ${f(y1 - ny)}Q${f(x1 + dx * .7 - nx * 1.3)} ${f(y1 + dy * .7 - ny * 1.3)} ${f(x2)} ${f(y2)}Q${f(x1 + dx * .7 + nx)} ${f(y1 + dy * .7 + ny)} ${f(x1 + nx)} ${f(y1 + ny)}Z"/>` }
+  // An eagle with raised wings, seen from the front, its head turned to the side.
+  const eagle = mirrored([[13,7],[13,16],[17,24],[22,31],[29,37],[37,42]].map(([x, y], i) => feather(52 - i * .3, 25 + i * 3, x, y, 3.4 - i * .2)).join('') + '<path d="M56 21C46 18 32 14 19 4C24 16 38 27 54 32Z"/>') +
+    [-9,-4.5,0,4.5,9].map(x => feather(60 + x * .3, 42, 60 + x, 58 - Math.abs(x) * .3, 2.4)).join('') +
+    '<path d="M60 17C68 21 70 32 66 41L60 48L54 41C50 32 52 21 60 17Z"/>'
+  const eagleHead = '<path d="M54 24C52 15 55 8 62 8C67 8 70 11 74 15C71 16 69 16 67 16C66 20 67 22 67 25L60 29Z"/>'
+  const rays = (cx, cy, count, inner, long, short) => Array.from({ length: count }, (_, i) => `<path d="M${at(cx, cy, inner, (i - .32) * 2 * Math.PI / count)}L${at(cx, cy, i % 2 ? short : long, i * 2 * Math.PI / count)}L${at(cx, cy, inner, (i + .32) * 2 * Math.PI / count)}Z"/>`).join('')
+  // back|front|steel parts on top
   const emblems = {
-    shield: () => '<path d="M60 9C67 14 75 16 83 16C83 37 76 50 60 58C44 50 37 37 37 16C45 16 53 14 60 9Z"/>|' + star(60, 33, 14),
-    swords: () => mirrored('<path d="M30 9L37 11L74 47L69 52L32 16Z"/><path d="M63 53L75 41L78 44L66 56Z"/><path d="M72 51L75 48L84 56L80 60Z"/>') + '|' + star(60, 14, 8),
-    wings: () => wings + '|' + star(60, 33, 17),
-    crown: () => laurel + '|' + crown(34, .82),
-    diamond: () => laurel + '|<path d="M46 16H74L86 29L60 56L34 29Z"/><path class="cut" d="M34 29H86M46 16L52 29L60 56L68 29L74 16M52 29L60 16L68 29"/>',
-    legend: () => Array.from({ length: 16 }, (_, i) => `<path d="M${at(60, 33, 12, i * Math.PI / 8 - .1)}L${at(60, 33, i % 2 ? 26 : 32, i * Math.PI / 8)}L${at(60, 33, 12, i * Math.PI / 8 + .1)}Z"/>`).join('') + wings + '|' + star(60, 34, 17) + crown(10, .36)
+    rifles: () => laurel + '|' + mirrored(rifle) + '|' + star(60, 14, 8),
+    marshal: () => laurel + '|' + star(60, 34, 25) + Array.from({ length: 5 }, (_, i) => { const [x, y] = at(60, 34, 25, i * Math.PI * .4).split(' '); return `<circle cx="${x}" cy="${y}" r="3"/>` }).join('') + '<circle cx="60" cy="34" r="11.500"/>|' + star(60, 34.5, 9),
+    eagle: () => '|' + eagle + '|' + eagleHead,
+    laurelEagle: () => laurel + `|<g transform="translate(13.200 8) scale(.78)">${eagle}</g>|<g transform="translate(13.200 8) scale(.78)">${eagleHead}</g>`,
+    supreme: () => laurel + '|' + rays(60, 33, 10, 17, 28, 24) + '<circle cx="60" cy="33" r="15.500"/>|' + star(60, 33.5, 14),
+    globe: () => rays(60, 33, 24, 20, 31, 27) + laurel + '|<circle cx="60" cy="33" r="20"/><g class="sea"><circle cx="60" cy="33" r="17"/></g><path class="grid" d="M43 33H77M60 16V50M46 24H74M46 42H74M60 16C48 24 48 42 60 50C72 42 72 24 60 16"/>|' + star(60, 33.5, 14)
   }
   function emblem({ metal, step, emblem }) {
     if (emblem) return emblems[emblem]()
@@ -55,13 +65,15 @@ window.lifeRanks = (() => {
   // The picture of rank 1-24, or of an empty plate for someone without a rank yet.
   function badge(rank) {
     const item = ranks[rank - 1], [light, middle, dark, high, low] = item?.colours ?? ['#cfd8d3','#7f8d86','#4c5751','#2c3732','#161c19']
-    const id = 'rank' + ++drawn, [back, front] = item ? emblem(item).split('|') : ['', '<path d="M42 30H78V36H42Z"/>']
+    const id = 'rank' + ++drawn, [back, front, above = ''] = item ? emblem(item).split('|') : ['', '<path d="M42 30H78V36H42Z"/>']
     return `<svg class="rank-badge" viewBox="0 0 120 66" role="img" aria-label="${item?.name ?? 'No rank yet'}"><defs>
     <linearGradient id="${id}m" x2="0" y2="1"><stop stop-color="${light}"/><stop offset=".5" stop-color="${middle}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
-    <linearGradient id="${id}p" x2="0" y2="1"><stop stop-color="${high}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>
+    <linearGradient id="${id}p" x2="0" y2="1"><stop stop-color="${high}"/><stop offset="1" stop-color="${low}"/></linearGradient>
+    <linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="${steel[0]}"/><stop offset=".5" stop-color="${steel[1]}"/><stop offset="1" stop-color="${steel[2]}"/></linearGradient></defs>
     <path d="M10 2H110L118 12V54L110 64H10L2 54V12Z" fill="url(#${id}p)" stroke="url(#${id}m)" stroke-width="3"/>
     <path d="M12 6H108L114 13V28H6V13Z" fill="#fff" opacity=".07"/>
-    <g fill="url(#${id}m)" opacity=".72">${back}</g><g fill="url(#${id}m)" stroke="${low}" stroke-width="1.2" stroke-linejoin="round">${front.replace('class="cut"', `fill="none" stroke="${dark}"`)}</g></svg>`
+    <g fill="url(#${id}m)" opacity=".72">${back}</g><g fill="url(#${id}m)" stroke="${low}" stroke-width="1.2" stroke-linejoin="round">${front.replace('class="sea"', `fill="url(#${id}p)"`).replace('class="grid"', `fill="none" stroke="${middle}"`)}</g>
+    <g fill="url(#${id}s)" stroke="${low}" stroke-width="1.2" stroke-linejoin="round">${above}</g></svg>`
   }
 
   // ---------- the bell curve ----------
