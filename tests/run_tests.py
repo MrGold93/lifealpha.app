@@ -507,7 +507,7 @@ async def test_versions(browser):
     await sign_up(p, "versions@example.com")
     live = "\n".join(" | ".join(l) for l in lines if int(l[0]) != max(numbers))
     await p.route("https://lifealpha.app/versions.txt", lambda r: r.fulfill(body=live, headers={"access-control-allow-origin": "*"}))
-    check("versions: the menu shows the newest number", await p.inner_text("#openVersions") == f"Version {codes[max(numbers)]}")
+    check("versions: the footer shows the newest number", await p.inner_text("footer #openVersions") == f"Version {codes[max(numbers)]}")
     await p.click("#openVersions"); await p.wait_for_timeout(500)
     rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[n.querySelector('b').textContent,n.querySelector('.version-state')?.textContent])")
     check("versions: the list says what is live and what waits", rows == [[codes[n], "Waiting" if n == max(numbers) else "Live"] for n in sorted(numbers, reverse=True)], str(rows))
@@ -517,10 +517,12 @@ async def test_versions(browser):
     await p.click("#profileVersion button"); await p.wait_for_timeout(300)
     check("versions: the list also opens from Profile on a phone", await p.is_visible("#versionList li") and await p.evaluate("document.querySelector('#versionList').scrollWidth<=document.querySelector('#versionList').clientWidth"))
     # Later months and years, with a first version on the 21st.
-    source = (ROOT / "app.html").read_text(encoding="utf-8"); code = source[source.index("const mainVersion = 1;"):source.index("async function showVersions")]
-    later = await p.evaluate("code=>{const codes=new Function(code+';return versionCodes')();return [...codes([[9,'2028-02-20'],[8,'2027-12-21'],[7,'2027-12-20'],[6,'2027-02-20'],[5,'2027-01-21'],[4,'2027-01-20'],[3,'2027-01-12'],[2,'2027-01-12'],[1,'2026-12-21']].map(([number,day])=>({number,day}))).values()]}", code)
+    later = await p.evaluate("()=>{const {codes}=window.lifeVersions;return [...codes([[9,'2028-02-20'],[8,'2027-12-21'],[7,'2027-12-20'],[6,'2027-02-20'],[5,'2027-01-21'],[4,'2027-01-20'],[3,'2027-01-12'],[2,'2027-01-12'],[1,'2026-12-21']].map(([number,day])=>({number,day}))).values()]}")
     check("versions: months and years count from the first version", later == ["1.02.02.31.01", "1.02.01.01.01", "1.01.12.30.01", "1.01.02.31.01", "1.01.02.01.01", "1.01.01.31.01", "1.01.01.23.02", "1.01.01.23.01", "1.01.01.01.01"], str(later))
     await p.click("#closeVersions")
+    for name in ("?home", "admin.html"):
+        await p.goto(BASE + name); await p.wait_for_timeout(700)
+        check(f"versions: also in the footer of {name}", f"Version {codes[max(numbers)]}" in await p.inner_text("footer"), await p.inner_text("footer"))
     check("no page errors (versions)", not errors, "; ".join(errors))
 
 async def test_resources(browser):
