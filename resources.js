@@ -2,8 +2,16 @@
 //
 // Affiliate links: put the Amazon Associates tracking ID in `amazonTag` once the account is approved.
 // Every Amazon link then carries it and the page shows the disclosure that Amazon requires.
-// `partnerLinks` maps a plain course address to its affiliate address, for programmes such as Coursera's.
-const affiliate = { amazonStore: 'https://www.amazon.com', amazonTag: '', partnerLinks: {} }
+// Other programmes, such as Coursera's, are in resource-library.js with the rest of the lists.
+const affiliate = { amazonStore: 'https://www.amazon.com', amazonTag: '' }
+const { programmes, people, fields: moreFields, time: timeItems } = window.resourceLibrary
+// Where a link goes: its affiliate address once that programme is joined, else the plain one.
+function outgoing(address) {
+  const host = new URL(address).hostname
+  const programme = programmes.find(p => p.link && p.hosts.some(name => host === name || host.endsWith('.' + name)))
+  if (programme) return { href: programme.link.replaceAll('{address}', address).replaceAll('{encoded}', encodeURIComponent(address)), paid: true }
+  return { href: address, paid: address.startsWith(affiliate.amazonStore) && !!affiliate.amazonTag }
+}
 
 const coursera = query => 'https://www.coursera.org/courses?query=' + encodeURIComponent(query)
 // books: [title, author, why] · products: [name, why] · courses: [name, provider, why, address]
@@ -139,6 +147,14 @@ const resourceFields = {
       ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
   }
 }
+for (const [key, more] of Object.entries(moreFields)) {
+  const field = resourceFields[key]
+  for (const kind of ['books', 'products', 'courses']) field[kind].push(...more[kind])
+  Object.assign(field, { people: more.people.map(id => people[id]), certs: more.certs, tools: more.tools, news: more.news })
+  // Books that these people read or wrote come first.
+  const theirs = ([title, author]) => field.people.some(p => p.read.includes(title) || author.includes(p.name))
+  field.books.sort((a, b) => theirs(b) - theirs(a))
+}
 // Front covers come from Open Library (openlibrary.org/dev/docs/api/covers): book title -> cover number.
 // A book without one, or whose picture does not load, shows a plain cover with its title and author.
 const covers = {
@@ -201,7 +217,84 @@ const covers = {
   'The Seven Principles for Making Marriage Work': 390037,
   'The Nature Fix': 8826393,
   'Digital Minimalism': 8507540,
-  'Why We Sleep': 8814155
+  'Why We Sleep': 8814155,
+  'Getting Things Done': 109288,
+  'Four Thousand Weeks': 11990973,
+  'Make Time': 14179816,
+  'Indistractable': 9129784,
+  'Essentialism': 7285986,
+  'Mindset': 746414,
+  'The 7 Habits of Highly Effective People': 10079937,
+  'Thinking, Fast and Slow': 13290711,
+  'Operating Systems: Design and Implementation': 7332789,
+  'Code Complete': 461500,
+  'The Mythical Man-Month': 6915361,
+  'Structure and Interpretation of Computer Programs': 149338,
+  'Introduction to Algorithms': 2341462,
+  'Site Reliability Engineering': 9196682,
+  'Deep Learning': 8086288,
+  'An Introduction to Statistical Learning': 12194788,
+  'Pattern Recognition and Machine Learning': 9413468,
+  'Designing Machine Learning Systems': 13314480,
+  'The Worlds I See': 14609022,
+  'The Signal and the Noise': 7256893,
+  'Make It Bigger': 812717,
+  'The Elements of Typographic Style': 678861,
+  'Interaction of Color': 13011097,
+  'Grid Systems in Graphic Design': 5402100,
+  'As Little Design as Possible': 7507399,
+  'Sprint': 7431269,
+  'Talking to Strangers': 8779682,
+  'The Infinite Game': 10189716,
+  'Who Moved My Cheese?': 258839,
+  'Peak': 10467082,
+  'The Sports Gene': 10675291,
+  'Starting Strength': 8722490,
+  'Notes on Nursing': 2131934,
+  'Complications': 6885902,
+  'The Emperor of All Maladies': 11320203,
+  'This Is Going to Hurt': 9355118,
+  'Oxford Handbook of Clinical Medicine': 2333694,
+  'The Man Who Mistook His Wife for a Hat': 6986188,
+  'Scientific Advertising': 15057974,
+  'Ogilvy on Advertising': 254264,
+  'Positioning': 55745,
+  'Crossing the Chasm': 684159,
+  'This Is Marketing': 10846174,
+  'Contagious': 9039370,
+  'Principles': 8315355,
+  'The Lessons of History': 7240225,
+  'Security Analysis': 60206,
+  'The Essays of Warren Buffett': 6497216,
+  'A Random Walk Down Wall Street': 246978,
+  'Barbarians at the Gate': 4095854,
+  'Just Mercy': 12001726,
+  'My Own Words': 13196208,
+  'The Rule of Law': 15772397,
+  'Never Split the Difference': 8365942,
+  'The Elements of Style': 10515358,
+  'The Everything Store': 7264584,
+  'Sam Walton: Made in America': 371974,
+  'The Innovator’s Dilemma': 9274687,
+  'Good to Great': 7431270,
+  'The Goal': 7262320,
+  'Shoe Dog': 13169683,
+  'In the Middle': 657850,
+  'The One World Schoolhouse': 10239493,
+  'How Learning Works': 12860880,
+  'Small Teaching': 12416263,
+  'The Reading Zone': 279640,
+  'Story': 38437,
+  'The Creative Act': 13316390,
+  'The Artist’s Way': 10840008,
+  'The Source of Self-Regard': 8798314,
+  'Big Magic': 7434843,
+  'Hit Refresh': 10209037,
+  'My Life in Full': 11209763,
+  'Multipliers': 9265081,
+  'The First 90 Days': 863960,
+  'Leaders Eat Last': 8246311,
+  'Turn the Ship Around!': 8142531
 }
 // The first field that matches wins, so "marketing manager" is marketing and "yoga teacher" is fitness.
 const matchOrder = ['fitness', 'health', 'data', 'design', 'software', 'marketing', 'finance', 'law', 'founder', 'teaching', 'creative', 'leader']
@@ -224,13 +317,18 @@ const goalBooks = {
 const kinds = {
   book: { name: 'Book', states: { want: 'Want to read', now: 'Reading', done: 'Read' } },
   course: { name: 'Course or seminar', states: { want: 'Want to take', now: 'Taking', done: 'Completed' } },
-  product: { name: 'Product', states: { want: 'Want it', done: 'Have it' } }
+  product: { name: 'Product', states: { want: 'Want it', done: 'Have it' } },
+  cert: { name: 'Certification', states: { want: 'Want to earn', now: 'Preparing', done: 'Earned' } },
+  tool: { name: 'App or tool', states: { want: 'Want to try', now: 'Using it' } },
+  news: { name: 'Magazine or news', states: { want: 'Want to read', now: 'Reading' } }
 }
+const shownFirst = 4   // cards of a section before "Show all"
 const maxItems = 300, maxReview = 1000
 const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
 // The items recommended on this page. One that a person typed in gets the same spelling.
-const recommended = new Map([...Object.values(resourceFields).flatMap(field => [...field.books.map(([name, by]) => ({ kind: 'book', name, by })),
-  ...field.courses.map(([name, by]) => ({ kind: 'course', name, by })), ...field.products.map(([name]) => ({ kind: 'product', name, by: '' }))]),
+const recommended = new Map([...[...Object.values(resourceFields), timeItems].flatMap(field => [
+  ...Object.entries({ books: 'book', courses: 'course', certs: 'cert', tools: 'tool', news: 'news' }).flatMap(([list, kind]) => (field[list] ?? []).map(([name, by]) => ({ kind, name, by }))),
+  ...field.products.map(([name]) => ({ kind: 'product', name, by: '' }))]),
   ...Object.values(goalBooks).map(([name, by]) => ({ kind: 'book', name, by }))].map(item => [itemKey(item), item]))
 // Items from a saved account or from another person's account: anything unexpected is dropped.
 function readItems(saved) {
@@ -298,7 +396,7 @@ function myList(library, fieldName, save) {
       row.append(words, root); rows.append(row); shown.set(itemKey(item), { row, update })
     }
     const n = status => library.items.filter(item => item.status === status).length
-    count.textContent = library.items.length ? `${n('now')} in progress · ${n('done')} finished or owned · ${n('want')} wanted` : 'Choose a status on any book, course or product below, or add your own.'
+    count.textContent = library.items.length ? `${n('now')} in progress · ${n('done')} finished or owned · ${n('want')} wanted` : 'Choose a status on anything below, or add your own.'
     share.checked = library.share === true
   }
   const add = el('form', '', 'my-list-add'), kind = el('select'), name = el('input'), by = el('input'), addButton = el('button', 'Add', 'btn'), note = el('span', '', 'small')
@@ -337,6 +435,14 @@ function myList(library, fieldName, save) {
 
 window.lifeAlphaResources = {
   kinds, itemKey, readItems,
+  // For the Admin page: every programme, how many recommendations it covers, and if its links are set up.
+  programmes() {
+    const lists = [...Object.values(resourceFields), timeItems], addresses = new Set(lists.flatMap(f => ['courses', 'certs', 'tools', 'news'].flatMap(list => (f[list] ?? []).map(item => item[3]))))
+    const onAmazon = new Set([...recommended.values()].filter(item => item.kind === 'book' || item.kind === 'product').map(itemKey)).size
+    return [{ name: 'Amazon Associates', pays: '4.5% on printed books, 3–4% on most products', network: 'Own programme', join: 'https://affiliate-program.amazon.com/', items: onAmazon, active: !!affiliate.amazonTag },
+      ...programmes.map(p => ({ name: p.name, pays: p.pays, network: p.network, join: p.join, active: !!p.link,
+        items: [...addresses].filter(a => p.hosts.some(name => new URL(a).hostname === name || new URL(a).hostname.endsWith('.' + name))).length }))]
+  },
   readLibrary: saved => ({ items: readItems(saved?.items), share: typeof saved?.share === 'boolean' ? saved.share : null }),
   // What the account's summary holds for the admin: nothing, unless the person shares the list.
   shared(library, role) { return library.share ? { field: this.fieldFor(role) ?? '', items: library.items } : { field: '', items: [] } },
@@ -355,10 +461,12 @@ window.lifeAlphaResources = {
       if (affiliate.amazonTag) url.searchParams.set('tag', affiliate.amazonTag)
       return url.href
     }
+    let paidLinks = 0
     const card = (kind, title, by, why, href, action) => {
       const box = el('article', '', 'resource-item'), link = el('a', action, 'btn')
-      const paid = href.startsWith(affiliate.amazonStore) ? affiliate.amazonTag : affiliate.partnerLinks[href]
-      link.href = affiliate.partnerLinks[href] ?? href; link.target = '_blank'; link.rel = 'noopener' + (paid ? ' sponsored' : '')
+      const target = outgoing(href)
+      if (target.paid) paidLinks++
+      link.href = target.href; link.target = '_blank'; link.rel = 'noopener' + (target.paid ? ' sponsored' : '')
       link.setAttribute('aria-label', action + ': ' + title)
       box.append(el('h3', title))
       if (by) box.append(el('p', by, 'small'))
@@ -383,8 +491,24 @@ window.lifeAlphaResources = {
       const box = el('section', '', 'card'), grid = el('div', '', 'resource-grid'), head = el('div', '', 'heading'), words = el('div')
       words.append(el('h2', title)); if (note) words.append(el('p', note))
       head.append(words); grid.append(...items); box.append(head, grid)
+      if (items.length > shownFirst) {
+        const more = el('button', '', 'btn resource-more')
+        const update = open => { items.forEach((item, i) => { item.hidden = !open && i >= shownFirst }); more.textContent = open ? 'Show fewer' : `Show all ${items.length}`; more.setAttribute('aria-expanded', String(open)) }
+        more.type = 'button'; more.setAttribute('aria-label', 'All of ' + title)
+        more.onclick = () => update(more.getAttribute('aria-expanded') !== 'true')
+        update(false); box.append(more); box.showAll = update
+      }
       return box
     }
+    const person = ({ name, known, school, did, read, source }) => {
+      const box = el('article', '', 'resource-item resource-person'), facts = el('dl'), link = el('a', 'Source')
+      for (const [label, text] of [['Studied', school], ['Did', did], ['Read', read.join(', ')]]) if (text) facts.append(el('dt', label), el('dd', text))
+      link.href = source; link.target = '_blank'; link.rel = 'noopener'; link.setAttribute('aria-label', 'Source: ' + name)
+      box.append(el('h3', name), el('p', known, 'small'), facts, link)
+      return box
+    }
+    const linked = (kind, action) => ([name, by, why, href]) => card(kind, name, by, why, href, action)
+    const product = ([name, why]) => card('product', name, '', why, shop(name), 'Find on Amazon')
     root.replaceChildren()
     const intro = el('section', '', 'card resource-role'), words = el('div'), change = el('a', key ? 'Change goal' : 'Set my goal', key ? 'btn' : 'btn primary')
     change.href = '#goals'
@@ -394,21 +518,42 @@ window.lifeAlphaResources = {
           : 'Matched to: ' + resourceFields[key].name))
     intro.append(words, change); root.append(intro, mine.box)
     const field = resourceFields[key ?? 'general']
-    root.append(section('Books', '', field.books.map(book)),
-      section('Courses and seminars', 'Dates and prices are on the provider’s page.', field.courses.map(([name, by, why, href]) => card('course', name, by, why, href, 'Open page'))),
-      section('Products', '', field.products.map(([name, why]) => card('product', name, '', why, shop(name), 'Find on Amazon'))))
     const seen = new Set(field.books.map(b => b[0])), extra = []
+    const fresh = item => !seen.has(item[0]) && !!seen.add(item[0])
     for (const goal of goals) {
       const pick = goalBooks[goal.type === 'wake' ? 'wake' : goal.activityId]
-      if (!pick || seen.has(pick[0])) continue
-      seen.add(pick[0]); const item = book(pick)
+      if (!pick || !fresh(pick)) continue
+      const item = book(pick)
       item.prepend(el('span', goal.type === 'wake' ? 'Wake-up goal' : names.get(goal.activityId) + ' goal', 'small')); extra.push(item)
     }
-    if (extra.length) root.append(section('For my time goals', 'Based on the targets in Goals.', extra))
+    const sections = [
+      ['People', section('How top people got there', 'What they studied, did and read.', field.people.map(person))],
+      ['Books', section('Books', '', field.books.map(pick => {
+        const item = book(pick), reader = field.people.find(p => p.read.includes(pick[0]))
+        if (reader) item.querySelector('h3').after(el('span', 'Read by ' + reader.name, 'resource-reader'))
+        return item
+      }))],
+      ['Certifications', section('Certifications', 'Requirements and prices are on the provider’s page.', field.certs.map(linked('cert', 'Open page')))],
+      ['Courses', section('Courses and seminars', 'Dates and prices are on the provider’s page.', field.courses.map(linked('course', 'Open page')))],
+      ['Apps', section('Apps and tools', '', field.tools.map(linked('tool', 'Open page')))],
+      ['Products', section('Products', '', field.products.map(product))],
+      ['News', section('Magazines and news', '', field.news.map(linked('news', 'Open page')))],
+      ['Time', section('Time and focus', 'For any profession.', [...timeItems.books.filter(fresh).map(book), ...timeItems.tools.map(linked('tool', 'Open page')), ...timeItems.products.map(product)])],
+      ['My time goals', extra.length ? section('For my time goals', 'Based on the targets in Goals.', extra) : null]
+    ].filter(([, box]) => box?.querySelector('.resource-item'))
+    // One type at a time, with everything in it, or all types with the first few of each.
+    const tabs = el('div', '', 'seg resource-tabs')
+    tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Type')
+    const show = chosen => {
+      for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.textContent === chosen))
+      for (const [name, box] of sections) { box.hidden = chosen !== 'All' && name !== chosen; box.showAll?.(name === chosen) }
+    }
+    for (const name of ['All', ...sections.map(([name]) => name)]) { const button = el('button', name); button.type = 'button'; button.onclick = () => show(name); tabs.append(button) }
+    show('All'); root.append(tabs, ...sections.map(([, box]) => box))
     const credit = el('p', 'Book covers: ', 'small'), source = el('a', 'Open Library')
     source.href = 'https://openlibrary.org'; source.target = '_blank'; source.rel = 'noopener'
     credit.append(source); root.append(credit)
-    if (affiliate.amazonTag || Object.keys(affiliate.partnerLinks).length)
+    if (paidLinks)
       root.append(el('p', (affiliate.amazonTag ? 'As an Amazon Associate I earn from qualifying purchases. ' : '') + 'Some links on this page are affiliate links: LifeAlpha may earn a commission, at no extra cost to you.', 'small'))
   }
 }
