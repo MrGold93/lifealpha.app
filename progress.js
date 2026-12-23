@@ -323,7 +323,7 @@ function weekColumns(history, end, weekdays, change) {
     return { label: weekRange.formatRange(ledger.date(last - 6), ledger.date(last)), days, shade: [30, 48, 70, 100][3 - ago] }
   })
   const short = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const cluster = (name, key, unit, max) => `<div class="pg-cluster"><div class="pg-columns">${weeks.map(({ label, days, shade }) => {
+  const cluster = (name, key, unit, max) => `<div class="pg-cluster"><div class="pg-week-columns">${weeks.map(({ label, days, shade }) => {
     const value = mean(days, key), text = value === null ? '–' : unit === '%' ? Math.round(value) + '%' : short(value)
     return `<div title="${name} · ${label} · ${value === null ? 'no complete days' : number(value) + unit + ' a day on average, ' + days.length + (days.length === 1 ? ' day' : ' days')}"><span>${text}</span><i style="--share:${value > 0 ? value / max : 0};--shade:${shade}%"></i></div>`
   }).join('')}</div><b>${name}</b><small>${change(key, unit)}</small></div>`
@@ -331,7 +331,7 @@ function weekColumns(history, end, weekdays, change) {
   const hours = highest(weekMetrics.map(([, key]) => key))
   return `<div class="pg-week-key">${weeks.map(w => `<span><i style="--shade:${w.shade}%"></i>${w.label}</span>`).join('')}</div>
   <h3>Hours a day</h3><div class="pg-clusters">${weekMetrics.map(([name, key]) => cluster(name, key, ' h', hours)).join('')}</div>
-  <h3>Daily rating</h3><div class="pg-clusters">${cluster('Daily rating', 'rating', '%', highest(['rating']))}</div>`
+  <h3>Daily rating</h3><div class="pg-clusters one">${cluster('Average', 'rating', '%', highest(['rating']))}</div>`
 }
 function weeklyReport(history) {
   const sunday = bounds(selected, 1)[1]
