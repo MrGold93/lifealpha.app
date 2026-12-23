@@ -256,6 +256,9 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-recs li{padding-left:4px}.exec-recs p{margin:3px 0 0}
 .exec-recs li>strong{font-size:15px}.exec-recs dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:13px}.exec-recs dt{color:var(--muted);font-weight:650}.exec-recs dd{margin:0}
 .exec-act{font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
+/* what to do more and less */
+.driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
+.driver-columns .timing-track{margin:4px 0}.driver-columns [data-sign=less]{background:#c0703c}
 @media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
 .exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .exec-okrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 26px}
@@ -592,6 +595,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="exec-report" id="execReport" aria-live="polite">
     <p class="exec-headline" id="execHeadline"></p>
     <p class="small exec-scope" id="execScope"></p>
+    <section class="exec-block" id="drivers" aria-labelledby="driversTitle">
+      <h2 id="driversTitle">What to do more, and what to do less <span class="small">for a higher daily rating</span></h2>
+      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <p class="small" id="driverNote"></p>
+    </section>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
@@ -838,6 +846,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
+<script src="drivers.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -2721,8 +2730,9 @@ function useSignal(s,metric,title){
   signal.dataset.tone=insightDirection(metric,row.delta);
   const direction=tone==='up'?' rose':tone==='down'?' fell':' held steady';
   signal.append(element('h3',title));
-  const max=Math.max(1,row.now,row.then);
-  for(const [label,value] of [['Current',row.now],['Previous',row.then]]){
+  const all=aggregate(first,s.end),average=all.value(metric.key)/all.days;
+  const max=Math.max(1,row.now,row.then,average);
+  for(const [label,value] of [['Current',row.now],['Previous',row.then],['All data',average]]){
     const line=element('div',undefined,'timing-row comparison-bar');
     const caption=element('div',undefined,'timing-label');
     caption.append(element('span',label),element('strong',decimal.format(value)+' h/day'));
@@ -2985,7 +2995,7 @@ function behaviourChart(title,description,series,unit,{scale,showDayCounts=true}
   return card;
 }
 function analysisRange(){
-  return {a:performanceSpan?.a??first,b:performanceSpan?.end??latest};
+  return {a:first,b:performanceSpan?.end??latest};   // Insights graphs cover all data through the report's date
 }
 function sleepRatingBands(pairs){
   const bands=new Map();
@@ -3360,14 +3370,14 @@ function renderPatterns(span,periodName){
 
 function reportTrendPeriods(asOf,unit,selected){
   if(unit==='week'){
-    const days=completeDates.filter(day=>day<=asOf).slice(-84);
+    const days=completeDates.filter(day=>day<=asOf);
     const periods=[];
     for(let i=days.length;i>=7;i-=7)periods.unshift({start:days[i-7],end:days[i-1]});
     return periods;
   }
   const periods=[];
   const span=selected.end-selected.a+1;
-  for(let start=selected.a,bound=selected.end;start<=bound&&bound>=first&&periods.length<12;){
+  for(let start=selected.a,bound=selected.end;start<=bound&&bound>=first;){
     periods.unshift({start,end:Math.min(bound,start+span-1)});
     bound=start-1;
     start=unit==='rolling30'?bound-29:insightStart(bound,unit);
@@ -3385,7 +3395,7 @@ function renderReportTrend(asOf,unit='week',selected){
   while(periods[0]?.value===null)periods.shift();
   const measured=periods.filter(period=>period.value!==null);
   const interval=unit==='rolling30'?'30-day period':unit;
-  $('reportTrendTitle').textContent='Productive time over the last '+periods.length+' '+interval+(periods.length===1?'':'s');
+  $('reportTrendTitle').textContent='Productive time in all data, by '+interval;
   chart.setAttribute('viewBox',unit==='quarter'?'0 0 640 200':'0 0 640 180');
   chart.hidden=!measured.length;
   if(!measured.length){summary.textContent='The trend starts with the first seven fully logged days.';return;}
@@ -3414,7 +3424,7 @@ function renderReportTrend(asOf,unit='week',selected){
   for(const i of ticks){
     const end=date(periods[i].end),year=end.getUTCFullYear();
     const label=unit==='year'?String(year):unit==='quarter'?'Q'+(Math.floor(end.getUTCMonth()/3)+1):
-      unit==='month'?monthFmt.format(end):shortChartDate.format(end);
+      monthFmt.format(end);
     append('text',{x:x(i),y:168,'text-anchor':'middle'},label);
     if(unit==='quarter'){
       const group=quarterYears.get(year)??{first:i,last:i};
@@ -3520,8 +3530,10 @@ function performanceIndexTrend(history,start,end){
   }
   add('line',{x1:44,x2:609,y1:y(80),y2:y(80),class:'guide','stroke-dasharray':'4 4'});
   add('text',{x:609,y:y(80)-4,'text-anchor':'end'},'Target 80');
-  add('text',{x:44,y:145},shortChartDate.format(date(start)));
-  add('text',{x:609,y:145,'text-anchor':'end'},shortChartDate.format(date(end)));
+  for(let i=0;i<=4;i++){
+    const at=Math.round((values.length-1)*i/4);
+    add('text',{x:x(at),y:145,'text-anchor':i===0?'start':i===4?'end':'middle'},monthFmt.format(date(start+at)));
+  }
   let segment=[];
   const flush=()=>{
     if(segment.length>1)add('polyline',{points:segment.map(point=>point.join(',')).join(' '),class:'series'});
@@ -3577,7 +3589,7 @@ function renderPerformanceReport(span){
 
   $('performanceIndex').textContent='Balanced Discipline Index · '+performanceIndex(score)+' · Prior '+performanceIndex(priorScore)+
     (score!==null&&priorScore!==null?' · '+signedHours(score-priorScore,1)+' points':'');
-  performanceIndexTrend(history,span.a,span.end);
+  if(history.length)performanceIndexTrend(history,history[0].day,span.end);
   performanceTable('performanceKpis',['Measure','Target','Current','Prior','Change','Index points','Days met'],[
     ...performanceTargets.map(metric=>{
       const {label,key,target,weight,max}=metric,actual=mean(key);
@@ -3607,8 +3619,8 @@ function renderPerformanceReport(span){
     const now=range(span.end-days+1,span.end),then=range(span.end-2*days+1,span.end-days);
     const a=performanceAverage(now,'focus'),b=performanceAverage(then,'focus');
     return [days+' days',now.length+'/'+days,performanceHour(a),change(a,b)];
-  }));
-  const transitions=performanceWeeklyTransitions(current,span.a,span.end);
+  }).concat([['All data',integers.format(history.length),performanceHour(performanceAverage(history,'focus')),'—']]));
+  const transitions=performanceWeeklyTransitions(history,first,span.end);
   const signals=[['Morning gaming ≥0.5 h/day','morningGame',.5],['Gaming ≥2 h/day','gaming',2],['Sleep <7.5 h/day','sleep',7.5]];
   const lowRate=pairs=>{
     const count=pairs.filter(pair=>pair.nextFocus<2).length;
@@ -3617,12 +3629,12 @@ function renderPerformanceReport(span){
   performanceTable('performanceWarnings',['Prior-week signal','Low focus with signal','Low focus without signal'],transitions.length?signals.map(([label,key,limit])=>{
     const match=pair=>key==='sleep'?performanceAverage(pair.prior,key)<limit:performanceAverage(pair.prior,key)>=limit;
     return [label,lowRate(transitions.filter(match)),lowRate(transitions.filter(pair=>!match(pair)))];
-  }):[],'This period has no adjacent complete calendar weeks with six logged days each.');
+  }):[],'The log has no adjacent complete calendar weeks with six logged days each.');
   const rises=transitions.filter(pair=>pair.change>=.5),falls=transitions.filter(pair=>pair.change<=-.5);
   performanceTable('performanceTransitions',['Prior-week average','Before rises ('+rises.length+')','Before falls ('+falls.length+')'],
     transitions.length?[['Focused activity','focus'],['Gaming','gaming'],['Morning gaming','morningGame'],['Sleep','sleep'],['General screen','generalScreen']]
       .map(([label,key])=>[label,performanceHour(performanceAverage(rises.flatMap(p=>p.prior),key)),performanceHour(performanceAverage(falls.flatMap(p=>p.prior),key))]):[]);
-  $('performanceWarningNote').textContent=transitions.length+' eligible adjacent week pairs within the selected period. Low focus means under 2 h/day. Rises and falls require a change of at least 0.5 h/day. These are historical associations.';
+  $('performanceWarningNote').textContent=transitions.length+' eligible adjacent week pairs in all data. Low focus means under 2 h/day. Rises and falls require a change of at least 0.5 h/day. These are historical associations.';
 
   const gap=(actual,target,max=false)=>actual===null?null:clamp(1+Math.ceil((max?Math.max(0,actual/target-1):Math.max(0,1-actual/target))*4),1,5);
   const matrix=[
@@ -3726,7 +3738,7 @@ function reportDelta(now,prior,fmt,lower){
   const up=d>0,good=lower?!up:up;
   return (up?'▲ ':'▼ ')+fmt(Math.abs(d))+' vs prior'+(good?'':'');
 }
-function reportTile(root,{label,now,prior,target,lower,fmt,hint}){
+function reportTile(root,{label,now,prior,all,target,lower,fmt,hint}){
   const status=reportStatus(now,prior,target,lower);
   const met=now!==null&&(lower?now<=target:now>=target);
   const tile=element('div',undefined,'exec-tile '+status);
@@ -3735,14 +3747,14 @@ function reportTile(root,{label,now,prior,target,lower,fmt,hint}){
   const delta=reportDelta(now,prior,fmt,lower);
   const d=element('span',delta,'exec-delta');
   if(delta&&!delta.startsWith('flat'))d.classList.add((lower?now<prior:now>prior)?'up':'down');
-  tile.append(top,element('strong',fmt(now),'exec-value'),d,element('span',(lower?'Target ≤ ':'Target ≥ ')+fmt(target)+(met?' ✓':'')+(hint?' · '+hint:''),'exec-target'));
+  tile.append(top,element('strong',fmt(now),'exec-value'),d,element('span',(lower?'Target ≤ ':'Target ≥ ')+fmt(target)+(met?' ✓':'')+(hint?' · '+hint:''),'exec-target'),element('span','All data: '+fmt(all),'exec-target'));
   root.append(tile);
 }
 function renderExecutiveReport(span){
   if(!$('execReport'))return;
   const cur=reportDays(span.a,span.end),prev=reportDays(span.priorA,span.priorEnd);
   const baseRows=reportDays(span.a-90,span.a-1),base=baseRows.length>=14?baseRows:prev;
-  const H=(rows,codes)=>reportHours(rows,codes);
+  const H=(rows,codes)=>reportHours(rows,codes),history=reportDays(first,span.end);
   const FOCUS=['1.01','1.02','1.03','1.05','1.06'],DEEP=['1.02','1.03'],ACTIVE=['1.04','2.03'],SCREEN=['2.04','2.05'];
   const m={
     focus:[H(cur,FOCUS),H(prev,FOCUS),H(base,FOCUS)],
@@ -3754,6 +3766,7 @@ function renderExecutiveReport(span){
     late:[reportLateShare(cur),reportLateShare(prev),reportLateShare(base)],
     short:[reportShortSleep(cur),reportShortSleep(prev),reportShortSleep(base)]
   };
+  const all={focus:H(history,FOCUS),deep:H(history,DEEP),sleep:H(history,['3.01']),active:H(history,ACTIVE),screen:H(history,SCREEN),gaming:H(history,['2.04']),late:reportLateShare(history),short:reportShortSleep(history)};
   const b=k=>m[k][2]??m[k][0]??0;
   const T={
     focus:Math.min(6,Math.max(b('focus')*1.25,b('focus')+.75)),
@@ -3778,7 +3791,7 @@ function renderExecutiveReport(span){
   $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days · compared with '+dateRange(span.priorA,span.priorEnd)+' · targets set from your previous 90 days';
   // KPIs and KRIs
   const kpis=$('execKpis'),kris=$('execKris');kpis.replaceChildren();kris.replaceChildren();
-  const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],target:T[k],lower,fmt,hint});
+  const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],all:all[k],target:T[k],lower,fmt,hint});
   t(kpis,'Focused time','focus',hFmt,false,'work, learning, mindset, reading, creation');
   t(kpis,'Work + learning','deep',hFmt,false);
   t(kpis,'Sleep','sleep',hFmt,false);
@@ -3867,8 +3880,8 @@ function renderReportRecs(span,cur,m,T){
       why:'This is your heaviest screen time: '+amount(perDay)+' of these two hours on an average day.',
       goal:'Free '+amount(perDay*.6)+' a day, about '+(perDay*.6*7).toFixed(1)+' h a week.'});
   }
-  // 2. gaming days vs focus (current + previous 90 days for a fair sample)
-  const wide=reportDays(span.a-90,span.end);
+  // 2. gaming days vs focus, in all data
+  const wide=reportDays(first,span.end);
   const split=(rows,test)=>{const a=rows.filter(test),b2=rows.filter(r=>!test(r));return [reportHours(a,FOCUS),reportHours(b2,FOCUS),a.length,b2.length];};
   {
     const [withG,withoutG,n1,n2]=split(wide,r=>reportHours([r],['2.04'])>=1);
@@ -3880,7 +3893,8 @@ function renderReportRecs(span,cur,m,T){
   }
   // 3. sleep → next-day focus
   {
-    const pairs=wide.map(r=>[reportHours([r],['3.01']),complete.find(x=>x[0]===r[0]+1)]).filter(([,n])=>n);
+    const byDay=new Map(complete.map(r=>[r[0],r]));
+    const pairs=wide.map(r=>[reportHours([r],['3.01']),byDay.get(r[0]+1)]).filter(([,n])=>n);
     const good=pairs.filter(([s])=>s>=7).map(([,n])=>n),bad=pairs.filter(([s])=>s<7).map(([,n])=>n);
     const g=reportHours(good,FOCUS),bd=reportHours(bad,FOCUS);
     if(good.length>=5&&bad.length>=5&&g-bd>=.25)recs.push({impact:(g-bd)*bad.length/Math.max(1,pairs.length),
@@ -3923,6 +3937,56 @@ function renderReportRecs(span,cur,m,T){
   }
   if(!recs.length)root.append(element('li','Not enough history yet. Keep logging complete days.','small'));
 }
+// ---------- what to do more and less ----------
+// Time that is never suggested to cut, whatever the numbers say.
+const protectedTime=new Set(['1.04','2.01','2.02','2.03','2.06','4.01']);
+function driverDays(end){
+  const letters=new Map(activities.map((a,i)=>[a.id,String.fromCharCode(65+i)]));
+  const onScreen=reportLetters(['2.04','2.05']),game=letters.get('2.04');
+  return complete.filter(([day])=>day<=end).map(row=>{
+    const day=row[0],d=date(day),slots=daySlots(day),{firstSlot,firstGaming,longest}=behaviourDay(day);
+    const bed=completeDates[indexAt(day-1)]===day-1?overnightBedtime(day-1,day):null;
+    return {
+      day,period:d.getUTCFullYear()+'-'+Math.floor(d.getUTCMonth()/3)+([0,6].includes(d.getUTCDay())?'w':''),row,
+      early:firstSlot<0?null:Number(firstSlot<24),order:firstSlot<0||firstGaming<0?null:Number(firstSlot<firstGaming),
+      block:Number(longest>=90),late:Number([46,47].some(i=>onScreen.has(slots[i]))),morningGame:Number([...slots.slice(12,24)].includes(game)),
+      bed:bed===null?null:Number(bed<6)
+    };
+  });
+}
+// Sleep is left out: advice to sleep less would not be healthy.
+function driverFactors(){
+  return [
+    ...activities.flatMap((a,i)=>deletedActivities.has(a.id)||a.group===groups[2]?[]:[{name:a.name,hours:true,value:d=>(d.row[i+2]??0)/2,keep:protectedTime.has(a.id)}]),
+    {name:'Productive work before noon',value:d=>d.early},
+    {name:'Productive work before gaming',value:d=>d.order},
+    {name:'A productive block of 90 min',value:d=>d.block},
+    {name:'Screens after 23:00',value:d=>d.late},
+    {name:'Gaming before noon',value:d=>d.morningGame},
+    {name:'In bed before midnight',value:d=>d.bed}
+  ];
+}
+function renderDrivers(end){
+  const days=driverDays(end),recent=days.slice(-30);
+  // Only a difference of at least one rating point becomes advice.
+  const links=window.lifeDrivers.find(days,driverFactors(),d=>dailyRatings.get(d.day)?.score).filter(l=>Math.abs(l.difference)>=1);
+  const more=links.filter(l=>l.difference>0).slice(0,4),less=links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,4);
+  const scale=Math.max(...[...more,...less].map(l=>Math.abs(l.difference)));
+  const card=({factor,side,difference},up)=>{
+    const item=element('li'),head=element('div',undefined,'timing-label'),track=element('div',undefined,'timing-track'),fill=element('span',undefined,'timing-fill');
+    head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+side.high+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
+    track.setAttribute('aria-hidden','true');fill.style.width=100*Math.abs(difference)/scale+'%';fill.dataset.sign=up?'more':'less';track.append(fill);
+    item.append(head,track);
+    const known=recent.filter(d=>Number.isFinite(factor.value(d))),count=known.filter(d=>factor.value(d)>=side.high).length;
+    const step=Math.max(2,Math.round(known.length/8)),aim=up?Math.min(known.length,count+step):Math.max(0,count-step);
+    if(known.length)item.append(element('p',count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.'),'small'));
+    return item;
+  };
+  const none=()=>[element('li','No clear link yet.','small')];
+  $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none()));
+  $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
+  $('driverNote').textContent='Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
+}
 function renderInsights(){
   const asOf=clamp(insightAsOf??latest,completeDates[Math.min(13,completeDates.length-1)]??first,last);
   $('insightReportDate').textContent='Through '+fmt(asOf);
@@ -3938,8 +4002,10 @@ function renderInsights(){
   renderTopRatedYears(latest);
   renderRatingScatters();
   drawDisciplineCorrelation();
-  const patterns=renderPatterns(performanceSpan,scope);
-  renderInsightIdeas(patterns,performanceSpan);
+  const allData={a:first,end:performanceSpan.end};
+  renderDrivers(allData.end);
+  const patterns=renderPatterns(allData,'All data');
+  renderInsightIdeas(patterns,allData);
   renderPerformanceReport(performanceSpan);
   renderExecutiveReport(performanceSpan);
   renderBehaviour();
