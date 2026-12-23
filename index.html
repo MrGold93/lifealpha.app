@@ -197,7 +197,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   figures.mountCharacter(canvas,{uniform:0,sex:'male'},medals,false);
   // Salute once, when the visitor scrolls to the character.
   new IntersectionObserver((entries,observer)=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();canvas.click();}},{threshold:.5}).observe(canvas);
-  const goals=[['Work',82,'Goal 5 h · daily'],['Sleep',94,'Goal 7 h · daily'],['Family',76,'Goal 2 h · daily'],['Sport',58,'Goal 30 min · daily'],['Reading',71,'Goal 30 min · daily'],['Learning',88,'Goal 30 min · daily'],['Discipline',80,'All three values'],['Time log',100,'All 48 slots']];
+  const goals=[['Work',82,'Goal 35 h a week'],['Sleep',94,'Goal 49 h a week'],['Family',76,'Goal 14 h a week'],['Sport',58,'Goal 3.5 h a week'],['Reading',71,'Goal 3.5 h a week'],['Learning',88,'Goal 3.5 h a week'],['Discipline',80,'All three values'],['Time log',100,'All 48 slots']];
   document.getElementById('homeStar').innerHTML=figures.starGraph(goals.map(([name,score,detail])=>[name,score,100,detail]));
 
   // 96 made-up ratings: the first 6 only feed the 7-day average of the 90 days shown.
