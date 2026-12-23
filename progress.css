@@ -100,3 +100,4 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-ovr strong{display:block;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .pg-ovr small{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .pg-ovr-stats{display:flex;gap:18px;margin-top:8px}.pg-ovr-stats strong{font-size:19px}
+#starRows .pg-row>div:first-child{flex:1;min-width:150px}#starRows small{display:block}#starRows .pg-actions label{display:flex;align-items:center;gap:8px}#starRows input{width:84px}#starForm .buttons{margin-top:14px}

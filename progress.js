@@ -55,6 +55,15 @@ const settings = {
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 const active = i => settings.enabled[i]
+// Targets of the star graph's own points: hours of Work / Creation per day, and days per week for the other two.
+const starDays = days => Number.isInteger(days) && days >= 1 && days <= 7
+const starHours = hours => hours > 0 && hours <= 24 && Number.isInteger(2 * hours)
+settings.star = {
+  work: starHours(saved?.star?.work) ? saved.star.work : null,   // null: the hours of the first weekly challenge
+  discipline: starDays(saved?.star?.discipline) ? saved.star.discipline : 7,
+  timeLog: starDays(saved?.star?.timeLog) ? saved.star.timeLog : 7
+}
+const workTarget = () => settings.star.work ?? settings.rules.hours[0]
 const checked = day => settings.checked.includes(day)
 
 // ---------- history and XP ----------
@@ -440,8 +449,12 @@ function goalMetrics() {
   if (!axes.length) challenges.forEach(([name, key], i) => {
     if (active(i)) axes.push(amount(name, mean(measured, key) * 60, settings.rules.hours[i] * 60, measured.length, 'daily'))
   })
-  axes.unshift(amount('Work / Creation', mean(measured, 'workCreation') * 60, settings.rules.hours[0] * 60, measured.length, 'daily'))
-  axes.push(['Discipline', dates.filter(day => disciplineDone(focus, day)).length, dates.length, 'All three values'], ['Time log', dates.filter(day => logged(day) === FULL_DAY).length, dates.length, 'All 48 slots'])
+  axes.unshift(amount('Work / Creation', mean(measured, 'workCreation') * 60, workTarget() * 60, measured.length, 'daily'))
+  const daysMet = (name, met, perWeek, what) => {
+    const count = dates.filter(met).length, due = dates.length * perWeek / 7
+    return [name, Math.min(count, due), due, `${what} on ${count} of ${dates.length} days · Goal ${perWeek} ${perWeek === 1 ? 'day' : 'days'} a week`]
+  }
+  axes.push(daysMet('Discipline', day => disciplineDone(focus, day), settings.star.discipline, 'All three values'), daysMet('Time log', day => logged(day) === FULL_DAY, settings.star.timeLog, 'All 48 slots'))
   return axes
 }
 // The average daily rating of the days in the graph, shown like the overall score on a player card.
@@ -812,6 +825,35 @@ el('progressLatest').addEventListener('click', () => pick(ledger.latest))
 el('closeProgressDialog').addEventListener('click', () => el('progressDialog').close())
 el('progressTabs').querySelector('[data-tab=requirements]').hidden = !ledger.isAdmin
 
+// ---------- every point of the star graph, edited on the Goals page ----------
+function renderStarGoals() {
+  const field = (id, value, unit, max, step) => `<label><input type="number" required id="${id}" min="${step}" max="${max}" step="${step}" value="${value}"> ${unit}</label>`
+  const row = (name, about, control) => `<div class="pg-row"><div><b>${escapeText(name)}</b><small>${escapeText(about)}</small></div><div class="pg-actions">${control}</div></div>`
+  const own = ledger.goals.map((goal, i) => row(goalName(goal), (goal.type === 'wake' ? 'By ' + ledger.goalClock(goal.target) : (goal.direction === 'min' ? 'At least ' : 'At most ') + goal.target + ' min') + ' · ' + { daily: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' }[goal.schedule],
+    `<button class="btn" type="button" data-goal="${i}" aria-label="Edit ${escapeText(goalName(goal))}">Edit</button>`))
+  const weekly = ledger.goals.length ? [] : challenges.map(([name], i) => active(i) ? row(name, 'From your weekly challenges', field('starChallenge' + i, settings.rules.hours[i], 'hours / day', 24, .5)) : '')
+  el('starRows').innerHTML = [
+    row('Work / Creation', 'Time on Work and Creation together', field('starWork', workTarget(), 'hours / day', 24, .5)), ...own, ...weekly,
+    row('Discipline', 'Days with J.R., Focus and N.R. recorded', field('starDiscipline', settings.star.discipline, 'days / week', 7, 1)),
+    row('Time log', 'Days with all 48 slots filled', field('starTimeLog', settings.star.timeLog, 'days / week', 7, 1))
+  ].join('')
+  el('starStatus').textContent = ''
+}
+el('starForm').addEventListener('submit', event => {
+  event.preventDefault()
+  const star = { work: el('starWork').valueAsNumber, discipline: el('starDiscipline').valueAsNumber, timeLog: el('starTimeLog').valueAsNumber }
+  const rules = { ...settings.rules, hours: settings.rules.hours.map((hours, i) => el('starChallenge' + i)?.valueAsNumber ?? hours) }
+  if (!starHours(star.work) || !starDays(star.discipline) || !starDays(star.timeLog) || !validRules(rules)) { el('starStatus').textContent = 'Use half-hour steps and 1 to 7 days.'; return }
+  // Untouched, Work / Creation keeps following the first weekly challenge.
+  if (settings.star.work === null && star.work === workTarget() && rules.hours[0] === settings.rules.hours[0]) star.work = null
+  settings.star = star
+  settings.rules = rules
+  save()
+  renderChallenges()
+  renderStarGoals()
+  el('starStatus').textContent = 'Saved. The star graph uses these targets.'
+})
+
 // ---------- weekly challenges, edited on the Goals page ----------
 function renderChallenges() {
   el('challengeRows').innerHTML = challenges.map(([name], i) => `<div class="pg-row"><label class="weekday-option"><input id="challenge${i}" type="checkbox" ${active(i) ? 'checked' : ''}> <b>${name}</b></label>
@@ -826,12 +868,14 @@ el('challengeForm').addEventListener('submit', event => {
   settings.rules = candidate
   settings.enabled = challenges.map((_, i) => el('challenge' + i).checked)
   save()
+  renderStarGoals()
   el('challengeStatus').textContent = 'Weekly challenges saved.'
 })
 
 return {
   settings,
   renderChallenges,
+  renderStarGoals,
   open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {
