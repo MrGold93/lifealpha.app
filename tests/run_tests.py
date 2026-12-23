@@ -184,7 +184,12 @@ async def test_ranks(browser):
     # Ratings on a flat history with a chosen last two weeks: their average decides the rank.
     measure = """([days,last])=>{const m=new Map();for(let d=1;d<=days;d++)m.set(d,{logged:48,score:d>days-14?last:100});m.set(days+1,{logged:20,score:500});const r=lifeRanks.measure(m,days+1,lifeRanks.defaults);return [r.rank,Math.round(r.best)]}"""
     results = [(await p.evaluate(measure, [60, share]))[0] for share in (0, 9.9, 10, 80, 149.9, 150, 200)]
-    check("ranks: follow the 14-day average, up to 200%", results == [1, 1, 2, 13, 23, 24, 24], str(results))
+    check("ranks: follow the 14-day average, up to 200%", results == [1, 2, 2, 13, 23, 24, 24], str(results))
+    # 80% is where rank 13 starts, and a step is 6.4 points: the buffer is the 3.2 points below it, only on the way down.
+    # 60% is just below the start of rank 10 (60.9%), so that rank is kept.
+    walk = "steps=>{const m=new Map();let d=0;return steps.map(score=>{for(let i=0;i<14;i++)m.set(++d,{logged:48,score});return lifeRanks.measure(m,d,lifeRanks.defaults).rank})}"
+    held = await p.evaluate(walk, [80, 77, 76.5, 77, 80, 60])
+    check("ranks: the buffer keeps a rank on the way down only", held == [13, 13, 12, 12, 13, 10], str(held))
     check("ranks: need 14 fully logged days", [(await p.evaluate(measure, [n, 160]))[0] for n in (13, 14)] == [0, 24])
     # Year in review: the average of the year's last quarter, or of an earlier one when that has too few days.
     yearly = """([year,months])=>{const m=new Map();for(const [month,days,score] of months)for(let d=0;d<days;d++)m.set(Date.UTC(year,month,1)/864e5+d,{logged:48,score});const r=lifeRanks.measureYear(m,Date.UTC(year,11,31)/864e5,lifeRanks.defaults);return [r.quarter,r.rank,r.average===null?null:Math.round(r.average)]}"""
