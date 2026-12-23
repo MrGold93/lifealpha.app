@@ -55,10 +55,10 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-hero-text{width:55%}.pg-hero .pg-actions{margin-top:12px}
 .pg-hero .pg-bar{background:#0b1c1880}.pg-hero .pg-bar i{background:#ffdc91}
 /* Recent XP in lighter shades. Each recent part stays wide enough to see at high levels. */
-.pg-hero{--xp-earlier:#9a7434;--xp-month:#d6a748;--xp-week:#ffdc91;--xp-day:#fffdf5}
+.pg-hero{--xp-earlier:#6f552b;--xp-year:#a9782d;--xp-month:#d9a43c;--xp-week:#ffdc91;--xp-day:#fffdf5}
 .pg-xp{display:flex;height:12px;border-radius:12px}.pg-hero .pg-xp i{flex:0 1 auto;min-width:7px;height:100%;border-radius:0;box-shadow:inset 1px 0 #12332c}
-.pg-hero .pg-xp i:first-child{box-shadow:none}.pg-hero .pg-xp .pg-xp-earlier{min-width:0;flex-shrink:9999}
-.pg-hero .pg-xp-earlier{--xp:var(--xp-earlier)}.pg-hero .pg-xp-month{--xp:var(--xp-month)}.pg-hero .pg-xp-week{--xp:var(--xp-week)}.pg-hero .pg-xp-day{--xp:var(--xp-day)}
+.pg-hero .pg-xp i:first-child{box-shadow:none}.pg-hero .pg-xp :is(.pg-xp-earlier,.pg-xp-year){min-width:0;flex-shrink:9999}
+.pg-hero .pg-xp-earlier{--xp:var(--xp-earlier)}.pg-hero .pg-xp-year{--xp:var(--xp-year)}.pg-hero .pg-xp-month{--xp:var(--xp-month)}.pg-hero .pg-xp-week{--xp:var(--xp-week)}.pg-hero .pg-xp-day{--xp:var(--xp-day)}
 .pg-hero .pg-xp i{background:var(--xp)}
 .pg-xp-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px;color:#d6e8df;font-size:12px}.pg-xp-key b{color:#f1f7f1}
 .pg-xp-key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:3px;background:var(--xp);vertical-align:-1px}
