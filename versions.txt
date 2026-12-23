@@ -32,3 +32,4 @@
 32 | 2026-12-23 | Celebrations | A small message when you earn a badge or level, beat your own record, reach a record streak or do better than last week.
 33 | 2026-12-23 | My list in Resources | Mark books, courses and products as wanted, in progress or finished, rate and review them, and add your own. You choose if you share your list.
 34 | 2026-12-23 | New version format | The footer shows the version, such as 1.01.01.23.15: main version, year, month, day since the start, and the update of that day.
+35 | 2026-12-23 | Pop-up samples in Admin | A Celebrations tab in Admin shows a sample of every pop-up: days, ranks, levels, badges, records and streaks.

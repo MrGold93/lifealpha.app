@@ -216,7 +216,6 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 #versionList b{font-variant-numeric:tabular-nums;min-width:1.4em}.version-state{font-size:12px;font-weight:650;color:var(--muted)}.version-state.live{color:#1d6a40}body[data-theme=dark] .version-state.live{color:#8fe3b2}#versionList p{grid-column:2/-1;margin:0;font-size:13px;color:var(--muted)}
 .activity-chart-legend{justify-self:center;width:min(100%,255px)}.pie-key{gap:9px}.rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}.rolling-band[data-band=low]{--band-tint:#efaaa6}.rolling-band[data-band=mid]{--band-tint:#f3db79}.rolling-band[data-band=high]{--band-tint:#9bd7a9}body[data-theme=dark] .rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}body[data-theme=dark] .rolling-band[data-band=low]{--band-tint:#633232}body[data-theme=dark] .rolling-band[data-band=mid]{--band-tint:#594921}body[data-theme=dark] .rolling-band[data-band=high]{--band-tint:#285940}.insight-idea a{font-size:11px}
 .idea-source{padding:9px 10px;margin-top:8px;border-left:3px solid #6b947d;background:color-mix(in srgb,var(--card) 55%,transparent);border-radius:4px}.idea-source a,.idea-source p{color:var(--ink)}.rolling-legend .rolling-key-low{background:linear-gradient(90deg,#e2776c,#ffdbd4)!important;color:#211a12!important}.rolling-legend .rolling-key-mid{background:linear-gradient(90deg,#ffe6ad,#e88b31)!important;color:#211a12!important}.rolling-legend .rolling-key-high{background:linear-gradient(90deg,#d6f1d7,#64b982)!important;color:#211a12!important}
-.logging-reward{text-align:center}.logging-reward p{margin:8px 0 12px}.reward-mark{width:42px;height:42px;display:grid;place-items:center;margin:0 auto 8px;border-radius:50%;background:#286d4b;color:#fff;font-size:23px}
 .connection-field{display:grid;gap:4px;margin:10px 0;font-size:12px;font-weight:650}.connection-field input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}#connectionsView h2{margin-bottom:5px}.import-review{grid-column:1/-1}.import-day{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px}.import-day summary{cursor:pointer;font-weight:650}.import-slots{overflow:auto;max-height:28rem;margin-top:8px}.import-slots table{min-width:540px}.import-slots th{position:sticky;top:0;z-index:1}.import-day-info{display:block;margin:4px 0 0 1em;font-weight:500}.connection-preview{font-size:13px;margin:12px 0;overflow-wrap:anywhere}
 #insightIdeas{grid-template-columns:repeat(2,minmax(0,1fr))}#insightIdeas .insight-idea{padding:13px 15px}#insightIdeas .idea-source{margin:8px 0}@media(max-width:860px){#insightIdeas{grid-template-columns:1fr}}
 
@@ -327,6 +326,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 }
 </style>
 <link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="celebrations.css">
 </head>
 <body class="loading">
 <div id="loadScreen"><div class="box"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span><span id="loadText">Loading your ledger…</span></div></div>
@@ -835,13 +835,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div class="dialog-footer picker-actions"><button class="btn quiet" id="layoutReset">Restore defaults</button><button class="btn primary" id="layoutDone">Done</button></div>
   </div>
 </dialog>
-<dialog id="loggingReward" class="logging-reward" aria-labelledby="loggingRewardTitle" aria-describedby="loggingRewardDetails">
-  <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><p><span class="reward-xp" id="loggingRewardXp"></span></p><p id="loggingRewardSummary"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button> <a class="btn entry-link" href="#level">See progress</a><p class="small">Click anywhere or press Esc to dismiss.</p></div>
-</dialog>
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
-<dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><div class="rank-text"><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><div id="rankAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div><button class="btn primary" type="button">Continue</button></div></dialog>
-<div id="celebration" role="status" hidden><ul id="celebrationList"></ul><button type="button" id="closeCelebration" aria-label="Close">×</button></div>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
+<script src="celebrations.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -1789,13 +1785,10 @@ function showLoggingReward(day){
   let run=0;
   for(let d=day;throughDay.has(d);d--)run++;
   const n=run+(run===1?' day':' days');
-  $('loggingRewardDetails').textContent=fmt(day)+' · 48/48 slots. '+(day>=today-1?n+' in a row.':n+' in a row through this date.');
   const result=progress.day(day);
-  $('loggingRewardXp').textContent='+'+result.xp+' XP';
-  $('loggingRewardSummary').textContent='Rating '+wholeRating(result.rating)+' · '+result.productive+' h productive · '+result.sleep+' h sleep. Level '+result.level+', '+integers.format(result.xpLeft)+' XP'+(result.daysLeft?' and '+result.daysLeft+' days':'')+' to the next.';
-  $('loggingReward').showModal();
+  window.lifeCelebrations.showDay({date:fmt(day),run:n+(day>=today-1?' in a row':' in a row through this date'),xp:result.xp,rating:wholeRating(result.rating),
+    productive:result.productive,sleep:result.sleep,level:result.level,xpLeft:result.xpLeft,daysLeft:result.daysLeft});
 }
-$('loggingReward').addEventListener('click',()=>$('loggingReward').close());
 const focusInputs=['focusJR','focusNR'].map($);
 let focusFormDay=null;
 function cleanFocusValue(value){

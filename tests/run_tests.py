@@ -405,6 +405,33 @@ async def test_popup_for_rank(browser):
     check("rank pop-up: none when only the curve changed", not await popup())
     check("no page errors (rank pop-up)", not errors, "; ".join(errors))
 
+async def test_samples(browser):
+    """Admin, Celebrations: a sample of every pop-up, which saves nothing."""
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "samples@example.com"); await p.wait_for_timeout(500)
+    await p.evaluate("window.__ledgerFakeBackend.signOut()"); await p.wait_for_timeout(300)
+    await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.evaluate("window.__ledgerFakeBackend.signInGoogle()")
+    await p.goto(BASE + "admin.html#celebrations"); await p.wait_for_timeout(1200)
+    before = await p.evaluate("JSON.stringify(localStorage)"); found = {}
+    check("samples: one tab at a time", await p.is_visible("#celebrationsTab") and not await p.is_visible("#ranksTab"))
+    for button in await p.locator(".sample button").all():
+        name = (await button.get_attribute("aria-label")).removeprefix("Show sample: "); await button.click(); await p.wait_for_timeout(60)
+        box = None
+        for selector in ("#loggingReward", "#rankChange", "#celebration"):
+            if await p.is_visible(selector): box = selector
+        found[name] = await p.inner_text(box) if box else ""
+        if box == "#celebration": await p.click("#closeCelebration")
+        elif box: await p.keyboard.press("Escape")
+    check("samples: every button shows its pop-up, in full", len(found) == 20 and all(len(t) > 40 and "undefined" not in t and "NaN" not in t for t in found.values()), str(found))
+    check("samples: ranks up, down, first and highest", "Congratulations" in found["Rank up"] and "3 things to work on" in found["Rank down"] and "Your first rank" in found["First rank"] and "highest rank" in found["Highest rank"], str(found))
+    check("samples: several at once are summed up", "And 2 more" in found["Several at once"], found["Several at once"])
+    check("samples: nothing is saved", await p.evaluate("JSON.stringify(localStorage)") == before)
+    await p.select_option("#sampleTheme", "dark"); await p.click("[aria-label='Show sample: Rank down']")
+    check("samples: dark theme", await p.evaluate("getComputedStyle(document.getElementById('rankChange')).backgroundColor") == "rgb(37, 51, 43)")
+    await p.keyboard.press("Escape"); await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
+    check("phone: samples fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (samples)", not errors, str(errors)); await p.close()
+
 async def test_celebrations(browser):
     errors = []; p = await new_page(browser, errors, rank_popup=True)
     await sign_up(p, "celebrate@example.com"); await p.wait_for_timeout(600)
@@ -1044,7 +1071,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

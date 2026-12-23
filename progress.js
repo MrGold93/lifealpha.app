@@ -18,6 +18,7 @@ const stat = (label, value) => `<div><strong>${value}</strong><small>${label}</s
 const FULL_DAY = 48
 
 // ---------- settings ----------
+const { messages, badgeIcons, showRank, showItems } = window.lifeCelebrations
 const { challenges, badgeRules, disciplineDone, validRules, readRules } = window.progressRules
 const { uniforms, characters, starGraph } = window.figures
 const settings = {
@@ -154,7 +155,7 @@ function rankAdvice(end) {
 }
 function checkRank() {
   if (!watchingRank) return
-  const { measure, starts, ranks, badge, curve } = window.lifeRanks, { middle, spread } = curve
+  const { measure, starts, ranks, curve } = window.lifeRanks, { middle, spread } = curve
   const { rank, average } = measure(ledger.dailyRatings, ledger.latest, curve), seen = settings.seenRank
   const sameCurve = seen?.middle === middle && seen?.spread === spread
   if (sameCurve && seen.rank === rank) return
@@ -165,18 +166,8 @@ function checkRank() {
   if (!rank && !seen) return   // nothing to remember yet: only opening the app must not rewrite the account's data
   save()
   if (!sameCurve || !rank) return
-  const up = rank > seen.rank, from = starts(curve), points = value => number(Math.max(.1, Math.ceil(value * 10 - 1e-6) / 10)) + ' percentage points'
-  const next = up ? (ranks[rank] ? `${points(from[rank] - average)} to ${ranks[rank].name}` : 'This is the highest rank.') : `${points(from[seen.rank - 1] - average)} to get back to ${ranks[seen.rank - 1].name}`
-  el('rankChange').className = up ? 'up' : 'down'
-  el('rankChangeTitle').textContent = up ? 'Congratulations!' : 'Rank down'
-  el('rankChangeBadges').innerHTML = (seen.rank ? `<div class="old">${badge(seen.rank)}</div>` : '') + `<div class="new">${badge(rank)}</div>` +
-    (up ? Array.from({ length: 14 }, (_, i) => `<i style="--turn:${i * 360 / 14}deg;--far:${i % 2 ? 118 : 150}px"></i>`).join('') : '')
-  el('rankChangeName').textContent = ranks[rank - 1].name
-  el('rankChangeDetails').textContent = `${seen.rank ? '' : 'Your first rank · '}14-day average ${number(average)}% · ${next}`
-  const advice = up ? [] : rankAdvice(ledger.latest)
-  el('rankAdvice').hidden = !advice.length
-  el('rankAdvice').querySelector('ul').innerHTML = advice.map(([name, text, points]) => `<li><span><b>${escapeText(name)}</b><small>${text}</small></span><strong>${points}<small>rating</small></strong></li>`).join('')
-  el('rankChange').showModal()
+  const up = rank > seen.rank, from = starts(curve), target = up ? rank + 1 : seen.rank
+  showRank({ from: seen.rank, to: rank, average, missing: ranks[target - 1] ? from[target - 1] - average : null, advice: up ? [] : rankAdvice(ledger.latest) })
 }
 function showRanks(end) {
   const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter } = rankAt(end)
@@ -407,7 +398,6 @@ function milestones(track) {
     return `<div title="${ledger.fmt(a)} – ${ledger.fmt(b)} · All 48 slots per day"><div class="pg-row"><b>${name}</b><small>${n}/${target}${n === target ? ' ✓' : ''}</small></div>${bar(n / target)}<p class="pg-total"><b>${number(track.totals[i])}</b> ${periodNames[i][track.totals[i] === 1 ? 0 : 1]} completed</p></div>`
   }).join('')}</div></section>`
 }
-const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭']
 function badgeStats(history, end, since = -Infinity) {
   const focus = ledger.focus()
   return badgeRules().map(([name, , description, value, weekly = false], i) => {
@@ -498,13 +488,13 @@ function achievements() {
   }
 }
 function improvements(old, now) {
-  const found = [], add = (key, icon, title, text) => { if (!celebrated.has(key)) { celebrated.add(key); found.push({ icon, title, text }) } }
-  if (now.level.level > old.level.level) add('level' + now.level.level, '⭐', 'Level ' + now.level.level, `${number(now.count)} complete days brought you here. ${number(now.level.xpLeft)} XP to the next level.`)
+  const found = [], add = (key, message) => { if (!celebrated.has(key)) { celebrated.add(key); found.push(message) } }
+  if (now.level.level > old.level.level) add('level' + now.level.level, messages.level(now.level.level, now.count, now.level.xpLeft))
   now.records.forEach((row, i) => {
     const [name, key, unit] = recordFields[i], best = old.records[i]
     // The first week only sets the starting point.
     if (old.count < 7 || !row || !best || row[key] <= best[key]) return
-    add('record' + key + row[key], '🏅', 'New record · ' + name, `${number(row[key])}${unit} on ${ledger.fmt(row.day)}, ${number(row[key] - best[key])}${unit === '%' ? ' percentage points' : unit} more than your best so far.`)
+    add('record' + key + row[key], messages.record(name, row[key], row[key] - best[key], unit, ledger.fmt(row.day)))
   })
   now.streaks.forEach(({ longest, longestEnd }, i) => {
     const [name, icon] = streakRows[i], last = old.streaks[i]
@@ -512,16 +502,16 @@ function improvements(old, now) {
     // A record that keeps growing is news once a week, not every day.
     const same = longestEnd - longest === last.longestEnd - last.longest
     if (same && Math.floor(longest / 7) === Math.floor(last.longest / 7)) return
-    add('streak' + i + ':' + longest, icon, `Record streak · ${name}`, `${number(longest)} days in a row. ` + (same || !last.longest ? 'Showing up every day is what built it.' : `Your best before was ${number(last.longest)}. You came back and went further.`))
+    add('streak' + i + ':' + longest, messages.streak(name, icon, longest, same ? 0 : last.longest))
   })
   const period = now.inputs.findLastIndex((n, i) => i && n > old.inputs[i])
-  if (period > 0) add('inputs' + period + ':' + now.inputs[period], '📅', `Full ${periodNames[period][0]} logged`, `${number(now.inputs[period])} ${periodNames[period][now.inputs[period] === 1 ? 0 : 1]} completed, one day at a time.`)
+  if (period > 0) add('inputs' + period + ':' + now.inputs[period], messages.period(...periodNames[period], now.inputs[period]))
   now.badges.forEach((badge, i) => {
-    if (badge.level > old.badges[i].level) add('badge' + i + ':' + badge.level, badge.icon, `${badge.name} · Level ${number(badge.level)}`, `You reached ${badge.weekly ? 'the weekly target of ' : 'another '}${number(badge.target)} ${badge.description}.`)
+    if (badge.level > old.badges[i].level) add('badge' + i + ':' + badge.level, messages.badge(badge))
   })
   // The week that was just completed, against the one before it.
   if (now.average !== null && now.lastAverage !== null && now.average - now.lastAverage >= 1 && (old.week !== now.week || old.average === null))
-    add('week' + now.week, '📈', 'Better than last week', `Your average rating went from ${number(now.lastAverage)}% to ${number(now.average)}%. What helped? Keep that for next week.`)
+    add('week' + now.week, messages.week(now.lastAverage, now.average))
   return found
 }
 function celebrate() {
@@ -533,21 +523,12 @@ function celebrate() {
   waiting.push(...improvements(old, now))
   showCelebration()
 }
-let celebrationTimer = null
 function showCelebration() {
   if (!waiting.length) return
   // After "Day fully logged" and the rank, never on top of them.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(showCelebration, 50), { once: true }); return }
-  const items = waiting.splice(0), shown = items.slice(0, 3), more = items.length - shown.length
-  el('celebrationList').innerHTML = shown.map(({ icon, title, text }) => `<li><span aria-hidden="true">${icon}</span><div><b>${escapeText(title)}</b><small>${escapeText(text)}</small></div></li>`).join('') +
-    (more ? `<li><span aria-hidden="true">✨</span><div><b>And ${more} more</b><small>${escapeText(items.slice(3).map(item => item.title).join(', '))}</small></div></li>` : '')
-  el('celebration').hidden = false
-  hideLater()
-}
-function hideLater() {
-  clearTimeout(celebrationTimer)
-  celebrationTimer = setTimeout(() => { el('celebration').hidden = true }, 6000 + 3000 * el('celebrationList').children.length)
+  showItems(waiting.splice(0))
 }
 
 // ---------- dialogs ----------
@@ -654,11 +635,6 @@ el('progressBack').addEventListener('click', () => pick(selected - 1))
 el('progressNext').addEventListener('click', () => pick(selected + 1))
 el('progressToday').addEventListener('click', () => pick(today))
 el('progressLatest').addEventListener('click', () => pick(ledger.latest))
-el('rankChange').addEventListener('click', event => { if (event.target === el('rankChange') || event.target.closest('button')) el('rankChange').close() })
-el('closeCelebration').addEventListener('click', () => { clearTimeout(celebrationTimer); el('celebration').hidden = true })
-// It stays for as long as someone points at it or has the focus in it.
-for (const type of ['pointerenter', 'focusin']) el('celebration').addEventListener(type, () => clearTimeout(celebrationTimer))
-for (const type of ['pointerleave', 'focusout']) el('celebration').addEventListener(type, hideLater)
 el('closeProgressDialog').addEventListener('click', () => el('progressDialog').close())
 
 // ---------- every point of the star graph, edited on the Goals page ----------
