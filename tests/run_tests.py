@@ -1184,6 +1184,7 @@ async def test_touch_input(browser):
     errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     await sign_up(p, "touch@example.com")
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
+    await p.wait_for_function("document.querySelector('.slot[data-slot=\"47\"]')?.title && document.querySelector('.slot[data-slot=\"47\"]').offsetWidth && document.fonts.status === 'loaded'")
     touch = await p.context.new_cdp_session(p)
     send = lambda kind, *points: touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y} for x, y in points]})
     middle = lambda i: p.evaluate("i=>{const r=document.querySelector(`.slot[data-slot='${i}']`).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", i)
@@ -1193,7 +1194,7 @@ async def test_touch_input(browser):
     async def tap(i):
         at = await middle(i); await send("touchStart", at); await send("touchEnd"); await p.wait_for_timeout(120)
     is_open = lambda: p.evaluate("document.getElementById('activityDialog').open")
-    await show(4); await p.wait_for_timeout(400)
+    await show(4); await p.wait_for_timeout(1000)
     for i in (2, 3, 7): await tap(i)
     check("touch: taps select several times and open nothing", await picked() == [2, 3, 7] and not await is_open() and await logged() == [], f"{await picked()} {await logged()}")
     check("touch: the bar shows how long is selected", await p.inner_text("#entryPickedText") == "1 h 30 min selected")
