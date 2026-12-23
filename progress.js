@@ -422,7 +422,7 @@ function slotCodes() {
 const goalName = goal => goal.type === 'wake' ? 'Wake up' : ledger.activities.find(a => a.id === goal.activityId)?.name || 'Unavailable activity'
 function goalMetrics() {
   const { sleep, codes } = slotCodes(), focus = ledger.focus()
-  const dates = Array.from({ length: 30 }, (_, i) => selected - 29 + i).filter(day => day >= ledger.first)
+  const dates = Array.from({ length: 14 }, (_, i) => selected - 13 + i).filter(day => day >= ledger.first)
   function amount(name, actual, target, count, schedule, maximum = false) {
     const duration = m => m >= 60 ? number(m / 60) + ' h' : number(m) + ' min'
     const ratio = maximum ? (actual <= target ? 1 : target / actual) : actual / target
@@ -447,12 +447,12 @@ function goalMetrics() {
 // The average daily rating of the days in the graph, shown like the overall score on a player card.
 function overallScore() {
   const span = n => rows.filter(r => r.day > selected - n && r.day <= selected)
-  const month = span(30), score = mean(month, 'rating'), whole = value => value === null ? '—' : Math.round(value)
+  const quarter = span(90), score = mean(quarter, 'rating'), whole = value => value === null ? '—' : Math.round(value)
   const tier = score === null ? '' : score >= 75 ? 'gold' : score >= 60 ? 'silver' : 'bronze'
   return `<div class="pg-overall ${tier}" id="pgOverall" title="Bronze below 60, silver from 60, gold from 75">
   <div class="pg-ovr"><strong>${whole(score)}</strong><small>Overall</small></div>
-  <div><b>Daily rating</b><small>${month.length ? '30-day average · ' + month.length + ' complete' : 'No complete days in the last 30'}</small>
-  <div class="pg-ovr-stats">${stat('This day', whole(mean(span(1), 'rating')))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(month.length ? Math.max(...month.map(r => r.rating)) : null))}</div></div></div>`
+  <div><b>Daily rating</b><small>${quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90'}</small>
+  <div class="pg-ovr-stats">${stat('This day', whole(mean(span(1), 'rating')))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`
 }
 function goalRadar() {
   const axes = goalMetrics()
@@ -460,7 +460,7 @@ function goalRadar() {
   const polygon = r => axes.map((_, i) => point(i, r).join(',')).join(' ')
   const scores = axes.map(([, n, t]) => t ? n / t : 0)
   const tip = i => axes[i][0] + ' · ' + (axes[i][2] ? Math.round(scores[i] * 100) + '% · ' : 'No data · ') + axes[i][3]   // shown when pointing at the graph
-  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 30 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'}</p></div><a class="btn" href="#goals">Edit goals</a></div>
+  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 14 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'}</p></div><a class="btn" href="#goals">Edit goals</a></div>
   <div class="pg-radar"><svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal: ${escapeText(axes.map((_, i) => tip(i)).join('; '))}">
   ${[30, 60, 90, 120].map(r => `<polygon points="${polygon(r)}" class="pg-web"/>`).join('')}
   ${axes.map(([name], i) => {
