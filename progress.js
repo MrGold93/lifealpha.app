@@ -827,15 +827,15 @@ el('progressTabs').querySelector('[data-tab=requirements]').hidden = !ledger.isA
 
 // ---------- every point of the star graph, edited on the Goals page ----------
 function renderStarGoals() {
-  const field = (id, value, unit, max, step) => `<label><input type="number" required id="${id}" min="${step}" max="${max}" step="${step}" value="${value}"> ${unit}</label>`
+  const field = (id, name, value, unit, max, step) => `<label><input type="number" required id="${id}" aria-label="${name}, ${unit}" min="${step}" max="${max}" step="${step}" value="${value}"> ${unit}</label>`
   const row = (name, about, control) => `<div class="pg-row"><div><b>${escapeText(name)}</b><small>${escapeText(about)}</small></div><div class="pg-actions">${control}</div></div>`
   const own = ledger.goals.map((goal, i) => row(goalName(goal), (goal.type === 'wake' ? 'By ' + ledger.goalClock(goal.target) : (goal.direction === 'min' ? 'At least ' : 'At most ') + goal.target + ' min') + ' · ' + { daily: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' }[goal.schedule],
     `<button class="btn" type="button" data-goal="${i}" aria-label="Edit ${escapeText(goalName(goal))}">Edit</button>`))
-  const weekly = ledger.goals.length ? [] : challenges.map(([name], i) => active(i) ? row(name, 'From your weekly challenges', field('starChallenge' + i, settings.rules.hours[i], 'hours / day', 24, .5)) : '')
+  const weekly = ledger.goals.length ? [] : challenges.map(([name], i) => active(i) ? row(name, 'From your weekly challenges', field('starChallenge' + i, name, settings.rules.hours[i], 'hours / day', 24, .5)) : '')
   el('starRows').innerHTML = [
-    row('Work / Creation', 'Time on Work and Creation together', field('starWork', workTarget(), 'hours / day', 24, .5)), ...own, ...weekly,
-    row('Discipline', 'Days with J.R., Focus and N.R. recorded', field('starDiscipline', settings.star.discipline, 'days / week', 7, 1)),
-    row('Time log', 'Days with all 48 slots filled', field('starTimeLog', settings.star.timeLog, 'days / week', 7, 1))
+    row('Work / Creation', 'Time on Work and Creation together', field('starWork', 'Work / Creation', workTarget(), 'hours / day', 24, .5)), ...own, ...weekly,
+    row('Discipline', 'Days with J.R., Focus and N.R. recorded', field('starDiscipline', 'Discipline', settings.star.discipline, 'days / week', 7, 1)),
+    row('Time log', 'Days with all 48 slots filled', field('starTimeLog', 'Time log', settings.star.timeLog, 'days / week', 7, 1))
   ].join('')
   el('starStatus').textContent = ''
 }
