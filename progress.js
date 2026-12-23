@@ -1,4 +1,4 @@
-// Progress on the Dashboard: levels, daily check-in, consistency, weekly review, achievements and year in review.
+// Progress on the Dashboard: levels, daily check-in, weekly review, achievements and year in review.
 // Everything is calculated from the ledger that app.html already holds. The few things a person
 // chooses here (weekly challenges, uniform, checked goals, requirements) are saved in their account.
 //
@@ -385,22 +385,6 @@ function daily(row) {
   ${item('Check goals', 'Compare the day with your goals', 10, !!row && goalsDone, act('goals', goalsDone ? 'View' : 'Check', !!row))}
   ${row ? '' : '<p>Log all 48 slots of this day to unlock the review.</p>'}</section>`
 }
-function calendar(history) {
-  const end = selected + 6 - (ledger.date(selected).getUTCDay() + 6) % 7
-  const streak = ledger.loggingStreaks(history.map(r => r.day), selected)
-  const count = history.filter(r => r.day > selected - 30).length
-  const month = day => ledger.date(day).getUTCMonth()
-  const days = Array.from({ length: 35 }, (_, i) => end - 34 + i)
-  const cells = days.map((day, i) => {
-    const slots = logged(day), label = ledger.fmt(day) + ' · ' + slots + '/48', n = ledger.date(day).getUTCDate()
-    return `<button type="button" data-date="${day}" title="${label}" aria-label="${label}" class="${month(day) % 2 === 0 ? 'adjacent' : ''} ${slots === FULL_DAY ? 'full' : slots ? 'partial' : ''} ${day === selected ? 'picked' : ''}" ${day < ledger.first || day > limit ? 'disabled' : ''}>${n === 1 || i === 0 ? ledger.fmt(day).split(' ').slice(0, 2).join(' ') : n}</button>`
-  })
-  const names = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
-  return `<section class="card" id="pgCalendar"><div class="heading"><h2>Consistency</h2><p>Last 30 days</p></div>
-  <div class="pg-stats">${stat('Days logged', count + '/30')}${stat('Day streak', number(streak.current))}${stat('Best streak', number(streak.longest))}</div>
-  <div class="pg-calendar">${'Mon Tue Wed Thu Fri Sat Sun'.split(' ').map(d => '<small>' + d + '</small>').join('')}${cells.join('')}</div>
-  <p class="pg-key">${[...new Set(days.map(month))].map(m => `<span class="${m % 2 ? '' : 'adjacent'}">Complete · ${names[m]}</span>`).join('')}<span class="partial">Partial</span></p></section>`
-}
 function weekCard(week) {
   return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div><a class="btn" href="#goals">${settings.enabled.some(Boolean) ? 'Edit' : 'Choose challenges'}</a></div>
   ${challenges.map(([name, key], i) => {
@@ -763,7 +747,7 @@ function render() {
   shownEnd = end
   const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
-    const parts = { level, checkin: daily(row), consistency: calendar(history), goalBalance: goalRadar(),
+    const parts = { level, checkin: daily(row), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), sevenDays: recap(history), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
@@ -772,10 +756,9 @@ function render() {
 }
 function pick(day) { selected = day; render() }
 page.addEventListener('click', event => {
-  const target = event.target.closest('[data-act],[data-date],[data-jump]')
+  const target = event.target.closest('[data-act],[data-jump]')
   if (!target) return
-  const { act, date, jump } = target.dataset
-  if (date !== undefined) { pick(Number(date)); page.querySelector('.picked')?.focus({ preventScroll: true }); return }
+  const { act, jump } = target.dataset
   if (jump !== undefined) {
     const [, , page, id] = guide[Number(jump)]
     if (page === 'goals') location.hash = '#goals'
