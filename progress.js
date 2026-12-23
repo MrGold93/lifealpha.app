@@ -245,9 +245,8 @@ function slotCodes() {
   return { sleep, codes }
 }
 const goalName = goal => goal.type === 'wake' ? 'Wake up' : ledger.activities.find(a => a.id === goal.activityId)?.name || 'Unavailable activity'
-function goalMetrics() {
-  const { sleep, codes } = slotCodes(), focus = ledger.focus()
-  const dates = Array.from({ length: 14 }, (_, i) => selected - 13 + i).filter(day => day >= ledger.first)
+function goalMetrics(dates = Array.from({ length: 14 }, (_, i) => selected - 13 + i).filter(day => day >= ledger.first), focus = ledger.focus(), history = rows) {
+  const { sleep, codes } = slotCodes()
   // The average day times the days per week, against the target for a week. All in minutes.
   function amount(name, average, week, days, count, maximum = false) {
     const duration = m => m >= 60 ? number(m / 60) + ' h' : number(m) + ' min', actual = average * days
@@ -262,7 +261,7 @@ function goalMetrics() {
     const actual = results.length ? ledger.goalClock(Math.round(mean(results, 'actual'))) : '—'
     return ['Wake up', results.filter(r => r.status === 'Met').length, results.length, 'By ' + ledger.goalClock(goal.target) + ' · Avg ' + actual + ' · ' + goal.schedule + ' (' + scheduled.length + ' due)']
   })
-  const measured = rows.filter(r => r.day >= dates[0] && r.day <= selected)
+  const measured = history.filter(r => r.day >= dates[0] && r.day <= dates.at(-1))
   if (!axes.length) challenges.forEach(([name, key], i) => {
     if (active(i)) axes.push(amount(name, mean(measured, key) * 60, challengeWeek(i) * 60, 7, measured.length))
   })
@@ -747,6 +746,15 @@ return {
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   renderStarGoals,
+  // How much of the star graph's goals each complete day reached, in percent.
+  goalShares() {
+    refresh()
+    const focus = ledger.focus()
+    return new Map(rows.map(row => {
+      const due = goalMetrics([row.day], focus, [row]).filter(axis => axis[2] > 0)
+      return [row.day, due.reduce((sum, [, met, all]) => sum + met / all, 0) / due.length * 100]
+    }))
+  },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {

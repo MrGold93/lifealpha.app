@@ -35,3 +35,4 @@
 35 | 2026-12-23 | Pop-up samples in Admin | A Celebrations tab in Admin shows a sample of every pop-up: days, ranks, levels, badges, records and streaks.
 36 | 2026-12-23 | Years next to each other | All history in Year in review shows the time per activity for every year, the newest year first.
 37 | 2026-12-23 | Creator akorsic | The footer of every page names akorsic as the creator, with a link to akorsic.com.
+38 | 2026-12-23 | Insights from all data | Every graph in Insights uses all your data, and a new section shows what to do more and less for a higher rating, more productive time and your goals.

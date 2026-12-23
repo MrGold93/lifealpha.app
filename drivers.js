@@ -1,0 +1,70 @@
+// What goes with better and worse days, from the whole time log. Insights shows it as "do more" and "do less".
+// Every factor (hours of an activity, or a habit) is compared with an outcome of the same day and of the next day.
+window.lifeDrivers = (() => {
+'use strict'
+const GROUP = 30        // a comparison needs this many days on both sides
+const CLEAR = 3         // how far a link must stand out from chance (t value); with many factors, 2 would let some slip through
+const mean = list => list.reduce((sum, n) => sum + n, 0) / list.length
+
+// Days are only compared within the same quarter of the year and the same part of the week. Otherwise a good year,
+// or weekends, would make everything that happened in them look helpful.
+function centred(days, value) {
+  const groups = new Map()
+  for (const day of days) {
+    const v = value(day)
+    if (!Number.isFinite(v)) continue
+    if (!groups.has(day.period)) groups.set(day.period, [])
+    groups.get(day.period).push([day.day, v])
+  }
+  const result = new Map()
+  for (const list of groups.values()) {
+    if (list.length < 4) continue
+    const average = mean(list.map(([, v]) => v))
+    for (const [day, v] of list) result.set(day, v - average)
+  }
+  return result
+}
+
+// Where "a lot" and "a little" begin: any against none for something rare, otherwise the top against the bottom third.
+function sides(values) {
+  const sorted = [...values].sort((a, b) => a - b), at = share => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))]
+  if (sorted.filter(v => v === 0).length >= sorted.length / 3) return { high: sorted.find(v => v > 0) ?? Infinity, low: 0 }
+  const low = at(1 / 3), high = at(2 / 3)
+  return high > low ? { high, low } : { high: sorted.find(v => v > low) ?? Infinity, low }
+}
+
+function link(days, factor, outcome, side, shift) {
+  const used = days.filter(day => Number.isFinite(factor.value(day)) && outcome.has(day.day + shift))
+  const x = centred(used, factor.value), pairs = [], high = [], low = []
+  for (const day of used) {
+    if (!x.has(day.day)) continue
+    const value = factor.value(day), y = outcome.get(day.day + shift)
+    pairs.push([x.get(day.day), y])
+    if (value >= side.high) high.push(y); else if (value <= side.low) low.push(y)
+  }
+  if (Math.min(high.length, low.length) < GROUP) return null
+  const mx = mean(pairs.map(p => p[0])), my = mean(pairs.map(p => p[1]))
+  let xy = 0, xx = 0, yy = 0
+  for (const [a, b] of pairs) { xy += (a - mx) * (b - my); xx += (a - mx) ** 2; yy += (b - my) ** 2 }
+  if (!xx || !yy) return null
+  const r = xy / Math.sqrt(xx * yy), difference = mean(high) - mean(low)
+  const t = Math.abs(r) * Math.sqrt((pairs.length - 2) / Math.max(1e-9, 1 - r * r))
+  return { r, difference, high: high.length, low: low.length, clear: t >= CLEAR && Math.sign(r) === Math.sign(difference) }
+}
+
+// days: [{ day, period, ... }] · factors: [{ name, value(day), own? }] · outcome(day): a number, or null
+// own: the factor is part of the outcome, so only the next day tells something new
+function find(days, factors, outcome) {
+  const results = centred(days, outcome)
+  return factors.map(factor => {
+    const values = days.map(factor.value).filter(Number.isFinite)
+    if (!values.length) return null
+    const side = sides(values)
+    const same = factor.own ? null : link(days, factor, results, side, 0), next = link(days, factor, results, side, 1)
+    // The same day decides when it is clear, otherwise the next day.
+    const main = same?.clear ? same : next?.clear ? next : null
+    return same || next ? { factor, side, same, next, effect: main ? main.difference : 0 } : null
+  }).filter(Boolean).sort((a, b) => b.effect - a.effect)
+}
+return { find }
+})()
