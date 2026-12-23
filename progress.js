@@ -69,6 +69,8 @@ function refresh() {
     for (const activity of found) activityDays.get(activity.id).push(day)
     if (found.some(a => a.group.key === 'productive')) activityDays.get('productive').push(day)
   }
+  const focus = ledger.focus()
+  activityDays.set('discipline', [...focus.keys()].filter(day => disciplinePoints(focus, day) > 0))
   today = ledger.today()
   if (wasToday) selected = today
   limit = Math.max(ledger.last, today)
@@ -204,10 +206,10 @@ function daily(row) {
   ${item('Check goals', 'Compare the day with your goals', 10, !!row && goalsDone, act('goals', goalsDone ? 'View' : 'Check', !!row))}
   ${row ? '' : '<p>Log all 48 slots of this day to unlock the review.</p>'}</section>`
 }
-// name, icon, activity (undefined: the time log itself)
+// name, icon, activity or 'discipline' (undefined: the time log itself)
 const streakRows = [
   ['Logging','📅'],['Any productive activity','🚀','productive'],['Working','🛠️','1.03'],['Creating','💡','1.06'],
-  ['Reading','📖','1.05'],['Learning','🎓','1.02'],['Sport','🏃','1.04']
+  ['Reading','📖','1.05'],['Learning','🎓','1.02'],['Sport','🏃','1.04'],['Discipline','🛡️','discipline']
 ]
 const weekIndex = day => Math.floor((day + 3) / 7)   // weeks start on Monday
 function streaks(history) {
@@ -224,7 +226,7 @@ function streaks(history) {
     <div class="pg-stats">${stat(current > 1 && current === longest ? 'Current · your best' : 'Current', plural(current, 'day'))}${stat(longest ? 'Best · ' + ledger.fmt(longestEnd).replace(/^\d+ /, '') : 'Best', plural(longest, 'day'))}${stat('Weeks in a row', plural(weeks.current, 'week'))}</div>
     <div class="pg-streak-days"><div role="img" aria-label="${recent.size} of the last 30 days">${cells}</div><small>${recent.size} of the last 30 days</small></div></div>`
   }).join('')
-  return `<section class="card" id="pgStreaks"><div class="heading"><div><h2>Streaks</h2><p>Days in a row, through ${ledger.fmt(selected)}. An activity counts from 30 minutes a day, and logging counts when all 48 slots are filled. A week counts with at least one such day.</p></div></div>${items}</section>`
+  return `<section class="card" id="pgStreaks"><div class="heading"><div><h2>Streaks</h2><p>Days in a row, through ${ledger.fmt(selected)}. An activity counts from 30 minutes a day, logging counts when all 48 slots are filled, and discipline counts when J.R., Focus and N.R. add up to more than zero points. A week counts with at least one such day.</p></div></div>${items}</section>`
 }
 function weekCard(week) {
   return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div><a class="btn" href="#goals">${settings.enabled.some(Boolean) ? 'Edit' : 'Choose challenges'}</a></div>
