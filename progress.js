@@ -79,12 +79,30 @@ function levelFor(xp, count) {
   const next = steps[index + 1] ?? base + stride
   return { level: index + 1, base, next, xpLeft: Math.max(0, next - xp), daysLeft: Math.max(0, (days[index + 1] || 0) - count) }
 }
+// XP added on the shown day and in the 7 and 30 days up to it, shortest period last. Each period includes the shorter ones.
+function recentXp(xp, end) {
+  return [['month', 'Last 30 days', 30], ['week', 'Last 7 days', 7], ['day', end === today ? 'Today' : ledger.fmt(end), 1]].map(([key, label, days]) => {
+    const before = experience(rows.filter(r => r.day <= end - days), end - days).total
+    return { key, label, before, gain: xp - before }
+  })
+}
+// The level bar: the newer the XP, the lighter its shade.
+function xpBar(recent, xp, base, next) {
+  const at = value => Math.max(0, Math.min(100, (value - base) / (next - base) * 100))
+  const edges = [base, ...recent.map(r => r.before), xp].map(at)
+  const parts = ['earlier', ...recent.map(r => r.key)].map((key, i) => {
+    const width = edges[i + 1] - edges[i]
+    return width > 0 ? `<i class="pg-xp-${key}" style="flex-basis:${width}%"></i>` : ''
+  })
+  return `<div class="pg-bar pg-xp">${parts.join('')}</div>
+  <div class="pg-xp-key">${recent.toReversed().map(r => `<span class="pg-xp-${r.key}">${r.label} <b>+${number(r.gain)}</b></span>`).join('')}<span class="pg-xp-earlier">Earlier</span></div>`
+}
 function levelCard(xp, count, end) {
   const { level, base, next, xpLeft, daysLeft } = levelFor(xp, count)
   return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
   <div class="pg-hero-text"><span class="pg-tag">${number(count)} days logged · Through ${ledger.fmt(end)}</span>
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
-  ${bar((xp - base) / (next - base))}
+  ${xpBar(recentXp(xp, end), xp, base, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
   <div class="pg-actions"><select id="pgUniform" aria-label="Uniform">${uniforms.map(([name], i) => `<option value="${i}" ${settings.uniform === i ? 'selected' : ''}>${name}</option>`).join('')}</select>
   <small>Click to salute · Drag to turn</small></div></div>
@@ -401,7 +419,8 @@ function showGoals(row) {
 }
 function showExperience(end) {
   const history = rows.filter(r => r.day <= end), xp = experience(history, end)
-  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Fokus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
+  const recent = recentXp(xp.total, end).toReversed().map(r => r.label + ' · +' + number(r.gain) + ' XP').join('<br>')
+  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Fokus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
   <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>`)
 }
 

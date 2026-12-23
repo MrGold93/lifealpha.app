@@ -369,6 +369,14 @@ async def test_progress(browser):
     check("progress: checking goals adds 10 XP", f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
     await p.click("#pgCheckin [data-act=goals]"); await p.click("#closeProgressDialog")
     check("progress: goals count once per day", f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
+    gains = [int(re.sub(r"\D", "", g)) for g in await p.locator("#pgProfile .pg-xp-key b").all_inner_texts()]
+    check("recent XP: day, 7 days and 30 days add up", gains == [80, 7 * 70 + 10, min(SAMPLE_DAYS, 30) * 70 + 10], str(gains))
+    bar = await p.evaluate("""(()=>{const b=document.querySelector('.pg-xp').getBoundingClientRect(),parts=[...document.querySelectorAll('.pg-xp i')].map(i=>[i.className,i.getBoundingClientRect(),getComputedStyle(i).backgroundColor]);
+      return {names:parts.map(x=>x[0]),widths:parts.map(x=>x[1].width),shades:new Set(parts.map(x=>x[2])).size,inside:parts.at(-1)[1].right<=b.right+1}})()""")
+    check("recent XP: every part has its own visible shade", bar["names"][-1] == "pg-xp-day" and bar["shades"] == len(bar["names"]) and min(bar["widths"]) >= 6 and bar["inside"], str(bar))
+    await p.click("#pgProfile [data-act=xp]")
+    check("recent XP: listed under How XP works", "Last 7 days · +500 XP" in await p.inner_text("#progressMessage"), await p.inner_text("#progressMessage"))
+    await p.click("#closeProgressDialog")
     await p.click("#progressBack"); await p.wait_for_timeout(200)
     check("progress: an earlier date shows the level at that point", f"{total - 70:,} XP" in await p.inner_text("#pgProfile"))
     await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(400)
