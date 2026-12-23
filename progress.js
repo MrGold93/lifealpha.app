@@ -95,23 +95,27 @@ function levelFor(xp, count) {
   const next = steps[index + 1] ?? base + stride
   return { level: index + 1, base, next, xpLeft: Math.max(0, next - xp), daysLeft: Math.max(0, (days[index + 1] || 0) - count) }
 }
-// XP added on the shown day and in the 7 and 30 days up to it, shortest period last. Each period includes the shorter ones.
+// XP added in the shown day's calendar year, in the 30 and 7 days up to it and on the day itself.
+// The longest period comes first, which in January is not the year. Each period includes the shorter ones.
 function recentXp(xp, end) {
-  return [['month', 'Last 30 days', 30], ['week', 'Last 7 days', 7], ['day', end === today ? 'Today' : ledger.fmt(end), 1]].map(([key, label, days]) => {
+  const yearOf = day => ledger.date(day).getUTCFullYear(), year = yearOf(end), yearDays = end - Date.UTC(year, 0, 1) / 86400000 + 1
+  return [['year', year === yearOf(today) ? 'This year' : String(year), yearDays], ['month', 'Last 30 days', 30], ['week', 'Last 7 days', 7], ['day', end === today ? 'Today' : ledger.fmt(end), 1]]
+    .sort((a, b) => b[2] - a[2]).map(([key, label, days]) => {
     const before = experience(rows.filter(r => r.day <= end - days), end - days).total
     return { key, label, before, gain: xp - before }
   })
 }
 // The level bar: the newer the XP, the lighter its shade.
-function xpBar(recent, xp, base, next) {
-  const at = value => Math.max(0, Math.min(100, (value - base) / (next - base) * 100))
-  const edges = [base, ...recent.map(r => r.before), xp].map(at)
-  const parts = ['earlier', ...recent.map(r => r.key)].map((key, i) => {
+function xpBar(recent, xp, next) {
+  // All XP from zero to the next level, each part as wide as its share of it.
+  const edges = [0, ...recent.map(r => r.before), xp].map(value => Math.min(100, value / next * 100))
+  const periods = [{ key: 'earlier', label: 'Earlier', gain: recent[0].before }, ...recent]
+  const parts = periods.map(({ key, label, gain }, i) => {
     const width = edges[i + 1] - edges[i]
-    return width > 0 ? `<i class="pg-xp-${key}" style="flex-basis:${width}%"></i>` : ''
+    return width > 0 ? `<i class="pg-xp-${key}" style="width:${width}%" title="${label} · +${number(gain)} XP"></i>` : ''
   })
   return `<div class="pg-bar pg-xp">${parts.join('')}</div>
-  <div class="pg-xp-key"><span class="pg-xp-earlier">Earlier</span>${recent.map(r => `<span class="pg-xp-${r.key}">${r.label} <b>+${number(r.gain)}</b></span>`).join('')}</div>`
+  <div class="pg-xp-key">${periods.map(({ key, label, gain }) => `<span class="pg-xp-${key}">${label} <b>+${number(gain)}</b></span>`).join('')}</div>`
 }
 // The rank as a picture next to the character: of the 14-day average, or in Year in review of the year's last quarter.
 // ranks.js has the ranks and the curve.
@@ -175,18 +179,18 @@ function checkRank() {
   el('rankChange').showModal()
 }
 function showRanks(end) {
-  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter, keptFrom } = rankAt(end)
+  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter } = rankAt(end)
   const status = tab === 'year' ? (rank ? `Average rating of ${quarter} · ${number(average)}% · ${days} fully logged days` : 'No quarter of this year has 14 fully logged days.') :
-    rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}${rank > 1 ? `<br>You keep this rank down to ${number(Math.ceil(keptFrom * 10) / 10)}%.` : ''}` :
+    rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}` :
     days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
 function levelCard(xp, count, end) {
-  const { level, base, next, xpLeft, daysLeft } = levelFor(xp, count)
+  const { level, next, xpLeft, daysLeft } = levelFor(xp, count)
   return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
   <div class="pg-hero-text"><span class="pg-tag">${number(count)} days logged · Through ${ledger.fmt(end)}</span>
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
-  ${xpBar(recentXp(xp, end), xp, base, next)}
+  ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
   <div class="pg-actions"><select id="pgUniform" aria-label="Uniform">${uniforms.map(([name], i) => `<option value="${i}" ${settings.uniform === i ? 'selected' : ''}>${name}</option>`).join('')}</select>
   <small>Click to salute · Drag to turn</small></div></div>
@@ -288,8 +292,9 @@ function overallScore() {
   const quarter = span(90), score = mean(quarter, 'rating'), whole = value => value === null ? '—' : Math.round(value)
   // A day has a rating once all 48 slots are logged. Until then the card shows the last rated day, under its own date.
   const rated = rows.findLast(r => r.day <= selected), day = !rated || rated.day === selected ? 'This day' : ledger.fmt(rated.day).replace(/ \d{4}$/, '')
-  const tier = score === null ? '' : score >= 75 ? 'gold' : score >= 60 ? 'silver' : 'bronze'
-  return `<div class="pg-overall ${tier}" id="pgOverall" title="Bronze below 60, silver from 60, gold from 75">
+  // The colour follows the overall rating as shown, so a card that says 60 has the colour of 60.
+  const [silver, gold] = settings.rules.overall, tier = score === null ? '' : whole(score) >= gold ? 'gold' : whole(score) >= silver ? 'silver' : 'bronze'
+  return `<div class="pg-overall ${tier}" id="pgOverall" title="Colour of the overall rating: bronze below ${silver}, silver from ${silver}, gold from ${gold}">
   <div class="pg-ovr"><strong>${whole(score)}</strong><small>Overall</small></div>
   <div><b>Daily rating</b><small>${quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90'}</small>
   <div class="pg-ovr-stats">${stat(day, whole(rated?.rating ?? null))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`
@@ -474,6 +479,77 @@ function records(period, earned) {
   <div class="pg-tiles">${earned.map(b => `<article><b class="pg-good">${b.icon} &nbsp;${b.name}${b.tier ? ' · ' + b.tier : ''}</b><p>× ${number(b.level)} · Latest ${ledger.fmt(b.last)}</p></article>`).join('')}</div></section>`
 }
 
+// ---------- celebrations ----------
+// A small message when an entry brings a badge, a level, a personal record, a record streak or a better week.
+// People are compared only with their own past, and the text names what they did. A lower result never gets a message.
+let before = null
+const celebrated = new Set(), waiting = []
+const recordFields = [['Productive hours','productive',' h'],['Daily rating','rating','%'],['Focus block','longest',' min'],['Work / Creation','workCreation',' h'],['Learning','learning',' h']]
+function achievements() {
+  const history = rows.filter(r => r.day <= today), xp = experience(history, today)
+  const week = history.length ? bounds(history.at(-1).day, 1)[0] : 0
+  const average = start => { const days = history.filter(r => r.day >= start && r.day < start + 7); return days.length === 7 ? mean(days, 'rating') : null }
+  return {
+    rules: JSON.stringify(settings.rules), count: history.length, days: new Map(history.map(r => [r.day, r])),
+    level: levelFor(xp.total, history.length), badges: badgeStats(history, today), inputs: inputTrack(history, today).totals,
+    records: recordFields.map(([, key]) => history.reduce((best, r) => r[key] > (best?.[key] ?? 0) ? r : best, null)),
+    streaks: streakRows.map(([, , key]) => ledger.loggingStreaks((key ? activityDays.get(key) || [] : history.map(r => r.day)).filter(day => day <= today), today)),
+    week, average: average(week), lastAverage: average(week - 7)
+  }
+}
+function improvements(old, now) {
+  const found = [], add = (key, icon, title, text) => { if (!celebrated.has(key)) { celebrated.add(key); found.push({ icon, title, text }) } }
+  if (now.level.level > old.level.level) add('level' + now.level.level, '⭐', 'Level ' + now.level.level, `${number(now.count)} complete days brought you here. ${number(now.level.xpLeft)} XP to the next level.`)
+  now.records.forEach((row, i) => {
+    const [name, key, unit] = recordFields[i], best = old.records[i]
+    // The first week only sets the starting point.
+    if (old.count < 7 || !row || !best || row[key] <= best[key]) return
+    add('record' + key + row[key], '🏅', 'New record · ' + name, `${number(row[key])}${unit} on ${ledger.fmt(row.day)}, ${number(row[key] - best[key])}${unit === '%' ? ' percentage points' : unit} more than your best so far.`)
+  })
+  now.streaks.forEach(({ longest, longestEnd }, i) => {
+    const [name, icon] = streakRows[i], last = old.streaks[i]
+    if (longest <= last.longest || longest < 3) return
+    // A record that keeps growing is news once a week, not every day.
+    const same = longestEnd - longest === last.longestEnd - last.longest
+    if (same && Math.floor(longest / 7) === Math.floor(last.longest / 7)) return
+    add('streak' + i + ':' + longest, icon, `Record streak · ${name}`, `${number(longest)} days in a row. ` + (same || !last.longest ? 'Showing up every day is what built it.' : `Your best before was ${number(last.longest)}. You came back and went further.`))
+  })
+  const period = now.inputs.findLastIndex((n, i) => i && n > old.inputs[i])
+  if (period > 0) add('inputs' + period + ':' + now.inputs[period], '📅', `Full ${periodNames[period][0]} logged`, `${number(now.inputs[period])} ${periodNames[period][now.inputs[period] === 1 ? 0 : 1]} completed, one day at a time.`)
+  now.badges.forEach((badge, i) => {
+    if (badge.level > old.badges[i].level) add('badge' + i + ':' + badge.level, badge.icon, `${badge.name} · Level ${number(badge.level)}`, `You reached ${badge.weekly ? 'the weekly target of ' : 'another '}${number(badge.target)} ${badge.description}.`)
+  })
+  // The week that was just completed, against the one before it.
+  if (now.average !== null && now.lastAverage !== null && now.average - now.lastAverage >= 1 && (old.week !== now.week || old.average === null))
+    add('week' + now.week, '📈', 'Better than last week', `Your average rating went from ${number(now.lastAverage)}% to ${number(now.average)}%. What helped? Keep that for next week.`)
+  return found
+}
+function celebrate() {
+  if (!watchingRank) return
+  refresh()
+  const old = before, now = before = achievements()
+  // Changed requirements and a whole imported history are no achievement of the moment: only remember them.
+  if (!old || old.rules !== now.rules || [...now.days.keys()].filter(day => !old.days.has(day)).length > 7) return
+  waiting.push(...improvements(old, now))
+  showCelebration()
+}
+let celebrationTimer = null
+function showCelebration() {
+  if (!waiting.length) return
+  // After "Day fully logged" and the rank, never on top of them.
+  const open = document.querySelector('dialog[open]')
+  if (open) { open.addEventListener('close', () => setTimeout(showCelebration, 50), { once: true }); return }
+  const items = waiting.splice(0), shown = items.slice(0, 3), more = items.length - shown.length
+  el('celebrationList').innerHTML = shown.map(({ icon, title, text }) => `<li><span aria-hidden="true">${icon}</span><div><b>${escapeText(title)}</b><small>${escapeText(text)}</small></div></li>`).join('') +
+    (more ? `<li><span aria-hidden="true">✨</span><div><b>And ${more} more</b><small>${escapeText(items.slice(3).map(item => item.title).join(', '))}</small></div></li>` : '')
+  el('celebration').hidden = false
+  hideLater()
+}
+function hideLater() {
+  clearTimeout(celebrationTimer)
+  celebrationTimer = setTimeout(() => { el('celebration').hidden = true }, 6000 + 3000 * el('celebrationList').children.length)
+}
+
 // ---------- dialogs ----------
 function show(title, body) {
   el('progressMessage').innerHTML = '<h2>' + title + '</h2>' + body
@@ -579,6 +655,10 @@ el('progressNext').addEventListener('click', () => pick(selected + 1))
 el('progressToday').addEventListener('click', () => pick(today))
 el('progressLatest').addEventListener('click', () => pick(ledger.latest))
 el('rankChange').addEventListener('click', event => { if (event.target === el('rankChange') || event.target.closest('button')) el('rankChange').close() })
+el('closeCelebration').addEventListener('click', () => { clearTimeout(celebrationTimer); el('celebration').hidden = true })
+// It stays for as long as someone points at it or has the focus in it.
+for (const type of ['pointerenter', 'focusin']) el('celebration').addEventListener(type, () => clearTimeout(celebrationTimer))
+for (const type of ['pointerleave', 'focusout']) el('celebration').addEventListener(type, hideLater)
 el('closeProgressDialog').addEventListener('click', () => el('progressDialog').close())
 
 // ---------- every point of the star graph, edited on the Goals page ----------
@@ -667,9 +747,10 @@ return {
   useRules(saved) { settings.rules = readRules(saved); if (page.offsetParent) { refresh(); render() } },
   // The rank through the latest complete day, for the Admin page's overview.
   rank: () => window.lifeRanks.measure(ledger.dailyRatings, ledger.latest, window.lifeRanks.curve).rank,
-  checkRank,
+  // After every change: first the rank, then the smaller celebrations.
+  changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
-  watchRank() { watchingRank = true; checkRank() },
+  watchRank() { watchingRank = true; checkRank(); refresh(); before = achievements() },
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   renderStarGoals,
