@@ -663,6 +663,46 @@ async def test_years_by_activity(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
     check("phone: years fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     check("no page errors (years)", not errors, str(errors)); await p.close()
+async def test_drivers(browser):
+    """Insights: all data, and what goes with better and worse days."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "drivers@example.com"); await p.wait_for_timeout(500)
+    # A habit that helps, one that is only common in the better year, and pure chance.
+    found = await p.evaluate("""()=>{let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+      const days=Array.from({length:800},(_,i)=>({day:i,period:String(Math.floor(i/90)),helps:rnd()<.5?1:0,era:rnd()<(i>=360?.8:.2)?1:0,chance:rnd()<.5?1:0,noise:rnd()}))
+      for(const d of days)d.out=(d.day>=360?20:0)+4*d.helps+5*d.noise
+      return window.lifeDrivers.find(days,['helps','era','chance'].map(k=>({name:k,value:d=>d[k]})).concat({name:'own',value:d=>d.helps,own:true}),d=>d.out).map(l=>[l.factor.name,l.same&&[l.same.clear,l.same.difference],l.next?.clear])}""")
+    by = {row[0]: row for row in found}
+    check("drivers: finds the habit that helps, and its size", by["helps"][1][0] and 3.2 < by["helps"][1][1] < 4.8, str(found))
+    check("drivers: a better year and chance are not taken for a link", not by["era"][1][0] and not by["chance"][1][0], str(found))
+    check("drivers: a part of the outcome is only compared with the next day", by["own"][1] is None, str(found))
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))
+    letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; codes = [chr(65 + i) for i in range(len(activities))]
+    rnd = random.Random(3); slots = {}
+    for d in range(19000, 19200):
+        game, nature = rnd.random() < .5, rnd.random() < .5   # both take time from work, but only gaming may be suggested to cut
+        work = 20 - 10 * game - 8 * nature + rnd.randint(0, 2)
+        slots[str(d)] = (letter["3.01"] * 16 + letter["1.03"] * work + letter["2.04"] * 8 * game + letter["2.03"] * 6 * nature).ljust(48, letter["2.05"])
+    ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
+    (TMP / "drivers.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
+    for outcome in ("Daily rating", "Productive time", "Goals"):
+        await p.click(f"#driverOutcomes >> text={outcome}")
+        more, less, table = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#drivers details")]
+        check(f"drivers: advice for {outcome.lower()}", "200 fully logged days" in await p.inner_text("#driverScope") and "NaN" not in more + less and "undefined" not in more + less and "Nature" not in less and "Sleep" not in less, more + " / " + less)
+        if outcome == "Productive time":
+            check("drivers: suggests less gaming, and counts the last 30 days", "Gaming" in less and "of your last 30 logged days. Try" in less, less)
+            await p.click("#drivers summary"); check("drivers: the table keeps what is not suggested", "Nature" in await p.inner_text("#driverTable"))
+    await p.click("#reportDetail summary"); await p.wait_for_timeout(500)
+    scopes = [await p.inner_text(x) for x in ("#patternScope", "#behaviourScope", "#timingChartScope")]
+    check("insights: patterns use all days", all("200 fully logged days" in x for x in scopes), str(scopes))
+    check("insights: the trends start with the first days", "in all data" in await p.inner_text("#reportTrendTitle") and "8 Jan" in await p.inner_text("#performanceIndexTrendNote"), await p.inner_text("#performanceIndexTrendNote"))
+    await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
+    check("insights: the weekly trend covers all weeks", "First week" in await p.inner_text("#reportTrendSummary") and await p.evaluate("Math.max(...[...document.querySelectorAll('#reportProductiveTrend polyline')].map(l=>l.points.length))") == 28)
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: insights fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (drivers)", not errors, str(errors)); await p.close()
 
 async def test_streaks(browser):
     errors = []; p = await new_page(browser, errors)
@@ -1097,7 +1137,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_years_by_activity, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
