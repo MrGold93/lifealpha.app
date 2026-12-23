@@ -325,8 +325,15 @@ async def test_ranks(browser):
     check("admin ranks: counts the users of each rank", len(ladder) == 24 and [t.split("\n")[0] for t in ladder if "1 user" in t and "11 user" not in t] == [rank], str(ladder[:3]))
     check("admin ranks: shows the curve", await p.locator("#curve path").count() == 24)
     await p.fill("#curveMiddle", "140"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(200)
-    check("admin ranks: refuses a curve that no one can top", "below 200%" in await p.inner_text("#curveFeedback"))
-    await p.fill("#curveMiddle", "20"); await p.fill("#curveSpread", "5"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(300)
+    check("admin ranks: refuses a curve that no one can top", "between 0% and 200%" in await p.inner_text("#curveFeedback"))
+    skewed = await p.evaluate("""()=>{const L=lifeRanks,c={middle:80,spread:35,skew:40},s=L.starts(c),plain={middle:80,spread:35},days=v=>new Map(Array.from({length:40},(_,i)=>[1000+i,{logged:48,score:i<14?100:v}]));
+      return {ends:[s[1],s[12],s[23]].map(v=>+v.toFixed(6)),rising:s.every((v,i)=>!i||v>s[i-1]),same:JSON.stringify(L.starts(plain))===JSON.stringify(L.starts({...plain,skew:0})),height:[L.height(80,c),L.height(59,c)-L.height(129,c)],
+        held:[s[12]-1.5,s[12]-2].map(v=>L.measure(days(v),1039,c).rank),valid:[[80,35,40],[120,35,-40],[80,35,61],[130,40,0],[80,35,undefined]].map(([middle,spread,skew])=>L.validCurve({middle,spread,skew}))}}""")
+    check("ranks: skew stretches one side of the curve and shortens the other", skewed["ends"] == [38, 80, 178] and skewed["rising"] and skewed["same"] and skewed["height"][0] == 1 and abs(skewed["height"][1]) < 1e-9, str(skewed))
+    check("ranks: a skewed curve must fit the scale, and its buffer follows it", skewed["valid"] == [True, True, False, False, True] and skewed["held"] == [13, 12], str(skewed))
+    before = await p.get_attribute("#curve path >> nth=20", "d"); await p.fill("#curveMiddle", "80"); await p.fill("#curveSkew", "40"); await p.wait_for_timeout(150)
+    check("admin ranks: the picture follows the skew", await p.get_attribute("#curve path >> nth=20", "d") != before and "from 178" in await p.inner_text("#ladder") and not await p.inner_text("#curveFeedback"))
+    await p.fill("#curveSkew", "20"); await p.fill("#curveMiddle", "20"); await p.fill("#curveSpread", "5"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(300)
     check("admin ranks: saved", "Saved for everyone" in await p.inner_text("#curveFeedback"))
     await p.set_viewport_size({"width": 390, "height": 844})
     wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")

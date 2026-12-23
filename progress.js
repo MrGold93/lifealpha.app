@@ -155,14 +155,14 @@ function rankAdvice(end) {
 }
 function checkRank() {
   if (!watchingRank) return
-  const { measure, starts, ranks, curve } = window.lifeRanks, { middle, spread } = curve
+  const { measure, starts, ranks, curve } = window.lifeRanks, { middle, spread, skew = 0 } = curve
   const { rank, average } = measure(ledger.dailyRatings, ledger.latest, curve), seen = settings.seenRank
-  const sameCurve = seen?.middle === middle && seen?.spread === spread
+  const sameCurve = seen?.middle === middle && seen?.spread === spread && (seen?.skew ?? 0) === skew
   if (sameCurve && seen.rank === rank) return
   // One message at a time: wait until an open one, such as "Day fully logged", is closed.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(checkRank), { once: true }); return }
-  settings.seenRank = { rank, middle, spread }
+  settings.seenRank = { rank, middle, spread, skew }
   if (!rank && !seen) return   // nothing to remember yet: only opening the app must not rewrite the account's data
   save()
   if (!sameCurve || !rank) return
