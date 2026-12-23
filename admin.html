@@ -72,7 +72,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
     <details class="card reasons"><summary>12 reasons to return</summary><ul id="reasons"></ul></details>
   </form>
   <form id="ranksForm" hidden>
-    <p class="sub">A rank compares someone's latest 7-day average rating with their own highest 7-day average. The curve sets how much of that record each rank takes.</p>
+    <p class="sub">A rank compares someone's latest 14-day average rating with their own highest 14-day average. The curve sets how much of that record each rank takes.</p>
     <div class="card" id="curveCard"><svg id="curve" viewBox="0 0 960 250" role="img" aria-label="Bell curve with the 24 ranks"></svg></div>
     <div class="card save"><label>Middle of the curve (%) <input required type="number" id="curveMiddle" min="3" max="98" step="0.5"></label><label>Spread (%) <input required type="number" id="curveSpread" min="1" max="49" step="0.5"></label>
       <button type="submit">Save curve</button><button type="button" id="curveDefaults">Load defaults</button><span id="curveFeedback" role="status"></span></div>
@@ -171,7 +171,7 @@ async function setUpRanks() {
     $('curve').innerHTML = ranks.map((rank, i) => {
       const a = from[i], b = from[i + 1] ?? 100, line = Array.from({ length: 13 }, (_, k) => a + (b - a) * k / 12).map(s => x(s).toFixed(1) + ' ' + y(s).toFixed(1));
       return b > a ? `<path d="M${x(a).toFixed(1)} 200L${line.join('L')}L${x(b).toFixed(1)} 200Z" fill="${rank.chart}" stroke="#fff"><title>${rank.name} · from ${percent(a)}</title></path>` : '';
-    }).join('') + [0, 20, 40, 60, 80, 100].map(s => `<text x="${Math.min(940, Math.max(14, x(s)))}" y="220">${s}%</text>`).join('') + '<text x="480" y="243">Share of the highest 7-day average</text>';
+    }).join('') + [0, 20, 40, 60, 80, 100].map(s => `<text x="${Math.min(940, Math.max(14, x(s)))}" y="220">${s}%</text>`).join('') + '<text x="480" y="243">Share of the highest 14-day average</text>';
     $('ladder').innerHTML = ranks.map((rank, i) => {
       const count = users.filter(user => rankOf(user) === i + 1).length;
       return `<div>${badge(i + 1)}<b>${rank.name}</b>${i ? 'from ' + percent(from[i]) : 'below ' + percent(from[1])} · ${count} ${count === 1 ? 'user' : 'users'}</div>`;
