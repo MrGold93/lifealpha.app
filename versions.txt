@@ -7,3 +7,4 @@
 7 | 2026-12-22 | Goal balance and F1 colours | Only the graph and score in Goal balance. Purple, green and red for performance and risk indicators.
 8 | 2026-12-22 | LifeAlpha name | The site is called LifeAlpha everywhere instead of Time Ledger.
 12 | 2026-12-22 | Version numbers | Every update has a number, with a list in the app.
+17 | 2026-12-23 | Recent XP | The XP bar shows XP from the day, the last 7 days and the last 30 days in different shades.
