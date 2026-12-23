@@ -56,8 +56,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-hero .pg-bar{background:#0b1c1880}.pg-hero .pg-bar i{background:#ffdc91}
 /* Recent XP in lighter shades. Each recent part stays wide enough to see at high levels. */
 .pg-hero{--xp-earlier:#6f552b;--xp-year:#96661f;--xp-month:#d9a43c;--xp-week:#ffdc91;--xp-day:#fffdf5}
-.pg-xp{position:relative;display:flex;height:20px;border-radius:12px}.pg-xp u{position:absolute;inset:0 auto 0 0;width:2px;background:#fffdf5}.pg-hero .pg-xp i{overflow:hidden;color:#fff;font-size:11px;font-weight:700;line-height:20px;font-style:normal;text-align:center;white-space:nowrap;flex:0 1 auto;min-width:7px;height:100%;border-radius:0;box-shadow:inset 1px 0 #12332c}
-.pg-hero .pg-xp i:first-child{box-shadow:none}.pg-hero .pg-xp :is(.pg-xp-earlier,.pg-xp-year){min-width:0;flex-shrink:9999}
+.pg-xp{display:flex;height:12px;border-radius:12px}.pg-hero .pg-xp i{flex:none;height:100%;border-radius:0}
 .pg-hero .pg-xp-earlier{--xp:var(--xp-earlier)}.pg-hero .pg-xp-year{--xp:var(--xp-year)}.pg-hero .pg-xp-month{--xp:var(--xp-month)}.pg-hero .pg-xp-week{--xp:var(--xp-week)}.pg-hero .pg-xp-day{--xp:var(--xp-day)}
 .pg-hero .pg-xp i{background:var(--xp)}
 .pg-xp-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px;color:#d6e8df;font-size:12px}.pg-xp-key b{color:#f1f7f1}

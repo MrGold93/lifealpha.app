@@ -106,15 +106,15 @@ function recentXp(xp, end) {
   })
 }
 // The level bar: the newer the XP, the lighter its shade.
-function xpBar(recent, xp, base, next) {
-  // All XP from zero to the next level, so that every label below has its part. A thin line marks where this level began.
+function xpBar(recent, xp, next) {
+  // All XP from zero to the next level, each part as wide as its share of it.
   const edges = [0, ...recent.map(r => r.before), xp].map(value => Math.min(100, value / next * 100))
   const periods = [{ key: 'earlier', label: 'Earlier', gain: recent[0].before }, ...recent]
   const parts = periods.map(({ key, label, gain }, i) => {
-    const width = edges[i + 1] - edges[i], amount = '+' + number(gain)
-    return width > 0 ? `<i class="pg-xp-${key}" style="flex-basis:${width}%" title="${label} · ${amount} XP">${width >= 16 ? amount : ''}</i>` : ''
+    const width = edges[i + 1] - edges[i]
+    return width > 0 ? `<i class="pg-xp-${key}" style="width:${width}%" title="${label} · +${number(gain)} XP"></i>` : ''
   })
-  return `<div class="pg-bar pg-xp">${parts.join('')}${base ? `<u style="left:${base / next * 100}%" title="This level began at ${number(base)} XP"></u>` : ''}</div>
+  return `<div class="pg-bar pg-xp">${parts.join('')}</div>
   <div class="pg-xp-key">${periods.map(({ key, label, gain }) => `<span class="pg-xp-${key}">${label} <b>+${number(gain)}</b></span>`).join('')}</div>`
 }
 // The rank as a picture next to the character: of the 14-day average, or in Year in review of the year's last quarter.
@@ -186,11 +186,11 @@ function showRanks(end) {
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
 function levelCard(xp, count, end) {
-  const { level, base, next, xpLeft, daysLeft } = levelFor(xp, count)
+  const { level, next, xpLeft, daysLeft } = levelFor(xp, count)
   return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
   <div class="pg-hero-text"><span class="pg-tag">${number(count)} days logged · Through ${ledger.fmt(end)}</span>
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
-  ${xpBar(recentXp(xp, end), xp, base, next)}
+  ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
   <div class="pg-actions"><select id="pgUniform" aria-label="Uniform">${uniforms.map(([name], i) => `<option value="${i}" ${settings.uniform === i ? 'selected' : ''}>${name}</option>`).join('')}</select>
   <small>Click to salute · Drag to turn</small></div></div>
