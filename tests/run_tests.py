@@ -181,12 +181,12 @@ async def test_ranks(browser):
     check("ranks: 24 of them, Bronze, Silver and Gold 1-6 and 6 top ranks", await p.evaluate("(n=>n.length===24&&new Set(n).size===24&&['Bronze','Silver','Gold'].every((m,i)=>[1,2,3,4,5,6].every(k=>n[i*6+k-1]===m+' '+k)))(lifeRanks.ranks.map(r=>r.name))"))
     check("ranks: every badge is a different picture", await p.evaluate("new Set(lifeRanks.ranks.map((r,i)=>lifeRanks.badge(i+1).replace(/rank\\d+/g,''))).size") == 24)
     check("ranks: a new account has none", await p.get_attribute("#pgProfile .pg-rank", "title") == "No rank yet")
-    # Ratings on a flat history with a chosen last week: the share of the record decides the rank.
-    measure = """([days,last])=>{const m=new Map();for(let d=1;d<=days;d++)m.set(d,{logged:48,score:d>days-7?last:100});m.set(days+1,{logged:20,score:500});const r=lifeRanks.measure(m,days+1,lifeRanks.defaults);return [r.rank,Math.round(r.best)]}"""
-    results = [(await p.evaluate(measure, [60, share]))[0] for share in (10, 41.9, 42, 70, 97.9, 98, 100)]
-    check("ranks: follow the share of the highest 7-day average", results == [1, 1, 2, 13, 23, 24, 24], str(results))
+    # Ratings on a flat history with a chosen last two weeks: the share of the record decides the rank.
+    measure = """([days,last])=>{const m=new Map();for(let d=1;d<=days;d++)m.set(d,{logged:48,score:d>days-14?last:100});m.set(days+1,{logged:20,score:500});const r=lifeRanks.measure(m,days+1,lifeRanks.defaults);return [r.rank,Math.round(r.best)]}"""
+    results = [(await p.evaluate(measure, [60, share]))[0] for share in (10, 53.9, 54, 76, 97.9, 98, 100)]
+    check("ranks: follow the share of the highest 14-day average", results == [1, 1, 2, 13, 23, 24, 24], str(results))
     check("ranks: need 28 fully logged days", [(await p.evaluate(measure, [n, 100]))[0] for n in (27, 28)] == [0, 24])
-    check("ranks: equal steps of a bell curve", await p.evaluate("(s=>{const w=s.slice(2).map((v,i)=>v-s[i+1]);return s[0]===0&&Math.max(...w)-Math.min(...w)<1e-9&&Math.abs((s[1]+s[23])/2-70)<1e-9})(lifeRanks.starts(lifeRanks.defaults))"))
+    check("ranks: equal steps of a bell curve", await p.evaluate("(s=>{const w=s.slice(2).map((v,i)=>v-s[i+1]);return s[0]===0&&Math.max(...w)-Math.min(...w)<1e-9&&Math.abs((s[1]+s[23])/2-76)<1e-9})(lifeRanks.starts(lifeRanks.defaults))"))
     try:
         await p.evaluate("window.__ledgerFakeBackend.saveRankCurve({middle:50,spread:10})"); check("ranks: users cannot change the curve", False)
     except Exception as e:

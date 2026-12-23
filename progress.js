@@ -77,7 +77,7 @@ function levelFor(xp, count) {
   const next = steps[index + 1] ?? base + stride
   return { level: index + 1, base, next, xpLeft: Math.max(0, next - xp), daysLeft: Math.max(0, (days[index + 1] || 0) - count) }
 }
-// The rank of the 7-day average, as a picture next to the character. ranks.js has the ranks and the curve.
+// The rank of the 14-day average, as a picture next to the character. ranks.js has the ranks and the curve.
 const rankAt = end => window.lifeRanks.measure(ledger.dailyRatings, end, window.lifeRanks.curve)
 function rankBadge(end) {
   const { rank } = rankAt(end), name = window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'
@@ -85,7 +85,7 @@ function rankBadge(end) {
 }
 function showRanks(end) {
   const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best } = rankAt(end)
-  const status = rank ? `7-day average ${number(average)}% · Your highest ${number(best)}%` :
+  const status = rank ? `14-day average ${number(average)}% · Your highest ${number(best)}%` :
     days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
