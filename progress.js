@@ -58,7 +58,7 @@ function refresh() {
   selected = Math.min(limit, Math.max(Math.min(ledger.first, today), selected))
 }
 const discipline = day => disciplineDone(ledger.focus(), day)
-// J.R., Fokus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
+// J.R., Focus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
 const disciplinePoints = (focus, day) => Math.max(0, Math.round(focus.get(day)?.total ?? 0))
 const logged = day => ledger.dailyRatings.get(day)?.logged || 0
 const bonus = day => logged(day) === FULL_DAY ? 20 + (checked(day) ? 10 : 0) : 0
@@ -420,7 +420,7 @@ function showGoals(row) {
 function showExperience(end) {
   const history = rows.filter(r => r.day <= end), xp = experience(history, end)
   const recent = recentXp(xp.total, end).toReversed().map(r => r.label + ' · +' + number(r.gain) + ' XP').join('<br>')
-  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Fokus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
+  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Focus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
   <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>`)
 }
 

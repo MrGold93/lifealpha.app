@@ -42,6 +42,8 @@ def sample_files():
         if d % 3 == 0: s = weak * 40 + s[40:]   # every third day is mostly screen activity, for a low rating
         slots[str(d)] = s
         days.append([d, 1] + [s.count(c) for c in letters])   # day, fully logged, slots per activity
+    work = [chr(65 + i) for i, a in enumerate(activities) if a["code"] in ("1.03", "1.06")]
+    EXPECTED["focus"] = [5 * sum(slots[str(d)].count(c) for c in work) for d in range(start, start + SAMPLE_DAYS)]   # 5 points a slot
     ledger = json.dumps({"activities": activities, "days": days, "slots": slots})
     plain = (f'<!doctype html><html><body><script type="application/json" id="portableLedger">{{"savedAt":0}}</script>'
              f'<script type="application/json" id="focusWorkbookData">{{}}</script>'
@@ -221,6 +223,38 @@ async def test_daily_shares(browser):
     check("shares: together they give the daily rating", rating.startswith("91.7"), rating)
     check("no page errors (daily shares)", not errors, "; ".join(errors))
 
+async def test_focus_points(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "focus@example.com")
+    today = await p.evaluate("(()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5})()")
+    letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
+    of = lambda code: chr(65 + letters.index(code))
+    async def load(slots, edits):
+        await p.evaluate("""([slots,focusEdits])=>localStorage.setItem('time-ledger-state-v2:'+window.ledgerCloud.uid,JSON.stringify({savedAt:Date.now()+1000,slots,focusEdits}))""", [slots, edits])
+        await p.evaluate("location.hash='#entry'"); await p.reload(); await p.wait_for_timeout(1500); await p.click("#entryToday"); await p.wait_for_timeout(200)
+    async def history():
+        await p.evaluate("location.hash='#focus'"); await p.wait_for_timeout(300)
+        if await p.is_checked("#focusWeeks"): await p.uncheck("#focusWeeks")
+        return await p.evaluate("[...document.querySelectorAll('#focusHistory tbody tr')].map(r=>[...r.cells].slice(3).map(c=>c.textContent))")
+    # 2 blocks of Work and 2 blocks of Creation are 20 points.
+    await load({str(today): of("1.03") * 2 + of("1.06") * 2 + of("2.04") * 6 + "-" * 38, str(today - 1): of("2.04") * 48}, {})
+    check("focus: 2 blocks of Work and 2 of Creation are 20 points", await p.inner_text("#focusScore") == "20")
+    check("focus: it is called Focus and cannot be typed in", "Focus" in await p.inner_text("#focusForm") and "Fokus" not in await p.content() and await p.locator("input#focusScore").count() == 0)
+    await p.focus(".slot[data-slot='10']"); await p.keyboard.press("Enter"); await p.wait_for_timeout(150)
+    await p.fill("#activitySearch", "Work"); await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(250)
+    check("focus: follows the time log at once", await p.inner_text("#focusScore") == "25")
+    rows = await history()
+    check("focus: every logged day has it, 0 without Work or Creation", [r[1] for r in rows] == ["25", "0"], str(rows))
+    # Values typed in before Focus was calculated: the time log decides, from the first recorded day on.
+    day = {str(today - n): of("1.03") * (n + 1) + of("2.04") * (47 - n) for n in range(4)}
+    await load(day, {str(today - 2): [1, 99, 2], str(today): [None, 7, None]})
+    await p.fill("#focusJR", "3"); await p.click("#focusForm [type=submit]"); await p.wait_for_timeout(200)
+    rows = await history()
+    check("focus: calculated from the first recorded day, and J.R. and N.R. stay", len(rows) == 3 and [r[1] for r in rows] == ["5", "10", "15"] and rows[0][0] == "3" and [rows[2][0], rows[2][2]] == ["1", "2"], str(rows))
+    stored = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).focusEdits")
+    check("focus: earlier typed values stay stored", stored[str(today)] == [3, 7, None] and stored[str(today - 2)] == [1, 99, 2], str(stored))
+    check("no page errors (focus)", not errors, "; ".join(errors))
+
 async def test_versions(browser):
     errors = []; p = await new_page(browser, errors)
     lines = [l.split(" | ") for l in (ROOT / "versions.txt").read_text(encoding="utf-8").splitlines() if l]
@@ -390,23 +424,24 @@ async def test_progress(browser):
     await go("profile"); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
 
     await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
-    total = SAMPLE_DAYS * 70
-    check("progress: XP is 50 per full log plus 20 per review", f"{total:,} XP" in await p.inner_text("#pgProfile"), await p.inner_text("#pgProfile"))
+    focus = EXPECTED["focus"]
+    total = SAMPLE_DAYS * 70 + sum(focus)
+    check("progress: XP is 50 per full log plus 20 per review plus Focus", f"{total:,} XP" in await p.inner_text("#pgProfile"), await p.inner_text("#pgProfile"))
     check("progress: streak covers the sample", str(SAMPLE_DAYS) in await p.inner_text("#pgCalendar .pg-stats"))
     await p.click("#pgCheckin [data-act=goals]"); await p.click("#closeProgressDialog")
     check("progress: checking goals adds 10 XP", f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
     await p.click("#pgCheckin [data-act=goals]"); await p.click("#closeProgressDialog")
     check("progress: goals count once per day", f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
     gains = [int(re.sub(r"\D", "", g)) for g in await p.locator("#pgProfile .pg-xp-key b").all_inner_texts()]
-    check("recent XP: day, 7 days and 30 days add up", gains == [80, 7 * 70 + 10, min(SAMPLE_DAYS, 30) * 70 + 10], str(gains))
+    check("recent XP: day, 7 days and 30 days add up", gains == [80 + focus[-1], 7 * 70 + 10 + sum(focus[-7:]), min(SAMPLE_DAYS, 30) * 70 + 10 + sum(focus[-30:])], str(gains))
     bar = await p.evaluate("""(()=>{const b=document.querySelector('.pg-xp').getBoundingClientRect(),parts=[...document.querySelectorAll('.pg-xp i')].map(i=>[i.className,i.getBoundingClientRect(),getComputedStyle(i).backgroundColor]);
       return {names:parts.map(x=>x[0]),widths:parts.map(x=>x[1].width),shades:new Set(parts.map(x=>x[2])).size,inside:parts.at(-1)[1].right<=b.right+1}})()""")
     check("recent XP: every part has its own visible shade", bar["names"][-1] == "pg-xp-day" and bar["shades"] == len(bar["names"]) and min(bar["widths"]) >= 6 and bar["inside"], str(bar))
     await p.click("#pgProfile [data-act=xp]")
-    check("recent XP: listed under How XP works", "Last 7 days · +500 XP" in await p.inner_text("#progressMessage"), await p.inner_text("#progressMessage"))
+    check("recent XP: listed under How XP works", f"Last 7 days · +{gains[1]:,} XP" in await p.inner_text("#progressMessage"), await p.inner_text("#progressMessage"))
     await p.click("#closeProgressDialog")
     await p.click("#progressBack"); await p.wait_for_timeout(200)
-    check("progress: an earlier date shows the level at that point", f"{total - 70:,} XP" in await p.inner_text("#pgProfile"))
+    check("progress: an earlier date shows the level at that point", f"{total - 70 - focus[-1]:,} XP" in await p.inner_text("#pgProfile"))
     await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(400)
     day = await p.evaluate("document.getElementById('entryDate').value")
     check("progress: check-in opens that day in Data", p.url.endswith("#entry") and day == (datetime.date(1970,1,1)+datetime.timedelta(days=20000+SAMPLE_DAYS-2)).isoformat(), day)
@@ -453,17 +488,17 @@ async def test_progress(browser):
     # Discipline points count as XP, next to the 20 XP for recording all three values.
     async def discipline(*values):
         await go("entry")
-        for field, value in zip(["#focusJR", "#focusScore", "#focusNR"], values): await p.fill(field, value)
+        for field, value in zip(["#focusJR", "#focusNR"], values): await p.fill(field, value)
         await p.click("#focusForm [type=submit]"); await go("breakdown")
         return await p.inner_text("#pgProfile")
     await p.click("#progressLatest"); await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(300)
-    text = await discipline("40", "25.4", "10")
-    check("discipline: points add to the overall XP", f"{total + 10 + 20 + 75:,} XP" in text, text)
-    check("discipline: the check-in shows the points", "75 points" in await p.inner_text("#pgCheckin"), await p.inner_text("#pgCheckin"))
-    text = await discipline("40", "", "")
+    text = await discipline("40", "10.4")
+    check("discipline: points add to the overall XP", f"{total + 10 + 20 + 50:,} XP" in text, text)
+    check("discipline: the check-in shows the points", f"{50 + focus[-1]} points" in await p.inner_text("#pgCheckin"), await p.inner_text("#pgCheckin"))
+    text = await discipline("40", "")
     check("discipline: points count before all three are recorded", f"{total + 10 + 40:,} XP" in text, text)
-    text = await discipline("-30", "0", "0")
-    check("discipline: a negative day takes no XP away", f"{total + 10 + 20:,} XP" in text, text)
+    text = await discipline("-300", "0")
+    check("discipline: a negative day takes no XP away", f"{total + 10 + 20 - focus[-1]:,} XP" in text, text)
 
     # Completing a day shows one message, with the XP in it.
     await go("entry"); await p.click("#entryToday")
@@ -665,7 +700,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_daily_shares, test_resources, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_daily_shares, test_focus_points, test_resources, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

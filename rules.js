@@ -23,7 +23,7 @@ window.progressRules = (() => {
       ['Productive week', 25, 'hours of productive activity', r => r.productive, true],
       ['Reading habit', 2, 'hours of reading', r => r.reading, true],
       ['Balanced day', 10, 'days with 3+ productive hours, 7+ hours of sleep and 2+ family hours', r => r.productive >= 3 && r.sleep >= 7 && r.family >= 2],
-      ['Discipline', 7, 'fully logged days with J.R., Fokus and N.R. recorded', (r, focus) => disciplineDone(focus, r.day)],
+      ['Discipline', 7, 'fully logged days with J.R., Focus and N.R. recorded', (r, focus) => disciplineDone(focus, r.day)],
       ['Rested focus', 3, 'days with 7+ hours of sleep and a 90-minute focus block', r => r.sleep >= 7 && r.longest >= 90, true],
       ['Learn and create', 2, 'days with 30+ minutes of learning and 1+ hour of creation', r => r.learning >= .5 && r.workCreation - r.work >= 1, true],
       ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true]
