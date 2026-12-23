@@ -98,6 +98,7 @@ function checkRank() {
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(checkRank), { once: true }); return }
   settings.seenRank = { rank, middle, spread }
+  if (!rank && !seen) return   // nothing to remember yet: only opening the app must not rewrite the account's data
   save()
   if (!sameCurve || !rank) return
   const up = rank > seen.rank, from = starts(curve), points = value => number(Math.max(.1, Math.ceil(value * 10 - 1e-6) / 10)) + ' percentage points'

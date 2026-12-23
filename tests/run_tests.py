@@ -243,6 +243,9 @@ async def test_popup_for_rank(browser):
     neutral = of("4.01") * 48; half = of("1.03") * 24 + of("4.01") * 24   # ratings of 100% and 150%
     days = lambda n, slots, end=1: {str(today - end - i): slots for i in range(n)}
     check("rank pop-up: none without a rank", not await popup())
+    check("rank pop-up: opening the app without a rank saves nothing", await p.evaluate("localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)") is None)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
+    await p.select_option("#pgUniform", "1"); await p.wait_for_timeout(600)   # any change of the person's own
     await load(days(14, neutral))
     check("rank pop-up: the first rank", await popup() and await p.inner_text("#rankChangeTitle") == "Your first rank" and await p.inner_text("#rankChangeName") == "Gold 4")
     await close(); await p.reload(); await p.wait_for_timeout(2000)
