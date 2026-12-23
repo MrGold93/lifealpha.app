@@ -286,6 +286,14 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 .resource-role{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.resource-role :is(h2,p){margin:0 0 3px}
 #roleTitle{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 :is(.resource-item,.resource-role,#roleForm) a.btn{text-decoration:none}
+.item-controls{align-self:stretch;display:grid;gap:7px;margin-top:auto;padding-top:4px}.item-controls+.btn{margin-top:4px!important}
+:is(.item-controls,.my-list-add) :is(select,input,textarea){width:100%;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}.item-controls.saved select{border-color:#3f8f6b;font-weight:650}
+.item-stars{display:flex}.item-stars[hidden]{display:none}.item-stars button{width:30px;height:30px;padding:0;border:0;background:none;color:var(--muted);opacity:.55;font-size:21px;line-height:1;cursor:pointer}.item-stars button.on{color:#d9a43c;opacity:1}
+.item-controls summary{cursor:pointer;font-size:13px;font-weight:600}.item-controls textarea{margin:7px 0;resize:vertical}
+.my-list>p{margin:4px 0 0}.my-list-row{display:flex;justify-content:space-between;align-items:start;gap:10px 18px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.my-list-row>div:first-child{flex:1 1 200px;min-width:0}.my-list-row small{display:block;color:var(--muted)}.my-list-row .item-controls{flex:0 1 240px;margin:0;padding:0}
+.my-list-rows{margin:12px 0}.my-list-rows:empty{display:none}.my-list-add{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,1.4fr) auto;gap:8px;align-items:center;margin-top:12px}.my-list-add .small{grid-column:1/-1}.my-list-add .small:empty{display:none}
+.my-list-share{display:flex;gap:10px;align-items:start;margin-top:14px}.my-list-share small{display:block;color:var(--muted)}
+@media(max-width:740px){.my-list-add{grid-template-columns:minmax(0,1fr)}.my-list-row .item-controls{flex-basis:100%}}
 .app-credit{margin-top:28px;padding:16px 0 8px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}.app-credit a{color:inherit;font-weight:650;text-decoration:underline}
 
 /* Report: one headline only; KPI tiles two per row on phones */
@@ -508,7 +516,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div><dt>Member since</dt><dd id="profileSince"></dd></div>
         <div id="profileVersion" hidden><dt>Version</dt><dd><button type="button" class="version-button"></button></dd></div>
         <div><dt>Role</dt><dd id="profileRole"></dd></div>
-        <div><dt>Privacy</dt><dd>Only you can see your data</dd></div>
+        <div><dt>Privacy</dt><dd>Only you can see your time data. Your list in Resources is shared only if you agree there.</dd></div>
       </dl>
       <div class="buttons"><button class="btn primary" type="button" id="profileLogout">Log out</button><a class="btn" id="profileAdmin" href="admin.html" hidden>Admin page</a></div>
     </section>
@@ -911,6 +919,7 @@ const excelWeightNames=['Productivity','Entertainment','Sleep'];
 const goals=[];
 let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
+let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
@@ -972,6 +981,7 @@ function readLedgerStorage(){
 try{
   const stored=readLedgerStorage();
   savedProgress=stored?.progress;
+  library=window.lifeAlphaResources.readLibrary(stored?.library);
   if(typeof stored?.role?.title==='string'&&stored.role.title.trim())roleGoal={title:stored.role.title.trim().slice(0,60),field:typeof stored.role.field==='string'?stored.role.field:''};
   if(Array.isArray(stored?.goals))goals.push(...stored.goals.filter(validGoal));
   for(const name of Array.isArray(stored?.extraCategories)?stored.extraCategories:[]){
@@ -1023,7 +1033,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -4828,6 +4838,7 @@ const progress=window.createProgress({
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
 window.currentRank=()=>progress.rank();
+window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
 window.useRankCurve=curve=>progress.useRankCurve(curve);
 window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
@@ -5338,7 +5349,7 @@ function routeView(scroll=true){
     if(activeLink)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name]))});
+  if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
   else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
@@ -5411,7 +5422,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
@@ -5436,7 +5447,8 @@ async function start(user) {
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
     through: ($('sourceChip')?.textContent || '').replace(/^Data through /, ''),
-    rank: window.currentRank?.() ?? 0
+    rank: window.currentRank?.() ?? 0,
+    library: window.sharedLibrary?.() ?? { field: '', items: [] }
   });
   // Layout and theme save right away, and again after a failure until they arrive.
   let pendingLayout = null, layoutTimer = null;

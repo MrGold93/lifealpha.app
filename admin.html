@@ -23,7 +23,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .tag{display:inline-block;padding:2px 7px;border-radius:6px;background:#e6efdc;color:#2f5a3f;font-size:11px;font-weight:650;margin-left:6px}
 .note{color:var(--muted);font-size:12px;margin-top:12px}.state{padding:40px;text-align:center;color:var(--muted)}
 .credit{width:min(100% - 40px,1180px);margin:0 auto;padding:18px 0 32px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.credit a{color:#24664e;font-weight:600}
-.tabs{display:flex;gap:8px;margin-top:20px}.tabs button,.save button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.tabs button,.save button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 .tabs button[aria-pressed=true],.save button[type=submit]{background:#24664e;border-color:#24664e;color:#fff}
 #requirementsForm{margin-top:24px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.pair h2+p{color:var(--muted);font-size:13px;margin:4px 0 10px}
 .rule{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #e7ece6}.rule small{display:block;color:var(--muted);font-size:12px}.rule div:first-child{flex:1;min-width:150px}
@@ -34,6 +34,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .overall{margin-bottom:18px}.overall h2+p{color:var(--muted);font-size:13px;margin:4px 0 0}.colours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.colours>div{padding:14px 16px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-height:64px;box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}.colours label{display:flex;align-items:center;gap:8px}.colours input{width:78px;padding:6px 8px;border:1px solid #0004;border-radius:8px;background:#fff;color:#20262b;font:inherit}
 .colours .bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}.colours .silver{background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);color:#20262b}.colours .gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}@media(max-width:640px){.colours{grid-template-columns:1fr}}
 .ladder{margin-top:18px}#ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:12px}#ladder>div{text-align:center;font-size:12px;color:var(--muted)}#ladder b{display:block;color:var(--ink);font-size:13px}.rank-badge{display:block;width:100%;height:auto}td .rank-badge{width:62px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filters select{padding:8px 10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);font:inherit}.review{padding:10px 0;border-top:1px solid #e7ece6}.review p{white-space:pre-wrap;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:760px){#ladder{grid-template-columns:repeat(3,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1fr)}.reasons ul{columns:1}}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -46,7 +47,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 </div></header>
 <main>
   <h1>Admin</h1>
-  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button></div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button></div>
   <div id="state" class="state">Loading…</div>
   <div id="content" hidden>
     <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
@@ -84,10 +85,23 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
       <button type="submit">Save curve</button><button type="button" id="curveDefaults">Load defaults</button><span id="curveFeedback" role="status"></span></div>
     <div class="card ladder"><h2>Ranks</h2><div id="ladder"></div><p class="note" id="ladderNote"></p></div>
   </form>
+  <section id="resourcesTab" hidden>
+    <p class="sub" id="libraryNote">Loading…</p>
+    <div class="card" style="margin-top:18px">
+      <div class="tools"><h2>What people read, take and look for</h2><div class="filters"><select id="libraryField" aria-label="Career field"></select><select id="libraryKind" aria-label="Type"><option value="">All types</option></select></div></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Title</th><th>Type</th><th class="num">Want</th><th class="num">In progress</th><th class="num">Finished or owned</th><th class="num">Rating</th></tr></thead>
+        <tbody id="libraryRows"></tbody>
+      </table></div>
+      <p class="note" id="libraryEmpty"></p>
+    </div>
+    <div class="card ladder"><h2>Reviews</h2><div id="libraryReviews"></div></div>
+  </section>
 </main>
 <footer class="credit">© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">Anej Koršič</a></footer>
 <script src="rules.js"></script>
 <script src="ranks.js"></script>
+<script src="resources.js"></script>
 <script type="module">
 import { backend, errorText, isAdminEmail } from './backend.js';
 const $ = id => document.getElementById(id);
@@ -202,6 +216,44 @@ async function setUpRanks() {
   be.listUsers().then(list => { users = list; draw(); }).catch(() => {});
   try { const curve = await be.loadRankCurve(); if (validCurve(curve)) fill(curve); } catch (error) { say('The default curve is in use.'); }
 }
+// What people chose to share from their list in Resources, per career field. Names are left out on purpose.
+function showLibrary(users) {
+  const { fields, kinds, itemKey, readItems } = window.lifeAlphaResources, fieldName = new Map(fields.map(f => [f.key, f.name]));
+  const people = users.map(u => ({ field: fieldName.has(u.stats?.library?.field) ? u.stats.library.field : '', items: readItems(u.stats?.library?.items) })).filter(p => p.items.length);
+  $('libraryNote').textContent = `${people.length} of ${users.length} ${users.length === 1 ? 'account shares' : 'accounts share'} a list. Only people who agreed are counted, and names are not shown.`;
+  const inField = key => people.filter(p => key === 'all' || p.field === key);
+  $('libraryField').replaceChildren(...[['all', 'All career fields'], ...fields.map(f => [f.key, f.name]), ['', 'No goal set']].filter(([key]) => key === 'all' || inField(key).length).map(([key, name]) => new Option(`${name} (${inField(key).length})`, key)));
+  $('libraryKind').append(...Object.entries(kinds).map(([key, kind]) => new Option(kind.name, key)));
+  const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
+  const render = () => {
+    const found = new Map(), reviews = [];
+    for (const { field, items } of inField($('libraryField').value)) for (const item of items) {
+      if ($('libraryKind').value && item.kind !== $('libraryKind').value) continue;
+      const key = itemKey(item);
+      if (!found.has(key)) found.set(key, { ...item, want: 0, now: 0, done: 0, ratings: [] });
+      const total = found.get(key);
+      total[item.status]++;
+      if (item.rating) total.ratings.push(item.rating);
+      if (item.review) reviews.push({ ...item, field });
+    }
+    const people = item => item.want + item.now + item.done;
+    $('libraryRows').replaceChildren(...[...found.values()].sort((a, b) => people(b) - people(a) || a.name.localeCompare(b.name)).map(item => {
+      const tr = document.createElement('tr'), title = cell(''), name = document.createElement('strong');
+      name.textContent = item.name; title.append(name, item.by ? ' · ' + item.by : '');
+      const rating = item.ratings.length ? (item.ratings.reduce((a, b) => a + b) / item.ratings.length).toFixed(1) + ' ★ (' + item.ratings.length + ')' : '—';
+      tr.append(title, cell(kinds[item.kind].name), cell(item.want, 'num'), cell(item.now, 'num'), cell(item.done, 'num'), cell(rating, 'num'));
+      return tr;
+    }));
+    $('libraryEmpty').textContent = found.size ? 'Each number is a count of people.' : 'Nothing shared yet.';
+    $('libraryReviews').replaceChildren(...reviews.map(item => {
+      const box = document.createElement('div'), head = document.createElement('b'), text = document.createElement('p');
+      box.className = 'review'; head.textContent = item.name + (item.rating ? ' · ' + '★'.repeat(item.rating) : '') + ' · ' + (fieldName.get(item.field) ?? 'No goal set'); text.textContent = item.review;
+      box.append(head, text); return box;
+    }));
+    if (!reviews.length) $('libraryReviews').textContent = 'No reviews yet.';
+  };
+  $('libraryField').onchange = $('libraryKind').onchange = render; render();
+}
 if (!be.configured) fail('Sign-in is being set up.');
 else {
   const me = await be.currentUser();
@@ -211,10 +263,11 @@ else {
     $('logout').onclick = async () => { await be.signOut(); location.assign('./'); };
     let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
     const showTab = () => {
-      const tab = ['requirements', 'ranks'].find(name => location.hash === '#' + name) ?? 'accounts';
+      const tab = ['requirements', 'ranks', 'resources'].find(name => location.hash === '#' + name) ?? 'accounts';
       for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
       $('requirementsForm').hidden = tab !== 'requirements';
       $('ranksForm').hidden = tab !== 'ranks';
+      $('resourcesTab').hidden = tab !== 'resources';
       $('content').hidden = tab !== 'accounts' || !!accounts;
       $('state').hidden = tab !== 'accounts' || !accounts;
       $('state').textContent = accounts;
@@ -226,6 +279,7 @@ else {
     setUpRanks();
     try {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
+      showLibrary(users);
       const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       const ago = days => Date.now() - days * 86400000;
       $('tUsers').textContent = users.length;
@@ -253,7 +307,7 @@ else {
       };
       $('search').oninput = render; render();
       accounts = '';
-    } catch (e) { accounts = errorText(e) || 'Could not load accounts.'; }
+    } catch (e) { accounts = $('libraryNote').textContent = errorText(e) || 'Could not load accounts.'; }
     showTab();
   }
 }

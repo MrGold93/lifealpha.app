@@ -30,3 +30,4 @@
 30 | 2026-12-23 | Overall rating colours | The card below Goal balance takes its colour from the overall rating. Set in Admin where silver and gold start.
 31 | 2026-12-23 | Shorter rank details | The window with all ranks shows only your 14-day average and your highest one.
 32 | 2026-12-23 | Celebrations | A small message when you earn a badge or level, beat your own record, reach a record streak or do better than last week.
+33 | 2026-12-23 | My list in Resources | Mark books, courses and products as wanted, in progress or finished, rate and review them, and add your own. You choose if you share your list.

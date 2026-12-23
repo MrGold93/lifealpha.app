@@ -546,6 +546,56 @@ async def test_resources(browser):
     check("resources: the role is saved to the account", "Beekeeper" in await p.inner_text("#resourcesContent"))
     check("no page errors (resources)", not errors, "; ".join(errors))
 
+async def test_my_list(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "reader@example.com"); await p.wait_for_timeout(500)
+    go = lambda v: p.evaluate(f"location.hash='#{v}'")
+    shared = lambda: p.evaluate("Object.entries(JSON.parse(localStorage.getItem('fake:db'))).find(([k])=>k==='user/'+window.ledgerCloud.uid)[1].stats.library")
+    card = lambda title: p.locator(".resource-item", has=p.locator(f"h3:text-is('{title}')"))
+    await go("goals"); await p.wait_for_timeout(200); await p.fill("#roleTitle", "Secret Nurse Plan"); await p.click("#roleForm [type=submit]")
+    await go("resources"); await p.wait_for_timeout(300)
+    book = card("Being Mortal")
+    check("my list: no rating before a book is started", not await book.locator(".item-stars").is_visible())
+    await book.locator("select").select_option("done")
+    check("my list: asks once before anything is shared", await p.is_visible("#shareList") and "Healthcare" in await p.inner_text("#shareList"))
+    await p.wait_for_timeout(3500)
+    check("my list: nothing is shared without an answer", await shared() == {"field": "", "items": []}, str(await shared()))
+    await p.click("#shareList >> text=Keep private"); await book.locator(".item-stars button").nth(3).click()
+    await book.locator("summary").click(); await book.locator("textarea").fill("Changed how I talk to <b>patients</b>."); await book.locator("text=Save review").click()
+    check("my list: the list follows the card", "1 finished or owned" in await p.inner_text(".my-list") and await p.locator(".my-list-row .item-stars .on").count() == 4 and await p.locator(".my-list-row summary").inner_text() == "My review")
+    await card("Compression socks").locator("select").select_option("want")
+    check("my list: the question does not come again", not await p.locator("#shareList").count())
+    await p.select_option(".my-list-add select", "course"); await p.fill(".my-list-add [aria-label='Title or name']", "Wound care"); await p.fill(".my-list-add [aria-label='Author or provider']", "City college"); await p.click(".my-list-add button")
+    await p.locator(".my-list-row", has_text="Wound care").locator("select").select_option("now")
+    await p.wait_for_timeout(3500)
+    check("my list: a private list is not shared", (await shared())["items"] == [])
+    await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))"); await p.reload(); await p.wait_for_timeout(1800)
+    text = await p.inner_text(".my-list")
+    check("my list: saved to the account", all(t in text for t in ("Being Mortal", "Compression socks", "Wound care", "1 in progress · 1 finished or owned · 1 wanted")) and await p.locator(".my-list-row .item-stars .on").count() == 4, text)
+    await p.check(".my-list-share input"); await p.wait_for_timeout(3500); data = await shared()
+    check("my list: shares the field and the list, not the goal's own words", data["field"] == "health" and len(data["items"]) == 3 and "Secret" not in json.dumps(data), str(data))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: my list fits", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await p.set_viewport_size({"width": 1300, "height": 860})
+    # A second reader, whose account also holds something that does not belong there.
+    await p.evaluate("""()=>{const d=JSON.parse(localStorage.getItem('fake:db'));d['user/other']={email:'other@example.com',name:'Olga Other',stats:{library:{field:'design',items:[{kind:'book',name:'being mortal',status:'want',rating:0,review:''},{kind:'book',name:'<img src=x onerror=alert(1)>',status:'done',rating:99,review:''},{kind:'other',name:'x',status:'done'}]}}};localStorage.setItem('fake:db',JSON.stringify(d))}""")
+    await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.evaluate("window.__ledgerFakeBackend.signInGoogle()")
+    await p.goto(BASE + "admin.html#resources"); await p.wait_for_timeout(1200)
+    rows = [r.split("\t") for r in await p.locator("#libraryRows tr").all_inner_texts()]
+    check("admin resources: counts people per title", rows[0][0].startswith("Being Mortal") and rows[0][2:] == ["1", "0", "1", "4.0 ★ (1)"] and len(rows) == 4, str(rows))
+    tab = await p.inner_text("#resourcesTab")
+    check("admin resources: reviews without names", "Changed how I talk to <b>patients</b>." in tab and "Healthcare" in tab and "Olga" not in tab and "Test User" not in tab and "example.com" not in tab, tab)
+    check("admin resources: another account's text stays text", not await p.locator("#resourcesTab img").count())
+    await p.select_option("#libraryField", "design"); check("admin resources: filter by career field", await p.locator("#libraryRows tr").count() == 2)
+    await p.select_option("#libraryField", "health"); await p.select_option("#libraryKind", "course"); check("admin resources: filter by type", "Wound care" in await p.inner_text("#libraryRows") and await p.locator("#libraryRows tr").count() == 1)
+    # Sharing can be stopped, which removes what was shared.
+    await p.evaluate("window.__ledgerFakeBackend.signOut()"); await p.evaluate("window.__ledgerFakeBackend.signIn('reader@example.com','pass-12345678')")
+    await p.goto(BASE + "app.html#resources"); await p.wait_for_timeout(1800); await p.uncheck(".my-list-share input"); await p.wait_for_timeout(3500)
+    check("my list: turning sharing off removes the shared list", await shared() == {"field": "", "items": []})
+    await p.locator(".my-list-row", has_text="Compression socks").locator("select").select_option("")
+    check("my list: an item can be removed", await p.locator(".my-list-row").count() == 2 and await card("Compression socks").locator("select").input_value() == "")
+    check("no page errors (my list)", not errors, "; ".join(errors))
+
 async def test_streaks(browser):
     errors = []; p = await new_page(browser, errors)
     app = (ROOT / "app.html").read_text(encoding="utf-8")
@@ -979,7 +1029,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
