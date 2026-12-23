@@ -34,3 +34,4 @@
 34 | 2026-12-23 | New version format | The footer shows the version, such as 1.01.01.23.15: main version, year, month, day since the start, and the update of that day.
 35 | 2026-12-23 | Pop-up samples in Admin | A Celebrations tab in Admin shows a sample of every pop-up: days, ranks, levels, badges, records and streaks.
 36 | 2026-12-23 | Years next to each other | All history in Year in review shows the time per activity for every year, the newest year first.
+37 | 2026-12-23 | Creator akorsic | The footer of every page names akorsic as the creator, with a link to akorsic.com.
