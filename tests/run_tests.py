@@ -639,6 +639,14 @@ async def test_progress(browser):
     rated = await p.evaluate(first); await p.click("#progressNext"); await p.click("#progressNext"); await p.wait_for_timeout(200)
     fallback = await p.evaluate(first); last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     check("overall: an incomplete day shows the rating of the last complete day", "This day" in rated and fallback == rated.replace("This day", f"{last.day} {last:%b}"), f"{rated} {fallback}")
+    # The graph covers 14 days and the overall score 90, both ending on the shown day.
+    last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
+    async def after(days):
+        await p.fill("#progressDay", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#progressDay", "change"); await p.wait_for_timeout(150)
+        log = await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].at(-1).textContent")
+        return log.split(" · ")[1], await p.inner_text("#pgOverall small >> nth=1")
+    check("goal balance: the graph covers 14 days", "Last 14 days" in await p.inner_text("#pgRadar") and [(await after(n))[0] for n in (0, 13, 14)] == ["100%", "7%", "0%"], str([await after(n) for n in (0, 13, 14)]))
+    check("overall: covers 90 days", [(await after(n))[1] for n in (0, 89, 90)] == [f"90-day average · {min(SAMPLE_DAYS, 90)} complete", "90-day average · 1 complete", "No complete days in the last 90"], str([await after(n) for n in (0, 89, 90)]))
     await p.click("#progressLatest"); await p.wait_for_timeout(200)
     # Choices saved while the rating was a seventh challenge keep their values.
     await p.evaluate("(()=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),r=s.progress.rules;r.hours.push(70);r.frequency.push(5);s.progress.enabled.push(true);s.savedAt=Date.now()+5000;window.ledgerCloud.queue(()=>JSON.stringify(s));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))})()")
