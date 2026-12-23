@@ -66,8 +66,8 @@ async def serve(route):
         return await route.fulfill(status=404, body="not found")
     await route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(str(f))[0] or "text/plain")
 
-async def new_page(browser, errors, rank_popup=False):
-    ctx = await browser.new_context(viewport={"width": 1300, "height": 860}, accept_downloads=True)
+async def new_page(browser, errors, rank_popup=False, **device):
+    ctx = await browser.new_context(**{"viewport": {"width": 1300, "height": 860}, "accept_downloads": True, **device})
     await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
     await ctx.route(BASE + "**", serve)
     page = await ctx.new_page()
@@ -1065,13 +1065,63 @@ async def test_dashboard_lock(browser):
     check("old layout: Consistency is gone and the check-in fills its row", (await order())[0] == "checkin" and await p.locator("#consistency,#pgCalendar").count() == 0 and await p.evaluate("document.getElementById('checkin').dataset.width") == "full")
     check("no page errors (lock)", not errors, "; ".join(errors))
 
+async def test_touch_input(browser):
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    await sign_up(p, "touch@example.com")
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
+    touch = await p.context.new_cdp_session(p)
+    send = lambda kind, *points: touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y} for x, y in points]})
+    middle = lambda i: p.evaluate("i=>{const r=document.querySelector(`.slot[data-slot='${i}']`).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", i)
+    picked = lambda: p.evaluate("[...document.querySelectorAll('.slot.selected')].map(n=>+n.dataset.slot)")
+    logged = lambda: p.evaluate("[...document.querySelectorAll('.slot[data-filled=true]')].map(n=>+n.dataset.slot)")
+    show = lambda i: p.evaluate("i=>document.querySelector(`.slot[data-slot='${i}']`).scrollIntoView({block:'center',behavior:'instant'})", i)
+    async def tap(i):
+        at = await middle(i); await send("touchStart", at); await send("touchEnd"); await p.wait_for_timeout(120)
+    is_open = lambda: p.evaluate("document.getElementById('activityDialog').open")
+    await show(4); await p.wait_for_timeout(400)
+    for i in (2, 3, 7): await tap(i)
+    check("touch: taps select several times and open nothing", await picked() == [2, 3, 7] and not await is_open() and await logged() == [], f"{await picked()} {await logged()}")
+    check("touch: the bar shows how long is selected", await p.inner_text("#entryPickedText") == "1 h 30 min selected")
+    await tap(3); check("touch: a second tap takes a time out", await picked() == [2, 7]); await tap(3)
+    await p.tap("#chooseActivity"); await p.wait_for_timeout(500)
+    check("touch: the list waits for a choice", await is_open() and await logged() == [] and "01:00–02:00, 03:30–04:00 · 1 h 30 min" in await p.inner_text("#activityRange"), await p.inner_text("#activityRange"))
+    await p.tap("#cancelActivity"); check("touch: Cancel keeps the selection", await picked() == [2, 3, 7])
+    await p.tap("#chooseActivity"); await p.tap("#activityOptions button >> nth=0"); await p.wait_for_timeout(300)
+    check("touch: one activity goes to all selected times", await logged() == [2, 3, 7] and await picked() == [] and await p.is_hidden("#entryPicked"), str(await logged()))
+    await p.tap("#entryUndo"); await p.wait_for_timeout(200); check("touch: Undo takes all of them back", await logged() == [])
+
+    # Hold, then drag: everything in between. A swipe scrolls and selects nothing.
+    await show(4); await p.wait_for_timeout(400); a, b = await middle(1), await middle(6)
+    await send("touchStart", a); await p.wait_for_timeout(450)
+    for n in range(1, 7): await send("touchMove", (a[0], a[1] + (b[1] - a[1]) * n / 6))
+    await send("touchEnd"); await p.wait_for_timeout(150)
+    check("touch: hold and drag selects a longer time", await picked() == [1, 2, 3, 4, 5, 6], str(await picked()))
+    await p.tap("#clearPicked"); check("touch: Deselect empties the selection", await picked() == [])
+    a, top = await middle(6), await p.evaluate("scrollY")
+    await send("touchStart", a)
+    for n in range(1, 9): await send("touchMove", (a[0], a[1] - 25 * n)); await p.wait_for_timeout(16)
+    await send("touchEnd"); await p.wait_for_timeout(500)
+    check("touch: a swipe scrolls the page and selects nothing", await p.evaluate("scrollY") > top + 50 and await picked() == [], f"{top} {await p.evaluate('scrollY')} {await picked()}")
+    check("touch: the page is not wider than the phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (touch)", not errors, "; ".join(errors))
+
+    # With a mouse, dragging opens the list at once, as before.
+    p = await new_page(browser, errors); await sign_up(p, "mouse@example.com")
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
+    a, b = await p.locator(".slot[data-slot='2']").bounding_box(), await p.locator(".slot[data-slot='5']").bounding_box()
+    await p.mouse.move(a["x"] + 20, a["y"] + 9); await p.mouse.down(); await p.mouse.move(b["x"] + 20, b["y"] + 9, steps=5); await p.mouse.up(); await p.wait_for_timeout(200)
+    check("mouse: a drag selects a range and opens the list", await p.is_visible("#activityDialog") and "01:00–03:00 · 2 h" in await p.inner_text("#activityRange"), await p.inner_text("#activityRange"))
+    await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(200)
+    check("mouse: the range gets the activity", await p.locator(".slot[data-filled=true]").count() == 4)
+    check("no page errors (mouse)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
