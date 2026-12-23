@@ -8,3 +8,4 @@
 8 | 2026-12-22 | LifeAlpha name | The site is called LifeAlpha everywhere instead of Time Ledger.
 12 | 2026-12-22 | Version numbers | Every update has a number, with a list in the app.
 18 | 2026-12-23 | Scores for every day | Productivity, Entertainment and Sleep in Daily ratings are calculated for days entered on the website too.
+20 | 2026-12-23 | Catalogue points | The activity catalogue shows what each activity counts towards, and ratings and imports use those same Excel weights. Needs version 18.
