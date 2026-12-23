@@ -88,6 +88,31 @@ function rankBadge(end) {
 // Tells the person when their rank has changed since the last time. A new curve from the admin changes ranks
 // without anyone's doing, so then the new rank is only remembered.
 let watchingRank = false
+const halfHours = 48, sleepNeeded = 16, impactOf = (a, slots) => a.points * slots / halfHours * 100   // in points of the daily rating
+// Three things for someone whose rank went down: first what cost the most points compared with the 14 days before,
+// then what would add the most. Sleep only counts above 8 hours, so nobody is told to sleep less than that.
+function rankAdvice(end) {
+  const average = (from, to) => {
+    const days = []
+    for (let day = from; day <= to; day++) if (ledger.dailyRatings.get(day)?.logged === halfHours) days.push(ledger.daySlots(day))
+    return days.length < 7 ? null : ledger.activities.map((a, i) => {
+      const letter = String.fromCharCode(65 + i), slots = days.reduce((sum, day) => sum + day.split(letter).length - 1, 0) / days.length
+      return a.id === '3.01' ? Math.max(0, slots - sleepNeeded) : slots
+    })
+  }
+  const now = average(end - 13, end), before = average(end - 27, end - 14)
+  if (!now) return []
+  const all = ledger.activities.map((a, i) => ({ a, now: now[i], change: before ? impactOf(a, now[i] - before[i]) : 0, moved: before ? Math.abs(now[i] - before[i]) / 2 : 0 })).filter(({ a }) => a.points)
+  const label = a => a.id === '3.01' ? 'Sleep above 8 hours' : a.name, hours = h => number(Math.round(h * 10) / 10) + ' h'
+  const worse = all.filter(x => x.change <= -.5).sort((x, y) => x.change - y.change).slice(0, 3)
+  const rest = all.filter(x => !worse.includes(x))
+  const less = rest.filter(x => x.a.points < 0 && x.now >= 1).sort((x, y) => impactOf(x.a, x.now) - impactOf(y.a, y.now))
+  const more = rest.filter(x => x.a.points > 0).sort((x, y) => y.now - x.now)
+  return [
+    ...worse.map(x => [label(x.a), `${hours(x.now / 2)} a day, ${hours(x.moved)} ${x.a.points > 0 ? 'less' : 'more'} than in the 14 days before`, `−${number(-x.change)}`]),
+    ...[...less, ...more].map(x => [label(x.a), `${hours(x.now / 2)} a day. Try half an hour ${x.a.points > 0 ? 'more' : 'less'}`, `+${number(Math.abs(impactOf(x.a, 1)))}`])
+  ].slice(0, 3)
+}
 function checkRank() {
   if (!watchingRank) return
   const { measure, starts, ranks, badge, curve } = window.lifeRanks, { middle, spread } = curve
@@ -104,10 +129,14 @@ function checkRank() {
   const up = rank > seen.rank, from = starts(curve), points = value => number(Math.max(.1, Math.ceil(value * 10 - 1e-6) / 10)) + ' percentage points'
   const next = up ? (ranks[rank] ? `${points(from[rank] - average)} to ${ranks[rank].name}` : 'This is the highest rank.') : `${points(from[seen.rank - 1] - average)} to get back to ${ranks[seen.rank - 1].name}`
   el('rankChange').className = up ? 'up' : 'down'
-  el('rankChangeTitle').textContent = !seen.rank ? 'Your first rank' : up ? 'Rank up!' : 'Rank down'
-  el('rankChangeBadges').innerHTML = (seen.rank ? `<div class="old">${badge(seen.rank)}</div><span aria-hidden="true">→</span>` : '') + `<div class="new">${badge(rank)}</div>`
+  el('rankChangeTitle').textContent = up ? 'Congratulations!' : 'Rank down'
+  el('rankChangeBadges').innerHTML = (seen.rank ? `<div class="old">${badge(seen.rank)}</div>` : '') + `<div class="new">${badge(rank)}</div>` +
+    (up ? Array.from({ length: 14 }, (_, i) => `<i style="--turn:${i * 360 / 14}deg;--far:${i % 2 ? 118 : 150}px"></i>`).join('') : '')
   el('rankChangeName').textContent = ranks[rank - 1].name
-  el('rankChangeDetails').textContent = `14-day average ${number(average)}% · ${next}`
+  el('rankChangeDetails').textContent = `${seen.rank ? '' : 'Your first rank · '}14-day average ${number(average)}% · ${next}`
+  const advice = up ? [] : rankAdvice(ledger.latest)
+  el('rankAdvice').hidden = !advice.length
+  el('rankAdvice').querySelector('ul').innerHTML = advice.map(([name, text, points]) => `<li><span><b>${escapeText(name)}</b><small>${text}</small></span><strong>${points}<small>rating</small></strong></li>`).join('')
   el('rankChange').showModal()
 }
 function showRanks(end) {
@@ -756,7 +785,7 @@ el('progressBack').addEventListener('click', () => pick(selected - 1))
 el('progressNext').addEventListener('click', () => pick(selected + 1))
 el('progressToday').addEventListener('click', () => pick(today))
 el('progressLatest').addEventListener('click', () => pick(ledger.latest))
-el('rankChange').addEventListener('click', () => el('rankChange').close())
+el('rankChange').addEventListener('click', event => { if (event.target === el('rankChange') || event.target.closest('button')) el('rankChange').close() })
 el('closeProgressDialog').addEventListener('click', () => el('progressDialog').close())
 
 // ---------- weekly challenges, edited on the Goals page ----------
