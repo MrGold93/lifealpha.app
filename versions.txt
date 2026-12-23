@@ -23,3 +23,4 @@
 23 | 2026-12-23 | Latest rating | Goal balance shows the rating of the last complete day while a day is not fully logged.
 24 | 2026-12-23 | No Consistency card | The Consistency card is gone from the Dashboard, and the daily check-in uses the whole row.
 25 | 2026-12-23 | Rank pop-up | A message with your old and new badge when your rank goes up or down. Needs version 22.
+26 | 2026-12-23 | Star graph goals | Every point of the star graph is listed in Goals, where you change its target.

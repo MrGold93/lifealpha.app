@@ -368,6 +368,35 @@ async def test_popup_for_rank(browser):
     check("rank pop-up: none when only the curve changed", not await popup())
     check("no page errors (rank pop-up)", not errors, "; ".join(errors))
 
+async def test_star_goals(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "star@example.com"); await p.wait_for_timeout(600)
+    async def go(view): await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(400)
+    names = lambda: p.evaluate("[...document.querySelectorAll('#starRows b')].map(n=>n.textContent)")
+    async def points():
+        """The points of the graph on the Dashboard: name, then target."""
+        await go("breakdown"); await p.click("#progressToday")
+        return await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].map(n=>n.textContent)")
+    same = lambda graph, rows: [t.split(" · ")[0] for t in graph] == rows
+    await go("goals"); rows = await names(); graph = await points()
+    check("star goals: Goals lists every point of the graph", len(rows) == 9 and same(graph, rows), f"{rows} {graph}")
+    await go("goals"); await p.fill("#starWork", "4.5"); await p.fill("#starDiscipline", "5"); await p.fill("#starTimeLog", "6"); await p.fill("#starChallenge1", "8")
+    await p.click("#starForm [type=submit]"); await p.wait_for_timeout(300)
+    check("star goals: targets save", "Saved" in await p.inner_text("#starStatus") and await p.input_value("#challengeHours1") == "8")
+    await p.wait_for_timeout(3500); await p.reload(); await p.wait_for_timeout(1800)
+    graph = await points(); text = "|".join(graph)
+    check("star goals: the graph uses them, also after a reload", all(t in text for t in ("Goal 4.5 h", "Goal 5 days a week", "Goal 6 days a week", "Goal 8 h")), text)
+    await go("goals"); await p.click("#addGoal"); await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.05"); await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
+    rows = await names(); graph = await points()
+    check("star goals: own goals are listed too", rows == ["Work / Creation", "Reading", "Discipline", "Time log"] and same(graph, rows), f"{rows} {graph}")
+    await go("goals"); await p.click("#starRows [data-goal='0']")
+    check("star goals: Edit opens that goal", await p.is_visible("#goalForm") and await p.input_value("#goalMinutes") == "45")
+    await p.fill("#starDiscipline", "9"); await p.click("#starForm [type=submit]")
+    check("star goals: more than 7 days is refused", "Saved" not in await p.inner_text("#starStatus"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
+    check("phone: the star goals fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#starRows input,#starRows button')].every(n=>n.getBoundingClientRect().right<=innerWidth)"))
+    check("no page errors (star goals)", not errors, "; ".join(errors))
+
 async def test_versions(browser):
     errors = []; p = await new_page(browser, errors)
     lines = [l.split(" | ") for l in (ROOT / "versions.txt").read_text(encoding="utf-8").splitlines() if l]
@@ -847,7 +876,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_daily_shares, test_focus_points, test_resources, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_daily_shares, test_focus_points, test_resources, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
