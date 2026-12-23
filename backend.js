@@ -90,6 +90,9 @@ export async function backend() {
     async loadLedger(uid) { const snap = await F.getDoc(ledgerRef(uid)); return snap.exists() ? snap.data() : null; },
     saveLedger: (uid, data) => F.setDoc(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true }),
     saveProfile: (uid, data) => F.setDoc(F.doc(db, 'users', uid), { ...data, lastActive: F.serverTimestamp() }, { merge: true }),
+    // The bell curve of the ranks: one for everyone, set on the Admin page.
+    async loadRankCurve() { const snap = await F.getDoc(F.doc(db, 'settings', 'ranks')); return snap.exists() ? snap.data() : null; },
+    saveRankCurve: curve => F.setDoc(F.doc(db, 'settings', 'ranks'), curve),
     async listUsers() {
       const result = await F.getDocs(F.collection(db, 'users'));
       return result.docs.map(d => { const v = d.data(); return { uid: d.id, ...v, lastActive: v.lastActive?.toDate?.().toISOString() || '' }; });

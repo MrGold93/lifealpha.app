@@ -11,6 +11,12 @@ service cloud.firestore {
         && request.auth.token.email in ['anej.korsic@gmail.com'];
     }
 
+    // Settings for everyone, such as the curve of the ranks: users read them, only admins change them.
+    match /settings/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       allow create, update: if isOwner(uid);
