@@ -10,3 +10,4 @@
 15 | 2026-12-22 | Requirements in Admin | Level and badge requirements moved from the Dashboard to the Admin page, for admins only.
 22 | 2026-12-23 | Ranks | Bronze, Silver, Gold and six top ranks next to your character, from your 14-day average rating. Set the bell curve in Admin. Needs version 15.
 25 | 2026-12-23 | Rank pop-up | A message with your old and new badge when your rank goes up or down. Needs version 22.
+22 | 2026-12-23 | Ranks | Bronze, Silver, Gold and six top ranks next to your character, from your 14-day average rating. A small buffer keeps your rank on the way down. Set the bell curve in Admin. Needs version 15.
