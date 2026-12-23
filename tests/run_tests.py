@@ -380,12 +380,12 @@ async def test_star_goals(browser):
     same = lambda graph, rows: [t.split(" · ")[0] for t in graph] == rows
     await go("goals"); rows = await names(); graph = await points()
     check("star goals: Goals lists every point of the graph", len(rows) == 9 and same(graph, rows), f"{rows} {graph}")
-    await go("goals"); await p.fill("#starWork", "20.5"); await p.fill("#starDiscipline", "5"); await p.fill("#starTimeLog", "6"); await p.fill("#starChallenge1", "56")
+    await go("goals"); await p.fill("#starWork", "20.5"); await p.fill("#starDiscipline", "120"); await p.fill("#starTimeLog", "6"); await p.fill("#starChallenge1", "56")
     await p.click("#starForm [type=submit]"); await p.wait_for_timeout(300)
     check("star goals: targets save", "Saved" in await p.inner_text("#starStatus") and await p.input_value("#challengeHours1") == "7")
     await p.wait_for_timeout(3500); await p.reload(); await p.wait_for_timeout(1800)
     graph = await points(); text = "|".join(graph)
-    check("star goals: the graph uses them, also after a reload", all(t in text for t in ("Work / Creation · No data · Goal 20.5 h a week", "Goal 5 days a week", "Goal 6 days a week", "Goal 56 h a week", "Family · No data · Goal 14 h a week")), text)
+    check("star goals: the graph uses them, also after a reload", all(t in text for t in ("Work / Creation · No data · Goal 20.5 h a week", "Discipline · No data · Goal 120 points a day", "Goal 6 days a week", "Goal 56 h a week", "Family · No data · Goal 14 h a week")), text)
     await go("goals"); await p.click("#addGoal"); await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.05"); await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
     rows = await names(); graph = await points()
     check("star goals: own goals are listed too", rows == ["Work / Creation", "Reading", "Discipline", "Time log"] and same(graph, rows), f"{rows} {graph}")
@@ -393,8 +393,15 @@ async def test_star_goals(browser):
     check("star goals: Edit opens that goal", await p.is_visible("#goalForm") and await p.input_value("#goalMinutes") == "45")
     await p.fill("#starGoal0", "7"); await p.click("#starForm [type=submit]"); await p.wait_for_timeout(200)
     check("star goals: an own goal can be set per week", await p.input_value("#starGoal0") == "7" and "At least 60 min" in await p.inner_text("#goalResults") and "Goal 7 h a week" in "|".join(await points()))
-    await go("goals"); await p.fill("#starDiscipline", "9"); await p.click("#starForm [type=submit]")
+    await go("goals"); await p.fill("#starTimeLog", "9"); await p.click("#starForm [type=submit]")
     check("star goals: more than 7 days is refused", "Saved" not in await p.inner_text("#starStatus"))
+    codes = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
+    # 180 and 20 points on two days are 100 on average: half of 200.
+    await p.evaluate("""meals=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),d=new Date(),day=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;
+      s.slots={[day-1]:meals.repeat(48)};s.focusEdits={[day]:[100,null,80],[day-1]:[20,null,0]};s.progress.star.disciplinePoints=200;s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", chr(65 + codes.index("4.01")))
+    await p.reload(); await p.wait_for_timeout(1800); graph = await points()
+    check("star goals: discipline is the average day against 200 points", "Discipline · 50% · Avg 100 points a day · Goal 200 points a day" in graph, str(graph))
+    await go("goals")
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
     check("phone: the star goals fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#starRows input,#starRows button')].every(n=>n.getBoundingClientRect().right<=innerWidth)"))
     check("no page errors (star goals)", not errors, "; ".join(errors))
