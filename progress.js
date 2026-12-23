@@ -97,6 +97,18 @@ function xpBar(recent, xp, base, next) {
   return `<div class="pg-bar pg-xp">${parts.join('')}</div>
   <div class="pg-xp-key">${recent.toReversed().map(r => `<span class="pg-xp-${r.key}">${r.label} <b>+${number(r.gain)}</b></span>`).join('')}<span class="pg-xp-earlier">Earlier</span></div>`
 }
+// The rank of the 7-day average, as a picture next to the character. ranks.js has the ranks and the curve.
+const rankAt = end => window.lifeRanks.measure(ledger.dailyRatings, end, window.lifeRanks.curve)
+function rankBadge(end) {
+  const { rank } = rankAt(end), name = window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'
+  return `<button type="button" class="pg-rank" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}</button>`
+}
+function showRanks(end) {
+  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best } = rankAt(end)
+  const status = rank ? `7-day average ${number(average)}% · Your highest ${number(best)}%` :
+    days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
+  show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
+}
 function levelCard(xp, count, end) {
   const { level, base, next, xpLeft, daysLeft } = levelFor(xp, count)
   return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
@@ -106,6 +118,7 @@ function levelCard(xp, count, end) {
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
   <div class="pg-actions"><select id="pgUniform" aria-label="Uniform">${uniforms.map(([name], i) => `<option value="${i}" ${settings.uniform === i ? 'selected' : ''}>${name}</option>`).join('')}</select>
   <small>Click to salute · Drag to turn</small></div></div>
+  ${rankBadge(end)}
   <canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></section>`
 }
 
@@ -484,6 +497,7 @@ page.addEventListener('click', event => {
   if (act === 'review' && row) showReview(row)
   if (act === 'goals' && row) showGoals(row)
   if (act === 'xp') showExperience(shownEnd)
+  if (act === 'rank') showRanks(shownEnd)
 })
 el('progressTabs').addEventListener('click', event => {
   if (!event.target.dataset.tab) return
@@ -544,6 +558,10 @@ return {
   renderCharacter,
   // Requirements saved on the Admin page while this page is open.
   useRules(saved) { settings.rules = readRules(saved); if (page.offsetParent) { refresh(); render() } },
+  // The rank through the latest complete day, for the Admin page's overview.
+  rank: () => rankAt(ledger.latest).rank,
+  // The admin's curve has arrived from the server.
+  useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {

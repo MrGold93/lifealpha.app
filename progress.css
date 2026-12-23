@@ -29,6 +29,8 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-hero{position:relative;isolation:isolate;overflow:hidden;min-height:250px;padding:26px 30px;border-radius:var(--radius);background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
 :is(.pg-slot,#progressContent) .pg-hero small,.pg-hero p{color:#d6e8df}
 .pg-hero h2{margin:5px 0 12px;font:400 36px Georgia,serif}.pg-hero p{font-size:13px}
+.pg-rank{position:absolute;z-index:2;top:20px;right:22px;width:112px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 8px #0007)}.pg-rank:hover{transform:scale(1.05)}.rank-badge{display:block;width:100%;height:auto}
+.pg-ranks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}.pg-ranks>div{padding:4px;border-radius:8px}.pg-ranks .current{outline:3px solid var(--pg-fill)}
 .pg-hero-text{width:55%}.pg-hero .pg-actions{margin-top:12px}
 .pg-hero .pg-bar{background:#0b1c1880}.pg-hero .pg-bar i{background:#ffdc91}
 /* Recent XP in lighter shades. Each recent part stays wide enough to see at high levels. */
@@ -97,7 +99,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 @media(max-width:1020px){.pg-summary{grid-template-columns:minmax(0,1fr)}.pg-periods{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){.pg-streak{grid-template-columns:minmax(0,1fr)}.pg-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
-  .pg-hero{padding:18px 18px 0}.pg-hero-text{width:100%}.pg-art{opacity:.35}
+  .pg-rank{top:42px;right:18px;width:82px}.pg-hero{padding:18px 18px 0}.pg-hero-text{width:100%}.pg-art{opacity:.35}
   #pgExplorer{position:relative;right:auto;display:block;height:200px;max-width:100%;margin:8px auto 0}
   .pg-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
   #pgWeekly :is(th,td){padding:8px 4px;font-size:12px;white-space:normal}

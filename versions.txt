@@ -19,3 +19,4 @@
 19 | 2026-12-23 | Focus points | Fokus is now Focus and is calculated for each day: 5 points for every half-hour block of Work or Creation.
 20 | 2026-12-23 | Catalogue points | The activity catalogue shows what each activity counts towards, and ratings and imports use those same Excel weights. Needs version 18.
 21 | 2026-12-23 | Completed periods | Daily inputs shows how many days, weeks, months, quarters, half-years and years you have completed.
+22 | 2026-12-23 | Ranks | Bronze, Silver, Gold and six top ranks next to your character, from your 7-day average against your highest. Set the bell curve in Admin. Needs version 15.

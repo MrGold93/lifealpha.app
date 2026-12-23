@@ -830,6 +830,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
+<script src="ranks.js"></script>
 <script src="progress.js"></script>
 <script src="resources.js"></script>
 <script type="text/plain" id="appCode">
@@ -4815,6 +4816,8 @@ const progress=window.createProgress({
   today:localToday,
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
+window.currentRank=()=>progress.rank();
+window.useRankCurve=curve=>progress.useRankCurve(curve);
 window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
 function showSharedChatSummary(){
   if(!sharedChatSummary)return;
@@ -5417,7 +5420,8 @@ async function start(user) {
   const show = () => { const el = $('sidebarSync'); if (el) el.textContent = status(); };
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
-    through: ($('sourceChip')?.textContent || '').replace(/^Data through /, '')
+    through: ($('sourceChip')?.textContent || '').replace(/^Data through /, ''),
+    rank: window.currentRank?.() ?? 0
   });
   // Layout and theme save right away, and again after a failure until they arrive.
   let pendingLayout = null, layoutTimer = null;
@@ -5513,6 +5517,11 @@ async function start(user) {
     if (local && !pending && savedAt(local) > savedAt(record.state)) window.ledgerCloud.queue(() => local);
   } catch (error) { console.warn('Could not send the newest copy', error); }
   show();
+  // The bell curve the admin set for everyone. Without one, or offline, the default curve applies.
+  try {
+    const curve = await be.loadRankCurve();
+    if (window.lifeRanks.validCurve(curve)) window.useRankCurve(curve);
+  } catch (error) { console.warn('Default rank curve in use', error); }
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
 }
 

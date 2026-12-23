@@ -269,6 +269,50 @@ async def test_focus_points(browser):
     check("focus: earlier typed values stay stored", stored[str(today)] == [3, 7, None] and stored[str(today - 2)] == [1, 99, 2], str(stored))
     check("no page errors (focus)", not errors, "; ".join(errors))
 
+async def test_ranks(browser):
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "ranks@example.com"); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400)
+    check("ranks: 24 of them, Bronze, Silver and Gold 1-6 and 6 top ranks", await p.evaluate("(n=>n.length===24&&new Set(n).size===24&&['Bronze','Silver','Gold'].every((m,i)=>[1,2,3,4,5,6].every(k=>n[i*6+k-1]===m+' '+k)))(lifeRanks.ranks.map(r=>r.name))"))
+    check("ranks: every badge is a different picture", await p.evaluate("new Set(lifeRanks.ranks.map((r,i)=>lifeRanks.badge(i+1).replace(/rank\\d+/g,''))).size") == 24)
+    check("ranks: a new account has none", await p.get_attribute("#pgProfile .pg-rank", "title") == "No rank yet")
+    # Ratings on a flat history with a chosen last week: the share of the record decides the rank.
+    measure = """([days,last])=>{const m=new Map();for(let d=1;d<=days;d++)m.set(d,{logged:48,score:d>days-7?last:100});m.set(days+1,{logged:20,score:500});const r=lifeRanks.measure(m,days+1,lifeRanks.defaults);return [r.rank,Math.round(r.best)]}"""
+    results = [(await p.evaluate(measure, [60, share]))[0] for share in (10, 41.9, 42, 70, 97.9, 98, 100)]
+    check("ranks: follow the share of the highest 7-day average", results == [1, 1, 2, 13, 23, 24, 24], str(results))
+    check("ranks: need 28 fully logged days", [(await p.evaluate(measure, [n, 100]))[0] for n in (27, 28)] == [0, 24])
+    check("ranks: equal steps of a bell curve", await p.evaluate("(s=>{const w=s.slice(2).map((v,i)=>v-s[i+1]);return s[0]===0&&Math.max(...w)-Math.min(...w)<1e-9&&Math.abs((s[1]+s[23])/2-70)<1e-9})(lifeRanks.starts(lifeRanks.defaults))"))
+    try:
+        await p.evaluate("window.__ledgerFakeBackend.saveRankCurve({middle:50,spread:10})"); check("ranks: users cannot change the curve", False)
+    except Exception as e:
+        check("ranks: users cannot change the curve", "permission-denied" in str(e))
+    await p.evaluate("window.ledgerCloud.logout()"); await p.wait_for_timeout(1200)
+    await p.goto(BASE); await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await p.wait_for_timeout(2500)
+    await p.evaluate("location.hash='#profile'"); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    rank = await p.get_attribute("#pgProfile .pg-rank", "title")
+    names = await p.evaluate("lifeRanks.ranks.map(r=>r.name)")
+    check("ranks: the badge is next to the character", rank in names and await p.is_visible("#pgProfile .pg-rank svg"), str(rank))
+    await p.click("#pgProfile .pg-rank")
+    check("ranks: a click shows all badges and marks the current one", await p.locator(".pg-ranks svg").count() == 24 and await p.get_attribute(".pg-ranks .current", "title") == rank)
+    await p.click("#closeProgressDialog"); await p.reload(); await p.wait_for_timeout(2500)   # opening the app reports the rank
+    await p.goto(BASE + "admin.html#ranks"); await p.wait_for_timeout(1000)
+    ladder = await p.locator("#ladder>div").all_inner_texts()
+    check("admin ranks: counts the users of each rank", len(ladder) == 24 and [t.split("\n")[0] for t in ladder if "1 user" in t and "11 user" not in t] == [rank], str(ladder[:3]))
+    check("admin ranks: shows the curve", await p.locator("#curve path").count() == 24)
+    await p.fill("#curveMiddle", "90"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(200)
+    check("admin ranks: refuses a curve that no one can top", "100% at most" in await p.inner_text("#curveFeedback"))
+    await p.fill("#curveMiddle", "20"); await p.fill("#curveSpread", "5"); await p.evaluate("document.getElementById('ranksForm').requestSubmit()"); await p.wait_for_timeout(300)
+    check("admin ranks: saved", "Saved for everyone" in await p.inner_text("#curveFeedback"))
+    await p.set_viewport_size({"width": 390, "height": 844})
+    wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    check("phone: admin ranks fit the screen", wide <= 1, f"{wide}px too wide")
+    await p.goto(BASE + "app.html#breakdown"); await p.wait_for_timeout(2500); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    check("ranks: the app uses the saved curve", await p.get_attribute("#pgProfile .pg-rank", "title") == "Legend")
+    free = await p.evaluate("""(()=>{const box=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()},a=document.querySelector('#pgProfile .pg-rank').getBoundingClientRect();
+      return [...document.querySelectorAll('#pgProfile :is(.pg-tag,h2,.pg-row b,.pg-row small)')].every(n=>{const b=box(n);return b.left>=a.right||b.right<=a.left||b.top>=a.bottom||b.bottom<=a.top})})()""")
+    check("phone: the badge covers no text", free)
+    check("no page errors (ranks)", not errors, "; ".join(errors))
+
 async def test_versions(browser):
     errors = []; p = await new_page(browser, errors)
     lines = [l.split(" | ") for l in (ROOT / "versions.txt").read_text(encoding="utf-8").splitlines() if l]
@@ -733,7 +777,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_daily_shares, test_focus_points, test_resources, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_streaks, test_versions, test_ranks, test_daily_shares, test_focus_points, test_resources, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
