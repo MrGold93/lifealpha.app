@@ -326,7 +326,7 @@ function weekColumns(history, end, weekdays, change) {
   })
   const short = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const cluster = (name, key, unit, max) => `<div class="pg-cluster"><div class="pg-week-columns">${weeks.map(({ label, days, shade }) => {
-    const value = mean(days, key), text = value === null ? '–' : unit === '%' ? Math.round(value) : short(value)
+    const value = mean(days, key), text = value === null ? '–' : unit === '%' || value >= 9.95 ? Math.round(value) : short(value)
     return `<div title="${name} · ${label} · ${value === null ? 'no complete days' : number(value) + unit + ' a day on average, ' + days.length + (days.length === 1 ? ' day' : ' days')}"><span>${text}</span><i style="--share:${value > 0 ? value / max : 0};--shade:${shade}%"></i></div>`
   }).join('')}</div><b>${name}</b><small>${change(key, unit).replace(' (', '<br>(')}</small></div>`
   const highest = keys => Math.max(...keys.flatMap(key => weeks.map(w => mean(w.days, key) ?? 0)), .5)
