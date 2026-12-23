@@ -352,17 +352,25 @@ async def test_popup_for_rank(browser):
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     await p.select_option("#pgUniform", "1"); await p.wait_for_timeout(600)   # any change of the person's own
     await load(days(14, neutral))
-    check("rank pop-up: the first rank", await popup() and await p.inner_text("#rankChangeTitle") == "Your first rank" and await p.inner_text("#rankChangeName") == "Gold 4")
+    check("rank pop-up: the first rank", await popup() and "Your first rank" in await p.inner_text("#rankChangeDetails") and await p.inner_text("#rankChangeName") == "Gold 4")
     await close(); await p.reload(); await p.wait_for_timeout(2000)
     check("rank pop-up: comes once", not await popup())
     await load(days(14, half))
-    check("rank pop-up: rank up, with both badges", await popup() and await p.inner_text("#rankChangeTitle") == "Rank up!" and await p.inner_text("#rankChangeName") == "Global" and await p.locator("#rankChangeBadges svg").count() == 2)
+    check("rank pop-up: rank up, with both badges", await popup() and await p.inner_text("#rankChangeTitle") == "Congratulations!" and await p.inner_text("#rankChangeName") == "Global" and await p.locator("#rankChangeBadges svg").count() == 2)
     check("rank pop-up: the top rank has no next one", "highest rank" in await p.inner_text("#rankChangeDetails"), await p.inner_text("#rankChangeDetails"))
     await close(); await load(days(14, neutral))
     check("rank pop-up: rank down, with the way back", await popup() and await p.inner_text("#rankChangeTitle") == "Rank down" and "50 percentage points to get back to Global" in await p.inner_text("#rankChangeDetails"), await p.inner_text("#rankChangeDetails"))
+    check("rank pop-up: three things to work on", await p.locator("#rankAdvice li").count() == 3)
     await p.set_viewport_size({"width": 390, "height": 844})
     check("phone: the rank pop-up fits", await p.evaluate("(()=>{const d=document.getElementById('rankChange'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&d.scrollWidth<=d.clientWidth+1})()"))
     await p.set_viewport_size({"width": 1300, "height": 860}); await close()
+    # Two good weeks, then two with less work, more gaming, more reading and nine hours of sleep.
+    good = of("3.01") * 16 + of("1.03") * 16 + of("4.01") * 16; bad = of("3.01") * 18 + of("1.03") * 4 + of("1.05") * 2 + of("2.04") * 8 + of("4.01") * 16
+    await load({**days(14, good, 15), **days(14, bad)})
+    advice = await p.locator("#rankAdvice li").all_inner_texts()
+    check("rank pop-up: names what got worse, the most costly first", [a.split("\n")[0] for a in advice] == ["Work", "Gaming", "Sleep above 8 hours"] and "2 h a day, 6 h less" in advice[0] and "4 h more" in advice[1] and "1 h more" in advice[2], str(advice))
+    await close(); await load(days(14, neutral))
+    if await popup(): await close()
     # Completing a day on the website: the day's own message comes first, then the rank.
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryToday")
     await p.focus(".slot[data-slot='0']"); await p.keyboard.down("Shift")
