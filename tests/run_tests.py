@@ -307,7 +307,7 @@ async def test_ranks(browser):
     wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     check("phone: admin ranks fit the screen", wide <= 1, f"{wide}px too wide")
     await p.goto(BASE + "app.html#breakdown"); await p.wait_for_timeout(2500); await p.click("#progressLatest"); await p.wait_for_timeout(300)
-    check("ranks: the app uses the saved curve", await p.get_attribute("#pgProfile .pg-rank", "title") == "Legend")
+    check("ranks: the app uses the saved curve", await p.get_attribute("#pgProfile .pg-rank", "title") == "Global")
     free = await p.evaluate("""(()=>{const box=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()},a=document.querySelector('#pgProfile .pg-rank').getBoundingClientRect();
       return [...document.querySelectorAll('#pgProfile :is(.pg-tag,h2,.pg-row b,.pg-row small)')].every(n=>{const b=box(n);return b.left>=a.right||b.right<=a.left||b.top>=a.bottom||b.bottom<=a.top})})()""")
     check("phone: the badge covers no text", free)

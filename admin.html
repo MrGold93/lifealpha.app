@@ -170,7 +170,7 @@ async function setUpRanks() {
     const from = starts(curve), x = share => share * 9.6, y = share => 200 - 170 * Math.exp(-(((share - curve.middle) / curve.spread) ** 2) / 2);
     $('curve').innerHTML = ranks.map((rank, i) => {
       const a = from[i], b = from[i + 1] ?? 100, line = Array.from({ length: 13 }, (_, k) => a + (b - a) * k / 12).map(s => x(s).toFixed(1) + ' ' + y(s).toFixed(1));
-      return b > a ? `<path d="M${x(a).toFixed(1)} 200L${line.join('L')}L${x(b).toFixed(1)} 200Z" fill="${rank.colours[1]}" stroke="#fff"><title>${rank.name} · from ${percent(a)}</title></path>` : '';
+      return b > a ? `<path d="M${x(a).toFixed(1)} 200L${line.join('L')}L${x(b).toFixed(1)} 200Z" fill="${rank.chart}" stroke="#fff"><title>${rank.name} · from ${percent(a)}</title></path>` : '';
     }).join('') + [0, 20, 40, 60, 80, 100].map(s => `<text x="${Math.min(940, Math.max(14, x(s)))}" y="220">${s}%</text>`).join('') + '<text x="480" y="243">Share of the highest 7-day average</text>';
     $('ladder').innerHTML = ranks.map((rank, i) => {
       const count = users.filter(user => rankOf(user) === i + 1).length;
