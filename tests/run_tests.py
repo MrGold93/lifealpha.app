@@ -583,7 +583,8 @@ async def test_resources(browser):
     await p.click(".resource-tabs >> text=All"); await p.locator(".resource-more:visible").first.click(); check("resources: a section can be opened", max(await visible()) >= 10)
     await p.click(".book-open[aria-label='About Mindset']"); text = await p.inner_text("#bookDetails")
     check("resources: a click on a book names who recommends it", "Recommended by" in text and "Bill Gates" in text and "Satya Nadella" in text and await p.locator("#bookDetails li a[href^='https://']").count() == 2, text)
-    await p.click("#bookDetails >> text=Close"); check("resources: the book closes again", not await p.locator("#bookDetails").count())
+    await p.click("#bookDetails >> text=Close"); await p.wait_for_timeout(300)
+    check("resources: the book closes again", not await p.locator("#bookDetails").count())
     tabs = await p.locator(".resource-tabs button").all_inner_texts()
     check("resources: time books are under Books", tabs == ["All", "Books", "Certifications", "Courses", "Apps", "Products", "News"] and await p.locator(".book-open[aria-label='About Getting Things Done']").count() == 1, str(tabs))
     paid = await p.evaluate("""()=>{const L=window.resourceLibrary,p=L.programmes.find(p=>p.name==='Coursera'),root=document.createElement('div');p.link='https://imp.example.net/c/1/2/3?u={encoded}';
