@@ -313,6 +313,26 @@ function recap(history) {
   <div class="pg-stats">${stat('Avg. rating', number(mean(period, 'rating')) + '%')}${stat('Sleep / day', number(mean(period, 'sleep')) + ' h')}${stat('Family / day', number(mean(period, 'family')) + ' h')}</div>
   <p class="pg-good">Highest rating · ${number(best.rating)}% on ${ledger.fmt(best.day)}</p></section>`
 }
+const weekRange = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const weekMetrics = [['Productivity', 'productive'], ['Work / Creation', 'workCreation'], ['Sleep', 'sleep'], ['Family', 'family'], ['Learning', 'learning'], ['Sport', 'sport'], ['Reading', 'reading']]
+// Clustered columns: for every activity one column per week, the newest week last and in the strongest shade.
+// All weeks use the same weekdays, those that the table compares, so a missing day does not tilt the picture.
+function weekColumns(history, end, weekdays, change) {
+  const weeks = [3, 2, 1, 0].map(ago => {
+    const last = end - 7 * ago, days = history.filter(r => r.day > last - 7 && r.day <= last && weekdays.has((end - r.day) % 7))
+    return { label: weekRange.formatRange(ledger.date(last - 6), ledger.date(last)), days, shade: [30, 48, 70, 100][3 - ago] }
+  })
+  const short = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const cluster = (name, key, unit, max) => `<div class="pg-cluster"><div class="pg-columns">${weeks.map(({ label, days, shade }) => {
+    const value = mean(days, key), text = value === null ? '–' : unit === '%' ? Math.round(value) + '%' : short(value)
+    return `<div title="${name} · ${label} · ${value === null ? 'no complete days' : number(value) + unit + ' a day on average, ' + days.length + (days.length === 1 ? ' day' : ' days')}"><span>${text}</span><i style="--share:${value > 0 ? value / max : 0};--shade:${shade}%"></i></div>`
+  }).join('')}</div><b>${name}</b><small>${change(key, unit)}</small></div>`
+  const highest = keys => Math.max(...keys.flatMap(key => weeks.map(w => mean(w.days, key) ?? 0)), .5)
+  const hours = highest(weekMetrics.map(([, key]) => key))
+  return `<div class="pg-week-key">${weeks.map(w => `<span><i style="--shade:${w.shade}%"></i>${w.label}</span>`).join('')}</div>
+  <h3>Hours a day</h3><div class="pg-clusters">${weekMetrics.map(([name, key]) => cluster(name, key, ' h', hours)).join('')}</div>
+  <h3>Daily rating</h3><div class="pg-clusters">${cluster('Daily rating', 'rating', '%', highest(['rating']))}</div>`
+}
 function weeklyReport(history) {
   const sunday = bounds(selected, 1)[1]
   const closed = selected === sunday && history.at(-1)?.day === sunday ? sunday : sunday - 7
@@ -326,11 +346,15 @@ function weeklyReport(history) {
   const diff = key => mean(pairs, key) - mean(previous, key)
   const signed = n => (n > 0 ? '+' : '') + number(n)
   const top = week.reduce((a, b) => a.productive >= b.productive ? a : b)
+  function change(key, unit) {
+    if (!pairs.length) return '—'
+    const prior = mean(previous, key), delta = diff(key), tone = !delta ? '' : delta > 0 ? 'pg-good' : 'pg-gold'
+    return `<span class="${tone}">${key === 'rating' ? signed(delta) + ' pp' : signed(delta) + unit + (prior > 0 ? ' (' + signed(100 * delta / prior) + '%)' : '')}</span>`
+  }
   function metric(name, key, unit = ' h') {
-    const prior = mean(previous, key), delta = diff(key)
-    const relative = prior > 0 && key !== 'rating' ? ' (' + signed(100 * delta / prior) + '%)' : ''
+    const prior = mean(previous, key)
     return `<tr><th scope="row">${name}</th><td>${pairs.length ? number(prior) + unit : '—'}</td>
-      <td><b>${number(mean(pairs.length ? pairs : week, key)) + unit}</b></td><td class="${!pairs.length || !delta ? '' : delta > 0 ? 'pg-good' : 'pg-gold'}">${pairs.length ? key === 'rating' ? signed(delta) + ' pp' : signed(delta) + unit + relative : '—'}</td></tr>`
+      <td><b>${number(mean(pairs.length ? pairs : week, key)) + unit}</b></td><td>${change(key, unit)}</td></tr>`
   }
   const totals = challenges.flatMap(([name, key], i) => {
     if (!active(i)) return []
@@ -345,14 +369,15 @@ function weeklyReport(history) {
     const suggestion = { productive: 'Schedule a focus block before optional screen time.', family: 'Reserve uninterrupted family time.', sleep: 'Protect your bedtime by ending work earlier.', learning: 'Schedule a learning session.', reading: 'Set aside a reading block.', sport: 'Plan a session around recovery.' }
     action = miss.name + ' reached ' + miss.hits + ' of ' + miss.target + ' target days. On ' + ledger.fmt(near.day) + ' you were ' + number((miss.hours - near[miss.key]) * 60) + ' min short. ' + suggestion[miss.key]
   } else if (week.length < 7) action = 'Complete the ' + (7 - week.length) + ' missing daily logs to assess all targets.'
-  let change = 'No common weekdays to compare.'
-  if (pairs.length) change = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
+  let moved = 'No common weekdays to compare.'
+  if (pairs.length) moved = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([label, amount]) => label + ' ' + signed(amount) + ' h/day').join(' · ') + '.'
   return `<section class="card" id="pgWeekly"><div class="heading"><div><h2>Week-over-week progress</h2>
   <p>${dates} · ${week.length} of 7 days complete · ${pairs.length ? 'Compares ' + pairs.length + ' matching weekdays with the week ending ' + ledger.fmt(end - 7) + '.' : 'No matching days the week before. Showing this week alone.'}</p></div><a class="btn" href="#insights">Open Insights</a></div>
-  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>Prior week</th><th>Current week</th><th>Change</th></tr></thead>
-  <tbody>${metric('Productivity', 'productive')}${metric('Work / Creation', 'workCreation')}${metric('Daily rating', 'rating', '%')}${metric('Sleep', 'sleep')}${metric('Family', 'family')}${metric('Learning', 'learning')}${metric('Sport', 'sport')}${metric('Reading', 'reading')}</tbody></table></div>
-  <div class="pg-finding" id="pgFinding"><h3>Where productive time changed</h3><p>${change}</p><p>Best day · ${ledger.fmt(top.day)} · ${top.productive} productive hours, including ${top.workCreation} h of work and creation.</p></div>
+  ${weekColumns(history, end, new Set((pairs.length ? pairs : week).map(r => (end - r.day) % 7)), change)}
+  <details><summary>Show as a table</summary><div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>Prior week</th><th>Current week</th><th>Change</th></tr></thead>
+  <tbody>${weekMetrics.map(([name, key]) => metric(name, key)).join('')}${metric('Daily rating', 'rating', '%')}</tbody></table></div></details>
+  <div class="pg-finding" id="pgFinding"><h3>Where productive time changed</h3><p>${moved}</p><p>Best day · ${ledger.fmt(top.day)} · ${top.productive} productive hours, including ${top.workCreation} h of work and creation.</p></div>
   <h3>Next week</h3><p class="pg-good">${action}</p>
   <p>${wins.length ? 'Targets met · ' + wins.map(t => t.name).join(', ') : totals.length ? 'Targets met · 0' : 'Choose weekly challenges in Goals.'} · Next review ${ledger.fmt(closed + 7)}</p></section>`
 }

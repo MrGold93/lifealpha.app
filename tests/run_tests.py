@@ -694,6 +694,32 @@ async def test_streaks(browser):
     check("phone: streaks fit the screen", wide <= 1, f"{wide}px too wide")
     check("no page errors (streaks)", not errors, "; ".join(errors))
 
+async def test_week_columns(browser):
+    """Dashboard: week over week as clustered columns, one column per week."""
+    errors = []; p = await new_page(browser, errors)
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))
+    letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; codes = [chr(65 + i) for i in range(len(activities))]
+    monday = (datetime.date(2024, 1, 1) - datetime.date(1970, 1, 1)).days
+    # Work of 2, 4, 6 and 8 h a day in four weeks. The third week misses its Sunday, on which the fourth has no work.
+    slots = {}
+    for week in range(4):
+        for d in range(7):
+            if (week, d) != (2, 6): slots[str(monday + 7 * week + d)] = (letter["1.03"] * (0 if (week, d) == (3, 6) else 4 * (week + 1))).ljust(48, letter["3.01"])
+    ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
+    (TMP / "weeks.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
+    await sign_up(p, "weeks@example.com"); await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
+    await p.set_input_files("#importFile", str(TMP / "weeks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    work = p.locator(".pg-cluster").nth(1); text = await work.inner_text()
+    check("weeks: every week has its column, on the same weekdays", (await work.locator(".pg-columns span").all_inner_texts()) == ["2.0", "4.0", "6.0", "8.0"] and "+2 h (+33.3%)" in text, text)
+    heights = await work.evaluate("n=>[...n.querySelectorAll('i')].map(i=>i.getBoundingClientRect().height)")
+    check("weeks: the columns are in proportion", all(abs(h / heights[0] - i - 1) < .03 for i, h in enumerate(heights)), str(heights))
+    check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
+    await p.click("#pgWeekly summary"); check("weeks: the table has the same numbers", "6 h\t8 h\t+2 h (+33.3%)" in await p.inner_text("#pgWeekly table"), await p.inner_text("#pgWeekly table"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
+    check("phone: week columns fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.pg-columns')].every(n=>n.scrollWidth<=n.clientWidth)"))
+    check("no page errors (weeks)", not errors, str(errors)); await p.close()
+
 async def test_insight_colours(browser):
     errors = []; p = await new_page(browser, errors)
     await sign_up(p, "colours@example.com")
@@ -1071,7 +1097,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_star_goals, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
