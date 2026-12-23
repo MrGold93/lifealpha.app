@@ -112,7 +112,7 @@ window.lifeRanks = (() => {
       const reached = rankFor(average, curve)
       if (reached > rank || average < keptFrom(rank, curve) - 1e-9) rank = reached
     }
-    return { rank, days, placement, best, average, keptFrom: rank ? keptFrom(rank, curve) : null }
+    return { rank, days, placement, best, average }
   }
   // The rank of a year: the average rating of its last quarter, up to the day `end`.
   // A quarter needs 14 fully logged days. Without them, the quarter before it in the same year counts.

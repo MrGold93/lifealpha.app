@@ -175,9 +175,9 @@ function checkRank() {
   el('rankChange').showModal()
 }
 function showRanks(end) {
-  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter, keptFrom } = rankAt(end)
+  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter } = rankAt(end)
   const status = tab === 'year' ? (rank ? `Average rating of ${quarter} · ${number(average)}% · ${days} fully logged days` : 'No quarter of this year has 14 fully logged days.') :
-    rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}${rank > 1 ? `<br>You keep this rank down to ${number(Math.ceil(keptFrom * 10) / 10)}%.` : ''}` :
+    rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}` :
     days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }

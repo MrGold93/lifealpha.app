@@ -311,6 +311,8 @@ async def test_ranks(browser):
     check("ranks: the badge is next to the character", rank in names and await p.is_visible("#pgProfile .pg-rank svg"), str(rank))
     await p.click("#pgProfile .pg-rank")
     check("ranks: a click shows all badges and marks the current one", await p.locator(".pg-ranks svg").count() == 24 and await p.get_attribute(".pg-ranks .current", "title") == rank)
+    status = await p.inner_text("#progressMessage")
+    check("ranks: the user is not told about the buffer", "14-day average" in status and "keep" not in status and "buffer" not in status, status)
     await p.click("#closeProgressDialog"); await p.click("#progressTabs [data-tab=year]"); await p.wait_for_timeout(200); await p.click("#pgProfile .pg-rank")
     status = await p.inner_text("#progressMessage p")
     check("ranks: Year in review names the quarter", re.match(r"Average rating of Q[1-4] 20\d\d", status) is not None, status)
