@@ -770,13 +770,13 @@ async def test_week_columns(browser):
     await p.set_input_files("#importFile", str(TMP / "weeks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.click("#progressLatest"); await p.wait_for_timeout(300)
     work = p.locator(".pg-cluster").nth(1); text = await work.inner_text()
-    check("weeks: every week has its column, on the same weekdays", (await work.locator(".pg-columns span").all_inner_texts()) == ["2.0", "4.0", "6.0", "8.0"] and "+2 h (+33.3%)" in text, text)
+    check("weeks: every week has its column, on the same weekdays", (await work.locator(".pg-week-columns span").all_inner_texts()) == ["2.0", "4.0", "6.0", "8.0"] and "+2 h (+33.3%)" in text, text)
     heights = await work.evaluate("n=>[...n.querySelectorAll('i')].map(i=>i.getBoundingClientRect().height)")
     check("weeks: the columns are in proportion", all(abs(h / heights[0] - i - 1) < .03 for i, h in enumerate(heights)), str(heights))
     check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
     await p.click("#pgWeekly summary"); check("weeks: the table has the same numbers", "6 h\t8 h\t+2 h (+33.3%)" in await p.inner_text("#pgWeekly table"), await p.inner_text("#pgWeekly table"))
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
-    check("phone: week columns fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.pg-columns')].every(n=>n.scrollWidth<=n.clientWidth)"))
+    check("phone: week columns fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.pg-week-columns')].every(n=>n.scrollWidth<=n.clientWidth)"))
     check("no page errors (weeks)", not errors, str(errors)); await p.close()
 
 async def test_insight_colours(browser):
