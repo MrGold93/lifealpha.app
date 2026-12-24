@@ -717,13 +717,13 @@ async def test_streaks(browser):
     (TMP / "streaks.html").write_text('<!doctype html><script type="application/json" id="portableLedger">{"savedAt":0}</script><script type="application/json" id="focusWorkbookData">{}</script>'
         f'<script type="application/json" id="ledgerData">{ledger}</script>')
     await sign_up(p, "streaks@example.com")
+    await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300)
     check("streaks: a new account starts at zero", (await p.inner_text("#pgStreaks")).count("Not logged yet") == 7)
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "streaks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
-    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
-    iso = lambda d: (datetime.date(1970,1,1) + datetime.timedelta(days=d)).isoformat()
-    async def on(day):
-        await p.evaluate("d=>{const n=document.getElementById('progressDay');n.value=d;n.dispatchEvent(new Event('change',{bubbles:true}))}", iso(day)); await p.wait_for_timeout(150)
+    async def on(day):   # the app's today
+        await p.clock.set_fixed_time(datetime.datetime(1970, 1, 1, 12) + datetime.timedelta(days=day))
+        await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(200); await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300)
         data = await p.evaluate("""[...document.querySelectorAll('.pg-streak')].map(n=>[n.querySelector('b').textContent.replace(/^\\S+ /,''),
           [...n.querySelectorAll('strong')].map(s=>parseInt(s.textContent)).concat(n.querySelectorAll('.on').length),n.querySelector('.pg-streak-name small').textContent])""")
         return {name: values for name, values, _ in data}, {name: status for name, _, status in data}
@@ -736,19 +736,34 @@ async def test_streaks(browser):
     expected["Sport"] = [0, 1, len(mondays), sum(d > end - 30 for d in mondays)]
     for name in ("Logging", "Any productive activity", "Working"): expected[name][2] = len(weeks(range(start, end + 1)))
     check("streaks: days, best, weeks and last 30 days are right", values == expected, f"{values} vs {expected}")
-    check("streaks: an unfinished day keeps the logging streak open", status["Logging"].startswith("Not on"), str(status))
+    check("streaks: an unfinished day keeps the logging streak open", status["Logging"].startswith("Not yet today"), str(status))
     check("streaks: a partly logged day counts for an activity", status["Creating"].startswith("✓ Done"), str(status))
     values, status = await on(end - 5)
-    check("streaks: a missed day keeps the streak until the day is over", values["Working"][:2] == [34, 34] and status["Working"].startswith("Not on"), str(values))
+    check("streaks: a missed day keeps the streak until the day is over", values["Working"][:2] == [34, 34] and status["Working"].startswith("Not yet today"), str(values))
     values, _ = await on(end - 4)
     check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [1, 34] and values["Creating"][:2] == [0, 0], str(values))
-    # a Dashboard arranged before streaks existed keeps its order
-    await p.evaluate("""(()=>{const k='time-ledger-layout-v1:'+window.ledgerCloud.uid,s=[...document.querySelectorAll('#dashboardSections>*')].map(n=>({id:n.id,show:true,width:n.dataset.width})).filter(r=>r.id!=='streaks');
+    # Add and remove: saved to the account, and nothing of the history is lost.
+    names = lambda: p.evaluate("[...document.querySelectorAll('.pg-streak b')].map(n=>n.textContent.replace(/^\\S+ /,''))")
+    before, _ = await on(end); await p.click("[data-streak-remove='1.06']"); await p.click("[data-streak-remove=log]")
+    check("streaks: can be removed", await names() == ["Any productive activity", "Working", "Reading", "Learning", "Sport"], str(await names()))
+    await p.select_option("#addStreak", "2.04"); await p.wait_for_timeout(200)
+    options = await p.locator("#addStreak option").all_inner_texts()
+    check("streaks: any activity can be added, once", (await names())[-1] == "Gaming" and any("Logging" in o for o in options) and not any("Gaming" in o for o in options), str(options))
+    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800)
+    check("streaks: the choice is saved", (await names())[-1] == "Gaming" and len(await names()) == 6, str(await names()))
+    await p.select_option("#addStreak", "log"); await p.wait_for_timeout(200); values, _ = await on(end)
+    check("streaks: added back, its history is complete", values["Logging"] == before["Logging"], str(values))
+    for _ in range(7): await p.click("[data-streak-remove] >> nth=0")
+    check("streaks: all can be removed", "No streaks yet" in await p.inner_text("#pgStreaks") and await names() == [])
+    await p.select_option("#addStreak", "log"); await p.select_option("#addStreak", "1.03"); await p.wait_for_timeout(3000)
+    # a Dashboard arranged while Streaks was on it keeps its order
+    await p.evaluate("""(()=>{const k='time-ledger-layout-v1:'+window.ledgerCloud.uid,s=[...document.querySelectorAll('#dashboardSections>*')].map(n=>({id:n.id,show:true,width:n.dataset.width}));s.splice(2,0,{id:'streaks',show:true,width:'full'});
       s.push(s.shift());const layout=JSON.stringify({theme:'original',density:'comfortable',savedAt:Date.now()+9000,sections:s});localStorage.setItem(k,layout);window.ledgerCloud.saveLayout(layout)})()""")
     await p.wait_for_timeout(3500); await p.reload(); await p.wait_for_timeout(1800)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400)
     order = await p.evaluate(DASHBOARD)
-    check("streaks: an arranged Dashboard keeps its order", order[:3] == ["checkin", "streaks", "goalBalance"] and order[-1] == "level", str(order))
-    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("streaks: an arranged Dashboard keeps its order", order[:2] == ["checkin", "goalBalance"] and order[-1] == "level" and "streaks" not in order, str(order))
+    await p.evaluate("location.hash='#goals'"); await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     wide = await p.evaluate("Math.max(document.documentElement.scrollWidth-document.documentElement.clientWidth,...[...document.querySelectorAll('.pg-streak *')].map(n=>n.getBoundingClientRect().right-document.querySelector('#pgStreaks').getBoundingClientRect().right))")
     check("phone: streaks fit the screen", wide <= 1, f"{wide}px too wide")
     check("no page errors (streaks)", not errors, "; ".join(errors))
@@ -887,7 +902,7 @@ async def test_progress(browser):
     # The sections sit on the Dashboard in this order, above the earlier ones.
     await go("breakdown")
     order = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.id)")
-    check("dashboard: level, check-in, streaks, goal balance come first", order[:4] == ["level", "checkin", "streaks", "goalBalance"] and "overview" in order[7:], str(order))
+    check("dashboard: level, check-in, goal balance come first", order[:3] == ["level", "checkin", "goalBalance"] and "overview" in order[6:], str(order))
     check("dashboard: opens at the top", await p.evaluate("scrollY") == 0)
     check("dashboard: Progress is no longer a separate page", await p.evaluate("![...document.querySelectorAll('#layoutNav a')].some(a=>a.textContent.trim()==='Progress')"))
 
@@ -1095,11 +1110,11 @@ async def test_dashboard_lock(browser):
         await p.mouse.move(x, y, steps=steps); await p.mouse.up(); await p.wait_for_timeout(200)
     start = await order()
     check("lock: stands next to the data date, closed", await p.evaluate("document.getElementById('layoutLock').previousElementSibling.id") == "sourceChip" and await p.get_attribute("#layoutLock", "aria-pressed") == "true")
-    check("lock: 13 sections, no handles while locked", len(start) == 13 and await p.locator(".dashboard-grip:visible").count() == 0, str(start))
+    check("lock: 12 sections, no handles while locked", len(start) == 12 and await p.locator(".dashboard-grip:visible").count() == 0, str(start))
     await drag("#challenges", "#sevenDays", "right")
     check("lock: a locked card stays in place", await order() == start)
     await p.click("#layoutLock")
-    check("unlocked: every section has a handle", await p.locator(".dashboard-grip:visible").count() == 13)
+    check("unlocked: every section has a handle", await p.locator(".dashboard-grip:visible").count() == 12)
     await drag("#challenges", "#sevenDays", "right"); now = await order()
     check("unlocked: a card drags past its neighbour", now.index("challenges") == now.index("sevenDays") + 1, str(now))
     await drag("#challenges", "#sevenDays", "left")

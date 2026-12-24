@@ -50,8 +50,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 #pgExplorer{position:absolute;right:3%;bottom:0;height:100%;max-width:45%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 
 .pg-streak{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.7fr) minmax(0,1.2fr);gap:8px 20px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-#streaks[data-width=half] .pg-streak{grid-template-columns:minmax(0,1fr)}
-#pgStreaks .heading{margin-bottom:14px}.pg-streak-name small{display:block}
+#pgStreaks .heading{margin-bottom:14px}.pg-streak-name{display:flex;justify-content:space-between;align-items:center;gap:10px}.pg-streak-name small{display:block}
 .pg-streak .pg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
 .pg-streak .pg-stats strong span{font-size:13px;font-weight:400;letter-spacing:0}
 .pg-streak-days>div{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;margin-bottom:4px}
