@@ -1281,8 +1281,9 @@ async def test_dashboard_lock(browser):
     check("no page errors (lock)", not errors, "; ".join(errors))
 
 async def test_touch_input(browser):
-    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    errors = []; p = await new_page(browser, errors, checkin_popup=True, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     await sign_up(p, "touch@example.com")
+    await p.tap("#closeCheckin"); check("touch: the check-in closes with a tap", not await p.is_visible("#checkinDialog"))
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
     await p.wait_for_function("document.querySelector('.slot[data-slot=\"47\"]')?.title && document.querySelector('.slot[data-slot=\"47\"]').offsetWidth && document.fonts.status === 'loaded'")
     touch = await p.context.new_cdp_session(p)
