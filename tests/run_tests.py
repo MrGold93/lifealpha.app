@@ -376,7 +376,7 @@ async def test_checkin_popup(browser):
     await p.click("#closeCheckin"); check("check-in: closes", not await shown())
     await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(200); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(200)
     check("check-in: opens once per visit", not await shown())
-    check("check-in: the button shows the score", "0%" in await p.inner_text("#openCheckin"))
+    check("check-in: the button next to the dates shows the score", await p.inner_text("#openCheckin") == "Daily input · 0%" and await p.locator(".pg-controls #openCheckin").count() == 1)
     await p.click("#openCheckin"); await p.check("#muteCheckin"); await p.wait_for_timeout(1500)
     await p.goto(BASE + "app.html"); await p.wait_for_timeout(2500)
     check("check-in: muted, it stays closed", not await shown())

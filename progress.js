@@ -205,7 +205,7 @@ function daily(row) {
   const score = checkinScore(row)
   const item = (name, detail, value, complete, action = '') => `<div class="pg-task"><span>${complete ? '✓ ' : ''}${name}<small>${detail}</small></span>${action}<b class="${complete ? 'pg-good' : ''}">${complete ? '+' : ''}${value} XP</b></div>`
   const act = (name, label, enabled = true) => `<button type="button" class="btn" data-act="${name}" ${enabled ? '' : 'disabled'}>${label}</button>`
-  return `<section id="pgCheckin"><div class="pg-row"><div><h2>Daily check-in</h2><p>${ledger.fmt(selected)} · ${score} of 100 XP earned${points ? ' · +' + points + ' discipline XP' : ''}</p></div>
+  return `<section id="pgCheckin"><div class="pg-row"><div><h2>Daily input</h2><p>${ledger.fmt(selected)} · ${score} of 100 XP earned${points ? ' · +' + points + ' discipline XP' : ''}</p></div>
   <div class="pg-ring" style="--progress:${score}%"><strong>${score}%</strong></div></div>
   ${item('Time log', count + ' / 48 half-hour slots', 50, !!row, act('entry', row ? 'Open' : 'Log time'))}
   ${item('Discipline', (ledger.focus().get(selected)?.values.filter(v => v !== null).length || 0) + ' / 3 values recorded' + (points ? ' · ' + points + ' points = +' + points + ' XP' : ''), 20, done, act('entry', done ? 'Open' : 'Enter'))}
@@ -664,7 +664,7 @@ function render() {
 function renderCheckin() {
   const row = rows.find(r => r.day === selected)
   el('checkinBody').innerHTML = daily(row)
-  el('openCheckin').textContent = `Daily check-in · ${checkinScore(row)}%`
+  el('openCheckin').textContent = `Daily input · ${checkinScore(row)}%`
   el('muteCheckin').checked = settings.muteCheckin
 }
 // On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.

@@ -43,7 +43,7 @@
 44 | 2026-12-24 | Shorter Dashboard | Your last seven days, the activity timeline with its summary, and the line above the week-over-week columns are gone.
 45 | 2026-12-24 | Calendar button | The Dashboard has one calendar button. It opens the arrows, the date, Today and Latest complete.
 46 | 2026-12-24 | Hours a day per year | Year in review also shows the average hours a day of every activity, for each year and in total.
-47 | 2026-12-24 | Check-in pop-up | The daily check-in opens when you visit and today is below 100%. You can mute it, and open it with a button on the Dashboard. Needs version 44.
 48 | 2026-12-24 | Rank pop-up on the same day | The rank pop-up uses the rank of today, like the badge on the Dashboard. Before, it waited until the day was fully logged.
 49 | 2026-12-24 | Double click | Double click a card to open the page with its data. The extra buttons on the cards are gone.
 50 | 2026-12-24 | Quarters in Year in review | Click a year to see its quarters, also in All history. Needs version 46.
+47 | 2026-12-24 | Daily input pop-up | Daily input opens when you visit and today is below 100%. You can mute it, and open it with the button next to the calendar. Needs version 44.
