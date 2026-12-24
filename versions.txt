@@ -40,3 +40,4 @@
 40 | 2026-12-23 | Much more in Resources | Many more books, certifications, courses, apps, products, magazines and news for every career field. A click on a book shows who recommends it. Admin lists the affiliate programmes.
 42 | 2026-12-23 | Activity input on phones | Tap one or more times, then choose one activity for all of them. Hold and drag selects a longer time.
 43 | 2026-12-23 | Discipline streak | Streaks also shows how many days in a row you earned discipline points.
+44 | 2026-12-24 | Shorter Dashboard | Your last seven days, the activity timeline with its summary, and the line above the week-over-week columns are gone.
