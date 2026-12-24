@@ -82,6 +82,13 @@ async def sign_up(p, email, password="pass-12345678", name="Test User"):
     await p.click("#tabSignup"); await p.fill("#nameInput", name); await p.fill("#emailInput", email)
     await p.fill("#passwordInput", password); await p.click("#submitBtn"); await p.wait_for_timeout(2500)
 
+async def open_dates(p):
+    """The day controls of the Dashboard are behind the calendar button."""
+    if not await p.is_visible("#progressDates"): await p.click("#openDates")
+
+async def pick_day(p, button):
+    await open_dates(p); await p.click(button)
+
 async def profile_days(p):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
     return await p.inner_text("#profileDays")
@@ -308,7 +315,7 @@ async def test_ranks(browser):
     await p.evaluate("window.ledgerCloud.logout()"); await p.wait_for_timeout(1200)
     await p.goto(BASE); await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await p.wait_for_timeout(2500)
     await p.evaluate("location.hash='#profile'"); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
-    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(300)
     rank = await p.get_attribute("#pgProfile .pg-rank", "title")
     names = await p.evaluate("lifeRanks.ranks.map(r=>r.name)")
     check("ranks: the badge is next to the character", rank in names and await p.is_visible("#pgProfile .pg-rank svg"), str(rank))
@@ -331,7 +338,7 @@ async def test_ranks(browser):
     await p.set_viewport_size({"width": 390, "height": 844})
     wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     check("phone: admin ranks fit the screen", wide <= 1, f"{wide}px too wide")
-    await p.goto(BASE + "app.html#breakdown"); await p.wait_for_timeout(2500); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    await p.goto(BASE + "app.html#breakdown"); await p.wait_for_timeout(2500); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(300)
     check("ranks: the app uses the saved curve", await p.get_attribute("#pgProfile .pg-rank", "title") == "Global")
     free = await p.evaluate("""(()=>{const box=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()},a=document.querySelector('#pgProfile .pg-rank').getBoundingClientRect();
       return [...document.querySelectorAll('#pgProfile :is(.pg-tag,h2,.pg-row b,.pg-row small)')].every(n=>{const b=box(n);return b.left>=a.right||b.right<=a.left||b.top>=a.bottom||b.bottom<=a.top})})()""")
@@ -485,7 +492,7 @@ async def test_star_goals(browser):
     names = lambda: p.evaluate("[...document.querySelectorAll('#starRows b')].map(n=>n.textContent)")
     async def points():
         """The points of the graph on the Dashboard: name, then target."""
-        await go("breakdown"); await p.click("#progressToday")
+        await go("breakdown"); await pick_day(p, "#progressToday")
         return await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].map(n=>n.textContent)")
     same = lambda graph, rows: [t.split(" · ")[0] for t in graph] == rows
     await go("goals"); rows = await names(); graph = await points()
@@ -768,7 +775,7 @@ async def test_week_columns(browser):
     (TMP / "weeks.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
     await sign_up(p, "weeks@example.com"); await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "weeks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
-    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(300)
     work = p.locator(".pg-cluster").filter(has_text="Work / Creation"); text = await work.inner_text()
     check("weeks: every week has its column, on the same weekdays", (await work.locator(".pg-week-columns span").all_inner_texts()) == ["2.0", "4.0", "6.0", "8.0"] and "+2 h\n(+33.3%)" in text, text)
     names = await p.locator(".pg-cluster b").all_inner_texts(); tops = await p.locator(".pg-cluster").evaluate_all("ns=>new Set(ns.map(n=>Math.round(n.getBoundingClientRect().top))).size")
@@ -830,12 +837,15 @@ async def test_progress(browser):
     async def tab(name): await p.click(f"#progressTabs [data-tab={name}]"); await p.wait_for_timeout(200)
     async def go(view): await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(400)
     await go("breakdown")
+    check("dates: only the calendar button shows at first", await p.is_visible("#openDates") and not await p.is_visible("#progressDates") and await p.inner_text("#shownDay") == "")
+    await p.click("#openDates"); check("dates: a click opens the controls", await p.is_visible("#progressBack") and await p.is_visible("#progressDay") and await p.is_visible("#progressToday") and await p.is_visible("#progressLatest"))
+    await p.click("#openDates"); check("dates: another click closes them", not await p.is_visible("#progressDates"))
     check("progress: new account starts at level 1", "Level 1" in await p.inner_text("#pgProfile") and "0 of 100 XP" in await p.inner_text("#pgCheckin"))
     for name in ["achievements", "year", "overview"]: await tab(name)
     check("progress: requirements are not on the Dashboard", not await p.locator("[data-tab=requirements]").count())
     await go("profile"); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
 
-    await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    await go("breakdown"); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     focus = EXPECTED["focus"]
     total = SAMPLE_DAYS * 70 + sum(focus)
     check("progress: XP is 50 per full log plus 20 per review plus Focus", f"{total:,} XP" in await p.inner_text("#pgProfile"), await p.inner_text("#pgProfile"))
@@ -875,7 +885,7 @@ async def test_progress(browser):
     totals = [int(x.replace(",", "")) for x in await p.locator("#pgInputs .pg-total b").all_inner_texts()]
     check("daily inputs: shows how many of each period are completed", totals == completed(SAMPLE_DAYS) and totals[1] > 1, str(totals))
     await tab("overview")
-    await p.click("#progressBack"); await p.wait_for_timeout(200)
+    await pick_day(p, "#progressBack"); await p.wait_for_timeout(200)
     check("progress: an earlier date shows the level at that point", f"{total - 70 - focus[-1]:,} XP" in await p.inner_text("#pgProfile"))
     await tab("achievements")
     check("daily inputs: an earlier date shows the totals at that point", int((await p.inner_text("#pgInputs .pg-total b >> nth=0")).replace(",", "")) == SAMPLE_DAYS - 1)
@@ -896,7 +906,7 @@ async def test_progress(browser):
     await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
     await p.uncheck("#challenge3"); await p.fill("#challengeHours0", "3.5"); await p.click("#challengeForm [type=submit]")
     check("goals: weekly challenges save", "saved" in await p.inner_text("#challengeStatus"))
-    await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    await go("breakdown"); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     radar, week = await p.text_content("#pgRadar"), await p.inner_text("#pgWeek")
     check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 5.3 h a week" in radar, radar[:200])
     check("goal balance: only the graph and the score", await p.evaluate("[...document.querySelector('#pgRadar .pg-radar').children].map(n=>n.id||n.tagName).join()") == "svg,pgOverall")
@@ -910,23 +920,24 @@ async def test_progress(browser):
     check("overall: agrees with the seven-day average", stats[1] == round(recap) and 0 < score < 100 and stats[2] >= score, f"{score} {stats} {recap}")
     # The day after the sample is not logged, so the card falls back to the last rated day and names it.
     first = "document.querySelector('.pg-ovr-stats>*').textContent"
-    rated = await p.evaluate(first); await p.click("#progressNext"); await p.click("#progressNext"); await p.wait_for_timeout(200)
+    check("dates: another day than today is named on the button", bool(await p.inner_text("#shownDay")))
+    rated = await p.evaluate(first); await pick_day(p, "#progressNext"); await pick_day(p, "#progressNext"); await p.wait_for_timeout(200)
     fallback = await p.evaluate(first); last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     check("overall: an incomplete day shows the rating of the last complete day", "This day" in rated and fallback == rated.replace("This day", f"{last.day} {last:%b}"), f"{rated} {fallback}")
     # The graph covers 14 days and the overall score 90, both ending on the shown day.
     last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     async def after(days):
-        await p.fill("#progressDay", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#progressDay", "change"); await p.wait_for_timeout(150)
+        await open_dates(p); await p.fill("#progressDay", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#progressDay", "change"); await p.wait_for_timeout(150)
         log = await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].at(-1).textContent")
         return log.split(" · ")[1], await p.inner_text("#pgOverall small >> nth=1")
     check("goal balance: the graph covers 14 days", "Last 14 days" in await p.inner_text("#pgRadar") and [(await after(n))[0] for n in (0, 13, 14)] == ["100%", "7%", "0%"], str([await after(n) for n in (0, 13, 14)]))
     check("overall: covers 90 days", [(await after(n))[1] for n in (0, 89, 90)] == [f"90-day average · {min(SAMPLE_DAYS, 90)} complete", "90-day average · 1 complete", "No complete days in the last 90"], str([await after(n) for n in (0, 89, 90)]))
-    await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     # Choices saved while the rating was a seventh challenge keep their values.
     await p.evaluate("(()=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),r=s.progress.rules;r.hours.push(70);r.frequency.push(5);s.progress.enabled.push(true);s.savedAt=Date.now()+5000;window.ledgerCloud.queue(()=>JSON.stringify(s));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))})()")
     await p.reload(); await p.wait_for_timeout(1800); await go("goals")
     check("challenge: older saved choices are kept", await p.input_value("#challengeHours0") == "3.5" and not await p.is_checked("#challenge3") and await p.locator("#challenge6").count() == 0)
-    await go("breakdown"); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    await go("breakdown"); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     await p.select_option("#pgUniform", "2")
     await tab("achievements")
     check("progress: lists earned and open badges", await p.is_visible("#pgEarned article") and await p.is_visible("#pgRemaining article"))
@@ -934,7 +945,7 @@ async def test_progress(browser):
     check("progress: year in review adds up to 100%", "100%" in await p.inner_text("#pgYear tfoot") and await p.is_visible("#pgRecords"))
     await p.wait_for_timeout(3500)
     await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
-    await p.reload(); await p.wait_for_timeout(2000); await p.click("#progressLatest"); await p.wait_for_timeout(200)
+    await p.reload(); await p.wait_for_timeout(2000); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     check("progress: choices come back from the account", await p.evaluate("document.getElementById('pgUniform').value") == "2" and "3.5 h per day" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
 
     # Discipline points count as XP, next to the 20 XP for recording all three values.
@@ -943,7 +954,7 @@ async def test_progress(browser):
         for field, value in zip(["#focusJR", "#focusNR"], values): await p.fill(field, value)
         await p.click("#focusForm [type=submit]"); await go("breakdown")
         return await p.inner_text("#pgProfile")
-    await p.click("#progressLatest"); await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(300)
+    await pick_day(p, "#progressLatest"); await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(300)
     text = await discipline("40", "10.4")
     check("discipline: points add to the overall XP", f"{total + 10 + 20 + 50:,} XP" in text, text)
     check("discipline: the check-in shows the points", f"{50 + focus[-1]} points" in await p.inner_text("#pgCheckin"), await p.inner_text("#pgCheckin"))

@@ -613,7 +613,7 @@ function showExperience(end) {
 // The overview fills sections of the Dashboard (data-part), so they can be moved, resized and hidden
 // like the rest of it. The other tabs take the place of those sections.
 const page = el('dashboardView'), root = el('progressContent')
-let shownEnd = selected
+let shownEnd = selected, datesOpen = false
 function render() {
   const year = tab === 'year'
   root.replaceChildren()
@@ -622,7 +622,10 @@ function render() {
   root.hidden = tab === 'overview'
   el('layoutLock').hidden = tab !== 'overview'
   for (const button of document.querySelectorAll('#progressTabs button')) button.setAttribute('aria-pressed', String(button.dataset.tab === tab))
-  el('progressDates').hidden = year
+  el('openDates').hidden = year
+  el('openDates').setAttribute('aria-expanded', String(datesOpen))
+  el('shownDay').textContent = selected === today ? '' : ledger.fmt(selected)   // another day than today is always named
+  el('progressDates').hidden = year || !datesOpen
   el('progressYears').hidden = !year || !rows.length
   el('progressDay').min = ledger.iso(Math.min(ledger.first, today))
   el('progressDay').max = ledger.iso(limit)
@@ -676,6 +679,7 @@ el('progressDay').addEventListener('change', event => {
   const value = ledger.parse(event.target.value)
   pick(value >= ledger.first && value <= limit ? value : selected)
 })
+el('openDates').addEventListener('click', () => { datesOpen = !datesOpen; render() })
 el('progressBack').addEventListener('click', () => pick(selected - 1))
 el('progressNext').addEventListener('click', () => pick(selected + 1))
 el('progressToday').addEventListener('click', () => pick(today))
