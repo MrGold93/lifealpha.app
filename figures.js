@@ -12,9 +12,18 @@ const uniforms = [
 // The character's build and face. Lengths are in the character's own units: its head is about 100 high.
 const characters = {
   male: { name: 'Male', chest: 62, shoulder: 62, joint: 23, arm: 1, neck: 19, face: [43, 51, 39], power: .92, ear: 42,
-    eye: 1, brow: 2, lash: .9, tilt: .1, nose: [4.6, 6, 5], lips: ['#873f35', 5, 1.5] },
+    eye: 1, brow: 2, lash: .9, tilt: .1, nose: [4.6, 6, 5], lips: [5, 1.5] },
   female: { name: 'Female', chest: 54, shoulder: 53, joint: 19, arm: .84, neck: 15, face: [39.5, 49, 37], power: 1, ear: 39,
-    eye: 1.13, brow: 1.3, lash: 1.6, tilt: .01, nose: [3.6, 5, 4], lips: ['#b4504f', 7, 2.3] }
+    eye: 1.13, brow: 1.3, lash: 1.6, tilt: .01, nose: [3.6, 5, 4], lips: [7, 2.3] }
+}
+// Skin tones, each with matching shade, nose, eyes, lips (male, female), mouth line and three colours of hair.
+const tones = {
+  light: { name: 'Light', skin: '#f2c9a9', shade: '#d09a7c', nose: '#e6b493', eye: '#3f6f8f', lips: ['#a85b50', '#c4625f'], line: '#a05244', hair: ['#7a5232', '#946640', '#a5764b'] },
+  medium: { name: 'Medium', skin: '#e3a276', shade: '#b87555', nose: '#d58b62', eye: '#285355', lips: ['#873f35', '#b4504f'], line: '#803e32', hair: ['#382620', '#49302a', '#55372d'] },
+  golden: { name: 'Light, black hair', skin: '#eabc95', shade: '#bd8d6b', nose: '#dba880', eye: '#3d261a', lips: ['#9a5244', '#bd5a58'], line: '#8d4c3a', hair: ['#17161a', '#232228', '#2e2d34'] },
+  tan: { name: 'Tan', skin: '#c48a5d', shade: '#96643f', nose: '#b3784c', eye: '#3a2417', lips: ['#7c3f33', '#a34a49'], line: '#6c382a', hair: ['#1c1614', '#29201d', '#352a26'] },
+  brown: { name: 'Brown', skin: '#93603f', shade: '#6b432b', nose: '#835335', eye: '#2f1d14', lips: ['#6b372f', '#954448'], line: '#4f2a20', hair: ['#161213', '#211b1b', '#2b2423'], curls: true },
+  deep: { name: 'Deep', skin: '#694430', shade: '#4a2e20', nose: '#5c3a28', eye: '#24160f', lips: ['#542c28', '#833c41'], line: '#371e17', hair: ['#110e10', '#1b1718', '#252021'], curls: true }
 }
 
 let yaw=-.16
@@ -99,7 +108,7 @@ function portraitRenderer(){
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
   }}
 }
-// look: { uniform, sex }, read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
+// look: { uniform, sex, tone }, read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
 // Returns a function that draws the character again after look changes.
 function mountCharacter(canvas,look,pins,arriving){
   const ctx=canvas.getContext('2d')
@@ -163,7 +172,7 @@ function mountCharacter(canvas,look,pins,arriving){
     }
     solid(0,84,0,body.chest,69,32,suit,0,.62)
     solid(0,85,32,3,60,2,dark)
-    const skin='#e3a276',hair='#382620'
+    const tone=tones[look.tone]??tones.medium,{skin,shade}=tone,[hair,hairLight,hairTop]=tone.hair
     solid(0,18,0,33,12,30,dark)
     for(const side of [-1,1]){
       solid(side*16,29,25,15,7,6,trim,-side*.5,.65)
@@ -171,37 +180,49 @@ function mountCharacter(canvas,look,pins,arriving){
       solid(side*27,78,33,20,4,1.5,dark,0,.38)
       solid(side*27,79,35,1.7,1.7,1,'#e1c592')
     }
-    solid(0,6,0,body.neck,23,body.neck-1,'#b87555')
+    solid(0,6,0,body.neck,23,body.neck-1,shade)
     const head=-44+pose*4,face=body.face[2]
     solid(0,head,0,...body.face,skin,0,body.power)
-    if(female){
+    if(tone.curls){
+      // Tight curls: small rounds all over a rounder shape, short for him and fuller for her.
+      const [rx,ry,rz,middle,back,size,rings]=female?[47,43,34,-15,-14,10,8]:[41,24,37,-30,-5,6.5,6]
+      solid(0,head+middle,back,rx+2,ry+2,rz+2,hair)
+      for(let ring=0;ring<rings;ring++){
+        const tilt=ring*(female?.31:.33),count=Math.max(1,Math.round(2*Math.PI*Math.sin(tilt)*rx/(size*1.35)))
+        for(let i=0;i<count;i++){
+          const a=(i+ring%2/2)*2*Math.PI/count,y=middle-ry*Math.cos(tilt),z=back+rz*Math.sin(tilt)*Math.cos(a)
+          if(z>4&&y>-34)continue   // the face stays free
+          solid(rx*Math.sin(tilt)*Math.sin(a),head+y,z,size,size,size,[hair,hairLight,hairTop][(i*2+ring)%3])
+        }
+      }
+    }else if(female){
       // Shoulder-length hair, parted on one side and tucked behind the ears.
       solid(0,head+16,-20,45,62,24,hair,0,.8)
       solid(0,head-27,-6,43,30,38,hair)
-      solid(-15,head-37,12,30,17,28,'#49302a',-.3)
-      solid(-21,head-29,25,22,9,14,'#55372d',-.62)
+      solid(-15,head-37,12,30,17,28,hairLight,-.3)
+      solid(-21,head-29,25,22,9,14,hairTop,-.62)
       solid(23,head-33,19,21,13,17,hair,.62)
-      for(const side of [-1,1])solid(41*side,head+17,-7,9,50,17,side<0?'#49302a':hair,-side*.06)
+      for(const side of [-1,1])solid(41*side,head+17,-7,9,50,17,side<0?hairLight:hair,-side*.06)
     }else{
       solid(0,head-31,-4,45,26,40,hair)
-      solid(-12,head-39,14,34,17,30,'#49302a',-.21)
-      solid(-17,head-31,28,26,10,14,'#55372d',-.35)
+      solid(-12,head-39,14,34,17,30,hairLight,-.21)
+      solid(-17,head-31,28,26,10,14,hairTop,-.35)
       solid(27,head-32,21,17,12,16,hair,.56)
     }
     for(const side of [-1,1]){
       solid(body.ear*side,head+3,0,6,11,7,skin)
-      solid((body.ear+1)*side,head+4,5,3,6,3,'#b87555')
+      solid((body.ear+1)*side,head+4,5,3,6,3,shade)
       if(!female)solid(39*side,head-17,4,5,15,12,hair)
       solid(side*16,head-11,face-2,9,body.brow,2,hair,side*body.tilt)
       solid(side*16,head-1,face-3,7.6*body.eye,5.3*body.eye,4,'#fff6df')
-      solid(side*15,head-1,face,4.4*body.eye,5*body.eye,2.4,'#285355')
+      solid(side*15,head-1,face,4.4*body.eye,5*body.eye,2.4,tone.eye)
       solid(side*15,head-1,face+2,2.9*body.eye,3.8*body.eye,1.7,'#162226')
       solid(side*15-1,head-3,face+4,1.3,1.3,1,'#ffffff')
       solid(side*15,head-6*body.eye,face-1,7.2*body.eye,body.lash,1,hair,side*.05)
-      solid(side*6,head+20,face-2,6,1.3,2,'#803e32',-side*.32)
+      solid(side*6,head+20,face-2,6,1.3,2,tone.line,-side*.32)
     }
-    solid(0,head+7,face,...body.nose,'#d58b62')
-    solid(0,head+21,face-2,body.lips[1],body.lips[2],2,body.lips[0])
+    solid(0,head+7,face,...body.nose,tone.nose)
+    solid(0,head+21,face-2,body.lips[0],body.lips[1],2,tone.lips[female?1:0])
     for(const side of [-1,1]){
       solid((body.shoulder-2)*side,46,0,body.joint,body.joint,body.joint+3,suit)
       solid((body.shoulder-3)*side,56-body.joint,7,body.joint-2,7,body.joint-3,trim,side*.26)
@@ -301,5 +322,5 @@ function starGraph(axes) {
   <polygon points="${scores.map((s, i) => point(i, s * 120).join(',')).join(' ')}" class="pg-shape"/>
   ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"><title>${escapeText(tip(i))}</title></circle>` }).join('')}</svg>`
 }
-return { uniforms, characters, mountCharacter, starGraph }
+return { uniforms, characters, tones, mountCharacter, starGraph }
 })()
