@@ -26,6 +26,7 @@ const settings = {
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
+  muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
@@ -193,12 +194,13 @@ function levelCard(xp, count, end) {
 
 // ---------- the explorer ----------
 // ---------- overview ----------
+const checkinScore = row => (row ? 50 : 0) + (discipline(selected) ? 20 : 0) + bonus(selected)
 function daily(row) {
   const count = logged(selected), done = discipline(selected), points = disciplinePoints(ledger.focus(), selected), goalsDone = checked(selected)
-  const score = (row ? 50 : 0) + (done ? 20 : 0) + bonus(selected)
+  const score = checkinScore(row)
   const item = (name, detail, value, complete, action = '') => `<div class="pg-task"><span>${complete ? '✓ ' : ''}${name}<small>${detail}</small></span>${action}<b class="${complete ? 'pg-good' : ''}">${complete ? '+' : ''}${value} XP</b></div>`
   const act = (name, label, enabled = true) => `<button type="button" class="btn" data-act="${name}" ${enabled ? '' : 'disabled'}>${label}</button>`
-  return `<section class="card" id="pgCheckin"><div class="pg-row"><div><h2>Daily check-in</h2><p>${ledger.fmt(selected)} · ${score} of 100 XP earned${points ? ' · +' + points + ' discipline XP' : ''}</p></div>
+  return `<section id="pgCheckin"><div class="pg-row"><div><h2>Daily check-in</h2><p>${ledger.fmt(selected)} · ${score} of 100 XP earned${points ? ' · +' + points + ' discipline XP' : ''}</p></div>
   <div class="pg-ring" style="--progress:${score}%"><strong>${score}%</strong></div></div>
   ${item('Time log', count + ' / 48 half-hour slots', 50, !!row, act('entry', row ? 'Open' : 'Log time'))}
   ${item('Discipline', (ledger.focus().get(selected)?.values.filter(v => v !== null).length || 0) + ' / 3 values recorded' + (points ? ' · ' + points + ' points = +' + points + ' XP' : ''), 20, done, act('entry', done ? 'Open' : 'Enter'))}
@@ -629,7 +631,7 @@ function render() {
   shownEnd = end
   const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
-    const parts = { level, checkin: daily(row), streaks: streaks(history), goalBalance: goalRadar(),
+    const parts = { level, streaks: streaks(history), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
@@ -639,15 +641,35 @@ function render() {
     save()
     redraw()
   }
+  renderCheckin()
   arrived = true
 }
+// The check-in is about the chosen day, which is today when the app opens.
+function renderCheckin() {
+  const row = rows.find(r => r.day === selected)
+  el('checkinBody').innerHTML = daily(row)
+  el('openCheckin').textContent = `Daily check-in · ${checkinScore(row)}%`
+  el('muteCheckin').checked = settings.muteCheckin
+}
+// On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.
+function welcome() {
+  if (settings.muteCheckin || location.hash === '#entry' || checkinScore(rows.find(r => r.day === selected)) === 100) return
+  // One message at a time: a new rank comes first.
+  const open = document.querySelector('dialog[open]')
+  if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }
+  el('checkinDialog').classList.add('visit')
+  el('checkinDialog').showModal()
+}
+el('openCheckin').addEventListener('click', () => { el('checkinDialog').classList.remove('visit'); el('checkinDialog').showModal() })
+el('closeCheckin').addEventListener('click', () => el('checkinDialog').close())
+el('muteCheckin').addEventListener('change', event => { settings.muteCheckin = event.target.checked; save() })
 function pick(day) { selected = day; render() }
-page.addEventListener('click', event => {
+for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {
   const target = event.target.closest('[data-act]')
   if (!target) return
   const { act } = target.dataset
   const row = rows.find(r => r.day === selected)
-  if (act === 'entry') ledger.openDay(selected)
+  if (act === 'entry') { el('checkinDialog').close(); ledger.openDay(selected) }
   if (act === 'review' && row) showReview(row)
   if (act === 'goals' && row) showGoals(row)
   if (act === 'xp') showExperience(shownEnd)
@@ -759,6 +781,7 @@ return {
   // After every change: first the rank, then the smaller celebrations.
   changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
+  welcome,
   watchRank() { watchingRank = true; checkRank(); refresh(); before = achievements() },
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
