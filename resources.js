@@ -323,7 +323,6 @@ const kinds = {
   tool: { name: 'App or tool', states: { want: 'Want to try', now: 'Using it' } },
   news: { name: 'Magazine or news', states: { want: 'Want to read', now: 'Reading' } }
 }
-const shownFirst = 4   // cards of a section before "Show all"
 const maxItems = 300, maxReview = 1000
 const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
 // The items recommended on this page. One that a person typed in gets the same spelling.
@@ -510,13 +509,6 @@ window.lifeAlphaResources = {
       const box = el('section', '', 'card'), grid = el('div', '', 'resource-grid'), head = el('div', '', 'heading'), words = el('div')
       words.append(el('h2', title)); if (note) words.append(el('p', note))
       head.append(words); grid.append(...items); box.append(head, grid)
-      if (items.length > shownFirst) {
-        const more = el('button', '', 'btn resource-more')
-        const update = open => { items.forEach((item, i) => { item.hidden = !open && i >= shownFirst }); more.textContent = open ? 'Show fewer' : `Show all ${items.length}`; more.setAttribute('aria-expanded', String(open)) }
-        more.type = 'button'; more.setAttribute('aria-label', 'All of ' + title)
-        more.onclick = () => update(more.getAttribute('aria-expanded') !== 'true')
-        update(false); box.append(more); box.showAll = update
-      }
       return box
     }
     const linked = (kind, action) => ([name, by, why, href]) => card(kind, name, by, why, href, action)
@@ -551,12 +543,12 @@ window.lifeAlphaResources = {
       ['Products', section('Products', '', field.products.map(product))],
       ['News', section('Magazines and news', '', field.news.map(linked('news', 'Open page')))]
     ].filter(([, box]) => box.querySelector('.resource-item'))
-    // One type at a time, with everything in it, or all types with the first few of each.
+    // One type at a time, or all types below each other.
     const tabs = el('div', '', 'seg resource-tabs')
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Type')
     const show = chosen => {
       for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.textContent === chosen))
-      for (const [name, box] of sections) { box.hidden = chosen !== 'All' && name !== chosen; box.showAll?.(name === chosen) }
+      for (const [name, box] of sections) box.hidden = chosen !== 'All' && name !== chosen
     }
     for (const name of ['All', ...sections.map(([name]) => name)]) { const button = el('button', name); button.type = 'button'; button.onclick = () => show(name); tabs.append(button) }
     show('All'); root.append(tabs, ...sections.map(([, box]) => box))

@@ -666,14 +666,13 @@ async def test_resources(browser):
         for(const i of f.books)if(i.length!==3)bad.push(i[0]);for(const i of f.products)if(i.length!==2)bad.push(i[0])}
       return bad.concat(keys.filter(k=>!L.fields[k]))}""", fields)
     check("resources: every field has tools and news, and every recommendation a source and a listed book", not gaps, str(gaps))
-    # Tabs show one type in full; "All" shows the first four of each.
+    # Tabs show one type; "All" shows every type in full.
     visible = lambda: p.evaluate("[...document.querySelectorAll('.resource-grid')].filter(n=>n.offsetParent).map(n=>[...n.children].filter(c=>c.offsetParent).length)")
     counts = await visible()
-    check("resources: all types start short", len(counts) == 6 and max(counts) == 4, str(counts))
+    check("resources: all types show everything", counts == await p.evaluate("[...document.querySelectorAll(\'.resource-grid\')].map(n=>n.children.length)") and max(counts) >= 10, str(counts))
     await p.click(".resource-tabs >> text=Books"); counts = await visible()
     check("resources: one tab shows everything of its type", len(counts) == 1 and counts[0] >= 10, str(counts))
-    await p.locator(".resource-more:visible").click(); check("resources: a section can be shortened", await visible() == [4])
-    await p.click(".resource-tabs >> text=All"); await p.locator(".resource-more:visible").first.click(); check("resources: a section can be opened", max(await visible()) >= 10)
+    check("resources: no button for more", not await p.locator(".resource-more").count())
     await p.click(".book-open[aria-label='About Mindset']"); text = await p.inner_text("#bookDetails")
     check("resources: a click on a book names who recommends it", "Recommended by" in text and "Bill Gates" in text and "Satya Nadella" in text and await p.locator("#bookDetails li a[href^='https://']").count() == 2, text)
     await p.click("#bookDetails >> text=Close"); await p.wait_for_timeout(300)
