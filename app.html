@@ -476,7 +476,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn primary" type="submit">Save goal</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div>
     </form>
     <form class="card" id="starForm" aria-labelledby="starTitle">
-      <div class="heading"><div><h2 id="starTitle">Points in your star graph</h2><p>Every point of Goal balance on the Dashboard, with its target for a week.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
+      <div class="heading"><div><h2 id="starTitle">Points in your star graph</h2><p>Every point of the Goals card on the Dashboard, with its target for a week.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save targets</button><span class="small" id="starStatus" role="status"></span></div>
     </form>
@@ -4932,7 +4932,7 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
 
 const progressSections=['level','streaks','goalBalance','challenges','weekReview'];
 const halfWidth=new Set(['ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
+const dashboardLabels={level:'Level',streaks:'Streaks',goalBalance:'Goals',challenges:'Weekly challenges',weekReview:'Week over week',
   dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};

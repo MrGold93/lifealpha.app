@@ -370,7 +370,7 @@ function overallScore() {
   <div class="pg-ovr-stats">${stat(day, whole(rated?.rating ?? null))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`
 }
 function goalRadar() {
-  return `<section class="card" id="pgRadar"><div class="heading"><div><h2>Goal balance</h2><p>Last 14 days · ${ledger.goals.length ? 'Your goals' : 'Your weekly challenges, until you add goals'}</p></div></div>
+  return `<section class="card" id="pgRadar"><h2 title="Last 14 days">Goals</h2>
   <div class="pg-radar">${starGraph(goalMetrics())}
   ${overallScore()}</div></section>`
 }

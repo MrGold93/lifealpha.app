@@ -31,7 +31,7 @@ window.progressRules = (() => {
   }
   const defaults = {
     xp: thresholds, days: thresholds.map(() => 0), badges: badgeRules().map(rule => rule[1]),
-    overall: [60, 75],   // the overall rating at which the card in Goal balance turns silver and gold; bronze below
+    overall: [60, 75],   // the overall rating at which the card in Goals on the Dashboard turns silver and gold; bronze below
     hours: challenges.map(c => c[2]), frequency: challenges.map(c => c[3])
   }
   function validRules(candidate) {
