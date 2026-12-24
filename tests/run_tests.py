@@ -516,6 +516,26 @@ async def test_star_goals(browser):
     check("phone: the star goals fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#starRows input,#starRows button')].every(n=>n.getBoundingClientRect().right<=innerWidth)"))
     check("no page errors (star goals)", not errors, "; ".join(errors))
 
+async def test_double_click(browser):
+    """A double click on a card opens the page with its data; the cards have no button for that."""
+    errors = []; p = await new_page(browser, errors)
+    await sign_up(p, "double@example.com")
+    pages = {"streaks": "entry", "goalBalance": "goals", "challenges": "goals", "weekReview": "insights", "dailyRatingsCard": "ratings", "disciplineCard": "focus", "ratingTrendCard": "ratings", "weekdayRatings": "ratings"}
+    opened = {}
+    for card in pages:
+        await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
+        await p.locator(f"#{card} h2").first.dblclick(); await p.wait_for_timeout(200)
+        opened[card] = p.url.split("#")[1]
+    check("double click: every card opens its data", opened == pages, str(opened))
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
+    check("double click: no extra buttons", not await p.locator("#dashboardSections a.btn").count())
+    await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
+    check("double click: a button keeps its own click", p.url.endswith("#breakdown")); await p.click("#closeProgressDialog")
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400)
+    await p.dispatch_event("#disciplineInsightsTitle", "dblclick"); await p.wait_for_timeout(200)
+    check("double click: also in Insights", p.url.endswith("#focus"))
+    check("no page errors (double click)", not errors, str(errors)); await p.close()
+
 async def test_versions(browser):
     errors = []; p = await new_page(browser, errors)
     lines = [l.split(" | ") for l in (ROOT / "versions.txt").read_text(encoding="utf-8").splitlines() if l]
@@ -1158,7 +1178,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
