@@ -295,24 +295,6 @@ function goalRadar() {
   <div class="pg-radar">${starGraph(goalMetrics())}
   ${overallScore()}</div></section>`
 }
-function recap(history) {
-  const period = history.filter(r => r.day > selected - 7)
-  const previous = history.filter(r => r.day > selected - 14 && r.day <= selected - 7)
-  if (!period.length) return '<section class="card" id="pgRecap"><h2>Your last seven days</h2><p>No complete logs in this period.</p></section>'
-  const best = period.reduce((a, b) => a.rating > b.rating ? a : b)
-  const productive = mean(period, 'productive'), delta = productive - mean(previous, 'productive')
-  const high = Math.max(1, ...period.map(r => r.productive))
-  const chart = Array.from({ length: 7 }, (_, i) => {
-    const day = selected - 6 + i, row = period.find(r => r.day === day)
-    return `<div><small>${row ? row.productive : '–'}</small><i style="height:${row ? row.productive / high * 72 : 0}px"></i><small>${ledger.date(day).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })}</small></div>`
-  }).join('')
-  return `<section class="card" id="pgRecap"><div class="heading"><h2>Your last seven days</h2><p>${period.length} complete days through ${ledger.fmt(selected)}</p></div>
-  <div class="pg-stats">${stat('Productive hours / day', number(productive) + ' h')}${stat('Total productive hours', number(productive * period.length) + ' h')}</div>
-  <div class="pg-columns">${chart}</div>
-  ${previous.length ? '<p class="pg-gold">' + (delta > 0 ? '+' : '') + number(delta) + ' productive hours/day vs. the seven days before</p>' : ''}
-  <div class="pg-stats">${stat('Avg. rating', number(mean(period, 'rating')) + '%')}${stat('Sleep / day', number(mean(period, 'sleep')) + ' h')}${stat('Family / day', number(mean(period, 'family')) + ' h')}</div>
-  <p class="pg-good">Highest rating · ${number(best.rating)}% on ${ledger.fmt(best.day)}</p></section>`
-}
 const weekRange = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const weekMetrics = [['Productivity', 'productive'], ['Work / Creation', 'workCreation'], ['Sleep', 'sleep'], ['Family', 'family'], ['Learning', 'learning'], ['Sport', 'sport'], ['Reading', 'reading'], ['Gaming', 'gaming'], ['Screen time', 'screenTime']]
 const lessIsBetter = new Set(['gaming', 'screenTime'])
@@ -333,7 +315,6 @@ function weekColumns(history, end, weekdays, change) {
   const hours = highest(weekMetrics.map(([, key]) => key)), all = weeks.flatMap(w => w.days)
   const sorted = [...weekMetrics].sort((a, b) => mean(all, b[1]) - mean(all, a[1]))
   return `<div class="pg-week-key">${weeks.map(w => `<span><i style="--shade:${w.shade}%"></i>${w.label}</span>`).join('')}</div>
-  <h3>Hours a day, most time first</h3>
   <div class="pg-clusters" tabindex="0" role="group" aria-label="Hours a day in the last four weeks">${sorted.map(([name, key]) => cluster(name, key, ' h', hours)).join('')}${cluster('Daily rating %', 'rating', '%', highest(['rating']))}</div>`
 }
 function weeklyReport(history) {
@@ -643,7 +624,7 @@ function render() {
   const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
     const parts = { level, checkin: daily(row), streaks: streaks(history), goalBalance: goalRadar(),
-      challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), sevenDays: recap(history), weekReview: weeklyReport(history) }
+      challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
   const redraw = figures.mountCharacter(el('pgExplorer'), settings, pins, !arrived)

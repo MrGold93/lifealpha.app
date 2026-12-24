@@ -9,13 +9,13 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45}h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(36px,5vw,63px);font-weight:400;letter-spacing:-.06em;line-height:1.03}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:14px}button,input,select{font:inherit}button,select,input{color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #218d65;outline-offset:3px}a{color:inherit}.skip{position:fixed;left:12px;top:-150px;background:white;padding:10px;z-index:10}.skip:focus{top:8px}
 .layout{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--side);color:#d4e3d8;padding:27px 18px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:38px}.brand{display:flex;align-items:center;gap:12px;color:white;font-family:Georgia,serif;font-size:22px;letter-spacing:-.03em}.brandmark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#cce7b3;color:#183626}.brandmark svg{width:21px}.sidebar nav{display:grid;gap:5px}.sidebar a{text-decoration:none;padding:11px 12px;border-radius:9px;display:flex;align-items:center;gap:10px}.sidebar a:hover,.sidebar a:focus-visible,.sidebar a.current{background:#284437;color:white}.sidebar a svg{width:17px;height:17px}.side-note{margin-top:auto;padding:12px;border:1px solid #3c5549;border-radius:12px;font-size:12px}.side-note strong{display:block;color:#fff;margin-bottom:3px}
 main{width:min(100%,1460px);margin-inline:auto;padding:30px clamp(16px,3.5vw,52px) 36px;min-width:0}.hero{display:flex;align-items:end;justify-content:space-between;gap:15px;margin:14px 0 28px}.hero p{margin-top:10px;color:var(--muted);font-size:15px}.source-chip{white-space:nowrap;background:#e9f0e1;color:#304c38;border:1px solid #d7e3ce;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:600}.source-chip::before{content:"";display:inline-block;width:7px;height:7px;background:#4c8455;border-radius:50%;margin-right:7px;vertical-align:1px}
-.card,.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.card{padding:20px 22px}.stack{display:grid;gap:18px;margin-top:18px}section{scroll-margin-top:16px}.heading{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}.heading p,.tip,.small{color:var(--muted);font-size:12px}.heading p{margin-top:4px}.buttons,.toolbar,.metric-buttons,.chips{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.toolbar{justify-content:space-between;margin:12px 0 8px}.btn,.chip,.metric,select,input[type=date]{background:#fff;border:1px solid #ccd8ce;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;min-height:34px}.btn:hover,.metric:hover,select:hover{background:#eef5ee}.btn.primary{background:#215c46;color:white;border-color:#215c46}.btn.primary:hover{background:#164332}.btn.quiet{background:transparent;border-color:transparent;color:var(--muted)}.btn.quiet:hover{background:#f0f3ec}.btn:disabled{opacity:.45;cursor:default}.seg{display:inline-flex;padding:3px;background:#eef2eb;border:1px solid #dce5d9;border-radius:10px}.seg button{border:0;background:transparent;border-radius:7px;padding:5px 10px;font-weight:600;font-size:12px;color:#45574a;min-height:29px}.seg button[aria-pressed=true]{background:white;color:#173326;box-shadow:0 1px 3px #20392922}
-.timeline-wrap{background:#f7f9f5;border:1px solid #e1e9dc;border-radius:12px;position:relative;overflow:hidden}.timeline{display:block;width:100%;height:108px;cursor:crosshair;touch-action:pan-y}.timeline.brushing{touch-action:none}.time-tip,.chart-tip{position:absolute;pointer-events:none;padding:5px 8px;background:#172d23;color:white;border-radius:6px;font-size:11px;white-space:nowrap;z-index:1}.time-tip{top:4px}.chart-tip{top:10px}.chips{min-height:38px;margin-top:13px}.chip{display:flex;align-items:stretch;min-height:38px;padding:0;border-color:var(--line);overflow:hidden;--pc:#167452}.chip.active{border-color:var(--pc);box-shadow:inset 0 0 0 1px var(--pc)}.chip button{border:0;background:none;padding:6px 10px;white-space:nowrap;color:inherit}.chip button:hover{background:#edf3ed}.chip button+button{border-left:1px solid var(--line);padding-inline:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pc);margin-right:6px;vertical-align:1px}.chip .label{margin-right:6px;font-weight:700}.chip .dates{font-weight:500;color:var(--muted)}
-.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{padding:14px 16px;border-top:3px solid var(--accent);min-width:0}.stat .label{color:var(--muted);font-size:12px;font-weight:600}.stat strong{display:block;margin:5px 0 1px;font-size:clamp(23px,3vw,36px);font-weight:650;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.18}.stat .unit{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}.stat .detail{font-size:11px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.card{padding:20px 22px}.stack{display:grid;gap:18px;margin-top:18px}section{scroll-margin-top:16px}.heading{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}.heading p,.tip,.small{color:var(--muted);font-size:12px}.heading p{margin-top:4px}.buttons,.toolbar,.metric-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.toolbar{justify-content:space-between;margin:12px 0 8px}.btn,.metric,select,input[type=date]{background:#fff;border:1px solid #ccd8ce;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;min-height:34px}.btn:hover,.metric:hover,select:hover{background:#eef5ee}.btn.primary{background:#215c46;color:white;border-color:#215c46}.btn.primary:hover{background:#164332}.btn.quiet{background:transparent;border-color:transparent;color:var(--muted)}.btn.quiet:hover{background:#f0f3ec}.btn:disabled{opacity:.45;cursor:default}.seg{display:inline-flex;padding:3px;background:#eef2eb;border:1px solid #dce5d9;border-radius:10px}.seg button{border:0;background:transparent;border-radius:7px;padding:5px 10px;font-weight:600;font-size:12px;color:#45574a;min-height:29px}.seg button[aria-pressed=true]{background:white;color:#173326;box-shadow:0 1px 3px #20392922}
+.chart-tip{position:absolute;pointer-events:none;padding:5px 8px;background:#172d23;color:white;border-radius:6px;font-size:11px;white-space:nowrap;z-index:1}.chart-tip{top:10px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pc);margin-right:6px;vertical-align:1px}
+
 .chart-shell{position:relative;margin-top:11px}.chart{display:block;width:100%;height:264px}.metric{font-size:12px;min-height:31px;padding:5px 8px;color:#42564a}.metric[aria-pressed=true]{background:#edf4ef;border-color:#acbfb2;color:#183b2c}.metric .dot{width:7px;height:7px}.chart-empty{position:absolute;top:45%;left:0;right:0;text-align:center;color:var(--muted);pointer-events:none}
 .table-scroll{overflow:auto}table{width:100%;border-spacing:0;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:9px 10px;border-bottom:1px solid #e7ece6;white-space:nowrap}thead th{background:#f6f8f5;border-bottom:1px solid var(--line);font-size:12px}thead th:first-child{border-top-left-radius:8px}thead th:last-child{border-top-right-radius:8px}th.num,td.num{text-align:right}td.num span{display:block;color:var(--muted);font-size:11px}.group-row th{color:#395447;background:#f7f9f6;font-size:12px}.compare tbody th{font-weight:600}.date-sub{display:block;color:var(--muted);font-weight:400;font-size:11px;margin-top:2px}.period-heading{border-top:3px solid var(--pc);min-width:116px}.cover-check{margin-top:10px}.two-col{display:grid;grid-template-columns:1fr 1.25fr;gap:18px;align-items:start}.bars{display:grid;gap:13px}.bar-head{display:flex;justify-content:space-between;gap:9px;font-size:12px}.track{height:6px;background:#edf0eb;border-radius:5px;overflow:hidden;margin-top:5px}.track span{display:block;height:100%;border-radius:5px;background:var(--pc)}.split{margin-top:4px;display:flex;height:23px;overflow:hidden;border-radius:7px;background:#edf0eb}.split span{height:100%;background:var(--pc);border-right:1px solid white}.legend{display:flex;flex-wrap:wrap;gap:7px 13px;margin-top:11px;font-size:11px}.activity-toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.activity-code{font-family:Consolas,monospace;font-size:11px;padding:3px 5px;border-radius:5px;background:var(--shade);margin-right:5px}.coverage{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap;margin:18px 0 0;padding:12px 3px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.coverage strong{color:var(--ink)}
-dialog{padding:0;border:1px solid #ccd8ce;border-radius:16px;max-width:calc(100% - 25px);width:430px;color:var(--ink);box-shadow:0 24px 72px #0c271e45}dialog::backdrop{background:#0c251b75}.dialog-inner{padding:23px}.date-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.date-fields label{display:grid;gap:4px;font-size:12px;font-weight:600}.date-fields input{width:100%;min-width:0}.dialog-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:13px}.message{min-height:18px;margin-top:6px;color:#984424;font-size:12px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:1020px){.layout{grid-template-columns:160px minmax(0,1fr)}.sidebar{padding-inline:12px}.two-col{grid-template-columns:1fr}.hero{align-items:start}}@media(max-width:740px){.layout{display:block}.sidebar{height:auto;position:static;padding:12px 15px;gap:7px}.brand{font-size:17px}.brandmark{width:28px;height:28px}.sidebar nav{display:flex;gap:2px;overflow:auto}.sidebar a{padding:6px 8px;font-size:11px;white-space:nowrap}.sidebar a svg{width:14px;height:14px}.side-note{display:none}main{padding-top:10px}.hero{margin-block:16px;flex-direction:column}.hero p{font-size:13px}.card{padding:15px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{height:225px}.source-chip{font-size:10px}.date-fields{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+dialog{padding:0;border:1px solid #ccd8ce;border-radius:16px;max-width:calc(100% - 25px);width:430px;color:var(--ink);box-shadow:0 24px 72px #0c271e45}dialog::backdrop{background:#0c251b75}.dialog-inner{padding:23px}.dialog-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:13px}.message{min-height:18px;margin-top:6px;color:#984424;font-size:12px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:1020px){.layout{grid-template-columns:160px minmax(0,1fr)}.sidebar{padding-inline:12px}.two-col{grid-template-columns:1fr}.hero{align-items:start}}@media(max-width:740px){.layout{display:block}.sidebar{height:auto;position:static;padding:12px 15px;gap:7px}.brand{font-size:17px}.brandmark{width:28px;height:28px}.sidebar nav{display:flex;gap:2px;overflow:auto}.sidebar a{padding:6px 8px;font-size:11px;white-space:nowrap}.sidebar a svg{width:14px;height:14px}.side-note{display:none}main{padding-top:10px}.hero{margin-block:16px;flex-direction:column}.hero p{font-size:13px}.card{padding:15px}.chart{height:225px}.source-chip{font-size:10px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .entry-link{text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.entry-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.entry-top label{font-size:12px;font-weight:600}.focus-score{display:inline-block;min-width:56px;padding:7px 10px;border:1px dashed var(--line);border-radius:8px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}.entry-progress{margin:0 0 12px;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}.entry-progress progress{width:105px;height:8px;accent-color:#317a54}.entry-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;user-select:none}.entry-block{min-width:0;border:1px solid #dce5d9;border-radius:10px;padding:5px;display:grid;gap:3px;background:#f7f9f6}.entry-block h3{font-size:11px;padding:5px 5px 3px;font-weight:650;color:#43594b}.slot{display:flex;align-items:center;gap:6px;min-width:0;width:100%;border:1px solid transparent;border-radius:5px;text-align:left;background:#fff;color:#253c30;padding:4px 5px;min-height:29px;cursor:crosshair;touch-action:pan-y}.slot:hover{border-color:#739885}.slot[data-filled=true]{background:var(--fill);border-left:3px solid var(--accent);padding-left:3px}.slot.selected{background:#c4e7d4;border-color:#317a54;color:#122e21}.slot time{flex:none;font-size:10px;font-weight:650;color:#3e594a;font-variant-numeric:tabular-nums}.slot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.slot:not([data-filled=true]) span{color:#68786d}.entry-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}.entry-storage-error{color:#944128}.activity-dialog{width:500px}.picker-range{margin-top:5px;color:var(--muted)}.picker-search{width:100%;margin-top:12px;border:1px solid #cbdaca;border-radius:8px;padding:8px 10px}.picker-list{max-height:min(48vh,380px);overflow:auto;margin-top:8px;display:grid;gap:4px;padding:3px}.picker-group{margin:8px 0 2px;font-size:12px;font-weight:650;color:var(--muted)}.picker-option{background:#fff;border:1px solid #dce5d9;border-radius:7px;text-align:left;padding:7px 9px}.picker-option:hover,.picker-option:focus-visible{background:#edf5ed}.picker-option .activity-code{padding:4px 6px}.picker-empty{padding:8px}.picker-actions{justify-content:space-between}
 @media(max-width:1050px){.entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.entry-grid{gap:5px}.entry-block{padding:3px}.slot{padding-right:2px}.slot span{font-size:10px}}
@@ -25,7 +25,7 @@ dialog{padding:0;border:1px solid #ccd8ce;border-radius:16px;max-width:calc(100%
 .catalogue-drag-row{cursor:grab}.catalogue-drag-row:hover{background:var(--row-tint)}.catalogue-drag-row.drag-source{opacity:.55;cursor:grabbing}.drag-grip{font-size:14px;color:#597266;vertical-align:middle;margin-right:4px}.catalogue-card.drop-ready{outline:2px dashed var(--group);outline-offset:-5px;background:var(--group-tint)}.group-colour{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;white-space:nowrap}.group-colour input{width:29px;height:30px;padding:2px;border:1px solid #cbdaca;border-radius:6px;background:white;cursor:pointer}
 .trend-controls-pair{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:10px}.trend-controls-pair .metric{border-color:transparent}.trend-controls-pair .trend-expand{border-left:1px solid var(--line);border-radius:0 7px 7px 0;color:var(--muted)}.trend-expand[aria-expanded=true]{background:#edf4ef;color:#24553f}.trend-activities{margin-top:9px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#f7f9f5}.trend-activities h3{margin-bottom:6px;font-size:12px}.deleted-activities{margin-top:18px}.deleted-activities summary{cursor:pointer;font-weight:650}.deleted-activities p{margin:7px 0}.deleted-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.btn.danger{color:#9a2c28;border-color:#e8b9b6}.btn.danger:hover{background:#fff0ef}
 
-.timeline-legend{margin:8px 0 0}.timeline-legend span{white-space:nowrap}.insight-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.insight-period{display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:#f8faf7;border:1px solid #dce5d9;border-radius:11px;padding:12px;text-align:left}.insight-period[aria-pressed=true]{background:#edf5ec;border-color:#528068;box-shadow:inset 0 0 0 1px #528068}.insight-period:hover{border-color:#528068}.insight-period-label{font-size:12px;color:var(--muted)}.insight-period-value{font-size:20px;line-height:1.15;letter-spacing:-.025em}.insight-signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 15px}.insight-signal,.insight-idea{padding:11px 12px;background:#f6f8f5;border:1px solid #e0e9dd;border-radius:10px}.insight-signal p,.insight-idea p{font-size:12px;color:var(--muted);margin-top:4px}.insight-signal[data-tone=up]{border-left:3px solid #38825a}.insight-signal[data-tone=down]{border-left:3px solid #aa613d}.insight-signal[data-tone=neutral]{border-left:3px solid #71827a}.insight-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.trend-positive{color:#1f6a47;font-weight:650}.trend-negative{color:#934623;font-weight:650}
+.insight-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.insight-period{display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:#f8faf7;border:1px solid #dce5d9;border-radius:11px;padding:12px;text-align:left}.insight-period[aria-pressed=true]{background:#edf5ec;border-color:#528068;box-shadow:inset 0 0 0 1px #528068}.insight-period:hover{border-color:#528068}.insight-period-label{font-size:12px;color:var(--muted)}.insight-period-value{font-size:20px;line-height:1.15;letter-spacing:-.025em}.insight-signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 15px}.insight-signal,.insight-idea{padding:11px 12px;background:#f6f8f5;border:1px solid #e0e9dd;border-radius:10px}.insight-signal p,.insight-idea p{font-size:12px;color:var(--muted);margin-top:4px}.insight-signal[data-tone=up]{border-left:3px solid #38825a}.insight-signal[data-tone=down]{border-left:3px solid #aa613d}.insight-signal[data-tone=neutral]{border-left:3px solid #71827a}.insight-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.trend-positive{color:#1f6a47;font-weight:650}.trend-negative{color:#934623;font-weight:650}
 @media(max-width:860px){.insight-periods{grid-template-columns:repeat(2,minmax(0,1fr))}.insight-signals,.insight-ideas{grid-template-columns:1fr}}
 .entry-rating{padding:4px 8px;border:1px solid #d8e5d8;border-radius:7px;background:#edf5eb;color:#2e583f;font-weight:650}.entry-progress{flex-wrap:wrap}.rating-pager{margin-bottom:11px}.rated-date{text-decoration:underline;text-decoration-color:#9ab9a7;text-underline-offset:3px}.rating-method{border-top:1px solid var(--line);padding-top:10px}.rating-method summary{cursor:pointer;font-weight:650}.rating-method p{margin-top:7px;max-width:78ch}
 
@@ -48,9 +48,9 @@ body[data-theme=slate]{--paper:#eef3f8;--side:#172b42;--line:#d8e1ec;--ink:#182a
 
 .rolling-band{display:inline-block!important;min-width:64px;text-align:right;border-radius:4px;padding:4px 7px;font-size:12px!important;font-weight:650}.rolling-band[data-band=low]{background:#f8dcd9;color:#742720}.rolling-band[data-band=mid]{background:#f9edb7;color:#55440c}.rolling-band[data-band=high]{background:#d6efde;color:#1b5332}.rolling-legend{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 8px}.rolling-legend .rolling-band{text-align:center;min-width:0}
 body[data-theme=dark]{color-scheme:dark;--paper:#131a17;--card:#1d2722;--side:#101a15;--line:#3a4b41;--ink:#edf5ee;--muted:#b7c8bc;--surface:#25332b;--active:#304b3d;--shadow:none}
-body[data-theme=dark] :is(dialog,.btn:not(.primary),.chip,.metric,select,input[type=date],.catalogue-form input,.layout-row input[type=text],.picker-search,.picker-option,.seg,.layout-grip,.group-colour input){background:var(--surface);color:var(--ink);border-color:var(--line)}
-body[data-theme=dark] :is(.btn:not(.primary),.metric,.picker-option,select,.chip button,.pie-key,.layout-grip):hover,body[data-theme=dark] :is(.metric,.seg button,.insight-period)[aria-pressed=true],body[data-theme=dark] .trend-expand[aria-expanded=true]{background:var(--active);color:var(--ink);border-color:#6b937c}
-body[data-theme=dark] :is(.timeline-wrap,thead th,.group-row th,.compare-panel,.trend-activities,.insight-period,.insight-signal,.insight-idea,.entry-block,.entry-rating,.weekday-highlight,.layout-row,.source-chip){background:var(--surface);color:var(--ink);border-color:var(--line)}
+body[data-theme=dark] :is(dialog,.btn:not(.primary),.metric,select,input[type=date],.catalogue-form input,.layout-row input[type=text],.picker-search,.picker-option,.seg,.layout-grip,.group-colour input){background:var(--surface);color:var(--ink);border-color:var(--line)}
+body[data-theme=dark] :is(.btn:not(.primary),.metric,.picker-option,select,.pie-key,.layout-grip):hover,body[data-theme=dark] :is(.metric,.seg button,.insight-period)[aria-pressed=true],body[data-theme=dark] .trend-expand[aria-expanded=true]{background:var(--active);color:var(--ink);border-color:#6b937c}
+body[data-theme=dark] :is(thead th,.group-row th,.compare-panel,.trend-activities,.insight-period,.insight-signal,.insight-idea,.entry-block,.entry-rating,.weekday-highlight,.layout-row,.source-chip){background:var(--surface);color:var(--ink);border-color:var(--line)}
 body[data-theme=dark] :is(.weekday-track,.compare-bar-track,.track,.split){background:#34463a}body[data-theme=dark] .weekday-track::after{border-color:#c1dfcb}
 body[data-theme=dark] :is(th,td){border-color:var(--line)}body[data-theme=dark] :is(.seg button,.entry-block h3,.slot time,.slot:not([data-filled=true]) span,.catalogue-swatch+span){color:var(--muted)}
 body[data-theme=dark] .slot{background:#26332c;color:var(--ink)}body[data-theme=dark] .slot[data-filled=true]{background:color-mix(in srgb,var(--accent) 25%,#212e27);color:var(--ink)}body[data-theme=dark] .slot.selected{background:#355f49;color:#fff;border-color:#94d2ac}
@@ -74,12 +74,6 @@ body[data-theme=dark] .rolling-band[data-band=low]{background:#5b2b2b;color:#ffd
 #weekdayBars{gap:9px}
 .chart-card .weekday-track{height:13px}
 .chart-card .weekday-highlight{padding:9px 12px}
-#stats{grid-template-columns:repeat(var(--stat-columns,4),minmax(0,1fr))}
-#stats .stat{min-width:0;overflow-wrap:anywhere}
-#stats .stat strong{font-size:clamp(23px,3vw,34px)}
-@media(max-width:950px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:580px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-[data-width=half]>#stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 #overview>.card{height:100%}
 /* Moving Dashboard sections: only while the lock is open */
 .layout-lock{display:inline-grid;place-items:center;width:36px;padding:0}
@@ -369,21 +363,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
   <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
-  <div id="sevenDays"><div class="pg-slot" data-part="sevenDays"></div></div>
   <div id="weekReview"><div class="pg-slot" data-part="weekReview"></div></div>
-  <div id="overview">
-  <section class="card" aria-labelledby="timelineTitle" id="timelineSection">
-    <div class="heading"><div><h2 id="timelineTitle">Activity timeline</h2><p id="timelineHelp">Drag across the timeline to add a period. Drag again to compare another.</p></div><div class="buttons"><button class="btn" id="addRange">+ Add by date</button><button class="btn quiet" id="clearRanges">Clear all</button></div></div>
-    <div class="toolbar"><div class="buttons" aria-label="Comparison presets"><button class="btn" data-days="30">Last 30 days</button><button class="btn" data-days="90">Last 90 days</button><button class="btn" id="priorRange">Add preceding period</button></div><div class="seg" aria-label="Timeline span"><button id="yearView" aria-pressed="true">Last year</button><button id="allView" aria-pressed="false">All history</button></div></div>
-    <div class="timeline-wrap" id="timelineWrap"><canvas id="timeline" class="timeline" tabindex="0" role="img" aria-label="Draggable date timeline" aria-describedby="timelineHelp keyboardHelp"></canvas><div class="time-tip" id="timelineTip" hidden></div></div>
-    <div class="legend timeline-legend" id="timelineLegend" aria-label="Timeline categories"></div>
-    <span class="sr" id="keyboardHelp">Press Enter to select dates with the keyboard.</span>
-    <div class="chips" id="chips" aria-label="Selected date ranges"></div>
-    <div id="notice" class="sr" role="status"></div>
-  </section>
-  </div>
-  <div id="periodSummary"><section class="stat-grid" id="stats" aria-label="Active period summary"></section></div>
-
 <section class="card chart-card" id="dailyRatingsCard" aria-labelledby="dailyRatingsChartTitleBreakdown">
     <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p></div><label>Chart period <select id="dailyRatingsChartPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
     <canvas id="dailyRatingsChartBreakdown" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNoteBreakdown dailyRatingsChartLegendBreakdown"></canvas>
@@ -779,7 +759,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div id="ledgerChatOffline" hidden>
       <p class="small">Open a small chat window alongside this dashboard. Your time log stays here.</p>
       <div class="ledger-chat-context"><label><input id="ledgerChatFileContext" type="checkbox"> Include my data summary</label>
-        <select id="ledgerChatFilePeriod" aria-label="Data summary period" disabled><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="selection">Dashboard selection</option><option value="all">All history</option></select></div>
+        <select id="ledgerChatFilePeriod" aria-label="Data summary period" disabled><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="all">All history</option></select></div>
       <button class="btn primary" id="ledgerChatOpen" type="button">Open chat</button>
       <p class="small goal-chat-status" id="ledgerChatFileStatus" role="status"></p>
     </div>
@@ -791,7 +771,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <label for="ledgerChatPrompt">Message</label>
         <textarea id="ledgerChatPrompt" rows="2" maxlength="4000" required placeholder="What changed in my productive time this month?"></textarea>
         <div class="ledger-chat-context"><label><input id="ledgerChatContext" type="checkbox"> Include my data summary</label>
-        <select id="ledgerChatPeriod" aria-label="Data summary period" disabled><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="selection">Dashboard selection</option><option value="all">All history</option></select></div>
+        <select id="ledgerChatPeriod" aria-label="Data summary period" disabled><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="all">All history</option></select></div>
         <p class="small" id="ledgerChatSharedScope" hidden></p>
         <div class="buttons"><button class="btn primary" id="ledgerChatSend" type="submit">Send</button><button class="btn" id="ledgerChatClear" type="button">Clear chat</button><button class="btn quiet" id="ledgerChatSignOut" type="button">Disconnect</button></div>
         <p class="small goal-chat-status" id="ledgerChatStatus" role="status"></p>
@@ -801,7 +781,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <button class="btn primary ledger-chat-launch" id="ledgerChatToggle" type="button" aria-controls="ledgerChatPanel" aria-expanded="false">Ask AI</button>
 </div>
 </div>
-<dialog id="rangeDialog" aria-labelledby="rangeTitle"><form id="rangeForm" class="dialog-inner"><h2 id="rangeTitle">Add a period</h2><div class="date-fields"><label>Start date<input id="fromDate" type="date" required></label><label>End date<input id="toDate" type="date" required></label></div><p class="small" id="rangeBounds"></p><p id="formMessage" class="message" role="status"></p><div class="dialog-footer"><button type="button" class="btn" id="cancelRange">Cancel</button><button type="submit" class="btn primary" id="saveRange">Add period</button></div></form></dialog>
+
 
 
 <dialog id="catalogueDialog" aria-labelledby="catalogueDialogTitle">
@@ -882,7 +862,7 @@ window.setInterval(renderDailyQuote,30000);
 window.addEventListener('focus',()=>renderDailyQuote());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderDailyQuote();});
 
-const yearView=365, maxRanges=6, dayMS=86400000;
+const dayMS=86400000;
 const dateFmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const shortFmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 const monthFmt=new Intl.DateTimeFormat('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});
@@ -911,7 +891,6 @@ const highlighted=[
   {key:'family',name:'Family',color:'#ab4267',codes:['2.01']}
 ];
 const colors=['#167452','#a55423','#6251a6','#1c6489','#a1366f','#846011'];
-const letters='ABCDEF';
 
 const legacyLedgerKey='time-ledger-slot-overrides-v1:'+window.ledgerCloud.uid;
 const ledgerKey='time-ledger-state-v2:'+window.ledgerCloud.uid;
@@ -1105,111 +1084,10 @@ function dot(color){
   const e=element('span',undefined,'dot');
   e.style.setProperty('--pc',color);e.setAttribute('aria-hidden','true');return e;
 }
-function announce(message){$('notice').textContent=message;}
-function pill(id,on){$(id).setAttribute('aria-pressed',String(on));}
-let periods=[],activeId=null,viewAll=false,editId=null,drag=null,chartState=null;
+let chartState=null;
 const enabled=new Set(groups.map(g=>g.key));
 let expandedTrendGroup=null;
-function active(){return periods.find(p=>p.id===activeId);}
-function rangeLabel(p){return p.name||'Period '+letters[p.id];}
 function displayDayHours(h,d){return d?decimal.format(h/d):'—';}
-function latestPeriodBounds({days,offset}){
-  const b=Math.max(first,latest-offset);
-  return {a:Math.max(first,latest-offset-days+1),b};
-}
-function addLatestPeriod(days,offset,name){
-  const relative={days,offset};
-  const {a,b}=latestPeriodBounds(relative);
-  return addPeriod(a,b,name,relative);
-}
-function updateLatestPeriods(){
-  for(const period of periods){
-    if(period.relative)Object.assign(period,latestPeriodBounds(period.relative));
-  }
-}
-function addPeriod(start,end,name,relative){
-  if(periods.length>=maxRanges){
-    announce('Remove a period before adding another.');return false;
-  }
-  if(periods.some(p=>p.a===start&&p.b===end)){
-    const p=periods.find(p=>p.a===start&&p.b===end);
-    activeId=p.id;render();announce(rangeLabel(p)+' is already selected.');return true;
-  }
-  const id=colors.findIndex((_,i)=>!periods.some(p=>p.id===i));
-  const p={id,a:start,b:end,name,relative};
-  periods.push(p);activeId=id;
-  if(start<Math.max(first,last-yearView+1))viewAll=true;
-  render();announce(rangeLabel(p)+' added, '+dateRange(start,end)+'.');return true;
-}
-function removePeriod(p){
-  periods=periods.filter(v=>v.id!==p.id);
-  if(activeId===p.id)activeId=periods.at(-1)?.id??null;
-  render();announce(rangeLabel(p)+' removed.');
-  ($('chips').querySelector('[aria-pressed=true]')||$('addRange')).focus();
-}
-function preceding(){
-  const p=active();
-  if(!p)return;
-  const end=p.a-1;
-  if(end<first)return;
-  addPeriod(Math.max(first,end-(p.b-p.a)),end,'Preceding period');
-}
-function openDateDialog(p){
-  const dialog=$('rangeDialog');
-  editId=p?.id??null;
-  $('rangeTitle').textContent=p?'Edit '+rangeLabel(p).toLowerCase():'Add a period';
-  $('saveRange').textContent=p?'Save dates':'Add period';
-  $('formMessage').textContent='';
-  $('fromDate').value=iso(p?.a??Math.max(first,latest-29));
-  $('toDate').value=iso(p?.b??latest);
-  dialog.showModal();
-}
-function renderPeriods(){
-  const root=$('chips');
-  root.replaceChildren();
-  if(!periods.length)root.append(element('span','No periods selected. Drag on the timeline or add dates to start.','small'));
-  for(const p of periods){
-    const chip=element('div',undefined,'chip'+(p.id===activeId?' active':''));
-    chip.style.setProperty('--pc',colors[p.id]);
-    const activate=button(undefined,'',()=>{
-      activeId=p.id;render();$('chips').querySelector('[aria-pressed=true]').focus();
-    });
-    activate.setAttribute('aria-pressed',String(p.id===activeId));
-    activate.append(dot(colors[p.id]),element('span',rangeLabel(p),'label'),element('span',dateRange(p.a,p.b),'dates'));
-    const remove=button('×','',()=>removePeriod(p));
-    remove.setAttribute('aria-label','Remove '+rangeLabel(p));
-    chip.append(activate,remove);root.append(chip);
-  }
-  if(active())root.append(button('Edit dates','btn quiet',()=>openDateDialog(active())));
-  const atLimit=periods.length===maxRanges;
-  $('addRange').disabled=atLimit;
-  $('clearRanges').disabled=!periods.length;
-  $('priorRange').disabled=atLimit||!active()||active().a<=first;
-  for(const preset of document.querySelectorAll('[data-days]'))preset.disabled=atLimit;
-  $('timelineHelp').textContent=atLimit?'Six periods selected. Remove one to add another.':'Drag across the timeline to add a period. Drag again to compare another.';
-}
-function timelineGroups(){
-  const unproductive=groups.find(group=>/^unproductive\s+leisure$/i.test(group.name.trim()));
-  const preferred=[groups[2],unproductive,groups[0],groups[1],groups[3]].filter(Boolean);
-  return [...new Set([...preferred,...groups])];
-}
-function renderStats(p,s){
-  const content=$('stats');
-  const cards=[
-    ...timelineGroups().map(group=>({
-      name:group.name,value:s?displayDayHours(s.value(group.key),s.days):'—',unit:'h/day',color:group.color
-    }))
-  ];
-  content.style.setProperty('--stat-columns',Math.min(6,cards.length));
-  content.replaceChildren(...cards.map(data=>{
-    const card=element('article',undefined,'stat');
-    card.style.setProperty('--accent',data.color);
-    const number=element('strong',data.value);
-    if(data.unit&&data.value!=='—')number.append(' ',element('span',data.unit,'unit'));
-    card.append(element('div',data.name,'label'),number,element('p',p?rangeLabel(p):'Select a period','detail'));
-    return card;
-  }));
-}
 function headingRow(table,columns){
   const head=table.createTHead(),tr=head.insertRow();
   for(const [i,title] of columns.entries()){
@@ -1477,21 +1355,7 @@ function canvasFrame(canvas){
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);
   return {ctx,width,height};
 }
-function viewport(){
-  return {a:viewAll?first:Math.max(first,last-yearView+1),b:last};
-}
 function pointFor(d,a,b,x,w){return x+w*(d-a)/(b-a+1);}
-function plotBands(ctx,a,b,x,w,top,height){
-  for(const period of periods){
-    const left=Math.max(a,period.a),right=Math.min(b,period.b);
-    if(left>right)continue;
-    const from=pointFor(left,a,b,x,w), to=pointFor(right+1,a,b,x,w);
-    ctx.fillStyle=colors[period.id]+(period.id===activeId?'26':'17');
-    ctx.fillRect(from,top,to-from,height);
-    ctx.fillStyle=colors[period.id];
-    ctx.fillRect(from,top,Math.max(2,to-from),3);
-  }
-}
 const shortChartDate=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 function ticks(ctx,a,b,left,plotWidth,y,formatter=monthFmt){
   const count=Math.max(2,Math.floor(plotWidth/112));
@@ -1501,52 +1365,6 @@ function ticks(ctx,a,b,left,plotWidth,y,formatter=monthFmt){
     ctx.textAlign=i===0?'left':i===count?'right':'center';
     ctx.fillText(formatter.format(date(d)),left+plotWidth*i/count,y);
   }
-}
-function timelineBucket(a,b,width){
-  return Math.max(1,Math.ceil((b-a+1)/Math.min((width-24)/4,214)));
-}
-function renderTimelineLegend(){
-  const legend=$('timelineLegend');
-  legend.replaceChildren();
-  for(const group of timelineGroups()){
-    const label=element('span');
-    label.append(dot(group.color),group.name);legend.append(label);
-  }
-}
-function drawTimeline(){
-  const {ctx,width,height}=canvasFrame($('timeline'));
-  const {a,b}=viewport(),x=12,w=width-24,top=14,baseline=78;
-  if(w<=0)return;
-  plotBands(ctx,a,b,x,w,top,baseline-top+3);
-  const bucket=timelineBucket(a,b,width);
-  const orderedGroups=timelineGroups();
-  for(let start=a;start<=b;start+=bucket){
-    const end=Math.min(b,start+bucket-1);
-    const s=aggregate(start,end);
-    const left=pointFor(start,a,b,x,w);
-    const barWidth=Math.max(1,pointFor(end+1,a,b,x,w)-left-1);
-    if(!s.days){
-      let partial=false;
-      for(let d=start;d<=end;d++)if(datedRecords.has(d))partial=true;
-      if(partial){ctx.fillStyle='#caa66c';ctx.fillRect(left,baseline-5,barWidth,5);}
-      continue;
-    }
-    let bottom=baseline;
-    for(const group of orderedGroups){
-      const height=s.value(group.key)/s.days/24*(baseline-top-5);
-      if(height<=0)continue;
-      ctx.fillStyle=group.color;bottom-=height;
-      ctx.fillRect(left,bottom,barWidth,height);
-    }
-  }
-  ctx.fillStyle=chartTone('#c9d6ca','#556b5e');ctx.fillRect(x,baseline,w,1);
-  if(drag){
-    const begin=Math.min(drag.a,drag.b),end=Math.max(drag.a,drag.b);
-    const left=pointFor(begin,a,b,x,w),rangeW=pointFor(end+1,a,b,x,w)-left;
-    ctx.fillStyle='#1b735547';ctx.fillRect(left,top,rangeW,baseline-top+3);
-    ctx.strokeStyle='#21684a';ctx.lineWidth=1.5;ctx.strokeRect(left+.5,top+.5,Math.max(1,rangeW-1),baseline-top+2);
-  }
-  ticks(ctx,a,b,x,w,height-8);
 }
 function binEnd(start,unit){
   if(unit==='day')return start;
@@ -1597,63 +1415,12 @@ function drawChart(){
   chartState={bins,series,center,width};
 }
 function render(){
-  updateLatestPeriods();
-  renderTrendControls();renderTimelineLegend();
-  pill('yearView',!viewAll);pill('allView',viewAll);
-  const p=active(),s=p?aggregate(p.a,p.b):null;
-  renderPeriods();renderStats(p,s);renderRatingTrend();renderWeekdayRatings();
-  drawTimeline();drawChart();
-}
-function timelineDay(e){
-  const box=$('timeline').getBoundingClientRect(),{a,b}=viewport();
-  return a+Math.floor(clamp((e.clientX-box.left-12)/(box.width-24),0,.999999)*(b-a+1));
+  renderTrendControls();renderRatingTrend();renderWeekdayRatings();drawChart();
 }
 function tooltip(el,body,left,maxWidth){
   el.textContent=body;el.hidden=false;
   el.style.left=clamp(left+10,5,Math.max(5,maxWidth-el.offsetWidth-6))+'px';
 }
-const timeline=$('timeline');
-timeline.addEventListener('pointerdown',e=>{
-  if(e.button!==0||periods.length>=maxRanges)return;
-  const a=timelineDay(e);
-  drag={a,b:a,pointer:e.pointerId,x:e.clientX};
-  timeline.setPointerCapture(e.pointerId);
-  drawTimeline();
-});
-timeline.addEventListener('pointermove',e=>{
-  const d=timelineDay(e);
-  const rect=timeline.getBoundingClientRect();
-  if(drag&&drag.pointer===e.pointerId){drag.b=d;drawTimeline();}
-  const tip=$('timelineTip');
-  if(drag){
-    tooltip(tip,dateRange(Math.min(drag.a,drag.b),Math.max(drag.a,drag.b)),e.clientX-rect.left,rect.width);
-    return;
-  }
-  const {a,b}=viewport(),size=timelineBucket(a,b,rect.width);
-  const start=a+Math.floor((d-a)/size)*size,end=Math.min(b,start+size-1);
-  const summary=aggregate(start,end);
-  tooltip(tip,dateRange(start,end),e.clientX-rect.left,rect.width);
-  if(summary.days){
-    for(const group of groups)tip.append(element('div',group.name+' '+displayDayHours(summary.value(group.key),summary.days)+' h/day'));
-  }else tip.append(element('div','No fully logged days'));
-  tip.style.left=clamp(e.clientX-rect.left+10,5,Math.max(5,rect.width-tip.offsetWidth-6))+'px';
-});
-timeline.addEventListener('pointerup',e=>{
-  if(!drag||drag.pointer!==e.pointerId)return;
-  const s=drag, d=timelineDay(e);drag=null;
-  $('timelineTip').hidden=true;
-  if(Math.abs(e.clientX-s.x)<3){
-    const existing=periods.findLast(p=>p.a<=d&&d<=p.b);
-    if(existing){activeId=existing.id;render();return;}
-  }
-  addPeriod(Math.min(s.a,d),Math.max(s.a,d));
-});
-timeline.addEventListener('lostpointercapture',()=>{if(drag){drag=null;drawTimeline();}});
-timeline.addEventListener('pointercancel',()=>{drag=null;$('timelineTip').hidden=true;drawTimeline();});
-timeline.addEventListener('pointerleave',()=>{$('timelineTip').hidden=true;});
-timeline.addEventListener('keydown',e=>{
-  if((e.key==='Enter'||e.key===' ')&&periods.length<maxRanges){e.preventDefault();openDateDialog();}
-});
 $('trend').addEventListener('pointermove',e=>{
   if(!chartState)return;
   const {bins,series,center,width}=chartState;
@@ -1724,39 +1491,7 @@ $('resetTrend').addEventListener('click',()=>{
   $('chartTip').hidden=true;drawChart();
 });
 
-$('addRange').addEventListener('click',()=>openDateDialog());
-$('priorRange').addEventListener('click',preceding);
-$('clearRanges').addEventListener('click',()=>{
-  periods=[];activeId=null;render();$('addRange').focus();announce('All periods cleared.');
-});
-$('yearView').addEventListener('click',()=>{viewAll=false;render();});
-$('allView').addEventListener('click',()=>{viewAll=true;render();});
 $('granularity').addEventListener('change',drawChart);
-for(const b of document.querySelectorAll('[data-days]')){
-  b.addEventListener('click',()=>addLatestPeriod(Number(b.dataset.days),0,b.textContent));
-}
-for(const id of ['fromDate','toDate']){$(id).min=iso(first);$(id).max=iso(last);}
-$('rangeBounds').textContent='Available dates '+dateRange(first,last);
-$('cancelRange').addEventListener('click',()=>$('rangeDialog').close());
-$('rangeForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const a=parse($('fromDate').value),b=parse($('toDate').value);
-  if(a>b){$('formMessage').textContent='Choose an end date on or after the start date.';return;}
-  if(!Number.isFinite(a)||!Number.isFinite(b)||a<first||b>last){
-    $('formMessage').textContent='Choose dates within the available history.';return;
-  }
-  if(editId===null){
-    if(addPeriod(a,b))$('rangeDialog').close();
-    return;
-  }
-  if(periods.some(r=>r.id!==editId&&r.a===a&&r.b===b)){
-    $('formMessage').textContent='Those dates are already selected.';return;
-  }
-  const p=periods.find(v=>v.id===editId);
-  Object.assign(p,{a,b,name:undefined,relative:undefined});activeId=p.id;
-  if(a<Math.max(first,last-yearView+1))viewAll=true;
-  $('rangeDialog').close();render();$('chips').querySelector('[aria-pressed=true]').focus();announce('Period updated.');
-});
 
 function localToday(){
   const now=new Date();
@@ -2195,8 +1930,6 @@ function updateDateControls(){
   $('sidebarLatest').textContent=complete.length?'Latest complete day '+fmt(latest):'';
   $('coverage').replaceChildren(element('strong','Coverage  '),
     dateRange(first,last)+' · '+integers.format(complete.length)+' full days · '+(currentDays.length-complete.length)+' partial or invalid days excluded.');
-  for(const id of ['fromDate','toDate']){$(id).min=iso(first);$(id).max=iso(last);}
-  $('rangeBounds').textContent='Available dates '+dateRange(first,last);
 }
 function refreshEntryChange(saved,message){
   rebuildLedger();
@@ -2433,10 +2166,9 @@ $('weekdayScope').addEventListener('change',()=>{
 });
 $('weekdayProvisional').addEventListener('change',renderWeekdayRatings);
 
-if(latest-90>=first)addLatestPeriod(90,90,'Previous 90 days');
-addLatestPeriod(90,0,'Latest 90 days');
-const observer=new ResizeObserver(()=>{drawTimeline();drawChart();drawActivityPie();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend();drawDailyRatingsChart();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');});
-observer.observe($('timeline'));observer.observe($('trend'));observer.observe($('activityPie'));observer.observe($('ratingDailyTrend'));
+render();
+const observer=new ResizeObserver(()=>{drawChart();drawActivityPie();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend();drawDailyRatingsChart();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');});
+observer.observe($('trend'));observer.observe($('activityPie'));observer.observe($('ratingDailyTrend'));
 observer.observe($('disciplineCorrelation'));observer.observe($('disciplineTrend'));
 observer.observe($('dailyRatingsChart'));
 observer.observe($('dailyRatingsChartBreakdown'));observer.observe($('disciplineTrendBreakdown'));
@@ -4932,7 +4664,6 @@ $('ledgerChatFileContext').addEventListener('change',()=>{$('ledgerChatFilePerio
 $('ledgerChatOpen').addEventListener('click',()=>{
   const status=$('ledgerChatFileStatus'),scope=$('ledgerChatFilePeriod').value;
   const include=$('ledgerChatFileContext').checked;
-  if(include&&scope==='selection'&&!active()){status.textContent='Select a dashboard date range or choose another chat period.';return;}
   const nonce=crypto.randomUUID(),url=chatOrigin+'/?chat=open&chatWindow=1';
   const child=window.open(url+(include?'&bridge='+nonce:''),'_blank',
     'popup,width=470,height=710'+(include?'':',noopener'));
@@ -5016,9 +4747,7 @@ function appendGoalMessage(role,content){
   log.scrollTop=log.scrollHeight;
 }
 function ledgerChatSummary(scope){
-  const selected=scope==='selection'?active():null;
-  const end=selected?.b??last;
-  const start=selected?.a??(scope==='all'?first:Math.max(first,end-(Number(scope)||30)+1));
+  const end=last,start=scope==='all'?first:Math.max(first,end-(Number(scope)||30)+1);
   const summary=aggregate(start,end),discipline=focusRows();
   const completeInRange=completeDates.filter(day=>day>=start&&day<=end);
   const scoreRows=completeInRange.map(day=>dailyRatings.get(day)?.score).filter(Number.isFinite);
@@ -5078,10 +4807,6 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   if(!chatOnLocalServer||!content||send.disabled)return;
   const message={role:'user',content};
   const scope=$('ledgerChatPeriod').value;
-  if($('ledgerChatContext').checked&&!sharedChatSummary&&scope==='selection'&&!active()){
-    status.textContent='Select a dashboard date range or choose another chat period.';
-    return;
-  }
   const context=$('ledgerChatContext').checked?(sharedChatSummary||ledgerChatSummary(scope)):'';
   const messages=[...ledgerChatMessages.slice(-10),message];
   send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=true;
@@ -5100,10 +4825,10 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['level','checkin','streaks','goalBalance','challenges','sevenDays','weekReview'];
-const halfWidth=new Set(['challenges','sevenDays','ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',checkin:'Daily check-in',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
-  overview:'Activity timeline',periodSummary:'Period summary',dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
+const progressSections=['level','checkin','streaks','goalBalance','challenges','weekReview'];
+const halfWidth=new Set(['ratingTrendCard','weekdayRatings']);
+const dashboardLabels={level:'Level',checkin:'Daily check-in',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
+  dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
@@ -5116,18 +4841,32 @@ const themes=['original','slate','warm','dark'],densities=['comfortable','compac
 function defaultLayout(){
   return {theme:chatOnLocalServer?'dark':'original',density:'comfortable',locked:true,sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
 }
-// Older layouts moved the timeline with the summary, and the four charts together. Each is its own section now.
+// Older layouts moved the four charts together. Each is its own section now.
 function splitSections(rows){
-  if(rows.some(row=>row?.id==='periodSummary'))return rows;
   const charts=rows.find(row=>row?.id==='breakdown'),grouped=charts&&charts.show!==false;
   const weekday=rows.find(row=>row?.id==='weekdayRatings');
   return rows.flatMap(row=>{
-    if(row?.id==='overview')return [row,{...row,id:'periodSummary',label:''}];
     if(row===weekday&&grouped)return [];
     if(row!==charts||!charts)return [row];
     const card=(id,width)=>({id,show:row.show,width});
     return [card('dailyRatingsCard',row.width),card('disciplineCard',row.width),card('ratingTrendCard','half'),...(grouped&&weekday?[{...weekday,width:'half'}]:[])];
   });
+}
+// Sections that are gone. One that shared its row with a gone section takes the whole row.
+const goneSections=['consistency','sevenDays','overview','periodSummary'];
+function fillRows(rows){
+  let run=[];
+  const close=()=>{
+    const left=run.filter(row=>!goneSections.includes(row.id));
+    if(left.length<run.length&&left.length%2)left.at(-1).width='full';
+    run=[];
+  };
+  for(const row of rows){
+    if(!row||row.show===false||!(isDashboard(row.id)||goneSections.includes(row.id)))continue;
+    if(row.width==='half')run.push(row);else close();
+  }
+  close();
+  return rows;
 }
 function readLayout(){
   const defaults=defaultLayout();
@@ -5135,11 +4874,8 @@ function readLayout(){
     const saved=JSON.parse(localStorage.getItem(layoutKey)||'null');
     if(!saved)return defaults;
     const pending=new Map(defaults.sections.map(row=>[row.id,row])),sections=[];
-    // The check-in shared its row with the Consistency card, which is gone: it takes the whole row now.
-    const old=Array.isArray(saved.sections)?saved.sections.findIndex(row=>row?.id==='consistency'):-1;
-    for(const row of old<0?[]:[saved.sections[old-1],saved.sections[old+1]])if(row?.id==='checkin'&&row.width==='half')row.width='full';
     const legacyAnalysisVisible=Array.isArray(saved.sections)&&saved.sections.some(row=>row?.id==='behaviour'&&row.show!==false);
-    if(Array.isArray(saved.sections))for(const row of splitSections(saved.sections)){
+    if(Array.isArray(saved.sections))for(const row of fillRows(splitSections(saved.sections))){
       const base=pending.get(row?.id);
       if(!base)continue;
       pending.delete(row.id);
@@ -5419,7 +5155,7 @@ function routeView(scroll=true){
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
     progress.open(current!=='breakdown'&&location.hash);   // a link to one section shows the overview
-    drawTimeline();drawChart();drawActivityPie();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
+    drawChart();drawActivityPie();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(scroll){
     if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
