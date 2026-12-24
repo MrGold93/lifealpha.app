@@ -33,4 +33,4 @@
 33 | 2026-12-23 | My list in Resources | Mark books, courses and products as wanted, in progress or finished, rate and review them, and add your own. You choose if you share your list.
 34 | 2026-12-23 | New version format | The footer shows the version, such as 1.01.01.23.15: main version, year, month, day since the start, and the update of that day.
 35 | 2026-12-23 | Pop-up samples in Admin | A Celebrations tab in Admin shows a sample of every pop-up: days, ranks, levels, badges, records and streaks.
-40 | 2026-12-23 | Much more in Resources | Many more books, certifications, courses, apps, products, magazines and news for every career field. A click on a book shows who recommends it. Admin lists the affiliate programmes.
+40 | 2026-12-23 | Much more in Resources | Many more books, certifications, courses, apps, products, magazines and news for every career field, all on one page. A click on a book shows who recommends it. Admin lists the affiliate programmes.
