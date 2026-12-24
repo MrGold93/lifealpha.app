@@ -180,14 +180,14 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
   body:has(#insightsView:not([hidden])) main{padding:0!important;max-width:none!important}
   #insightsView{--ink:#17231e;--muted:#41534a;--line:#cbd6cf;--card:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-size:12px}
   #insightsView :is(.summary-tools,.buttons,#resetTrend,.week-numbers){display:none!important}
-  #insightsView .summary-hero{min-height:0;padding:16px 20px;margin-bottom:10px}#insightsView .summary-hero h1{font-size:19px}
+  #insightsView .pg-hero{min-height:0;padding:16px 20px;margin-bottom:10px;break-inside:avoid}#insightsView .summary-head h1{font-size:19px}#insightsView .pg-hero :is(.pg-actions,.pg-link){display:none}
   #insightsView .exec-report{display:block}#insightsView .exec-block{padding:10px 12px;margin-bottom:10px;border-radius:10px}
   #insightsView :is(.exec-block:not(#insightRatingDetail),.card,.exec-tile,.exec-cell,.exec-okr){break-inside:avoid}
   #insightsView h2{break-after:avoid;margin-bottom:8px}
   #insightsView .exec-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#insightsView .exec-tile{padding:8px 9px}#insightsView .exec-value{font-size:20px}
   #insightsView .exec-okrs{grid-template-columns:repeat(3,minmax(0,1fr))}#insightsView .driver-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
   #insightsView .exec-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}#insightsView .exec-cell{min-height:0}#insightsView .exec-cell ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:11.5px}
-  #insightsView .pg-rank{width:88px}#insightsView .summary-level{top:104px;width:88px}#insightsView #summaryCharacter canvas{right:112px}
+  #insightsView .pg-rank{width:88px}
   #insightsView .rating-scatter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#insightsView .rating-scatter-grid .card{padding:8px}
   #insightsView .rating-scatter-grid svg{max-height:170px}#insightsView #disciplineCorrelation{height:170px}
   #insightsView #trend{height:210px}
@@ -219,7 +219,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 /* the head of the summary: the headline, your level and rank, and your character */
 .summary-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}.summary-periods{display:flex;gap:4px;margin-right:auto}.summary-periods .btn{padding:8px 11px}#insightPeriods [aria-pressed=true]{background:#24664e;border-color:#24664e;color:#fff}
 .summary-tools input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
-.summary-hero{margin-bottom:18px}.summary-hero h1{margin:8px 0 12px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
+#summaryCharacter,.summary-head{margin-bottom:18px}.summary-head h1{margin:6px 0 10px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
 #ratingScatterCharts{display:contents}.rating-scatter-grid .card{margin:0}.week-numbers{margin-top:10px}.week-numbers summary{cursor:pointer;font-size:13px;font-weight:600}
 .exec-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .exec-block h2{font-size:16px;margin:0 0 12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
@@ -561,10 +561,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div id="insightPeriods" class="summary-periods" role="group" aria-label="Period to compare"></div>
     <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
   </div>
-  <header class="pg-hero summary-hero"><div class="pg-art"></div>
-    <div class="pg-hero-text"><span class="pg-tag" id="insightReportDate"></span>
-      <h1 id="execHeadline" aria-live="polite"></h1><p id="execScope"></p></div>
-    <div id="summaryCharacter"></div>
+  <div id="summaryCharacter"></div>
+  <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
+    <h1 id="execHeadline" aria-live="polite"></h1><p class="small" id="execScope"></p>
   </header>
   <div class="exec-report" id="execReport">
     <section class="exec-block" aria-labelledby="execKpiTitle">
@@ -2710,7 +2709,7 @@ function renderInsights(){
   if(views.length&&!views.some(v=>v.spec.key===insightType))insightType=views[0].spec.key;
   const selected=views.find(view=>view.spec.key===insightType);
   performanceSpan=selected?.result??{a:Math.max(first,asOf-29),end:asOf,priorA:asOf-59,priorEnd:asOf-30};
-  $('insightReportDate').textContent='Executive summary · '+(selected?.spec.name??'Available history')+' · Through '+fmt(performanceSpan.end);
+  $('insightReportDate').textContent='Executive summary · '+(selected?.spec.name??'Available history');
   $('insightPeriods').replaceChildren(...views.map(({spec})=>{
     const choice=button(spec.short,'btn',()=>{
       insightType=spec.key;renderInsights();

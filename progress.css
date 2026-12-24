@@ -151,6 +151,4 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
 }
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
 .card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
-@media(min-width:621px){#summaryCharacter canvas{right:140px}}
-.summary-level{position:absolute;z-index:2;top:128px;right:22px;width:112px;text-align:center;font-size:14px}.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}
-@media(max-width:620px){.summary-level{top:112px;right:18px;width:82px;font-size:12px}.summary-hero .pg-hero-text{padding-right:92px}}
+.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}

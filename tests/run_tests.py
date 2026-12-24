@@ -188,13 +188,19 @@ async def test_import_plain(browser):
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
     check("report shows 3 OKRs and a 4-part matrix", await p.evaluate("document.querySelectorAll('#execOkrs .exec-okr').length===3&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
-    check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and "Level" in await p.inner_text("#summaryCharacter") and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>100&&!!document.querySelector('#summaryCharacter .rank-badge')"))
+    check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>100&&!!document.querySelector('#summaryCharacter .rank-badge')"))
+    card = "q=>{const c=document.querySelector(q).cloneNode(true);c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));c.querySelectorAll('canvas').forEach(n=>{n.removeAttribute('width');n.removeAttribute('height');n.removeAttribute('style')});return c.innerHTML.replace(/url\\(#[^)]*\\)/g,'')}"
+    in_report = await p.evaluate(card, "#summaryCharacter .pg-hero")
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.evaluate("document.getElementById('progressLatest').click()"); await p.wait_for_timeout(300)
+    same = [await p.evaluate(card, "#pgProfile"), in_report]
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(800)
+    check("report shows the same character card as the Dashboard", same[0] == same[1], str(next(((x[i-60:i+80], y[i-60:i+80]) for x, y in [same] for i in range(60, len(x)) if x[i] != y[i:i+1]), '')))
     heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle", "#execOkrTitle")]
     check("report spells out KPI, KRI and OKR", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)", "Objectives and key results (OKRs)"), heads)), str(heads))
     matrix = await p.inner_text("#execMatrix")
     check("matrix covers 8 areas with a next step", await p.locator("#execMatrix .exec-cell-top").count() == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
     titles = await p.locator("#insightsView h2").all_inner_texts()
-    check("report says everything once", len(titles) == len(set(titles)) == 7 and not await p.locator("#insightsView details[open]").count(), str(titles))
+    check("report says everything once", len(titles) == len(set(titles)) == 8 and not await p.locator("#insightsView details[open]").count(), str(titles))
     # Export PDF: light colours, a file name with the date, no controls, and everything as before afterwards
     look = "()=>[document.body.dataset.theme,document.title]"; before = await p.evaluate(look)
     await p.emulate_media(media="print"); await p.evaluate("dispatchEvent(new Event('beforeprint'))"); during = await p.evaluate(look)
