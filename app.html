@@ -4901,14 +4901,32 @@ window.currentRank=()=>progress.rank();
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
 // A double click on a card opens the page with the data behind it.
-const cardPages={streaks:['entry','Data'],goalBalance:['goals','Goals'],challenges:['goals','Goals'],weekReview:['insights','Insights'],dailyRatingsCard:['ratings','Daily ratings'],
-  disciplineCard:['focus','Discipline'],ratingTrendCard:['ratings','Daily ratings'],weekdayRatings:['ratings','Daily ratings'],disciplineInsightsCard:['focus','Discipline']};
-for(const [id,[page,name]] of Object.entries(cardPages)){
+// The last value is the part of that page with the card's own data.
+const cardPages={streaks:['entry','Data','entryDate'],
+  goalBalance:['goals','Goals','starForm'],
+  challenges:['goals','Goals','challengeForm'],
+  weekReview:['insights','Insights','insightDetailTitle'],
+  dailyRatingsCard:['ratings','Daily ratings','dailyRatingsChart'],
+  ratingTrendCard:['ratings','Daily ratings','dailyRatingsChart'],
+  weekdayRatings:['ratings','Daily ratings','ratingTitle'],
+  disciplineCard:['focus','Discipline','disciplineTrend'],
+  disciplineInsightsCard:['focus','Discipline','focusHistoryTitle']};
+function showCardData(id){
+  const target=$(id).closest('.card')??$(id),details=target.closest('details');
+  if(details)details.open=true;
+  const bring=()=>target.scrollIntoView({block:target.offsetHeight>innerHeight*.8?'start':'center',behavior:'instant'});
+  bring();setTimeout(bring,150);   // again after the page's own scroll to its top
+  target.classList.remove('card-found');
+  void target.offsetWidth;   // starts the highlight again on a second visit
+  target.classList.add('card-found');
+}
+for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
   card.addEventListener('dblclick',event=>{
     if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
     getSelection().removeAllRanges();   // a double click also selects a word
+    addEventListener('hashchange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
     location.hash='#'+page;
   });
 }

@@ -521,19 +521,25 @@ async def test_double_click(browser):
     errors = []; p = await new_page(browser, errors)
     await sign_up(p, "double@example.com")
     pages = {"streaks": "entry", "goalBalance": "goals", "challenges": "goals", "weekReview": "insights", "dailyRatingsCard": "ratings", "disciplineCard": "focus", "ratingTrendCard": "ratings", "weekdayRatings": "ratings"}
-    opened = {}
+    parts = {"streaks": "entryDate", "goalBalance": "starTitle", "challenges": "challengeTitle", "weekReview": "insightDetailTitle", "dailyRatingsCard": "dailyRatingsChartTitle", "disciplineCard": "disciplineTrendTitle", "ratingTrendCard": "dailyRatingsChartTitle", "weekdayRatings": "ratingTitle"}
+    seen = "id=>{const n=document.getElementById(id),r=n.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight&&!!n.closest('.card-found')}"
+    opened, missed = {}, []
     for card in pages:
         await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
         await p.locator(f"#{card} h2").first.dblclick(); await p.wait_for_timeout(200)
         opened[card] = p.url.split("#")[1]
+        await p.wait_for_timeout(300)
+        if not await p.evaluate(seen, parts[card]): missed.append((card, await p.evaluate("id=>{const n=document.getElementById(id),r=n.getBoundingClientRect(),c=n.closest('.card');return [r.top,r.bottom,innerHeight,c.offsetHeight,c.className,scrollY]}", parts[card])))
     check("double click: every card opens its data", opened == pages, str(opened))
+    check("double click: the right part of the page is in view", not missed, str(missed))
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     check("double click: no extra buttons", not await p.locator("#dashboardSections a.btn").count())
     await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
     check("double click: a button keeps its own click", p.url.endswith("#breakdown")); await p.click("#closeProgressDialog")
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400)
     await p.dispatch_event("#disciplineInsightsTitle", "dblclick"); await p.wait_for_timeout(200)
-    check("double click: also in Insights", p.url.endswith("#focus"))
+    await p.wait_for_timeout(300)
+    check("double click: also in Insights", p.url.endswith("#focus") and await p.evaluate(seen, "focusHistoryTitle"))
     check("no page errors (double click)", not errors, str(errors)); await p.close()
 
 async def test_versions(browser):
