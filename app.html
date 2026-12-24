@@ -718,8 +718,8 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div id="insightPatterns" class="insight-signals"></div>
       <p class="tip">These are observed associations from the time log. Workload and schedule can influence the results.</p>
     </section>
-    <section aria-labelledby="disciplineInsightsTitle">
-      <div class="heading"><div><h2 id="disciplineInsightsTitle">Discipline insights</h2><p id="disciplineInsightScope"></p></div><a class="btn" href="#focus">View discipline log</a></div>
+    <section id="disciplineInsightsCard" aria-labelledby="disciplineInsightsTitle">
+      <div class="heading"><div><h2 id="disciplineInsightsTitle">Discipline insights</h2><p id="disciplineInsightScope"></p></div></div>
       <div id="disciplineInsights" class="insight-signals"></div>
     </section>
     </div></section>
@@ -4698,6 +4698,18 @@ window.currentRank=()=>progress.rank();
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
 window.welcome=()=>progress.welcome();
+// A double click on a card opens the page with the data behind it.
+const cardPages={streaks:['entry','Data'],goalBalance:['goals','Goals'],challenges:['goals','Goals'],weekReview:['insights','Insights'],dailyRatingsCard:['ratings','Daily ratings'],
+  disciplineCard:['focus','Discipline'],ratingTrendCard:['ratings','Daily ratings'],weekdayRatings:['ratings','Daily ratings'],disciplineInsightsCard:['focus','Discipline']};
+for(const [id,[page,name]] of Object.entries(cardPages)){
+  const card=$(id);
+  card.classList.add('opens-page');card.title='Double-click to open '+name;
+  card.addEventListener('dblclick',event=>{
+    if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
+    getSelection().removeAllRanges();   // a double click also selects a word
+    location.hash='#'+page;
+  });
+}
 window.useRankCurve=curve=>progress.useRankCurve(curve);
 window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
 function showSharedChatSummary(){
