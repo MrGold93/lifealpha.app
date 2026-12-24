@@ -691,8 +691,8 @@ async def test_years_by_activity(browser):
     await p.select_option("#progressYears", "all"); await p.wait_for_timeout(200)
     groups = await p.evaluate("[...document.querySelectorAll('.pg-by-year')].map(g=>[...g.rows].map(r=>[...r.cells].map(c=>c.innerText.trim())))")
     check("years: the highest total first, and the newest year first", groups == [
-        [[name["2.04"], "88", "52.4%"], ["2024", "24", "100%"], ["2023", "8", "16.7%"], ["2022", "56", "58.3%"]],
-        [[name["1.03"], "80", "47.6%"], ["2024", "0", "0%"], ["2023", "40", "83.3%"], ["2022", "40", "41.7%"]]], str(groups))
+        [[name["2.04"], "88", "12.6", "52.4%"], ["2024", "24", "24", "100%"], ["2023", "8", "4", "16.7%"], ["2022", "56", "14", "58.3%"]],
+        [[name["1.03"], "80", "11.4", "47.6%"], ["2024", "0", "0", "0%"], ["2023", "40", "20", "83.3%"], ["2022", "40", "10", "41.7%"]]], str(groups))
     widths = await p.evaluate("[...document.querySelectorAll('.pg-by-year .pg-bar i')].map(i=>Math.round(i.getBoundingClientRect().width/i.parentNode.getBoundingClientRect().width*100))")
     check("years: all bars share one scale", widths == [43, 14, 100, 0, 71, 71], str(widths))
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
