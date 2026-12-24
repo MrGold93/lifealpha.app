@@ -800,7 +800,9 @@ async def test_years_by_activity(browser):
         [[name["2.04"], "12.6", "88", "52.4%"], ["2024", "24", "24", "100%"], ["2023", "4", "8", "16.7%"], ["2022", "14", "56", "58.3%"]],
         [[name["1.03"], "11.4", "80", "47.6%"], ["2024", "0", "0", "0%"], ["2023", "20", "40", "83.3%"], ["2022", "10", "40", "41.7%"]]], str(groups))
     widths = await p.evaluate("[...document.querySelectorAll('.pg-by-year tr:not([hidden]) .pg-bar i')].map(i=>Math.round(i.getBoundingClientRect().width/i.parentNode.getBoundingClientRect().width*100))")
-    check("years: all bars share one scale", widths == [43, 14, 100, 0, 71, 71], str(widths))
+    check("years: every bar is the average of a day, on one scale", widths == [100, 17, 58, 0, 83, 42], str(widths))
+    ratio = await p.evaluate("[...document.querySelectorAll('.pg-by-year tr')].filter(r=>r.querySelector('.pg-bar')).map(r=>parseFloat(r.querySelector('.pg-bar i').style.width)/Number(r.cells[1].innerText||r.cells[1].textContent)).filter(Number.isFinite)")
+    check("quarters: their bars are averages of a day too, on the same scale", len(ratio) == 10 and max(ratio) - min(ratio) < .01, str(ratio))
     await p.locator(".pg-by-year").nth(1).locator("[data-act=quarters]").nth(1).click()
     quarter = await p.evaluate("[...document.querySelectorAll('#pgYear .pg-quarter')].filter(r=>r.offsetParent).map(r=>[...r.cells].map(c=>c.innerText.trim()))")
     check("quarters: a year in All history opens on its own", quarter == [["Q1", "20", "40", "83.3%"]], str(quarter))
