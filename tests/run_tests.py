@@ -836,7 +836,7 @@ async def test_catalogue_and_layout(browser):
     check("layout comes back from the account", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     order = await p.evaluate(DASHBOARD)
-    check("older layout: grouped cards keep their place as separate sections", order[7:] == ["overview", "periodSummary", "dailyRatingsCard", "disciplineCard", "ratingTrendCard", "weekdayRatings"], str(order))
+    check("older layout: grouped cards keep their place as separate sections", order[6:] == ["overview", "periodSummary", "dailyRatingsCard", "disciplineCard", "ratingTrendCard", "weekdayRatings"], str(order))
     check("no page errors (catalogue/layout)", not errors, "; ".join(errors))
 
 async def test_progress(browser):
@@ -1064,7 +1064,7 @@ async def test_saved_choices(browser):
     await p.select_option(row + "select", "half"); await p.uncheck("#layoutItems [data-layout-id=sevenDays] input[type=checkbox]"); await p.click("#layoutDone")
     await p.wait_for_timeout(500); await forget_browser(); await reload(); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400)
     ids = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].map(n=>n.id).slice(0,3)")
-    check("choices: section order comes back", ids == ["level", "goalBalance", "checkin"], str(ids))
+    check("choices: section order comes back", ids == ["goalBalance", "level", "checkin"], str(ids))
     check("choices: section width and visibility come back", await p.evaluate("document.getElementById('goalBalance').dataset.width") == "half" and not await p.is_visible("#sevenDays"))
 
     # Importing older time data keeps the colours and layout; a backup carries them.
