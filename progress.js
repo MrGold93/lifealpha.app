@@ -583,25 +583,26 @@ function annualReport(year, earned) {
   const opener = name => `<button type="button" class="pg-open" data-act="quarters" aria-expanded="false" title="Show the quarters">${name}</button>`
   const byQuarter = (a, year, scale, shade) => [...quarters.keys()].filter(key => key.startsWith(year + ' ')).sort().reverse().map(key => {
     const hours = a.quarters.get(key) || 0
-    return line(`<span class="pg-year-bar"${shade}>${key.slice(5)}${bar(hours / scale)}</span>`, hours, quarters.get(key), ' class="pg-quarter" hidden')
+    return line(`<span class="pg-year-bar"${shade}>${key.slice(5)}${bar(hours / quarters.get(key) * 24 / scale)}</span>`, hours, quarters.get(key), ' class="pg-quarter" hidden')
   }).join('')
-  // One scale for all bars, so that years and activities can be compared.
-  const longest = Math.max(...times.flatMap(a => [...a.years.values()]))
+  // Every bar is the average of a day, on one scale, so that years, quarters and activities can be compared.
+  const averages = (hours, days) => [...hours].map(([key, sum]) => sum / days.get(key) * 24)
+  const longest = Math.max(...times.flatMap(a => [...averages(a.years, logged), ...averages(a.quarters, quarters)]))
   const byYear = a => years.map((y, i) => {
     const hours = a.years.get(y) || 0
     const shade = ` style="--shade:${100 - 60 * i / (years.length - 1)}%"`
-    return line(`<span class="pg-year-bar"${shade}>${opener(y)}${bar(hours / longest)}</span>`, hours, logged.get(y)) + byQuarter(a, y, longest, shade)
+    return line(`<span class="pg-year-bar"${shade}>${opener(y)}${bar(hours / logged.get(y) * 24 / longest)}</span>`, hours, logged.get(y)) + byQuarter(a, y, longest, shade)
   }).join('')
   const activityRows = times.filter(a => a.hours > 0).map(a => years.length
     ? `<tbody class="pg-by-year">${line(escapeText(a.name), a.hours, total)}${byYear(a)}</tbody>`
-    : line(opener(escapeText(a.name)) + bar(a.hours / total), a.hours, total) + byQuarter(a, [...logged.keys()][0], total, '')).join('')
+    : line(opener(escapeText(a.name)) + bar(a.hours / total), a.hours, total) + byQuarter(a, [...logged.keys()][0], 24, '')).join('')
   return `<section class="card" id="pgYear"><div class="heading"><h2>${year === 'all' ? 'All history' : year + ' in review'}</h2><p>${period.length} complete days · ${ledger.fmt(period[0].day)} – ${ledger.fmt(period.at(-1).day)}</p></div>
   <div class="pg-summary"><article><h3>Daily averages</h3><div class="pg-stats">
   ${stat('Productive', number(productive) + ' h')}${stat('Rating', number(mean(period, 'rating')) + '%')}${stat('Sleep', number(mean(period, 'sleep')) + ' h')}${stat('Family', number(mean(period, 'family')) + ' h')}</div></article>
   <article><h3>Period totals</h3><div class="pg-stats">${stat('Productive', number(productive * period.length) + ' h')}${stat('Gaming', number(mean(period, 'gaming') * period.length) + ' h')}${stat('Screen on', number(screen) + ' h')}</div></article></div>
   <p>Screen on includes all activities marked Screen on (${number(screen / total * 100)}% of logged time). Highest rating: ${number(best.rating)}% on ${ledger.fmt(best.day)}.</p>
   <p class="small">Click ${years.length ? 'a year' : 'an activity'} to see its quarters.</p>
-  ${years.length ? '<p class="small">Every bar shows the hours in that year. Hours a day and the share count only the days logged in that year, so years with fewer logged days can be compared too.</p>' : ''}
+  ${years.length ? '<p class="small">Every bar shows the average hours a day, counting only the logged days.</p>' : ''}
   <div class="table-scroll"><table class="pg-table"><thead><tr><th>Activity</th><th>Hours a day</th><th>Total hours</th><th>Share</th></tr></thead>${years.length ? activityRows : `<tbody>${activityRows}</tbody>`}<tfoot><tr><th>Total</th><td>24</td><td>${number(total)}</td><td>100%</td></tr></tfoot></table></div></section>${records(period, earned)}`
 }
 function records(period, earned) {
