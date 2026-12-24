@@ -187,7 +187,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
   #insightsView .exec-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#insightsView .exec-tile{padding:8px 9px}#insightsView .exec-value{font-size:20px}
   #insightsView .exec-okrs{grid-template-columns:repeat(3,minmax(0,1fr))}#insightsView .driver-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
   #insightsView .exec-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}#insightsView .exec-cell{min-height:0}#insightsView .exec-cell ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:11.5px}
-  #insightsView .pg-rank{width:88px}
+  #insightsView .pg-rank{width:88px}#rangeCompare :is(th,td){padding:3px 8px;font-size:11.5px}
   #insightsView .rating-scatter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#insightsView .rating-scatter-grid .card{padding:8px}
   #insightsView .rating-scatter-grid svg{max-height:170px}#insightsView #disciplineCorrelation{height:170px}
   #insightsView #trend{height:210px}
@@ -218,7 +218,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 .exec-report{display:grid;gap:18px;margin-bottom:18px}
 /* the head of the summary: the headline, your level and rank, and your character */
 .summary-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}.summary-periods{display:flex;gap:4px;margin-right:auto}.summary-periods .btn{padding:8px 11px}#insightPeriods [aria-pressed=true]{background:#24664e;border-color:#24664e;color:#fff}
-.focus-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:6px 0;font-size:17px}.focus-line b{color:#2f9a68}#execFocus{margin-bottom:18px}.range-scroll{overflow-x:auto}#rangeCompare :is(th,td):not(:first-child){text-align:right}#rangeCompare :is(th,td):last-child{font-weight:700}
+.focus-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:6px 0;font-size:17px}.focus-line b{color:#2f9a68}:is(#execFocus,#rangeCompare){margin-bottom:18px}.range-scroll{overflow-x:auto}#rangeCompare :is(th,td):not(:first-child){text-align:right}#rangeCompare :is(th,td):last-child{font-weight:700}
 .top-rated-years{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}.top-rated-years li{display:grid;grid-template-columns:3em minmax(0,1fr) 11em;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.top-rated-year-count{text-align:right}
 .summary-tools :is(input,select){border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 #summaryCharacter,.summary-head{margin-bottom:18px}.summary-head h1{margin:6px 0 10px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
@@ -569,6 +569,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <h1 id="execHeadline" aria-live="polite"></h1><p class="small" id="execScope"></p>
   </header>
   <section class="exec-block" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
+  <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress</span></h2>
@@ -588,7 +589,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <p class="small" id="driverNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
-    <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
       <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by target and trend"></div>
