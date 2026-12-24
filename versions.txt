@@ -52,3 +52,4 @@
 53 | 2026-12-24 | Week over week from the last 7 days | Week over week compares the last 7 days with the three periods of 7 days before them, instead of calendar weeks.
 54 | 2026-12-24 | Choose your streaks | In Goals you choose the activities and goals whose streaks the Dashboard shows.
 55 | 2026-12-24 | Week over week as a graph | The Dashboard shows week over week as a graph only. The table and the words about it are in Insights, a double click away.
+56 | 2026-12-24 | Simpler Streaks | Each streak is one line on the Dashboard: the last 30 days, the current streak and the best one. Weeks in a row and the rules are in Goals.

@@ -874,11 +874,17 @@ async def test_streaks(browser):
     await p.set_input_files("#importFile", str(TMP / "streaks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     iso = lambda d: (datetime.date(1970,1,1) + datetime.timedelta(days=d)).isoformat()
+    same = []
     async def on(day):
         await p.evaluate("d=>{const n=document.getElementById('progressDay');n.value=d;n.dispatchEvent(new Event('change',{bubbles:true}))}", iso(day)); await p.wait_for_timeout(150)
         data = await p.evaluate("""[...document.querySelectorAll('.pg-streak')].map(n=>[n.querySelector('b').textContent.replace(/^\\S+ /,''),
-          [...n.querySelectorAll('strong')].map(s=>parseInt(s.textContent)).concat(n.querySelectorAll('.on').length),n.querySelector('.pg-streak-name small').textContent])""")
-        return {name: values for name, values, _ in data}, {name: status for name, _, status in data}
+          [n.querySelector('strong').textContent,n.querySelector('.pg-streak-count small').textContent.replace('Best ','')].map(t=>parseInt(t)).concat(n.querySelectorAll('.on').length),n.querySelector('.sr').textContent])""")
+        # Goals has the same numbers, and the weeks in a row
+        await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300)
+        table = await p.evaluate("[...document.querySelectorAll('.streak-choice tbody tr')].map(n=>[...n.querySelectorAll('td')].slice(0,4).map(c=>parseInt(c.textContent)))")
+        await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
+        same.append([[a, b, d] for a, b, _, d in table] == [values for _, values, _ in data])
+        return {name: values[:2] + [row[2], values[2]] for (name, values, _), row in zip(data, table)}, {name: status for name, _, status in data}
     # current days, best days, weeks in a row, days in the last 30
     values, status = await on(end)
     expected = {"Logging": [39, 39, 6, 29], "Any productive activity": [5, 34, 6, 29], "Working": [5, 34, 6, 29], "Creating": [1, 1, 1, 1],
@@ -907,8 +913,10 @@ async def test_streaks(browser):
     names = lambda: p.evaluate("[...document.querySelectorAll('.pg-streak b')].map(n=>n.textContent.replace(/^\\S+ /,''))")
     async def choice(page):
         await p.evaluate("h=>{location.hash=h}", page); await p.wait_for_timeout(400)
-    before, _ = await on(end); await p.click("#editStreaks"); await p.wait_for_timeout(600)
-    check("streaks: the link opens the choice in Goals", await p.evaluate("(()=>{const r=document.getElementById('goalStreaks').getBoundingClientRect();return location.hash==='#goals'&&r.top>=0&&r.bottom<=innerHeight})()"))
+    before, _ = await on(end); check("streaks: Goals and the Dashboard have the same numbers", all(same), str(same))
+    check("streaks: the Dashboard has one short line each", not await p.locator("#pgStreaks :is(p,a)").count() and await p.evaluate("[...document.querySelectorAll('.pg-streak')].every(n=>n.offsetHeight<50)"))
+    await p.dblclick("#pgStreaks h2"); await p.wait_for_timeout(600)
+    check("streaks: a double click opens the choice in Goals", await p.evaluate("(()=>{const r=document.getElementById('goalStreaks').getBoundingClientRect();return location.hash==='#goals'&&r.top>=0&&r.bottom<=innerHeight})()"))
     await p.click("[data-streak-remove='1.06']"); await p.click("[data-streak-remove=log]"); await p.select_option("#addStreak", "2.04")
     options = await p.locator("#addStreak option").all_inner_texts()
     check("streaks: a chosen one is not offered again", any("Logging" in o for o in options) and not any("Gaming" in o for o in options), str(options))

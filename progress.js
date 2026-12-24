@@ -257,45 +257,47 @@ function streakOf(key, end) {
   return { current, longest, longestEnd: due[longestEnd] ?? null, last: due[last] ?? null, start: due[longestEnd - longest + 1], days: [...met] }
 }
 const weekIndex = day => Math.floor((day + 3) / 7)   // weeks start on Monday
-function streaks() {
-  const plural = (n, unit) => `${number(n)} <span>${n === 1 ? unit : unit + 's'}</span>`
-  const when = selected === today ? 'today' : 'on ' + ledger.fmt(selected)
-  const items = shownStreaks().map(([name, icon, key]) => {
-    const { current, longest, longestEnd, last, days } = streakOf(key, selected)
-    const weeks = ledger.loggingStreaks([...new Set(days.map(weekIndex))], weekIndex(selected))
-    const done = last === selected, recent = new Set(days.filter(day => day > selected - 30))
-    const status = done ? '✓ Done ' + when : current ? (selected === today ? 'Not yet today. Log it to keep the streak.' : 'Not ' + when) : last === null ? 'Not logged yet' : 'Last on ' + ledger.fmt(last)
-    const cells = Array.from({ length: 30 }, (_, i) => `<i class="${recent.has(selected - 29 + i) ? 'on' : ''}"></i>`).join('')
-    return `<div class="pg-streak"><div class="pg-streak-name"><b>${icon} ${escapeText(name)}</b><small class="${done ? 'pg-good' : current ? 'pg-gold' : ''}">${status}</small></div>
-    <div class="pg-stats">${stat(current > 1 && current === longest ? 'Current · your best' : 'Current', plural(current, 'day'))}${stat(longest ? 'Best · ' + ledger.fmt(longestEnd).replace(/^\d+ /, '') : 'Best', plural(longest, 'day'))}${stat('Weeks in a row', plural(weeks.current, 'week'))}</div>
-    <div class="pg-streak-days"><div role="img" aria-label="${recent.size} of the last 30 days">${cells}</div><small>${recent.size} of the last 30 days</small></div></div>`
-  }).join('')
-  return `<section class="card" id="pgStreaks"><div class="heading"><div><h2>Streaks</h2><p>Days in a row, through ${ledger.fmt(selected)}. An activity counts from 30 minutes a day, a goal when it is met, logging when all 48 slots are filled, and discipline when J.R., Focus and N.R. add up to more than zero. A week counts with at least one such day. <a href="#goals" id="editStreaks">Choose them in Goals</a></p></div></div>${items || '<p>No streaks chosen.</p>'}</section>`
+function streakDetail([name, icon, key]) {
+  const { current, longest, longestEnd, last, days } = streakOf(key, selected)
+  const when = selected === today ? 'today' : 'on ' + ledger.fmt(selected), done = last === selected
+  return { name: icon + ' ' + escapeText(name), current, longest, longestEnd, tone: done ? 'pg-good' : current ? 'pg-gold' : '',
+    weeks: ledger.loggingStreaks([...new Set(days.map(weekIndex))], weekIndex(selected)).current,
+    recent: new Set(days.filter(day => day > selected - 30)),
+    status: done ? '✓ Done ' + when : current ? (selected === today ? 'Not yet today. Log it to keep the streak.' : 'Not ' + when) : last === null ? 'Not logged yet' : 'Last on ' + ledger.fmt(last) }
 }
-// The choice of streaks, in Goals.
+// One line per streak on the Dashboard: the last 30 days, the current streak and the best one. Everything else is in Goals.
+function streaks() {
+  const items = shownStreaks().map(streakDetail).map(({ name, current, longest, tone, recent, status }) => {
+    const cells = Array.from({ length: 30 }, (_, i) => `<i class="${recent.has(selected - 29 + i) ? 'on' : ''}"></i>`).join('')
+    return `<div class="pg-streak" title="${status}"><b>${name}</b><div class="pg-streak-days" role="img" aria-label="${recent.size} of the last 30 days">${cells}</div>
+    <div class="pg-streak-count"><strong class="${tone}">${number(current)} <span>${current === 1 ? 'day' : 'days'}</span></strong><small>Best ${number(longest)}</small><span class="sr">${status}</span></div></div>`
+  }).join('')
+  return `<section class="card" id="pgStreaks"><h2>Streaks</h2>${items || '<p>No streaks chosen.</p>'}</section>`
+}
+// The choice of streaks, in Goals, with all their numbers.
 function renderStreaks() {
+  refresh()
   const shown = shownStreaks(), option = row => `<option value="${escapeText(streakKey(row))}">${row[1]} ${escapeText(row[0])}</option>`
   const free = rows => rows.filter(row => !shown.some(other => streakKey(other) === streakKey(row))).map(option).join('')
   const activities = free(activityStreaks()), goals = free(goalStreaks())
+  const lines = shown.map(row => {
+    const { name, current, longest, longestEnd, tone, weeks, recent } = streakDetail(row)
+    return `<tr><th scope="row">${name}</th><td class="${tone}">${number(current)}</td><td>${number(longest)}${longest ? ` <small>${ledger.fmt(longestEnd).replace(/^\d+ /, '')}</small>` : ''}</td><td>${number(weeks)}</td><td>${recent.size}</td>
+    <td><button type="button" data-streak-remove="${escapeText(streakKey(row))}" aria-label="Remove the ${escapeText(row[0])} streak">×</button></td></tr>`
+  }).join('')
   el('goalStreaks').innerHTML = `<section class="card" aria-labelledby="streakSettingsTitle"><div class="heading"><div><h2 id="streakSettingsTitle">Streaks</h2><p>Choose the activities and goals whose streaks the Dashboard shows.</p></div>
     <select id="addStreak" aria-label="Add a streak"${activities || goals ? '' : ' disabled'}><option value="">+ Add a streak</option>${activities && `<optgroup label="Activities">${activities}</optgroup>`}${goals && `<optgroup label="Your goals">${goals}</optgroup>`}</select></div>
-    <ul class="streak-choice">${shown.map(row => `<li>${row[1]} ${escapeText(row[0])}<button type="button" data-streak-remove="${escapeText(streakKey(row))}" aria-label="Remove the ${escapeText(row[0])} streak">×</button></li>`).join('') || '<li>No streaks chosen</li>'}</ul></section>`
+    ${lines ? `<div class="table-scroll"><table class="pg-table streak-choice"><thead><tr><th>Streak</th><th>Days now</th><th>Best</th><th>Weeks in a row</th><th>Last 30 days</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${lines}</tbody></table></div>
+    <p>An activity counts from 30 minutes a day, a goal when it is met, logging when all 48 slots are filled, and discipline when J.R., Focus and N.R. add up to more than zero. A week counts with at least one such day.</p>` : '<p>No streaks chosen</p>'}</section>`
 }
 // Removing a streak only hides it. Its days stay in the time log, so it is complete again when it is added back.
 function changeStreaks(change) {
   settings.streaks = change(shownStreaks().map(streakKey))
   save()
   renderStreaks()
-  refresh()
   before = achievements()
   el('addStreak').focus()
 }
-// The link on the Dashboard opens Goals at this choice, once the page is shown.
-el('dashboardView').addEventListener('click', event => {
-  if (!event.target.closest('#editStreaks')) return
-  const show = () => el('goalStreaks').scrollIntoView({ block: 'center', behavior: 'instant' })
-  addEventListener('hashchange', () => { requestAnimationFrame(show); setTimeout(show, 150) }, { once: true })   // the second one after the page's own scroll to its top
-})
 el('goalStreaks').addEventListener('click', event => {
   const key = event.target.closest('[data-streak-remove]')?.dataset.streakRemove
   if (key) changeStreaks(keys => keys.filter(k => k !== key))
