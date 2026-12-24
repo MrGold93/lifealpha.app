@@ -471,7 +471,8 @@ window.lifeAlphaResources = {
       // "Every year" and the like say when, not who: then the title is the name on the picture.
       if (kind !== 'book') { box.classList.add('pictured'); box.append(window.resourcePicture({ kind, title, name: /^every |, every |^conferences /i.test(by) ? title : by || title, address: href })) }
       box.append(el('h3', title))
-      if (by) box.append(el('p', by, 'small'))
+      // A provider that is written on the picture is not repeated below it.
+      if (by) box.append(el('p', by, box.querySelector('.item-picture b')?.textContent === by ? 'sr' : 'small'))
       box.append(el('p', why), mine.controls({ kind, name: title, by }), link)
       return box
     }
