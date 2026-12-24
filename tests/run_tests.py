@@ -793,6 +793,8 @@ async def test_years_by_activity(browser):
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.click("#progressTabs [data-tab=year]"); await p.wait_for_timeout(200)
     check("years: one year has one bar per activity", not await p.locator(".pg-by-year").count() and await p.locator("#pgYear tbody tr:visible").count() == 1)
     await p.click("#pgYear [data-act=quarters]"); quarter = await p.evaluate("[...document.querySelectorAll('#pgYear .pg-quarter')].filter(r=>r.offsetParent).map(r=>[...r.cells].map(c=>c.innerText.trim()))")
+    starts = await p.evaluate("[...document.querySelectorAll('#pgYear .pg-bar')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return Math.round(r.left)+'/'+Math.round(r.width)})")
+    check("quarters: their bars start and end where the bar of the year does", len(starts) == 2 and len(set(starts)) == 1, str(starts))
     check("quarters: a click on an activity opens them for one year", quarter == [["Q1", "24", "24", "100%"]], str(quarter))
     await p.select_option("#progressYears", "all"); await p.wait_for_timeout(200)
     groups = await p.evaluate("[...document.querySelectorAll('.pg-by-year')].map(g=>[...g.rows].filter(r=>!r.hidden).map(r=>[...r.cells].map(c=>c.innerText.trim())))")
