@@ -53,4 +53,4 @@
 54 | 2026-12-24 | Choose your streaks | In Goals you choose the activities and goals whose streaks the Dashboard shows.
 55 | 2026-12-24 | Week over week as a graph | The Dashboard shows week over week as a graph only. The table and the words about it are in Insights, a double click away.
 56 | 2026-12-24 | Simpler Streaks | Each streak is one line on the Dashboard: the last 30 days, the current streak and the best one. Weeks in a row and the rules are in Goals.
-57 | 2026-12-24 | Insights as an executive summary | One page without repeats: your character, KPIs, KRIs, OKRs, what to do, the week, correlations and trends. Export PDF prints it on A4.
+57 | 2026-12-24 | Insights as an executive summary | One page without repeats: your character, one focus, KPIs, KRIs, OKRs, what to do, the week, correlations, best days and trends. Any quarter or year side by side with the ones before, and as a PDF.

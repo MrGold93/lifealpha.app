@@ -924,13 +924,15 @@ return {
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   renderStarGoals,
   renderStreaks,
-  // The head of Insights: the person's character, level and rank on that day.
+  // The head of Insights: the same card as on the Dashboard, for that day.
   renderSummary(date) {
     refresh()
-    const history = rows.filter(r => r.day <= date), { level } = levelFor(experience(history, date).total, history.length)
-    el('summaryCharacter').innerHTML = `<b class="summary-level">Level ${level}</b>${rankBadge(date)}<canvas width="720" height="580" aria-label="Your character"></canvas>`
-    el('summaryCharacter').querySelector('.pg-rank').onclick = () => showRanks(date)
-    figures.mountCharacter(el('summaryCharacter').querySelector('canvas'), settings, medals(history, date).pins)
+    const box = el('summaryCharacter'), history = rows.filter(r => r.day <= date), { total } = experience(history, date)
+    box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
+    const redraw = figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
+    box.querySelector('select').onchange = event => { settings.uniform = Number(event.target.value); save(); redraw() }
+    box.querySelector('[data-act=rank]').onclick = () => showRanks(date)
+    box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
   },
   renderWeek(date) { refresh(); el('weekDetail').innerHTML = weekDetail(rows, date) },
   open(section) { if (section) tab = 'overview'; refresh(); render() },

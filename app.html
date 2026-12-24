@@ -180,14 +180,14 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
   body:has(#insightsView:not([hidden])) main{padding:0!important;max-width:none!important}
   #insightsView{--ink:#17231e;--muted:#41534a;--line:#cbd6cf;--card:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-size:12px}
   #insightsView :is(.summary-tools,.buttons,#resetTrend,.week-numbers){display:none!important}
-  #insightsView .summary-hero{min-height:0;padding:16px 20px;margin-bottom:10px}#insightsView .summary-hero h1{font-size:19px}
+  #insightsView .pg-hero{min-height:0;padding:16px 20px;margin-bottom:10px;break-inside:avoid}#insightsView .summary-head h1{font-size:19px}#insightsView .pg-hero :is(.pg-actions,.pg-link){display:none}
   #insightsView .exec-report{display:block}#insightsView .exec-block{padding:10px 12px;margin-bottom:10px;border-radius:10px}
   #insightsView :is(.exec-block:not(#insightRatingDetail),.card,.exec-tile,.exec-cell,.exec-okr){break-inside:avoid}
   #insightsView h2{break-after:avoid;margin-bottom:8px}
   #insightsView .exec-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#insightsView .exec-tile{padding:8px 9px}#insightsView .exec-value{font-size:20px}
   #insightsView .exec-okrs{grid-template-columns:repeat(3,minmax(0,1fr))}#insightsView .driver-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
   #insightsView .exec-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}#insightsView .exec-cell{min-height:0}#insightsView .exec-cell ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:11.5px}
-  #insightsView .pg-rank{width:88px}#insightsView .summary-level{top:104px;width:88px}#insightsView #summaryCharacter canvas{right:112px}
+  #insightsView .pg-rank{width:88px}
   #insightsView .rating-scatter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#insightsView .rating-scatter-grid .card{padding:8px}
   #insightsView .rating-scatter-grid svg{max-height:170px}#insightsView #disciplineCorrelation{height:170px}
   #insightsView #trend{height:210px}
@@ -218,8 +218,10 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 .exec-report{display:grid;gap:18px;margin-bottom:18px}
 /* the head of the summary: the headline, your level and rank, and your character */
 .summary-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}.summary-periods{display:flex;gap:4px;margin-right:auto}.summary-periods .btn{padding:8px 11px}#insightPeriods [aria-pressed=true]{background:#24664e;border-color:#24664e;color:#fff}
-.summary-tools input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
-.summary-hero{margin-bottom:18px}.summary-hero h1{margin:8px 0 12px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
+.focus-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:6px 0;font-size:17px}.focus-line b{color:#2f9a68}#execFocus{margin-bottom:18px}.range-scroll{overflow-x:auto}#rangeCompare :is(th,td):not(:first-child){text-align:right}#rangeCompare :is(th,td):last-child{font-weight:700}
+.top-rated-years{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}.top-rated-years li{display:grid;grid-template-columns:3em minmax(0,1fr) 11em;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.top-rated-year-count{text-align:right}
+.summary-tools :is(input,select){border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+#summaryCharacter,.summary-head{margin-bottom:18px}.summary-head h1{margin:6px 0 10px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
 #ratingScatterCharts{display:contents}.rating-scatter-grid .card{margin:0}.week-numbers{margin-top:10px}.week-numbers summary{cursor:pointer;font-size:13px;font-weight:600}
 .exec-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .exec-block h2{font-size:16px;margin:0 0 12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
@@ -559,13 +561,14 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <div id="insightsView" hidden>
   <div class="summary-tools">
     <div id="insightPeriods" class="summary-periods" role="group" aria-label="Period to compare"></div>
+    <select id="insightRange" aria-label="A whole quarter or year"></select>
     <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
   </div>
-  <header class="pg-hero summary-hero"><div class="pg-art"></div>
-    <div class="pg-hero-text"><span class="pg-tag" id="insightReportDate"></span>
-      <h1 id="execHeadline" aria-live="polite"></h1><p id="execScope"></p></div>
-    <div id="summaryCharacter"></div>
+  <div id="summaryCharacter"></div>
+  <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
+    <h1 id="execHeadline" aria-live="polite"></h1><p class="small" id="execScope"></p>
   </header>
+  <section class="exec-block" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
   <div class="exec-report" id="execReport">
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress</span></h2>
@@ -585,6 +588,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <p class="small" id="driverNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
+    <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
       <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by target and trend"></div>
@@ -596,6 +600,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
           <canvas id="disciplineCorrelation" class="discipline-plot" role="img" aria-label="Scatter plot of discipline points and daily ratings" aria-describedby="disciplineCorrelationNote"></canvas>
           <p class="small board-caption" id="disciplineCorrelationNote"></p></article>
       </div>
+    </section>
+    <section class="exec-block" aria-labelledby="bestTitle">
+      <h2 id="bestTitle">Your best days by year <span class="small">the top 10% of your ratings</span></h2>
+      <ul class="top-rated-years" id="topRatedYears"></ul><p class="small" id="bestPeriod"></p>
     </section>
     <section class="exec-block" id="insightTrend" aria-labelledby="trendTitle">
       <div class="heading"><div><h2 id="trendTitle">Activity trends <span class="small">hours a day</span></h2></div><div class="buttons"><label class="small">Group by <select id="granularity"><option value="auto">Auto</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label></div></div>
@@ -2487,6 +2495,47 @@ function renderRatingScatters(){
 }
 
 
+function topRatedYears(ratings,end){
+  const complete=[...ratings.values()].filter(entry=>entry.logged===48&&entry.day<=end);
+  const threshold=complete.map(entry=>entry.score).sort((a,b)=>b-a)[Math.ceil(complete.length/10)-1];
+  const byYear=new Map();
+  let selected=0;
+  for(const entry of complete){
+    const year=date(entry.day).getUTCFullYear();
+    const row=byYear.get(year)??{year,total:0,top:0};
+    row.total++;
+    if(entry.score>=threshold){row.top++;selected++;}
+    byYear.set(year,row);
+  }
+  return {years:[...byYear.values()].sort((a,b)=>a.year-b.year),fullyLogged:complete.length,selected,threshold};
+}
+function renderTopRatedYears(end){
+  const root=$('topRatedYears'),note=$('bestPeriod');
+  root.replaceChildren();
+  const {years,fullyLogged,selected,threshold}=topRatedYears(dailyRatings,end);
+  if(!fullyLogged){note.textContent='';return;}
+  const max=Math.max(1,...years.map(row=>row.top));
+  for(const {year,total,top} of years){
+    const row=element('li'),track=element('div',undefined,'timing-track'),bar=element('span',undefined,'timing-fill');
+    track.setAttribute('aria-hidden','true');
+    bar.style.width=100*top/max+'%';track.append(bar);
+    const count=element('div',undefined,'top-rated-year-count');
+    count.append(element('strong',integers.format(top)),element('small',' of '+integers.format(total)+' · '+percentShare(top/total)));
+    row.append(element('strong',String(year)),track,count);root.append(row);
+  }
+  // The best earlier stretch of 30 days in a row, all of them logged.
+  const productive=activities.flatMap((a,i)=>a.group===groups[0]?[i+2]:[]);
+  const hours=complete.filter(([day])=>day<=end).map(row=>[row[0],productive.reduce((sum,i)=>sum+(row[i]??0)/2,0)]);
+  const mean=part=>part.reduce((sum,[,h])=>sum+h,0)/part.length;
+  let best=null;
+  for(let i=0;i+30<=hours.length;i++){
+    if(hours[i+29][0]-hours[i][0]!==29)continue;
+    const value=mean(hours.slice(i,i+30));
+    if(!best||value>best.value)best={a:hours[i][0],value};
+  }
+  note.textContent='These days scored '+ratingText(threshold)+' or higher.'+
+    (best?' Your best 30 days were '+dateRange(best.a,best.a+29)+', with '+reportFmtH(best.value)+' of productive time. The last 30 full days had '+reportFmtH(mean(hours.slice(-30)))+'.':'');
+}
 // ---------- Executive report ----------
 const reportAreas=[
   {name:'Learning & reading',codes:['1.02','1.05'],unit:'day',step:'Read or study for 30 minutes at the same time every day.'},
@@ -2574,6 +2623,7 @@ function renderExecutiveReport(span){
   if(!cur.length){
     $('execHeadline').textContent='Log a few complete days to see your report.';
     for(const id of ['execKpis','execKris','execOkrs','execMatrix'])$(id).replaceChildren();
+    $('execFocus').hidden=true;
     $('execScope').textContent='';return;
   }
   const hFmt=v=>reportFmtH(v),wFmt=v=>reportFmtH(v,'week');
@@ -2620,6 +2670,7 @@ function renderExecutiveReport(span){
     }
     okrRoot.append(box);
   }
+  renderFocus(m,T,span);
   // development matrix
   const cells={keep:[],watch:[],building:[],act:[]};
   for(const area of reportAreas){
@@ -2651,6 +2702,83 @@ function renderExecutiveReport(span){
     if(!cells[key].length)list.append(element('li','Nothing here right now.','small'));
     cell.append(list);matrix.append(cell);
   }
+}
+const reportMetrics=[
+  {key:'focus',name:'Focused time',codes:['1.01','1.02','1.03','1.05','1.06'],step:'Block the first 90 minutes of the day for your most important task.'},
+  {key:'deep',name:'Work + learning',codes:['1.02','1.03'],step:'Block the first 90 minutes of the day for work or study.'},
+  {key:'sleep',name:'Sleep',codes:['3.01'],step:'Go to bed at the same time every night.'},
+  {key:'active',name:'Sport & nature',codes:['1.04','2.03'],unit:'week',step:'Fix the days and times of your workouts on Sunday.'},
+  {key:'screen',name:'Screens + gaming',codes:['2.04','2.05'],lower:true,step:'Choose one evening block without screens.'},
+  {key:'gaming',name:'Gaming',codes:['2.04'],lower:true,step:'Play only after your most important task is done.'},
+  {key:'late',name:'Late-night screens',share:reportLateShare,lower:true,step:'Put all screens away at 23:00.'},
+  {key:'short',name:'Short nights',share:reportShortSleep,lower:true,step:'Go to bed 30 minutes earlier.'}
+];
+const metricValue=(metric,rows)=>metric.share?metric.share(rows):reportHours(rows,metric.codes);
+const metricText=(metric,value)=>metric.share?reportPct(value):reportFmtH(value,metric.unit);
+// The one KPI that is worth the most rating points: how the rating moves with it, times the way to its target.
+// Days are compared only with days of the same quarter, and weekends with weekends.
+function renderFocus(m,T,span){
+  const box=$('execFocus'),days=complete.filter(row=>row[0]<=span.end&&dailyRatings.get(row[0])?.score!=null);
+  box.hidden=true;
+  if(days.length<60||span.end<last-30)return;
+  const group=day=>{const d=date(day);return d.getUTCFullYear()+'-'+Math.floor(d.getUTCMonth()/3)+([0,6].includes(d.getUTCDay())?'w':'');};
+  const keys=days.map(row=>group(row[0])),scores=days.map(row=>dailyRatings.get(row[0]).score);
+  const centred=values=>{
+    const sums=new Map();
+    values.forEach((v,i)=>{const s=sums.get(keys[i])??[0,0];s[0]+=v;s[1]++;sums.set(keys[i],s);});
+    return values.map((v,i)=>v-sums.get(keys[i])[0]/sums.get(keys[i])[1]);
+  };
+  const y=centred(scores);
+  const gains=reportMetrics.map(metric=>{
+    const now=m[metric.key][0],target=T[metric.key];
+    if(now===null||(metric.lower?now<=target:now>=target))return {metric,gain:0};
+    const x=centred(days.map(row=>metricValue(metric,[row]))),spread=x.reduce((sum,v)=>sum+v*v,0);
+    return {metric,now,target,gain:spread?x.reduce((sum,v,i)=>sum+v*y[i],0)/spread*(target-now):0};
+  }).sort((a,b)=>b.gain-a.gain);
+  const {metric,now,target,gain}=gains[0];
+  if(!(gain>=.5))return;
+  const head=element('h2','Your one focus ');head.id='execFocusTitle';head.append(element('span','next 30 days','small'));
+  const line=element('p',undefined,'focus-line');
+  line.append(element('strong',metric.name),element('span',metricText(metric,now)+' → '+metricText(metric,target)),element('b','about +'+Math.round(gain)+' rating points a day'));
+  box.replaceChildren(head,line,element('p',metric.step+' The points are an estimate from your '+integers.format(days.length)+' rated days.','small'));
+  box.hidden=false;
+}
+// A whole quarter or year, compared with the one before.
+let insightRange=null;
+function wholeRange(key){
+  const year=Number(key.slice(0,4)),quarter=key.length>4?Number(key.slice(6)):0;
+  const start=back=>quarter?Date.UTC(year,(quarter-1-back)*3,1)/86400000:Date.UTC(year-back,0,1)/86400000;
+  const name=back=>{const d=date(start(back));return (quarter?'Q'+(d.getUTCMonth()/3+1)+' ':'')+d.getUTCFullYear();};
+  const part=back=>({name:name(back),a:start(back),end:Math.min(last,start(back-1)-1)});
+  return {...part(0),priorA:start(1),priorEnd:start(0)-1,running:start(-1)-1>last,parts:[3,2,1,0].map(part).filter(p=>reportDays(p.a,p.end).length)};
+}
+function fillRanges(){
+  const years=[],quarters=[];
+  for(let year=date(last).getUTCFullYear();year>=date(first).getUTCFullYear();year--){
+    years.push([String(year),String(year)]);
+    for(let q=4;q;q--)quarters.push([year+'-Q'+q,'Q'+q+' '+year]);
+  }
+  const group=(label,items)=>{
+    const box=element('optgroup');box.label=label;
+    for(const [key,name] of items){const {a,end}=wholeRange(key);if(a<=end&&reportDays(a,end).length)box.append(new Option(name,key));}
+    return box;
+  };
+  $('insightRange').replaceChildren(new Option('Quarter or year',''),group('Years',years),group('Quarters',quarters));
+  $('insightRange').value=insightRange??'';
+}
+function renderRangeCompare(range){
+  const box=$('rangeCompare');box.hidden=!range;$('weekDetail').hidden=!!range;
+  if(!range)return;
+  const title=element('h2','Side by side');title.id='rangeCompareTitle';
+  const wrap=element('div',undefined,'range-scroll'),table=element('table',undefined,'pg-table'),head=element('tr'),body=element('tbody');
+  const cell=(tag,text,scope)=>{const n=element(tag,text);if(scope)n.scope=scope;return n;};
+  head.append(cell('th','Daily average','col'),...range.parts.map(p=>cell('th',p.name,'col')));
+  const line=(name,values)=>{const row=element('tr');row.append(cell('th',name,'row'),...values.map(v=>cell('td',v)));body.append(row);};
+  const rows=range.parts.map(p=>reportDays(p.a,p.end));
+  line('Daily rating',rows.map(days=>{const s=days.map(row=>dailyRatings.get(row[0])?.score).filter(Number.isFinite);return s.length?wholeRating(s.reduce((a,b)=>a+b,0)/s.length):'—';}));
+  for(const metric of reportMetrics)line(metric.name,rows.map(days=>metricText(metric,metricValue(metric,days))));
+  line('Full days',rows.map(days=>integers.format(days.length)));
+  const top=element('thead');top.append(head);table.append(top,body);wrap.append(table);box.replaceChildren(title,wrap);
 }
 // ---------- what to do more and less ----------
 // Time that is never suggested to cut, whatever the numbers say.
@@ -2703,26 +2831,29 @@ function renderDrivers(end){
   $('driverNote').textContent='Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
 }
 function renderInsights(){
-  const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,asOf=clamp(insightAsOf??latest,earliest,last);
+  const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
   const dateBox=$('insightDate');
   dateBox.min=iso(earliest);dateBox.max=iso(last);dateBox.value=iso(asOf);
   const views=insightPeriods.map(spec=>({spec,result:latestComparable(asOf,spec.key)})).filter(view=>view.result);
   if(views.length&&!views.some(v=>v.spec.key===insightType))insightType=views[0].spec.key;
   const selected=views.find(view=>view.spec.key===insightType);
-  performanceSpan=selected?.result??{a:Math.max(first,asOf-29),end:asOf,priorA:asOf-59,priorEnd:asOf-30};
-  $('insightReportDate').textContent='Executive summary · '+(selected?.spec.name??'Available history')+' · Through '+fmt(performanceSpan.end);
+  performanceSpan=range??selected?.result??{a:Math.max(first,asOf-29),end:asOf,priorA:asOf-59,priorEnd:asOf-30};
+  $('insightReportDate').textContent='Executive summary · '+(range?range.name+(range.running?' so far':''):selected?.spec.name??'Available history');
   $('insightPeriods').replaceChildren(...views.map(({spec})=>{
     const choice=button(spec.short,'btn',()=>{
-      insightType=spec.key;renderInsights();
+      insightType=spec.key;insightRange=null;renderInsights();
       $('insightPeriods').querySelector('[aria-pressed=true]')?.focus();
     });
-    choice.title=spec.name;choice.setAttribute('aria-pressed',String(insightType===spec.key));
+    choice.title=spec.name;choice.setAttribute('aria-pressed',String(!range&&insightType===spec.key));
     return choice;
   }));
+  fillRanges();
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
   progress.renderWeek(asOf);
+  renderRangeCompare(range);
+  renderTopRatedYears(asOf);
   renderRatingScatters();
   drawDisciplineCorrelation();
   drawChart();
@@ -2730,9 +2861,10 @@ function renderInsights(){
 $('insightDate').addEventListener('change',()=>{
   const value=parse($('insightDate').value);
   if(Number.isFinite(value))insightAsOf=clamp(value,first,last);
-  renderInsights();
+  insightRange=null;renderInsights();
 });
-$('insightLatest').addEventListener('click',()=>{insightAsOf=null;renderInsights();});
+$('insightRange').addEventListener('change',()=>{insightRange=$('insightRange').value||null;renderInsights();});
+$('insightLatest').addEventListener('click',()=>{insightAsOf=null;insightRange=null;renderInsights();});
 $('exportInsightsPdf').addEventListener('click',()=>window.print());
 let beforePrint=null;
 // Both printed graphs are canvases, so they are drawn again in the light colours and at the width of the paper.
@@ -2740,7 +2872,7 @@ window.addEventListener('beforeprint',()=>{
   if($('insightsView').hidden)return;
   beforePrint={theme:document.body.dataset.theme,title:document.title};
   document.body.dataset.theme='original';
-  document.title='LifeAlpha executive summary '+iso(performanceSpan.end);   // the name of the PDF
+  document.title='LifeAlpha executive summary '+(performanceSpan.name??iso(performanceSpan.end));   // the name of the PDF
   drawDisciplineCorrelation();drawChart();
 });
 window.addEventListener('afterprint',()=>{
