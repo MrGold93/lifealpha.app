@@ -65,8 +65,8 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-table :is(th,td):not(:first-child){text-align:right}
 .pg-table tbody th{width:55%;font-weight:600;white-space:normal}.pg-table .pg-bar{height:4px;margin:4px 0 0}
 /* All history: every activity with one bar per year, the newest first and in the strongest shade */
-.pg-by-year tr:not(:first-child)>*{border:0;padding-top:1px;padding-bottom:1px;font-size:12px;font-weight:400;color:var(--muted)}.pg-by-year tr:last-child>*{padding-bottom:12px}.pg-by-year tr:first-child>*{border-bottom:0;padding-bottom:3px;font-weight:650}
-.pg-year-bar{display:grid;grid-template-columns:36px 1fr;align-items:center;font-variant-numeric:tabular-nums}.pg-table .pg-year-bar .pg-bar{height:9px;margin:0;border-radius:3px;background:none}.pg-year-bar .pg-bar i{border-radius:3px;background:color-mix(in srgb,var(--pg-fill) var(--shade),var(--card))}
+.pg-by-year tr:not(:first-child)>*{border:0;padding-top:1px;padding-bottom:1px;font-size:12px;font-weight:400;color:var(--muted)}.pg-by-year tr:first-child>*{padding-top:12px;border-bottom:0;padding-bottom:3px;font-weight:650}
+.pg-year-bar{display:grid;grid-template-columns:52px 1fr;align-items:center;font-variant-numeric:tabular-nums}.pg-table .pg-year-bar .pg-bar{height:9px;margin:0;border-radius:3px;background:none}.pg-year-bar .pg-bar i{border-radius:3px;background:color-mix(in srgb,var(--pg-fill) var(--shade,55%),var(--card))}
 #pgWeekly .pg-table tbody th{width:28%}
 /* week over week: a cluster of columns per activity, one column per week */
 #pgWeekly>h3{margin:16px 0 4px}#pgWeekly summary{margin-top:14px;cursor:pointer}
@@ -75,7 +75,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-week-columns{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:130px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .pg-week-columns>div{flex:0 1 26px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.pg-week-columns>div:hover i{outline:2px solid var(--ink)}
 .pg-week-columns span{flex:none;height:16px;margin-bottom:2px;font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}.pg-week-columns>div:last-child span{color:var(--ink);font-weight:700}.pg-week-columns i{flex:none;height:calc((100% - 18px)*var(--share));width:100%;border-radius:4px 4px 0 0}
-:is(.pg-week-key,.pg-week-columns) i{background:color-mix(in srgb,var(--pg-fill) var(--shade),var(--card))}
+:is(.pg-week-key,.pg-week-columns) i{background:color-mix(in srgb,var(--pg-fill) var(--shade,55%),var(--card))}
 .pg-table tfoot :is(th,td){font-weight:650;color:var(--pg-accent)}
 .pg-finding,#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
 .pg-finding{margin:12px 0}.pg-finding p{margin-top:6px}
@@ -117,3 +117,8 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-ac
 .pg-ovr small{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .pg-ovr-stats{display:flex;gap:18px;margin-top:8px}.pg-ovr-stats strong{font-size:19px}
 #starRows .pg-row{flex-wrap:nowrap;padding:9px 0;margin:0}#starRows .pg-row+.pg-row{border-top:1px solid var(--line)}#starRows .pg-row>div:first-child{flex:1;min-width:0}#starRows .pg-actions{flex:none}#starRows small{display:block}#starRows .pg-actions label{display:flex;align-items:center;gap:8px}#starRows input{width:72px;padding:6px 8px}#starRows .pg-actions label{white-space:nowrap}#starForm .buttons{margin-top:14px}
+.pg-open{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;white-space:nowrap}
+.pg-open::before{content:"▸";display:inline-block;width:1em}
+.pg-open[aria-expanded=true]::before{content:"▾"}
+.pg-table .pg-quarter>*{border:0;padding-top:1px;padding-bottom:1px;font-size:12px;font-weight:400;color:var(--muted)}
+.pg-table .pg-quarter>th{padding-left:2em}

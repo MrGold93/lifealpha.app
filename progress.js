@@ -472,34 +472,45 @@ function annualReport(year, earned) {
   const period = rows.filter(r => year === 'all' || ledger.date(r.day).getUTCFullYear() === year)
   if (!period.length) return '<section class="card"><h2>Year in review</h2><p>No complete days yet. Your review appears after your first fully logged day.</p></section>'
   // All history also counts every calendar year on its own.
-  const yearOf = row => ledger.date(row.day).getUTCFullYear(), logged = new Map()
-  for (const row of period) logged.set(yearOf(row), (logged.get(yearOf(row)) || 0) + 24)
+  const yearOf = row => ledger.date(row.day).getUTCFullYear(), logged = new Map(), quarters = new Map()
+  const add = (map, key, hours) => map.set(key, (map.get(key) || 0) + hours)
+  const quarterOf = row => { const date = ledger.date(row.day); return date.getUTCFullYear() + ' Q' + (Math.floor(date.getUTCMonth() / 3) + 1) }
+  for (const row of period) { add(logged, yearOf(row), 24); add(quarters, quarterOf(row), 24) }
   const years = year === 'all' && logged.size > 1 ? [...logged.keys()].sort((a, b) => b - a) : []
-  const times = ledger.activities.map(a => ({ name: a.name, hours: 0, screen: a.screen.key === 'on', years: new Map() }))
+  const times = ledger.activities.map(a => ({ name: a.name, hours: 0, screen: a.screen.key === 'on', years: new Map(), quarters: new Map() }))
   for (const row of period) for (const slot of ledger.daySlots(row.day)) {
     const time = times[slot.charCodeAt(0) - 65]
     time.hours += .5
-    if (years.length) time.years.set(yearOf(row), (time.years.get(yearOf(row)) || 0) + .5)
+    if (years.length) add(time.years, yearOf(row), .5)
+    add(time.quarters, quarterOf(row), .5)
   }
   times.sort((a, b) => b.hours - a.hours)
   const total = period.length * 24, screen = times.filter(a => a.screen).reduce((sum, a) => sum + a.hours, 0)
   const best = period.reduce((a, b) => a.rating > b.rating ? a : b), productive = mean(period, 'productive')
   // `all` is the time logged in the same period: 24 hours for every complete day.
-  const line = (name, hours, all) => `<tr><th scope="row">${name}</th><td>${number(hours)}</td><td>${number(hours / all * 24)}</td><td>${number(hours / all * 100)}%</td></tr>`
+  const line = (name, hours, all, attributes = '') => `<tr${attributes}><th scope="row">${name}</th><td>${number(hours)}</td><td>${number(hours / all * 24)}</td><td>${number(hours / all * 100)}%</td></tr>`
+  // The quarters of a year, the newest first, stay closed until its name is clicked.
+  const opener = name => `<button type="button" class="pg-open" data-act="quarters" aria-expanded="false" title="Show the quarters">${name}</button>`
+  const byQuarter = (a, year, scale, shade) => [...quarters.keys()].filter(key => key.startsWith(year + ' ')).sort().reverse().map(key => {
+    const hours = a.quarters.get(key) || 0
+    return line(`<span class="pg-year-bar"${shade}>${key.slice(5)}${bar(hours / scale)}</span>`, hours, quarters.get(key), ' class="pg-quarter" hidden')
+  }).join('')
   // One scale for all bars, so that years and activities can be compared.
   const longest = Math.max(...times.flatMap(a => [...a.years.values()]))
   const byYear = a => years.map((y, i) => {
     const hours = a.years.get(y) || 0
-    return line(`<span class="pg-year-bar" style="--shade:${100 - 60 * i / (years.length - 1)}%">${y}${bar(hours / longest)}</span>`, hours, logged.get(y))
+    const shade = ` style="--shade:${100 - 60 * i / (years.length - 1)}%"`
+    return line(`<span class="pg-year-bar"${shade}>${opener(y)}${bar(hours / longest)}</span>`, hours, logged.get(y)) + byQuarter(a, y, longest, shade)
   }).join('')
   const activityRows = times.filter(a => a.hours > 0).map(a => years.length
     ? `<tbody class="pg-by-year">${line(escapeText(a.name), a.hours, total)}${byYear(a)}</tbody>`
-    : line(escapeText(a.name) + bar(a.hours / total), a.hours, total)).join('')
+    : line(opener(escapeText(a.name)) + bar(a.hours / total), a.hours, total) + byQuarter(a, [...logged.keys()][0], total, '')).join('')
   return `<section class="card" id="pgYear"><div class="heading"><h2>${year === 'all' ? 'All history' : year + ' in review'}</h2><p>${period.length} complete days · ${ledger.fmt(period[0].day)} – ${ledger.fmt(period.at(-1).day)}</p></div>
   <div class="pg-summary"><article><h3>Daily averages</h3><div class="pg-stats">
   ${stat('Productive', number(productive) + ' h')}${stat('Rating', number(mean(period, 'rating')) + '%')}${stat('Sleep', number(mean(period, 'sleep')) + ' h')}${stat('Family', number(mean(period, 'family')) + ' h')}</div></article>
   <article><h3>Period totals</h3><div class="pg-stats">${stat('Productive', number(productive * period.length) + ' h')}${stat('Gaming', number(mean(period, 'gaming') * period.length) + ' h')}${stat('Screen on', number(screen) + ' h')}</div></article></div>
   <p>Screen on includes all activities marked Screen on (${number(screen / total * 100)}% of logged time). Highest rating: ${number(best.rating)}% on ${ledger.fmt(best.day)}.</p>
+  <p class="small">Click ${years.length ? 'a year' : 'an activity'} to see its quarters.</p>
   ${years.length ? '<p class="small">Every bar shows the hours in that year. Hours a day and the share count only the days logged in that year, so years with fewer logged days can be compared too.</p>' : ''}
   <div class="table-scroll"><table class="pg-table"><thead><tr><th>Activity</th><th>Hours</th><th>Hours a day</th><th>Share</th></tr></thead>${years.length ? activityRows : `<tbody>${activityRows}</tbody>`}<tfoot><tr><th>Total</th><td>${number(total)}</td><td>24</td><td>100%</td></tr></tfoot></table></div></section>${records(period, earned)}`
 }
@@ -661,6 +672,11 @@ page.addEventListener('click', event => {
   if (!target) return
   const { act } = target.dataset
   const row = rows.find(r => r.day === selected)
+  if (act === 'quarters') {
+    const open = target.getAttribute('aria-expanded') !== 'true'
+    target.setAttribute('aria-expanded', String(open))
+    for (let line = target.closest('tr').nextElementSibling; line?.classList.contains('pg-quarter'); line = line.nextElementSibling) line.hidden = !open
+  }
   if (act === 'entry') ledger.openDay(selected)
   if (act === 'review' && row) showReview(row)
   if (act === 'goals' && row) showGoals(row)
