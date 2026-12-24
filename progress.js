@@ -669,6 +669,7 @@ function openCheckin(visit) {
   renderCheckin()
   el('checkinDialog').classList.toggle('visit', visit)
   el('checkinDialog').showModal()
+  el('checkinDialog').focus()   // not on the ×, which would light up
 }
 const bell = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2 2 0 0 0 4 0"/><path class="slash" d="M4 4l16 16"/></svg>'
 function renderMute() {
