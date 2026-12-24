@@ -156,10 +156,15 @@ function rankAdvice(end) {
     ...[...less, ...more].map(x => [label(x.a), `${hours(x.now / 2)} a day. Try half an hour ${x.a.points > 0 ? 'more' : 'less'}`, `+${number(Math.abs(impactOf(x.a, 1)))}`])
   ].slice(0, 3)
 }
+// The rank of today, the same as the badge on the Dashboard. After a long break there is none: the one of the latest complete day stays.
+function rankNow() {
+  const { measure, curve } = window.lifeRanks, now = ledger.today(), current = measure(ledger.dailyRatings, now, curve)
+  return current.rank ? current : measure(ledger.dailyRatings, ledger.latest, curve)
+}
 function checkRank() {
   if (!watchingRank) return
-  const { measure, starts, ranks, curve } = window.lifeRanks, { middle, spread } = curve
-  const { rank, average } = measure(ledger.dailyRatings, ledger.latest, curve), seen = settings.seenRank
+  const { starts, ranks, curve } = window.lifeRanks, { middle, spread } = curve
+  const { rank, average } = rankNow(), seen = settings.seenRank
   const sameCurve = seen?.middle === middle && seen?.spread === spread
   if (sameCurve && seen.rank === rank) return
   // One message at a time: wait until an open one, such as "Day fully logged", is closed.
@@ -777,7 +782,7 @@ return {
   // Requirements saved on the Admin page while this page is open.
   useRules(saved) { settings.rules = readRules(saved); if (page.offsetParent) { refresh(); render() } },
   // The rank through the latest complete day, for the Admin page's overview.
-  rank: () => window.lifeRanks.measure(ledger.dailyRatings, ledger.latest, window.lifeRanks.curve).rank,
+  rank: () => rankNow().rank,
   // After every change: first the rank, then the smaller celebrations.
   changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
