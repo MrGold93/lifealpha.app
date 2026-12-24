@@ -1,6 +1,6 @@
 /* Progress sections of the Dashboard, plus the weekly challenges on the Goals page. Colours follow the app's themes. */
-#dashboardView,#progressDialog,#challengeForm,#goalStreaks{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
-body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#goalStreaks){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
+#dashboardView,#progressDialog,#challengeForm{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
+body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
 #progressContent{display:grid;gap:18px;margin-top:18px}
 .pg-slot small,#progressContent small,#challengeForm small{color:var(--muted);font-size:12px}
 .pg-slot .card>p,#progressContent :is(.card>p,article p),#progressDialog p{margin-top:8px;font-size:13px}
@@ -50,7 +50,10 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#goalStr
 #pgExplorer{position:absolute;right:3%;bottom:0;height:100%;max-width:45%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 
 .pg-streak{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.7fr) minmax(0,1.2fr);gap:8px 20px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-#pgStreaks .heading{margin-bottom:14px}@media(min-width:861px){#pgStreaks .heading{flex-wrap:nowrap}}.pg-streak-name{display:flex;justify-content:space-between;align-items:center;gap:10px}.pg-streak-name small{display:block}
+#streaks[data-width=half] .pg-streak{grid-template-columns:minmax(0,1fr)}
+#pgStreaks .heading{margin-bottom:14px}.pg-streak-name small{display:block}
+.streak-choice{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}.streak-choice li{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:20px;font-size:14px}
+.streak-choice button{width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:18px;cursor:pointer}.streak-choice button:hover{background:var(--line);color:var(--ink)}
 .pg-streak .pg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
 .pg-streak .pg-stats strong span{font-size:13px;font-weight:400;letter-spacing:0}
 .pg-streak-days>div{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;margin-bottom:4px}

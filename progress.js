@@ -212,53 +212,75 @@ const streakRows = [
   ['Reading','📖','1.05'],['Learning','🎓','1.02'],['Sport','🏃','1.04']
 ]
 // Every habit that can have a streak: the ones above and all other activities.
-const streakOptions = () => [...streakRows, ...ledger.activities.filter(a => !ledger.isDeleted(a.id) && !streakRows.some(([, , key]) => key === a.id)).map(a => [a.name, '🔥', a.id])]
+const activityStreaks = () => [...streakRows, ...ledger.activities.filter(a => !ledger.isDeleted(a.id) && !streakRows.some(([, , key]) => key === a.id)).map(a => [a.name, '🔥', a.id])]
+// Every goal of the person can have one too. The key has no target in it, so a goal keeps its streak when the target changes.
+const goalStreakKey = goal => ['goal', goal.type === 'wake' ? 'wake' : goal.activityId + ':' + goal.direction, goal.schedule].join(':')
+const goalStreaks = () => ledger.goals.filter((goal, i) => ledger.goals.findIndex(g => goalStreakKey(g) === goalStreakKey(goal)) === i)
+  .map(goal => [goalName(goal) + (goal.type === 'wake' ? ' by ' + ledger.goalClock(goal.target) : `, ${goal.direction === 'min' ? 'at least' : 'at most'} ${goal.target} min`), '🎯', goalStreakKey(goal)])
+const streakOptions = () => [...activityStreaks(), ...goalStreaks()]
 const streakKey = ([, , key]) => key ?? 'log'
 // The streaks a person chose in Goals, in the order they were added. Nothing chosen yet: the usual ones.
 const shownStreaks = () => settings.streaks
   ? settings.streaks.flatMap(key => streakOptions().filter(row => streakKey(row) === key))
   : streakRows
+// The days that count for a streak, and the streaks they make up to the day `end`.
+// A goal for weekdays or weekends skips the other days, so they do not break its streak.
+function streakOf(key, end) {
+  const goal = key?.startsWith('goal:') && ledger.goals.find(g => goalStreakKey(g) === key)
+  if (!goal) {
+    const days = (key ? activityDays.get(key) || [] : rows.map(r => r.day)).filter(day => day <= end), result = ledger.loggingStreaks(days, end)
+    return { ...result, days, start: result.longestEnd - result.longest + 1 }
+  }
+  const { sleep, codes } = slotCodes(), due = []
+  for (let day = ledger.first; day <= end; day++) if (ledger.goalApplies(goal, day)) due.push(day)
+  const met = new Set(rows.filter(r => r.day <= end && ledger.goalApplies(goal, r.day) && ledger.goalOutcome(goal, r.day, sleep, codes.get(goal.activityId)).status === 'Met').map(r => r.day))
+  const { current, longest, longestEnd, last } = ledger.loggingStreaks(due.flatMap((day, i) => met.has(day) ? [i] : []), due.length - 1)
+  return { current, longest, longestEnd: due[longestEnd] ?? null, last: due[last] ?? null, start: due[longestEnd - longest + 1], days: [...met] }
+}
 const weekIndex = day => Math.floor((day + 3) / 7)   // weeks start on Monday
-function streaks(history, selected) {
+function streaks() {
   const plural = (n, unit) => `${number(n)} <span>${n === 1 ? unit : unit + 's'}</span>`
   const when = selected === today ? 'today' : 'on ' + ledger.fmt(selected)
   const items = shownStreaks().map(([name, icon, key]) => {
-    const days = (key ? activityDays.get(key) || [] : history.map(r => r.day)).filter(day => day <= selected)
-    const { current, longest, longestEnd, last } = ledger.loggingStreaks(days, selected)
+    const { current, longest, longestEnd, last, days } = streakOf(key, selected)
     const weeks = ledger.loggingStreaks([...new Set(days.map(weekIndex))], weekIndex(selected))
     const done = last === selected, recent = new Set(days.filter(day => day > selected - 30))
     const status = done ? '✓ Done ' + when : current ? (selected === today ? 'Not yet today. Log it to keep the streak.' : 'Not ' + when) : last === null ? 'Not logged yet' : 'Last on ' + ledger.fmt(last)
     const cells = Array.from({ length: 30 }, (_, i) => `<i class="${recent.has(selected - 29 + i) ? 'on' : ''}"></i>`).join('')
-    return `<div class="pg-streak"><div class="pg-streak-name"><div><b>${icon} ${escapeText(name)}</b><small class="${done ? 'pg-good' : current ? 'pg-gold' : ''}">${status}</small></div>
-    <button class="btn quiet" type="button" data-streak-remove="${key ?? 'log'}" aria-label="Remove the ${escapeText(name)} streak">Remove</button></div>
+    return `<div class="pg-streak"><div class="pg-streak-name"><b>${icon} ${escapeText(name)}</b><small class="${done ? 'pg-good' : current ? 'pg-gold' : ''}">${status}</small></div>
     <div class="pg-stats">${stat(current > 1 && current === longest ? 'Current · your best' : 'Current', plural(current, 'day'))}${stat(longest ? 'Best · ' + ledger.fmt(longestEnd).replace(/^\d+ /, '') : 'Best', plural(longest, 'day'))}${stat('Weeks in a row', plural(weeks.current, 'week'))}</div>
     <div class="pg-streak-days"><div role="img" aria-label="${recent.size} of the last 30 days">${cells}</div><small>${recent.size} of the last 30 days</small></div></div>`
   }).join('')
-  const free = streakOptions().filter(row => !shownStreaks().some(shown => streakKey(shown) === streakKey(row)))
-  const adding = `<select id="addStreak" aria-label="Add a streak"${free.length ? '' : ' disabled'}><option value="">+ Add a streak</option>${free.map(row => `<option value="${streakKey(row)}">${row[1]} ${escapeText(row[0])}</option>`).join('')}</select>`
-  return `<section class="card" id="pgStreaks"><div class="heading"><div><h2>Streaks</h2><p>Days in a row, through ${ledger.fmt(selected)}. An activity counts from 30 minutes a day, and logging counts when all 48 slots are filled. A week counts with at least one such day.</p></div>${adding}</div>${items || '<p>No streaks yet. Add the first one above.</p>'}</section>`
+  return `<section class="card" id="pgStreaks"><div class="heading"><div><h2>Streaks</h2><p>Days in a row, through ${ledger.fmt(selected)}. An activity counts from 30 minutes a day, a goal when it is met, and logging when all 48 slots are filled. A week counts with at least one such day. <a href="#goals" id="editStreaks">Choose them in Goals</a></p></div></div>${items || '<p>No streaks chosen.</p>'}</section>`
 }
+// The choice of streaks, in Goals.
 function renderStreaks() {
-  refresh()
-  el('goalStreaks').innerHTML = streaks(rows.filter(r => r.day <= today), today)
+  const shown = shownStreaks(), option = row => `<option value="${escapeText(streakKey(row))}">${row[1]} ${escapeText(row[0])}</option>`
+  const free = rows => rows.filter(row => !shown.some(other => streakKey(other) === streakKey(row))).map(option).join('')
+  const activities = free(activityStreaks()), goals = free(goalStreaks())
+  el('goalStreaks').innerHTML = `<section class="card" aria-labelledby="streakSettingsTitle"><div class="heading"><div><h2 id="streakSettingsTitle">Streaks</h2><p>Choose the activities and goals whose streaks the Dashboard shows.</p></div>
+    <select id="addStreak" aria-label="Add a streak"${activities || goals ? '' : ' disabled'}><option value="">+ Add a streak</option>${activities && `<optgroup label="Activities">${activities}</optgroup>`}${goals && `<optgroup label="Your goals">${goals}</optgroup>`}</select></div>
+    <ul class="streak-choice">${shown.map(row => `<li>${row[1]} ${escapeText(row[0])}<button type="button" data-streak-remove="${escapeText(streakKey(row))}" aria-label="Remove the ${escapeText(row[0])} streak">×</button></li>`).join('') || '<li>No streaks chosen</li>'}</ul></section>`
 }
 // Removing a streak only hides it. Its days stay in the time log, so it is complete again when it is added back.
 function changeStreaks(change) {
   settings.streaks = change(shownStreaks().map(streakKey))
   save()
   renderStreaks()
+  refresh()
   before = achievements()
+  el('addStreak').focus()
 }
+// The link on the Dashboard opens Goals at this choice, once the page is shown.
+el('dashboardView').addEventListener('click', event => {
+  if (event.target.closest('#editStreaks')) addEventListener('hashchange', () => requestAnimationFrame(() => el('goalStreaks').scrollIntoView({ block: 'center', behavior: 'instant' })), { once: true })
+})
 el('goalStreaks').addEventListener('click', event => {
   const key = event.target.closest('[data-streak-remove]')?.dataset.streakRemove
-  if (!key) return
-  changeStreaks(keys => keys.filter(k => k !== key))
-  el('addStreak').focus()
+  if (key) changeStreaks(keys => keys.filter(k => k !== key))
 })
 el('goalStreaks').addEventListener('change', event => {
-  if (event.target.id !== 'addStreak' || !event.target.value) return
-  changeStreaks(keys => [...keys, event.target.value])
-  el('addStreak')?.focus()
+  if (event.target.id === 'addStreak' && event.target.value) changeStreaks(keys => [...keys, event.target.value])
 })
 function weekCard(week) {
   return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div><a class="btn" href="#goals">${settings.enabled.some(Boolean) ? 'Edit' : 'Choose challenges'}</a></div>
@@ -562,7 +584,7 @@ function achievements() {
     rules: JSON.stringify(settings.rules), count: history.length, days: new Map(history.map(r => [r.day, r])),
     level: levelFor(xp.total, history.length), badges: badgeStats(history, today), inputs: inputTrack(history, today).totals,
     records: recordFields.map(([, key]) => history.reduce((best, r) => r[key] > (best?.[key] ?? 0) ? r : best, null)),
-    streaks: shownStreaks().map(([, , key]) => ledger.loggingStreaks((key ? activityDays.get(key) || [] : history.map(r => r.day)).filter(day => day <= today), today)),
+    streaks: new Map(shownStreaks().map(row => [streakKey(row), streakOf(row[2], today)])),
     week, average: average(week), lastAverage: average(week - 7)
   }
 }
@@ -575,11 +597,11 @@ function improvements(old, now) {
     if (old.count < 7 || !row || !best || row[key] <= best[key]) return
     add('record' + key + row[key], messages.record(name, row[key], row[key] - best[key], unit, ledger.fmt(row.day)))
   })
-  now.streaks.forEach(({ longest, longestEnd }, i) => {
-    const [name, icon] = shownStreaks()[i], key = streakKey(shownStreaks()[i]), last = old.streaks[i]
+  shownStreaks().forEach(row => {
+    const [name, icon] = row, key = streakKey(row), { longest, start } = now.streaks.get(key), last = old.streaks.get(key)
     if (!last || longest <= last.longest || longest < 3) return
     // A record that keeps growing is news once a week, not every day.
-    const same = longestEnd - longest === last.longestEnd - last.longest
+    const same = start === last.start
     if (same && Math.floor(longest / 7) === Math.floor(last.longest / 7)) return
     add('streak' + key + ':' + longest, messages.streak(name, icon, longest, same ? 0 : last.longest))
   })
@@ -676,7 +698,7 @@ function render() {
   shownEnd = end
   const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
-    const parts = { level, checkin: daily(row), goalBalance: goalRadar(),
+    const parts = { level, checkin: daily(row), streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), sevenDays: recap(history), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))

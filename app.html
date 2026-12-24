@@ -366,6 +366,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
   <div id="checkin"><div class="pg-slot" data-part="checkin"></div></div>
+  <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
   <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
   <div id="sevenDays"><div class="pg-slot" data-part="sevenDays"></div></div>
@@ -4802,7 +4803,7 @@ function closeGoalForm(){
   $('addGoal').focus();
 }
 function renderGoals(){
-  progress.renderStarGoals();
+  progress.renderStarGoals();progress.renderStreaks();
   const root=$('goalResults');
   root.replaceChildren();
   const end=last,start=end-Number($('goalPeriod').value)+1;
@@ -5100,9 +5101,9 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['level','checkin','goalBalance','challenges','sevenDays','weekReview'];
+const progressSections=['level','checkin','streaks','goalBalance','challenges','sevenDays','weekReview'];
 const halfWidth=new Set(['challenges','sevenDays','ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',checkin:'Daily check-in',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
+const dashboardLabels={level:'Level',checkin:'Daily check-in',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',sevenDays:'Last seven days',weekReview:'Week over week',
   overview:'Activity timeline',periodSummary:'Period summary',dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
@@ -5410,7 +5411,7 @@ function routeView(scroll=true){
     else link.removeAttribute('aria-current');
   }
   if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
-  else if(current==='goals'){renderRole();renderGoals();progress.renderStreaks();progress.renderChallenges();}
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
