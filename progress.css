@@ -81,8 +81,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-week-columns span{flex:none;height:16px;margin-bottom:2px;font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}.pg-week-columns>div:last-child span{color:var(--ink);font-weight:700}.pg-week-columns i{flex:none;height:calc((100% - 18px)*var(--share));width:100%;border-radius:4px 4px 0 0}
 :is(.pg-week-key,.pg-week-columns) i{background:color-mix(in srgb,var(--pg-fill) var(--shade,55%),var(--card))}
 .pg-table tfoot :is(th,td){font-weight:650;color:var(--pg-accent)}
-.pg-finding,#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
-.pg-finding{margin:12px 0}.pg-finding p{margin-top:6px}
+#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
 .pg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:12px;margin-top:14px}
 #progressContent article.pg-stats{display:block;margin:0}
 .pg-medal{display:grid;place-items:center;width:44px;height:44px;margin-bottom:10px;border:2px solid var(--line);border-radius:50%;background:#10231f;font-size:20px}
@@ -152,5 +151,6 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
 }
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
 .card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
+@media(min-width:621px){#summaryCharacter canvas{right:140px}}
 .summary-level{position:absolute;z-index:2;top:128px;right:22px;width:112px;text-align:center;font-size:14px}.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}
 @media(max-width:620px){.summary-level{top:112px;right:18px;width:82px;font-size:12px}.summary-hero .pg-hero-text{padding-right:92px}}
