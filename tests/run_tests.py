@@ -389,6 +389,18 @@ async def test_popup_for_rank(browser):
     check("rank pop-up: names what got worse, the most costly first", [a.split("\n")[0] for a in advice] == ["Work", "Gaming", "Sleep above 8 hours"] and "2 h a day, 6 h less" in advice[0] and "4 h more" in advice[1] and "1 h more" in advice[2], str(advice))
     await close(); await load(days(14, neutral))
     if await popup(): await close()
+    # The badge can change without a new entry, when an old day leaves the 14 days. The pop-up follows the badge.
+    await load({**days(13, half), str(today - 14): neutral})
+    if await popup(): await close()
+    before = await p.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid));return s.progress.seenRank.rank})()")
+    check("rank pop-up: remembers the rank the Dashboard shows today", before == await p.evaluate("window.currentRank()") == 24, str(before))
+    await load({**days(6, half), **days(8, neutral, 7)})   # today's window has 13 of these days, the latest complete day had all 14
+    if await popup(): await close()
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
+    badge = await p.get_attribute("#pgProfile .pg-rank", "title"); rank = await p.evaluate("[window.lifeRanks.ranks[window.currentRank()-1].name,window.lifeRanks.ranks[JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).progress.seenRank.rank-1].name]")
+    check("rank pop-up: the badge, the account and the pop-up agree", rank == [badge, badge], f"{badge} {rank}")
+    await load(days(14, neutral))
+    if await popup(): await close()
     # Completing a day on the website: the day's own message comes first, then the rank.
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryToday")
     await p.focus(".slot[data-slot='0']"); await p.keyboard.down("Shift")
