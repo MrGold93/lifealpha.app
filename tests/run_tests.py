@@ -1005,7 +1005,7 @@ async def test_progress(browser):
     await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(400)
     check("progress: completing a day shows its XP", await p.is_visible("#loggingReward") and await p.inner_text("#loggingRewardXp") == "+70 XP")
     await p.click("#loggingReward a[href='#level']"); await p.wait_for_timeout(400)
-    check("progress: the message leads to Progress", await p.is_visible("#pgProfile") and not await p.is_visible("#loggingReward") and "70 of 100 XP" in await check_in(p))
+    check("progress: the message leads to Progress", await p.is_visible("#pgProfile") and not await p.is_visible("#loggingReward") and "70 of 100 XP" in await check_in(p)); await p.click("#closeCheckin")
     await p.set_viewport_size({"width": 390, "height": 844})
     for name in ["overview", "achievements", "year"]:
         await tab(name)
