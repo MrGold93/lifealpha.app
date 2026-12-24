@@ -26,6 +26,14 @@ const tones = {
   deep: { name: 'Deep', skin: '#694430', shade: '#4a2e20', nose: '#5c3a28', eye: '#24160f', lips: ['#542c28', '#833c41'], line: '#371e17', hair: ['#110e10', '#1b1718', '#252021'], curls: true }
 }
 
+// Hairstyles from short to long. Everyone can choose any of them.
+const hairstyles = {
+  bald: { name: 'Bald' }, buzz: { name: 'Buzz cut' }, short: { name: 'Short' }, spiky: { name: 'Spiky' }, curls: { name: 'Curls' }, afro: { name: 'Afro' },
+  bob: { name: 'Bob' }, shoulder: { name: 'Shoulder length' }, long: { name: 'Long' }, ponytail: { name: 'Ponytail' }, bun: { name: 'Bun' }, braids: { name: 'Braids' }
+}
+// Without a choice, the hair follows the sex and the skin tone.
+const hairOf = ({ hair, sex, tone }) => hairstyles[hair] ? hair : tones[tone]?.curls ? (sex === 'female' ? 'afro' : 'curls') : sex === 'female' ? 'shoulder' : 'short'
+
 let yaw=-.16
 // Shared depth buffer for smooth intersections between the face, clothing and limbs.
 let portrait
@@ -108,7 +116,7 @@ function portraitRenderer(){
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
   }}
 }
-// look: { uniform, sex, tone }, read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
+// look: { uniform, sex, tone, hair }, read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
 // Returns a function that draws the character again after look changes.
 function mountCharacter(canvas,look,pins,arriving){
   const ctx=canvas.getContext('2d')
@@ -183,27 +191,76 @@ function mountCharacter(canvas,look,pins,arriving){
     solid(0,6,0,body.neck,23,body.neck-1,shade)
     const head=-44+pose*4,face=body.face[2]
     solid(0,head,0,...body.face,skin,0,body.power)
-    if(tone.curls){
-      // Tight curls: small rounds all over a rounder shape, short for him and fuller for her.
-      const [rx,ry,rz,middle,back,size,rings]=female?[47,43,34,-15,-14,10,8]:[41,24,37,-30,-5,6.5,6]
+    const style=hairOf(look),wide=body.face[0]
+    // Hair combed back close to the head: the start of the styles that are tied up.
+    const combed=()=>{
+      solid(0,head-26,-7,wide+2,30,37,hair)
+      solid(-13,head-35,8,27,16,27,hairLight,-.26)
+      solid(14,head-35,8,26,16,26,hair,.3)
+    }
+    // A row of rounds along a line, for braids.
+    const strand=(x,y,z,dx,dy,dz,count,size)=>{for(let i=0;i<count;i++)solid(x+dx*i+(i%2?1.6:-1.6),y+dy*i,z+dz*i,size*(1-.03*i),size*.86,size*.8,i%2?hairLight:hair)}
+    if(style==='curls'||style==='afro'){
+      // Tight curls: small rounds all over a rounder shape.
+      const [rx,ry,rz,middle,back,size,rings]=style==='afro'?[47,43,34,-15,-14,10,8]:[41,24,37,-30,-5,6.5,6]
       solid(0,head+middle,back,rx+2,ry+2,rz+2,hair)
       for(let ring=0;ring<rings;ring++){
-        const tilt=ring*(female?.31:.33),count=Math.max(1,Math.round(2*Math.PI*Math.sin(tilt)*rx/(size*1.35)))
+        const tilt=ring*(style==='afro'?.31:.33),count=Math.max(1,Math.round(2*Math.PI*Math.sin(tilt)*rx/(size*1.35)))
         for(let i=0;i<count;i++){
           const a=(i+ring%2/2)*2*Math.PI/count,y=middle-ry*Math.cos(tilt),z=back+rz*Math.sin(tilt)*Math.cos(a)
           if(z>4&&y>-34)continue   // the face stays free
           solid(rx*Math.sin(tilt)*Math.sin(a),head+y,z,size,size,size,[hair,hairLight,hairTop][(i*2+ring)%3])
         }
       }
-    }else if(female){
-      // Shoulder-length hair, parted on one side and tucked behind the ears.
+    }else if(style==='buzz'){
+      solid(0,head-23,-3,wide+1.2,31,body.face[2]+1.5,hair,0,body.power)
+    }else if(style==='spiky'){
+      solid(0,head-29,-5,wide+1,25,38,hair)
+      for(const [x,y,z,tilt,size] of [[-34,-37,4,-.75,14],[-22,-48,8,-.42,16],[-7,-52,12,-.12,17],[9,-52,12,.16,17],[23,-47,8,.46,16],[34,-36,4,.8,14],[-14,-44,24,-.3,14],[2,-46,27,.05,15],[17,-43,23,.34,14]])
+        solid(x,head+y,z,8.5,size,9,z>20?hairTop:z>7?hairLight:hair,tilt,1.25)
+    }else if(style==='shoulder'){
+      // Parted on one side and tucked behind the ears.
       solid(0,head+16,-20,45,62,24,hair,0,.8)
       solid(0,head-27,-6,43,30,38,hair)
       solid(-15,head-37,12,30,17,28,hairLight,-.3)
       solid(-21,head-29,25,22,9,14,hairTop,-.62)
       solid(23,head-33,19,21,13,17,hair,.62)
       for(const side of [-1,1])solid(41*side,head+17,-7,9,50,17,side<0?hairLight:hair,-side*.06)
-    }else{
+    }else if(style==='bob'){
+      // A fringe, and straight sides to the chin.
+      solid(0,head+2,-16,wide+7,50,30,hair,0,.72)
+      solid(0,head-27,-4,wide+4,29,39,hair)
+      solid(0,head-29,9,wide-3,12,29,hairLight,0,.75)
+      for(const side of [-1,1])solid((wide+1)*side,head+8,3,9,40,19,side<0?hairLight:hair,side*.05,.7)
+    }else if(style==='long'){
+      // A middle parting, and hair over the shoulders down to the chest.
+      solid(0,head+42,-26,51,92,20,hair,0,.7)
+      solid(0,head-27,-6,wide+3,30,38,hair)
+      for(const side of [-1,1]){
+        solid(19*side,head-33,17,24,14,18,side<0?hairLight:hair,side*.58)
+        solid((wide+1)*side,head+20,-2,9.5,54,17,side<0?hairLight:hair,-side*.05)
+        solid(43*side,head+91,24,12,44,11,side<0?hairLight:hair,side*.1,.8)
+        solid(37*side,head+88,30,5,36,8,hairTop,side*.08,.8)
+      }
+    }else if(style==='ponytail'){
+      combed()
+      solid(24,head-49,-20,13,12,12,hairLight)
+      solid(27,head-48,-17,8,8,9,trim)
+      solid(48,head-26,-22,13,32,13,hair,-.62,.85)
+      solid(61,head+10,-20,11,34,12,hairLight,-.06,.85)
+    }else if(style==='bun'){
+      combed()
+      solid(0,head-52,-7,14,5,14,trim)
+      solid(0,head-60,-7,20,12,19,hair)
+      solid(-6,head-63,1,12,7,12,hairLight,-.4)
+    }else if(style==='braids'){
+      combed()
+      for(const side of [-1,1]){
+        strand((wide+2)*side,head+16,9,-side*.8,11.5,3.4,9,10)
+        solid(36*side,head+118,38,6.5,4.5,6.5,trim)
+        solid(36*side,head+127,39,6,9,6,hair)
+      }
+    }else if(style==='short'){
       solid(0,head-31,-4,45,26,40,hair)
       solid(-12,head-39,14,34,17,30,hairLight,-.21)
       solid(-17,head-31,28,26,10,14,hairTop,-.35)
@@ -212,7 +269,7 @@ function mountCharacter(canvas,look,pins,arriving){
     for(const side of [-1,1]){
       solid(body.ear*side,head+3,0,6,11,7,skin)
       solid((body.ear+1)*side,head+4,5,3,6,3,shade)
-      if(!female)solid(39*side,head-17,4,5,15,12,hair)
+      if(!female&&style!=='bald'&&style!=='buzz')solid(39*side,head-17,4,5,15,12,hair)
       solid(side*16,head-11,face-2,9,body.brow,2,hair,side*body.tilt)
       solid(side*16,head-1,face-3,7.6*body.eye,5.3*body.eye,4,'#fff6df')
       solid(side*15,head-1,face,4.4*body.eye,5*body.eye,2.4,tone.eye)
@@ -322,5 +379,5 @@ function starGraph(axes) {
   <polygon points="${scores.map((s, i) => point(i, s * 120).join(',')).join(' ')}" class="pg-shape"/>
   ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"><title>${escapeText(tip(i))}</title></circle>` }).join('')}</svg>`
 }
-return { uniforms, characters, tones, mountCharacter, starGraph }
+return { uniforms, characters, tones, hairstyles, hairOf, mountCharacter, starGraph }
 })()
