@@ -446,13 +446,12 @@ function weekDetail(history, date) {
   let moved = 'No common weekdays to compare.'
   if (pairs.length) moved = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([label, amount]) => label + ' ' + signed(amount) + ' h/day').join(' · ') + '.'
-  return `${heading}
-  <p>${dates} · ${week.length} of 7 days complete · ${pairs.length ? 'Compares ' + pairs.length + ' matching weekdays with the week ending ' + ledger.fmt(end - 7) + '.' : 'No matching days the week before. Showing this week alone.'}</p>
-  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>7 days before</th><th>Last 7 days</th><th>Change</th></tr></thead>
-  <tbody>${weekMetrics.map(([name, key]) => metric(name, key)).join('')}${metric('Daily rating', 'rating', '%')}</tbody></table></div>
-  <div class="pg-finding" id="pgFinding"><h3>Where productive time changed</h3><p>${moved}</p><p>Best day · ${ledger.fmt(top.day)} · ${top.productive} productive hours, including ${top.workCreation} h of work and creation.</p></div>
-  <h3>Next 7 days</h3><p class="pg-good">${action}</p>
-  <p>${wins.length ? 'Targets met · ' + wins.map(t => t.name).join(', ') : totals.length ? 'Targets met · 0' : 'Choose weekly challenges in Goals.'}</p>`
+  const words = [['Changed', moved], ['Best day', `${ledger.fmt(top.day)}, ${top.productive} productive hours`], ['Next 7 days', action],
+    ['Targets met', wins.map(t => t.name).join(', ') || (totals.length ? 'None yet' : 'Choose weekly challenges in Goals.')]]
+  return `${heading}<p>${dates}${pairs.length ? ', compared with the 7 days before' : ''}${week.length < 7 ? ` · ${week.length} of 7 days complete` : ''}</p>
+  <dl class="week-words">${words.map(([name, text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('')}</dl>
+  <details class="week-numbers"><summary>Show the numbers</summary><div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>7 days before</th><th>Last 7 days</th><th>Change</th></tr></thead>
+  <tbody>${weekMetrics.map(([name, key]) => metric(name, key)).join('')}${metric('Daily rating', 'rating', '%')}</tbody></table></div></details>`
 }
 
 // ---------- achievements ----------
@@ -925,6 +924,14 @@ return {
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   renderStarGoals,
   renderStreaks,
+  // The head of Insights: the person's character, level and rank on that day.
+  renderSummary(date) {
+    refresh()
+    const history = rows.filter(r => r.day <= date), { level } = levelFor(experience(history, date).total, history.length)
+    el('summaryCharacter').innerHTML = `<b class="summary-level">Level ${level}</b>${rankBadge(date)}<canvas width="720" height="580" aria-label="Your character"></canvas>`
+    el('summaryCharacter').querySelector('.pg-rank').onclick = () => showRanks(date)
+    figures.mountCharacter(el('summaryCharacter').querySelector('canvas'), settings, medals(history, date).pins)
+  },
   renderWeek(date) { refresh(); el('weekDetail').innerHTML = weekDetail(rows, date) },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.

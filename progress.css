@@ -51,7 +51,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-art{background:radial-gradient(circle at 81% 46%,#ffdf9e 0 42px,#ffe0a32b 43px,transparent 125px);mask-image:linear-gradient(to right,transparent 35%,#000 68%)}
 .pg-art::before{background:#327165;clip-path:polygon(25% 100%,61% 40%,66% 55%,71% 21%,79% 63%,88% 40%,92% 48%,100% 12%,100% 100%)}
 .pg-art::after{background:linear-gradient(140deg,#318573,#0e302b);clip-path:polygon(36% 100%,60% 48%,68% 69%,75% 47%,83% 75%,93% 36%,100% 58%,100% 100%)}
-#pgExplorer{position:absolute;right:3%;bottom:0;height:100%;max-width:45%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
+#pgExplorer,#summaryCharacter canvas{position:absolute;right:3%;bottom:0;height:100%;max-width:45%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 
 /* Streaks: one line each */
 .pg-streak{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 118px;gap:4px 20px;align-items:center;padding:9px 0}.pg-streak+.pg-streak{border-top:1px solid var(--line)}#pgStreaks h2{margin-bottom:6px}
@@ -104,7 +104,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 @media(max-width:860px){.pg-streak{grid-template-columns:minmax(0,1fr) auto}.pg-streak-days{grid-row:2;grid-column:1/-1}.pg-streak-days i{height:10px}.pg-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
   .pg-rank{top:42px;right:18px;width:82px}.pg-hero{padding:18px 18px 0}.pg-hero-text{width:100%}.pg-art{opacity:.35}
-  #pgExplorer{position:relative;right:auto;display:block;height:200px;max-width:100%;margin:8px auto 0}
+  #pgExplorer,#summaryCharacter canvas{position:relative;right:auto;display:block;height:200px;max-width:100%;margin:8px auto 0}
   .pg-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
   #pgWeekly :is(th,td){padding:8px 4px;font-size:12px;white-space:normal}
 }
@@ -152,3 +152,5 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
 }
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
 .card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
+.summary-level{position:absolute;z-index:2;top:128px;right:22px;width:112px;text-align:center;font-size:14px}.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}
+@media(max-width:620px){.summary-level{top:112px;right:18px;width:82px;font-size:12px}.summary-hero .pg-hero-text{padding-right:92px}}

@@ -92,7 +92,7 @@ body[data-theme=dark] .layout-lock[aria-pressed=false]{color:#ffdc91!important}
 .layout-grip:disabled{opacity:.35;cursor:not-allowed}
 @media(pointer:coarse){.dashboard-grip{width:44px;height:32px;top:-14px}}
 .ledger-chat{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;justify-items:end;gap:8px;z-index:20}.ledger-chat-panel{width:min(390px,calc(100vw - 32px));max-height:calc(100dvh - 82px);overflow:auto;padding:14px;box-shadow:0 12px 36px #0005}.ledger-chat-heading{align-items:center;margin-bottom:6px}.ledger-chat-heading h2{margin:0}.ledger-chat-launch{border-radius:999px;padding:10px 18px}.goal-chat-log{display:grid;gap:8px;max-height:min(260px,35dvh);overflow:auto;margin:10px 0}.goal-chat-log:empty{margin:0}.goal-chat-message{max-width:90%;padding:8px 11px;background:var(--card-2,var(--card));border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere;white-space:pre-wrap}.goal-chat-message.user{justify-self:end}.goal-chat-message strong{display:block;font-size:12px;margin-bottom:3px}.goal-chat-form{display:grid;gap:8px;margin-top:8px}.goal-chat-form textarea{width:100%;resize:vertical;padding:8px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}.goal-chat-form label{font-size:13px}.ledger-chat-context{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.goal-chat-status:empty{display:none}#ledgerChatOffline .ledger-chat-context{margin:8px 0}body.chat-window .layout{display:block}body.chat-window :is(.sidebar,main,.ledger-chat-launch,#ledgerChatClose){display:none}body.chat-window .ledger-chat{position:static;display:block;padding:12px}body.chat-window .ledger-chat-panel{width:100%;max-height:none;min-height:calc(100dvh - 24px);box-shadow:none}.goal-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:12px 0}.goal-fields label{display:grid;gap:4px;font-size:13px;font-weight:650}.goal-fields label[hidden]{display:none}.goal-fields select,.goal-fields input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}.goal-result{border:1px solid var(--line);border-radius:10px;padding:12px}.goal-result .heading{align-items:center}.goal-result summary{cursor:pointer;margin-top:8px}.goal-result table{margin-top:8px}
-.rating-scatter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.rating-scatter-grid .card{min-width:0}.rating-scatter-grid svg{margin-top:8px}.rating-scatter-grid .rating-order-card{grid-column:1/-1}.rating-order-card svg{max-height:270px}.rating-scatter-grid{--rating-trend:#a45313;--rating-trend-outline:#fff8ee}body[data-theme=dark] .rating-scatter-grid{--rating-trend:#ffe091;--rating-trend-outline:#17211b}.rating-scatter-grid .report-trend .series{stroke:var(--rating-trend);stroke-width:3.6;filter:drop-shadow(0 1px 1px var(--rating-trend-outline))}.rating-scatter-grid .report-trend .sleep-band-average{fill:var(--rating-trend);stroke:var(--rating-trend-outline);stroke-width:1.2}.rating-scatter-grid .report-trend text{font-size:13px}
+.rating-scatter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.rating-scatter-grid .card{min-width:0}.rating-scatter-grid svg{margin-top:8px}.rating-order-card svg{max-height:270px}.rating-scatter-grid{--rating-trend:#a45313;--rating-trend-outline:#fff8ee}body[data-theme=dark] .rating-scatter-grid{--rating-trend:#ffe091;--rating-trend-outline:#17211b}.rating-scatter-grid .report-trend .series{stroke:var(--rating-trend);stroke-width:3.6;filter:drop-shadow(0 1px 1px var(--rating-trend-outline))}.rating-scatter-grid .report-trend .sleep-band-average{fill:var(--rating-trend);stroke:var(--rating-trend-outline);stroke-width:1.2}.rating-scatter-grid .report-trend text{font-size:13px}
 .analysis-patterns{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;align-items:start}
 .analysis-patterns>.card{grid-column:span 3;min-width:0}
 .analysis-patterns>.card:nth-child(-n+3){grid-column:span 2}
@@ -171,38 +171,26 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .top-rated-figure{margin:0}.top-rated-years{list-style:none;padding:0;margin:0;display:grid;gap:8px}.top-rated-years li{display:grid;grid-template-columns:3em minmax(0,1fr) 12em;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.top-rated-years .timing-track{height:12px}.top-rated-year-count{text-align:right}@media(max-width:540px){.top-rated-years li{grid-template-columns:3em minmax(0,1fr) 7em;gap:6px}.top-rated-year-count small{display:block}}.board-finding{margin-top:9px}.board-finding p{margin-top:4px}
 @media screen and (max-width:620px){.rating-scatter-grid{grid-template-columns:1fr}}
 @media screen and (min-width:800px){.board-report .insight-periods{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* Export PDF prints Insights as an executive summary on A4, in the light colours */
 @media print{
+  @page{size:A4;margin:11mm}
   body:has(#insightsView:not([hidden])){background:white!important;color:black!important}
   body:has(#insightsView:not([hidden])) .layout{display:block}
-  body:has(#insightsView:not([hidden])) :is(.sidebar,.quote-banner){display:none!important}
+  body:has(#insightsView:not([hidden])) :is(.sidebar,.quote-banner,.ledger-chat,.app-credit){display:none!important}
   body:has(#insightsView:not([hidden])) main{padding:0!important;max-width:none!important}
-  #insightsView{--ink:#17231e;--muted:#41534a;--line:#cbd6cf;--surface:#fff}
-  #insightsView :is(.entry-top,.report-appendix),body:has(#insightsView:not([hidden])) .ledger-chat{display:none!important}
-  #insightsView :is(.card,.insight-signal,.insight-period){background:white!important;color:var(--ink)!important;box-shadow:none!important;border-color:var(--line)!important}
-  #insightsView :is(.small,.tip,.insight-period-label){color:var(--muted)!important}
-  #insightsView :is(.card,.insight-signal,.insight-period){break-inside:avoid}
-  #insightsView .insight-periods{grid-template-columns:repeat(5,minmax(0,1fr))}
-  #insightsView .insight-signals{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #insightsView .timing-charts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #insightsView .card{padding:9px}
-  #insightsView .stack,#insightsView .report-drivers{gap:9px}
-  #insightsView .performance-section :is(th,td){padding:5px 6px;white-space:normal}
-  #insightsView .performance-section .board-caption{break-before:avoid}
-  #insightsView .performance-section h3{margin-top:8px}
-  #insightsView .report-heading h1{font-size:28pt}
-  #insightsView .timing-track{print-color-adjust:exact}
-  #insightsView .report-drivers,#insightsView .performance-section{break-inside:auto}
-  #insightsView .performance-section :is(h2,h3){break-after:avoid}
-  #insightsView .performance-section :is(.table-scroll,figure){break-inside:avoid;overflow:visible}
-  #insightsView .rating-scatter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  #insightsView .rating-scatter-grid svg{max-height:150px}
-  #insightsView #disciplineCorrelation{height:210px}
-  #insightsView{print-color-adjust:exact}
-  #insightsView .board-trend .report-trend{max-height:165px}
+  #insightsView{--ink:#17231e;--muted:#41534a;--line:#cbd6cf;--card:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-size:12px}
+  #insightsView :is(.summary-tools,.buttons,#resetTrend,.week-numbers){display:none!important}
+  #insightsView .summary-hero{min-height:0;padding:16px 20px;margin-bottom:10px}#insightsView .summary-hero h1{font-size:19px}
+  #insightsView .exec-report{display:block}#insightsView .exec-block{padding:10px 12px;margin-bottom:10px;border-radius:10px}
+  #insightsView :is(.exec-block:not(#insightRatingDetail),.card,.exec-tile,.exec-cell,.exec-okr){break-inside:avoid}
+  #insightsView h2{break-after:avoid;margin-bottom:8px}
+  #insightsView .exec-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#insightsView .exec-tile{padding:8px 9px}#insightsView .exec-value{font-size:20px}
+  #insightsView .exec-okrs{grid-template-columns:repeat(3,minmax(0,1fr))}#insightsView .driver-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #insightsView .exec-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}#insightsView .exec-cell{min-height:0}
+  #insightsView .rating-scatter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#insightsView .rating-scatter-grid .card{padding:8px}
+  #insightsView .rating-scatter-grid svg{max-height:170px}#insightsView #disciplineCorrelation{height:170px}
+  #insightsView #trend{height:210px}
 }
-.comparison-bar+.comparison-bar .timing-fill{background:var(--muted)}
-.idea-steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.idea-steps span{padding:4px 8px;border-radius:6px;background:var(--line)}
 .ledger-build{display:block;margin-top:3px;font-size:10px;color:inherit}
 .version-button{border:0;padding:2px 0;background:none;text-decoration:underline;cursor:pointer;font-family:inherit;color:inherit}
 #versionList{list-style:none;margin:14px 0 0;padding:0;max-height:min(60vh,520px);overflow:auto}
@@ -211,7 +199,6 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .activity-chart-legend{justify-self:center;width:min(100%,255px)}.pie-key{gap:9px}.rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}.rolling-band[data-band=low]{--band-tint:#efaaa6}.rolling-band[data-band=mid]{--band-tint:#f3db79}.rolling-band[data-band=high]{--band-tint:#9bd7a9}body[data-theme=dark] .rolling-band[data-band]{background:color-mix(in srgb,var(--band-tint) var(--band-strength,55%),var(--card))}body[data-theme=dark] .rolling-band[data-band=low]{--band-tint:#633232}body[data-theme=dark] .rolling-band[data-band=mid]{--band-tint:#594921}body[data-theme=dark] .rolling-band[data-band=high]{--band-tint:#285940}.insight-idea a{font-size:11px}
 .idea-source{padding:9px 10px;margin-top:8px;border-left:3px solid #6b947d;background:color-mix(in srgb,var(--card) 55%,transparent);border-radius:4px}.idea-source a,.idea-source p{color:var(--ink)}.rolling-legend .rolling-key-low{background:linear-gradient(90deg,#e2776c,#ffdbd4)!important;color:#211a12!important}.rolling-legend .rolling-key-mid{background:linear-gradient(90deg,#ffe6ad,#e88b31)!important;color:#211a12!important}.rolling-legend .rolling-key-high{background:linear-gradient(90deg,#d6f1d7,#64b982)!important;color:#211a12!important}
 .connection-field{display:grid;gap:4px;margin:10px 0;font-size:12px;font-weight:650}.connection-field input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}#connectionsView h2{margin-bottom:5px}.import-review{grid-column:1/-1}.import-day{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px}.import-day summary{cursor:pointer;font-weight:650}.import-slots{overflow:auto;max-height:28rem;margin-top:8px}.import-slots table{min-width:540px}.import-slots th{position:sticky;top:0;z-index:1}.import-day-info{display:block;margin:4px 0 0 1em;font-weight:500}.connection-preview{font-size:13px;margin:12px 0;overflow-wrap:anywhere}
-#insightIdeas{grid-template-columns:repeat(2,minmax(0,1fr))}#insightIdeas .insight-idea{padding:13px 15px}#insightIdeas .idea-source{margin:8px 0}@media(max-width:860px){#insightIdeas{grid-template-columns:1fr}}
 
 .profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:start}
 .profile-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}.profile-avatar{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#cce7b3;color:#183626;font:600 24px Georgia,serif;flex:none;background-size:cover}
@@ -228,8 +215,11 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 #loadScreen .box{display:grid;justify-items:center;gap:14px}#loadScreen .brandmark{width:42px;height:42px}
 
 .exec-report{display:grid;gap:18px;margin-bottom:18px}
-.exec-headline{font:400 clamp(20px,2.6vw,28px)/1.25 Georgia,serif;letter-spacing:-.02em;margin:0;max-width:62ch}
-.exec-scope,.exec-method{margin:0}
+/* the head of the summary: the headline, your level and rank, and your character */
+.summary-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}.summary-periods{display:flex;gap:4px;margin-right:auto}.summary-periods .btn{padding:8px 11px}.summary-periods [aria-pressed=true]{background:var(--green,#24664e);color:#fff}
+.summary-tools input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
+.summary-hero{margin-bottom:18px}.summary-hero h1{margin:8px 0 12px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
+#ratingScatterCharts{display:contents}.rating-scatter-grid .card{margin:0}.week-numbers{margin-top:10px}.week-numbers summary{cursor:pointer;font-size:13px;font-weight:600}
 .exec-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .exec-block h2{font-size:16px;margin:0 0 12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .exec-block h2 .small{font-weight:500}
@@ -247,10 +237,6 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .exec-delta{font-size:12px;color:var(--muted)}.exec-delta.up{color:var(--up-ink)}.exec-delta.down{color:var(--short-ink)}
 .exec-target{font-size:11.5px;color:var(--muted)}
-.exec-recs{margin:0;padding-left:22px;display:grid;gap:12px}
-.exec-recs li{padding-left:4px}.exec-recs p{margin:3px 0 0}
-.exec-recs li>strong{font-size:15px}.exec-recs dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:13px}.exec-recs dt{color:var(--muted);font-weight:650}.exec-recs dd{margin:0}
-.exec-act{font-weight:600;color:var(--green,#24664e)}body[data-theme=dark] .exec-act{color:#98dcb1}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
 .driver-columns .timing-track{margin:4px 0}.driver-columns [data-sign=less]{background:#c0703c}
@@ -270,9 +256,6 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-cell.keep{background:#eef7f1}.exec-cell.building{background:#f1f6fb}.exec-cell.watch{background:#fdf6e6}.exec-cell.act{background:#fcefeb}
 body[data-theme=dark] .exec-cell.keep{background:#1f3328}body[data-theme=dark] .exec-cell.building{background:#1d2b38}body[data-theme=dark] .exec-cell.watch{background:#3a321d}body[data-theme=dark] .exec-cell.act{background:#3d2420}
 body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up .exec-badge{background:var(--up-soft);color:var(--up-ink)}.exec-tile.met .exec-badge{background:var(--met-soft);color:var(--met-ink)}.exec-tile.short .exec-badge{background:var(--short-soft);color:var(--short-ink)}body[data-theme=dark] .exec-bar{background:#2c3832}
-.report-detail{margin-top:4px}.report-detail>summary{cursor:pointer;font-weight:650;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);list-style-position:inside}
-.report-detail[open]>summary{margin-bottom:16px}
-@media print{.report-detail:not([open]){display:none}}
 /* Resources page and role goal */
 .resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:12px}
 .resource-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px}
@@ -299,12 +282,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 @media(max-width:740px){.my-list-add{grid-template-columns:minmax(0,1fr)}.my-list-row .item-controls{flex-basis:100%}}
 .app-credit{margin-top:28px;padding:16px 0 8px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}.app-credit .version-button{margin-left:6px;font-size:inherit}.app-credit a{color:inherit;font-weight:650;text-decoration:underline}
 
-/* Report: one headline only; KPI tiles two per row on phones */
-#insightReportTakeaway{display:none}
+/* KPI tiles two per row on phones */
 @media(max-width:740px){
   .exec-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .exec-tile{padding:10px}.exec-value{font-size:21px}.exec-tile-top{flex-direction:column;align-items:flex-start;gap:4px}
-  .exec-block{padding:13px}.exec-headline{font-size:20px}
+  .exec-block{padding:13px}
 }
 /* Phones: brand and buttons on one row, tabs in a swipeable strip that never overlaps */
 @media(max-width:740px){
@@ -574,21 +556,16 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 </div>
 
 <div id="insightsView" hidden>
-  <header class="report-heading">
-    <div class="report-masthead"><p class="small">Insights · Performance report</p>
-      <div class="entry-top"><label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest complete day</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button></div>
-    </div>
-    <h1 class="report-takeaway" id="insightReportTakeaway" aria-live="polite"></h1>
-    <p class="report-dateline" id="insightReportDate"></p>
+  <div class="summary-tools">
+    <div id="insightPeriods" class="summary-periods" role="group" aria-label="Period to compare"></div>
+    <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
+  </div>
+  <header class="pg-hero summary-hero"><div class="pg-art"></div>
+    <div class="pg-hero-text"><span class="pg-tag" id="insightReportDate"></span>
+      <h1 id="execHeadline" aria-live="polite"></h1><p id="execScope"></p></div>
+    <div id="summaryCharacter"></div>
   </header>
-  <div class="exec-report" id="execReport" aria-live="polite">
-    <p class="exec-headline" id="execHeadline"></p>
-    <p class="small exec-scope" id="execScope"></p>
-    <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
-      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
-      <p class="small" id="driverNote"></p>
-    </section>
-    <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
+  <div class="exec-report" id="execReport">
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
@@ -598,147 +575,34 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">where productivity leaks</span></h2>
       <div class="exec-tiles" id="execKris"></div>
     </section>
-    <section class="exec-block exec-actions" aria-labelledby="execRecTitle">
-      <h2 id="execRecTitle">Top actions <span class="small">ranked by hours won back</span></h2>
-      <ol class="exec-recs" id="execRecs"></ol>
+    <section class="exec-block" aria-labelledby="execOkrTitle">
+      <h2 id="execOkrTitle">Objectives and key results (OKRs) <span class="small">next 30 days</span></h2>
+      <div id="execOkrs" class="exec-okrs"></div>
     </section>
-    <div class="exec-split">
-      <section class="exec-block" aria-labelledby="execOkrTitle">
-        <h2 id="execOkrTitle">Objectives and key results (OKRs) <span class="small">next 30 days</span></h2>
-        <div id="execOkrs" class="exec-okrs"></div>
-      </section>
-      <section class="exec-block" aria-labelledby="execMatrixTitle">
-        <h2 id="execMatrixTitle">Personal development matrix</h2>
-        <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by target and trend"></div>
-        <p class="small">Each area is placed by its target and by its change since the prior period. The bar shows how close it is to the target. ▲ and ▼ show the change.</p>
-      </section>
-    </div>
-    <p class="small exec-method" id="execMethod"></p>
-  </div>
-  <details class="report-detail" id="reportDetail">
-    <summary>Detailed analysis <span class="small">trends, correlations, discipline index, recovery</span></summary>
-  <div class="stack board-report">
-    <section class="card board-figure performance-section" aria-labelledby="performanceExecutiveTitle">
-      <div class="heading"><h2 id="performanceExecutiveTitle">Executive insights</h2></div>
-      <p class="small" id="performanceCoverage"></p><div class="insight-signals" id="performanceExecutive"></div>
-      <section class="report-action" id="insightNextAction" hidden aria-labelledby="insightActionTitle"></section>
+    <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
+      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <p class="small" id="driverNote"></p>
     </section>
-    <section class="card board-figure" aria-labelledby="insightDetailTitle">
-      <div class="heading"><h2 id="insightDetailTitle">Productivity</h2></div>
-      <div id="insightPeriods" class="insight-periods report-periods" aria-label="Productive time change by period"></div>
-      <figure class="board-trend">
-        <h3 id="reportTrendTitle">Productive time over the last 12 weeks</h3>
-        <svg class="report-trend" id="reportProductiveTrend" viewBox="0 0 640 180" role="img" aria-labelledby="reportTrendTitle reportTrendSummary"></svg>
-        <figcaption class="small" id="reportTrendSummary"></figcaption>
-      </figure>
-      <p class="small board-comparison-dates" id="insightDates"></p>
-      <div id="insightSignals" class="insight-signals"></div>
+    <section class="exec-block" aria-labelledby="execMatrixTitle">
+      <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
+      <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by target and trend"></div>
     </section>
-    <section class="card board-figure performance-section" aria-labelledby="performanceDisciplineTitle">
-      <div class="heading"><h2 id="performanceDisciplineTitle">Discipline: key performance indicators (KPIs) and key risk indicators (KRIs)</h2></div>
-      <p id="performanceIndex" class="performance-index"></p>
-      <figure class="board-trend"><h3>Rolling 30-day discipline index</h3>
-        <svg id="performanceIndexTrend" class="report-trend" viewBox="0 0 640 155" role="img" aria-label="Rolling 30-day balanced discipline index"></svg>
-        <figcaption class="small" id="performanceIndexTrendNote"></figcaption>
-      </figure>
-      <div class="table-scroll"><table id="performanceKpis"></table></div>
-      <p class="small board-caption">Proposed index target 80/100. Attainment is capped at each component’s points. Lower gaming plus general screen time earns more points. Recovery and family guardrails are assessed separately.</p>
-      <div id="performanceRisks" class="insight-signals performance-risks"></div>
+    <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
+    <section class="exec-block" id="insightRatingDetail" aria-labelledby="ratingScatterTitle">
+      <h2 id="ratingScatterTitle">Correlations <span class="small" id="ratingScatterScope"></span></h2>
+      <div class="rating-scatter-grid"><div id="ratingScatterCharts"></div>
+        <article class="card"><h3>Discipline points and daily ratings</h3>
+          <canvas id="disciplineCorrelation" class="discipline-plot" role="img" aria-label="Scatter plot of discipline points and daily ratings" aria-describedby="disciplineCorrelationNote"></canvas>
+          <p class="small board-caption" id="disciplineCorrelationNote"></p></article>
+      </div>
     </section>
-    <div class="report-drivers">
-      <section class="card performance-section" id="insightRatingDetail" aria-labelledby="ratingScatterTitle">
-        <div class="heading"><h2 id="ratingScatterTitle">Correlations</h2></div>
-        <div class="stack">
-          <div>
-            <div class="rating-scatter-grid" id="ratingScatterCharts"></div>
-            <p class="small board-caption" id="ratingScatterScope"></p>
-          </div>
-          <article class="card">
-            <div class="heading"><h3>Discipline points and daily ratings</h3></div>
-            <canvas id="disciplineCorrelation" class="discipline-plot" role="img" aria-label="Scatter plot of discipline points and daily ratings" aria-describedby="disciplineCorrelationNote"></canvas>
-            <p class="small board-caption" id="disciplineCorrelationNote"></p>
-          </article>
-        </div>
-      </section>
-      <section class="card" aria-labelledby="topRatedYearsTitle">
-        <div class="heading"><h2 id="topRatedYearsTitle">Top 10% of rated days by year</h2></div>
-        <figure class="top-rated-figure" aria-labelledby="topRatedYearsTitle" aria-describedby="topRatedYearsNote">
-          <ul class="top-rated-years" id="topRatedYears"></ul>
-          <figcaption class="small board-caption" id="topRatedYearsNote"></figcaption>
-        </figure>
-      </section>
-      <section class="card board-figure" aria-labelledby="timingChartsTitle">
-        <div class="heading"><h2 id="timingChartsTitle">Productive time by activity order</h2></div>
-        <div id="timingCharts" class="timing-charts"></div>
-        <p id="timingChartScope" class="small board-caption"></p>
-      </section>
-    </div>
-    <section class="card board-figure performance-section" aria-labelledby="performanceDriversTitle">
-      <div class="heading"><h2 id="performanceDriversTitle">Productivity drivers and early warnings</h2></div>
-      <p id="performanceDrivers" class="board-caption"></p>
-      <h3>Focus across reporting horizons</h3><div class="table-scroll"><table id="performanceMomentum"></table></div>
-      <h3>What preceded low-focus weeks</h3><div class="table-scroll"><table id="performanceWarnings"></table></div>
-      <h3>What preceded rises and falls</h3><div class="table-scroll"><table id="performanceTransitions"></table></div>
-      <p class="small board-caption" id="performanceWarningNote"></p>
-    </section>
-    <section class="card board-figure performance-section" aria-labelledby="performanceDevelopmentTitle">
-      <div class="heading"><h2 id="performanceDevelopmentTitle">Personal development matrix</h2></div>
-      <div class="table-scroll"><table id="performanceDevelopment"></table></div>
-      <p class="small board-caption">Priority is importance × gap × urgency. Importance and urgency are planning assumptions. Gaps use the selected period where measurable. Sleep and family time are protected regardless of rank.</p>
-    </section>
-    <section class="card board-figure performance-section" aria-labelledby="performanceOkrTitle">
-      <div class="heading"><h2 id="performanceOkrTitle">Four-week objectives and key results (OKRs) and action plan</h2></div>
-      <div class="table-scroll"><table id="performanceOkrs"></table></div>
-      <ol class="performance-actions" id="performanceActions"></ol>
-      <p class="small board-caption">Track completed deliverables, discretionary screen use and family time quality separately. Logged hours measure time spent.</p>
-    </section>
-    <section class="card report-appendix" aria-labelledby="insightIdeasTitle">
-      <div class="heading"><div><h2 id="insightIdeasTitle">Ideas to improve productivity</h2></div></div>
-      <div id="insightIdeas" class="insight-ideas"></div>
-    </section>
-    <section class="card" id="insightRecoverySection" aria-labelledby="insightRecoveryTitle"><div class="heading"><h2 id="insightRecoveryTitle">What the comparison shows</h2></div>
-      <div id="insightRecovery" class="insight-signals cover-check"></div>
-    </section>
-    <section class="card report-appendix" id="insightActivityDetail" aria-labelledby="insightActivityTitle"><div class="heading"><h2 id="insightActivityTitle">Activity trends and patterns</h2></div>
-      <div class="stack">
-        <section class="card" aria-labelledby="trendTitle">
-      <div class="heading"><div><h2 id="trendTitle">Activity trends</h2><p>Hours per fully logged day.</p></div><div class="buttons"><label class="small">Group by <select id="granularity"><option value="auto">Auto</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label></div></div>
+    <section class="exec-block" id="insightTrend" aria-labelledby="trendTitle">
+      <div class="heading"><div><h2 id="trendTitle">Activity trends <span class="small">hours a day</span></h2></div><div class="buttons"><label class="small">Group by <select id="granularity"><option value="auto">Auto</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label></div></div>
       <div class="toolbar"><div class="metric-buttons" id="metricButtons" aria-label="Trend categories"></div><button class="btn quiet" id="resetTrend">Reset to category totals</button></div>
       <div class="trend-activities" id="trendActivities" aria-label="Individual trend activities" hidden></div>
       <div class="chart-shell"><canvas id="trend" class="chart" role="img" aria-label="Activity trends chart"></canvas><div class="chart-tip" id="chartTip" hidden></div><p class="chart-empty" id="chartEmpty" hidden>Select a trend series to show the chart.</p></div>
-      <p class="tip">Hover over the chart for exact values. Gaps mark intervals without a complete day.</p>
-    </section>
-        <article class="card">
-        <div class="heading"><div><h2>Activity breakdown</h2><p id="activitySubtitle"></p></div><button class="btn" id="pieBack" hidden>← All categories</button></div>
-        <div class="activity-pie-wrap">
-          <div class="activity-pie-plot"><canvas id="activityPie" class="activity-pie" role="img" aria-label="Activity breakdown pie chart"></canvas><div id="activityPieHint" class="chart-tip" hidden></div><div id="activityPieEmpty" class="chart-empty-overlay" hidden></div></div>
-          <div id="activityPieLegend" class="activity-chart-legend" aria-label="Pie chart legend"></div>
-        </div>
-        <p class="tip cover-check" id="activityPieNote">Select a slice or category to see its activities.</p>
-      </article>
-        <section aria-labelledby="habitsTitle"><div class="heading"><div><h2 id="habitsTitle">Productivity patterns</h2><p id="behaviourScope"></p></div></div>
-  <div class="analysis-patterns" id="behaviourCharts"></div></section>
-      </div>
-    </section>
-    <section class="card report-appendix" aria-labelledby="insightEvidenceTitle"><div class="heading"><h2 id="insightEvidenceTitle">Supporting evidence and experiments</h2></div><div class="stack">
-    <section aria-labelledby="patternTitle">
-      <div class="heading"><div><h2 id="patternTitle">What goes with more productive time?</h2><p id="patternScope"></p></div></div>
-      <div id="insightPatterns" class="insight-signals"></div>
-      <p class="tip">These are observed associations from the time log. Workload and schedule can influence the results.</p>
-    </section>
-    <section id="disciplineInsightsCard" aria-labelledby="disciplineInsightsTitle">
-      <div class="heading"><div><h2 id="disciplineInsightsTitle">Discipline insights</h2><p id="disciplineInsightScope"></p></div></div>
-      <div id="disciplineInsights" class="insight-signals"></div>
-    </section>
-    </div></section>
-    <section class="card report-appendix report-method" aria-labelledby="insightMethodTitle">
-      <div class="heading"><h2 id="insightMethodTitle">Comparison data and method</h2></div>
-      <div class="table-scroll"><table id="insightMetrics"></table></div>
-      <p id="insightCoverage" class="tip cover-check"></p>
-      <p class="small">WoW compares two groups of seven fully logged days. The 30-day option uses consecutive 30-day windows and requires 24 complete days in each window for a comparable change. Month, quarter, and year comparisons use matched calendar dates.</p>
     </section>
   </div>
-  </details>
 </div>
 
 <div id="ratingsView" hidden>
@@ -1098,7 +962,6 @@ function dot(color){
 let chartState=null;
 const enabled=new Set(groups.map(g=>g.key));
 let expandedTrendGroup=null;
-function displayDayHours(h,d){return d?decimal.format(h/d):'—';}
 function headingRow(table,columns){
   const head=table.createTHead(),tr=head.insertRow();
   for(const [i,title] of columns.entries()){
@@ -1110,7 +973,6 @@ function headingRow(table,columns){
 
 const percentageFormatter=new Intl.NumberFormat('en-GB',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1});
 const percentShare=value=>percentageFormatter.format(value);
-let pieGroup=null,pieContext=null,pieSlices=[],pieGeometry=null;
 const ratingTrendColors=['#1b654d','#aa5727','#6858a4','#28658e','#9c4774'];
 const ratingYearsHidden=new Set(ratingTrendColors.slice(2).map((_,index)=>index+2));
 let ratingAxisMin=0,ratingAxisMax=120;
@@ -1270,88 +1132,6 @@ $('ratingDailyTrend').addEventListener('pointermove',event=>{
 });
 $('ratingDailyTrend').addEventListener('pointerleave',()=>$('ratingTrendHint').hidden=true);
 
-function renderAnalysisPie(a,b){
-  pieContext={p:{a,b},s:aggregate(a,b)};
-  $('activitySubtitle').textContent=dateRange(a,b);
-  renderActivityPie();
-}
-
-function showPieGroup(group,moveFocus){
-  pieGroup=group;renderActivityPie();
-  if(moveFocus){
-    if(group)$('pieBack').focus();
-    else $('activityPieLegend').querySelector('button:enabled')?.focus();
-  }
-}
-function renderActivityPie(){
-  const {p,s}=pieContext??{};
-  const root=$('activityPieLegend'),empty=$('activityPieEmpty'),back=$('pieBack'),canvas=$('activityPie');
-  root.replaceChildren();$('activityPieHint').hidden=true;
-  back.hidden=!pieGroup;
-  const items=!s?.days?[]:pieGroup?
-    activities.flatMap((a,i)=>a.group===pieGroup&&s.hours[i]>0?[{name:a.name,color:a.color,hours:s.hours[i]}]:[]).sort((a,b)=>b.hours-a.hours||a.name.localeCompare(b.name)):
-    groups.map(group=>({group,name:group.name,color:group.color,hours:s.value(group.key)}));
-  const total=items.reduce((sum,item)=>sum+item.hours,0);
-  const name=pieGroup?pieGroup.name+' activities':'Activity groups';
-  canvas.classList.toggle('is-drillable',!pieGroup&&total>0);
-  canvas.setAttribute('aria-label',name+' pie chart');
-  empty.hidden=total>0;
-  empty.textContent=!p?'Select a period.':!s?.days?'No fully logged days in this range.':'No logged time in this category.';
-  $('activityPieNote').textContent=pieGroup?'% of '+pieGroup.name.toLowerCase()+' time.':'Select a slice or category to see its activities.';
-  let offset=0;
-  pieSlices=items.map(item=>{
-    const share=total?item.hours/total:0;
-    const slice={...item,share,start:offset,end:offset+share*Math.PI*2};
-    offset=slice.end;
-    const label=element('span');label.append(dot(item.color),item.name);
-    const legend=item.group?button(undefined,'pie-key',()=>showPieGroup(item.group,true)):element('div',undefined,'pie-key');
-    if(item.group){
-      legend.disabled=item.hours===0;
-      legend.setAttribute('aria-label',item.name+', '+percentShare(share)+'. Show activities');
-    }
-    legend.append(label,element('strong',percentShare(share)));
-    root.append(legend);
-    return slice;
-  }).filter(item=>item.hours>0);
-  drawActivityPie();
-}
-function drawActivityPie(){pieGeometry=drawPie($('activityPie'),pieSlices);}
-function drawPie(canvas,slices){
-  const {ctx,width,height}=canvasFrame(canvas);
-  if(!slices.length||width<20||height<20)return null;
-  const x=width/2,y=height/2,r=Math.min(width,height)/2-6,top=-Math.PI/2;
-  for(const slice of slices){
-    ctx.beginPath();
-    if(slices.length===1&&slice.end-slice.start>Math.PI*2-1e-9)ctx.arc(x,y,r,top,top+Math.PI*2);
-    else{
-      ctx.moveTo(x,y);ctx.arc(x,y,r,top+slice.start,top+slice.end);ctx.closePath();
-    }
-    ctx.fillStyle=slice.color;ctx.fill();
-    ctx.strokeStyle=chartTone('#fff','#1d2722');ctx.lineWidth=2;ctx.stroke();
-  }
-  return {x,y,r};
-}
-function pieSliceAt(event){
-  if(!pieGeometry)return null;
-  const {x,y,r}=pieGeometry,rect=$('activityPie').getBoundingClientRect();
-  const dx=event.clientX-rect.left-x,dy=event.clientY-rect.top-y;
-  if(Math.hypot(dx,dy)>r)return null;
-  const full=Math.PI*2;
-  const angle=(Math.atan2(dy,dx)+Math.PI/2+full)%full;
-  return pieSlices.find(s=>angle>=s.start&&angle<s.end)??null;
-}
-$('activityPie').addEventListener('click',event=>{
-  const slice=pieSliceAt(event);
-  if(slice?.group)showPieGroup(slice.group,false);
-});
-$('activityPie').addEventListener('pointermove',event=>{
-  const slice=pieSliceAt(event),tip=$('activityPieHint');
-  if(!slice){tip.hidden=true;return;}
-  const rect=$('activityPie').getBoundingClientRect();
-  tooltip(tip,slice.name+' · '+displayDayHours(slice.hours,pieContext.s.days)+' h/day · '+percentShare(slice.share),event.clientX-rect.left,rect.width);
-});
-$('activityPie').addEventListener('pointerleave',()=>$('activityPieHint').hidden=true);
-$('pieBack').addEventListener('click',()=>showPieGroup(null,true));
 
 function darkTheme(){return document.body?.dataset.theme==='dark';}
 function chartTone(light,dark){return darkTheme()?dark:light;}
@@ -1898,31 +1678,6 @@ function drawDisciplineCorrelation(){
     ctx.beginPath();ctx.moveTo(x(a),y(fit.predict(a)));ctx.lineTo(x(b),y(fit.predict(b)));ctx.stroke();
   }
 }
-function renderDisciplineInsights(span,periodName){
-  const root=$('disciplineInsights');
-  root.replaceChildren();
-  $('disciplineInsightScope').textContent=span?periodName+' · '+dateRange(span.a,span.end):'No comparison period is available for this date.';
-  if(!span)return;
-  const rows=[...focusRows()];
-  const current=rows.filter(([day])=>day>=span.a&&day<=span.end);
-  const previous=rows.filter(([day])=>day>=span.priorA&&day<=span.priorEnd);
-  const mean=batch=>batch.reduce((sum,[,row])=>sum+row.total,0)/batch.length;
-  const focus=current.filter(([,row])=>row.values[1]!==null);
-  const active=focus.filter(([,row])=>row.values[1]>0).length;
-  const peak=current.reduce((best,row)=>!best||row[1].total>best[1].total?row:best,null);
-  const insights=[
-    ['Average daily sum', current.length?
-      focusNumber.format(mean(current))+' across '+current.length+' recorded days'+(previous.length?' vs '+focusNumber.format(mean(previous))+' across '+previous.length+' in the previous period.':'.'):
-      'No discipline values were recorded in this period.'],
-    ['Focus consistency',focus.length?active+' of '+focus.length+' logged days had Work or Creation ('+(100*active/focus.length).toFixed(1)+'%).':'No time was logged in this period.'],
-    ['Highest daily sum',peak?fmt(peak[0])+' reached '+focusNumber.format(peak[1].total)+' points.':'No daily Discipline totals in this period.']
-  ];
-  for(const [title,detail] of insights){
-    const card=element('article',undefined,'insight-signal');
-    card.append(element('h3',title),element('p',detail));
-    root.append(card);
-  }
-}
 function renderEntry(){
   const values=daySlots(entryDay);
   const filled=48-[...values].filter(c=>c==='-').length;
@@ -2240,8 +1995,8 @@ $('weekdayScope').addEventListener('change',()=>{
 $('weekdayProvisional').addEventListener('change',renderWeekdayRatings);
 
 render();
-const observer=new ResizeObserver(()=>{drawChart();drawActivityPie();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend();drawDailyRatingsChart();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');});
-observer.observe($('trend'));observer.observe($('activityPie'));observer.observe($('ratingDailyTrend'));
+const observer=new ResizeObserver(()=>{drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend();drawDailyRatingsChart();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');});
+observer.observe($('trend'));observer.observe($('ratingDailyTrend'));
 observer.observe($('disciplineCorrelation'));observer.observe($('disciplineTrend'));
 observer.observe($('dailyRatingsChart'));
 observer.observe($('dailyRatingsChartBreakdown'));observer.observe($('disciplineTrendBreakdown'));
@@ -2487,10 +2242,6 @@ const insightPeriods=[
   {key:'quarter',short:'QoQ',name:'Quarter over quarter'},
   {key:'year',short:'YoY',name:'Year over year'}
 ];
-const insightMetrics=[
-  ...highlighted,
-  screens[0]
-];
 let insightType='rolling30',insightAsOf=null;
 function insightStart(asOf,unit){
   const d=date(asOf),y=d.getUTCFullYear(),m=d.getUTCMonth();
@@ -2518,37 +2269,6 @@ function signedHours(n,digits=2){
   if(Math.abs(n)<.5*10**(-digits))return (0).toFixed(digits);
   return (n<0?'−':'+')+Math.abs(n).toFixed(digits);
 }
-function insightTone(value){
-  return value>=.25?'up':value<=-.25?'down':'neutral';
-}
-function insightDirection(metric,delta){
-  if(delta===null||Math.abs(delta)<.005)return 'neutral';
-  const name=metric.name.toLowerCase().trim();
-  const polarity=name.startsWith('unproductive ')?-1:
-    name.startsWith('productive ')?1:
-    ['other','on','leisure'].includes(metric.key)?-1:['productive','learning','family'].includes(metric.key)?1:0;
-  return !polarity?'neutral':delta*polarity>0?'up':'down';
-}
-function useSignal(s,metric,title){
-  const row=s.line(metric),tone=insightTone(row.delta);
-  const signal=element('article',undefined,'insight-signal');
-  signal.dataset.tone=insightDirection(metric,row.delta);
-  const direction=tone==='up'?' rose':tone==='down'?' fell':' held steady';
-  signal.append(element('h3',title));
-  const all=aggregate(first,s.end),average=all.value(metric.key)/all.days;
-  const max=Math.max(1,row.now,row.then,average);
-  for(const [label,value] of [['Current',row.now],['Previous',row.then],['All data',average]]){
-    const line=element('div',undefined,'timing-row comparison-bar');
-    const caption=element('div',undefined,'timing-label');
-    caption.append(element('span',label),element('strong',decimal.format(value)+' h/day'));
-    const track=element('div',undefined,'timing-track');
-    const mark=element('span',undefined,'timing-fill');mark.style.width=clamp(100*value/max,0,100)+'%';
-    track.setAttribute('aria-hidden','true');track.append(mark);
-    line.append(caption,track);signal.append(line);
-  }
-  signal.append(element('p',title+direction+' · '+signedHours(row.delta)+' h/day','board-caption'));
-  return signal;
-}
 function latestComparable(asOf,unit){
   if(unit==='rolling30')return insightComparison(asOf-29,asOf,asOf-59,asOf-30,24);
   if(unit==='week'){
@@ -2562,203 +2282,8 @@ function latestComparable(asOf,unit){
   }
   return null;
 }
-function renderInsightSignals(s){
-  const root=$('insightSignals');root.replaceChildren();
-  const personal=[groups[1],groups[2],groups[3],highlighted[1],screens[0]]
-    .map(metric=>({metric,delta:s.line(metric).delta}))
-    .sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta))[0].metric;
-  root.append(useSignal(s,groups[0],'Productive time'),useSignal(s,highlighted[0],'Learning time'),useSignal(s,personal,personal.name+' time'));
-}
-function renderInsightRecovery(asOf,selected,unit,patterns){
-  const root=$('insightRecovery');
-  root.replaceChildren();
-  const add=(title,detail)=>{
-    const card=element('article',undefined,'insight-signal');
-    card.append(element('h3',title),element('p',detail));root.append(card);
-  };
-  const recentDates=completeDates.filter(day=>day<=asOf).slice(-7);
-  if(recentDates.length===7){
-    const recent=aggregate(recentDates[0],recentDates[6]),history=aggregate(first,recentDates[0]-1);
-    if(history.days){
-      const recentAverage=recent.value('productive')/recent.days,historyAverage=history.value('productive')/history.days;
-      add(recentAverage<historyAverage?'Recent productivity is below its historical average':recentAverage>historyAverage?'Recent productivity is above its historical average':'Recent productivity matches its historical average',
-        decimal.format(recent.value('productive')/recent.days)+' productive h/day over the last seven logged days vs '+decimal.format(history.value('productive')/history.days)+' h/day across '+integers.format(history.days)+' earlier days.');
-    }
-  }
-  if(selected){
-    const productiveDays=(start,end)=>{
-      const days=completeDates.filter(day=>day>=start&&day<=end);
-      return {total:days.length,hit:days.filter(day=>productiveSlots(daySlots(day))>=2).length};
-    };
-    const current=productiveDays(selected.a,selected.end),previous=productiveDays(selected.priorA,selected.priorEnd);
-    if(current.total&&previous.total){
-      const difference=current.hit/current.total-previous.hit/previous.total;
-      add(difference>0?'More days reached two productive hours':difference<0?'Fewer days reached two productive hours':'The share of days reaching two productive hours held steady',percentShare(current.hit/current.total)+' of logged days reached 2 productive hours ('+
-        current.hit+' of '+current.total+'), vs '+percentShare(previous.hit/previous.total)+' in the prior period ('+
-        previous.hit+' of '+previous.total+').');
-    }
-    const days=selected.end-selected.a+1;
-    const length=unit==='week'?7:days;
-    const minimum=unit==='week'?7:Math.max(7,Math.ceil(length/2));
-    let best=null;
-    const fixedWindow=unit==='rolling30';
-    for(let start=fixedWindow?selected.a-length:insightStart(selected.a-1,unit);start>=first;start=fixedWindow?start-length:insightStart(start-1,unit)){
-      const end=start+length-1;
-      if(end>=selected.a||(!fixedWindow&&insightStart(end,unit)!==start))continue;
-      const record=aggregate(start,end);
-      if(record.days<minimum)continue;
-      const mean=record.value('productive')/record.days;
-      if(!best||mean>best.mean)best={start,end,mean,record};
-    }
-    if(best){
-      const current=selected.line(groups[0]).now;
-      const largestChange=groups.filter(group=>group!==groups[0]&&group!==groups[2]).map(group=>({
-        name:group.name,delta:selected.current.value(group.key)/selected.current.days-best.record.value(group.key)/best.record.days
-      })).sort((a,b)=>b.delta-a.delta)[0];
-      add(best.mean>current?'A comparable period had more productive time':'The selected period matches or exceeds the historical benchmark',dateRange(best.start,best.end)+' averaged '+decimal.format(best.mean)+' productive h/day vs '+decimal.format(current)+' h/day in the selected period.'+
-        (largestChange?.delta>=.25?' '+largestChange.name+' took '+decimal.format(largestChange.delta)+' h/day more in the selected period.':''));
-    }
-  }
-  $('insightRecoverySection').hidden=!root.childElementCount;
-  const workStart=patterns.find(pattern=>pattern.title==='First productive block');
-  const action=$('insightNextAction');
-  action.replaceChildren();
-  action.hidden=!workStart||workStart.delta===null||workStart.cohorts.some(group=>group.count<6);
-  if(action.hidden)return;
-  const [early,late]=workStart.cohorts;
-  const title=element('h2',workStart.delta>=.25?'Starting productive work before noon went with more productive time':patternFinding(workStart));
-  title.id='insightActionTitle';
-  action.append(title,element('p','Days with productive work before noon averaged '+decimal.format(early.mean)+
-    ' productive h/day ('+integers.format(early.count)+' days), versus '+decimal.format(late.mean)+' h/day for starts at noon or later ('+
-    integers.format(late.count)+' days). '+early.rate+' versus '+late.rate+' reached two productive hours.','report-action-evidence'),
-    element('p','An earlier start leaves more time to work. Differences in workload and schedules may also contribute.','small'));
-}
 
-function sleepBandStats(pairs){
-  const bands=new Map();
-  for(const [sleep,work] of pairs){
-    const lower=Math.floor(sleep);
-    const band=bands.get(lower)??{lower,total:0,count:0};
-    band.total+=work;
-    band.count++;
-    bands.set(lower,band);
-  }
-  return [...bands.values()].filter(band=>band.count>=30)
-    .map(band=>({...band,mean:band.total/band.count}))
-    .sort((a,b)=>b.mean-a.mean || b.count-a.count);
-}
-function renderSleepBands(pairs){
-  const [best,...others]=sleepBandStats(pairs).slice(0,3);
-  const card=element('article',undefined,'insight-idea');
-  const range=band=>band.lower+' to under '+(band.lower+1)+' h';
-  if(!best){
-    card.append(element('h3','Sleep ranges are still sparsely logged'),
-      element('p','No one-hour range has reached 30 consecutive-day pairs.','small'));
-    return card;
-  }
-  card.append(element('h3',others.length && decimal.format(best.mean)!==decimal.format(others[0].mean)
-    ?range(best)+' of sleep had the highest logged next-day average'
-    :'Next-day productive time by sleep range'));
 
-  for(const band of [best,...others]){
-    const row=element('div',undefined,'timing-row'),label=element('div',undefined,'timing-label');
-    label.append(element('span',range(band)+' sleep ('+integers.format(band.count)+' pairs)'),
-      element('strong',decimal.format(band.mean)+' productive h/day'));
-    const track=element('div',undefined,'timing-track'),bar=element('span',undefined,'timing-fill');
-    track.setAttribute('aria-hidden','true');
-    bar.style.width=100*band.mean/Math.max(1,best.mean)+'%';
-    track.append(bar);row.append(label,track);card.append(row);
-  }
-  card.append(element('p','Average productive hours the next day, using sleep ranges with at least 30 pairs. Workload and schedules may influence the difference.','small board-caption'));
-  return card;
-}
-function renderInsightIdeas(patterns,span){
-  const pairs=patternRows(span.a,span.end).filter(row=>row.precedingSleep!==null)
-    .map(row=>[row.precedingSleep,row.productive]);
-  const root=$('insightIdeas');
-  root.replaceChildren();
-  const byTitle=new Map(patterns.filter(pattern=>pattern.delta!==null).map(pattern=>[pattern.title,pattern]));
-  const experiments=[
-    {
-      title:'First productive block and full-day output',
-      observation:byTitle.get('First productive block')?.detail??'The log has too few comparable days to suggest a starting time.',
-      evidence:'A 2026 experiment found no overall reaction-time advantage for morning or evening sessions. Late in the task, morning types slowed more in the evening. Timing can matter, and it depends on the person and task.',
-      sources:[['Schmidt et al., 2026','https://pubmed.ncbi.nlm.nih.gov/42290246/']],
-      try:'Alternate 30-minute blocks before and after noon.',
-      measure:'Finished work and focus.'
-    },
-    {
-      title:'Protect sleep to protect attention',
-      observation:byTitle.get('Sleep logged the previous day')?.detail??'There are too few consecutive fully logged days for a sleep comparison.',
-      evidence:'Controlled sleep restriction experiments found worse sustained attention after curtailed sleep. Your time log measures hours assigned to activities, so workload and schedule can explain a different pattern in your own data.',
-      sources:[['Huang et al., 2026','https://doi.org/10.1002/slp2.70044'],['Van Dongen et al., 2003','https://pubmed.ncbi.nlm.nih.gov/12683469/']],
-      try:'Keep a steady sleep schedule and compare similar workdays.',
-      measure:'Alertness and focused minutes.'
-    },
-    {
-      title:'Protect a priority block before gaming',
-      observation:byTitle.get('Productive block before gaming')?.detail??'The log has too few comparable gaming days to assess activity order.',
-      evidence:'In an attention task, phone notifications impaired performance even when participants did not touch the phone. Experiments on switching work tasks also found that unfinished work could leave attention on the previous task.',
-      sources:[['Stothart et al., 2015','https://pubmed.ncbi.nlm.nih.gov/26121498/'],['Leroy, 2009','https://doi.org/10.1016/j.obhdp.2009.04.002']],
-      try:'Finish one priority block before gaming. Silence notifications.',
-      measure:'Total productive time.'
-    },
-    {
-      title:'Set up a block for flow',
-      observation:'The log records activity time. Flow and quality of output need a separate check at the end of the session.',
-      evidence:'Studies of flow examine task difficulty, effort, and skill. A 2025 experiment offers preliminary evidence that difficulty and effort matter, and a sports intervention reported gains in self-reported flow.',
-      sources:[['Lu et al., 2025','https://doi.org/10.1007/s00426-025-02128-x'],['Handball training study, 2024','https://pmc.ncbi.nlm.nih.gov/articles/PMC11209516/']],
-      try:'Choose a challenging task you can finish in one block.',
-      measure:'Absorption (1–5) and what you finished.'
-    }
-  ];
-  for(const item of [experiments[2],experiments[0],experiments[1],experiments[3]]){
-    const card=item===experiments[1]?renderSleepBands(pairs):element('article',undefined,'insight-idea');
-    const line=(label,text)=>{
-      const p=element('p');
-      p.append(element('strong',label), ' '+text);
-      return p;
-    };
-    const evidence=element('div',undefined,'idea-source');
-    const links=element('p');
-    for(const [i,[name,url]] of item.sources.entries()){
-      if(i)links.append(' · ');
-      const source=element('a',name);source.href=url;source.target='_blank';source.rel='noopener noreferrer';
-      links.append(source);
-    }
-    evidence.append(line('Your log',item.observation),line('Research',item.evidence),links);
-    const visuals={
-      'First productive block and full-day output':['First productive block','First productive block before noon','First productive block at noon or later'],
-      'Protect a priority block before gaming':['Productive block before gaming','Productive activity before gaming','Gaming before productive activity']
-    };
-    const visual=visuals[item.title],values=visual?byTitle.get(visual[0])?.values:null;
-    if(values){
-      card.append(element('h3',patternFinding(byTitle.get(visual[0]))));
-      const caption=item===experiments[2]?'Average total productive hours on days with both gaming and productive activity.':'Average total productive hours by when the first productive block began.';
-      for(const [i,value] of values.entries()){
-        const row=element('div',undefined,'timing-row'),label=element('div',undefined,'timing-label');
-        label.append(element('span',visual[i+1]),element('strong',decimal.format(value)+' productive h/day'));
-        const track=element('div',undefined,'timing-track'),bar=element('span',undefined,'timing-fill');
-        track.setAttribute('aria-hidden','true');bar.style.width=100*value/Math.max(1,...values)+'%';
-        track.append(bar);row.append(label,track);card.append(row);
-      }
-      card.append(element('p',caption,'small board-caption'));
-    }else if(item===experiments[3]){
-      card.append(element('h3','Give each focus block one outcome'));
-      const steps=element('div',undefined,'idea-steps');
-      steps.append(...['Pick a challenge','Set one outcome','Check progress'].map(label=>element('span',label)));
-      card.append(steps);
-    }else if(visual)card.append(element('h3',item.title));
-    card.append(evidence);
-    root.append(card);
-  }
-}
-
-function productiveSlots(slots){
-  let count=0;
-  for(const slot of slots)if(activities[slot.charCodeAt(0)-65]?.group===groups[0])count++;
-  return count/2;
-}
 function behaviourDay(day){
   let productive=0,sleep=0,gaming=0,firstSlot=-1,firstWork=-1,firstGaming=-1,run=0,longest=0;
   for(const [index,slot] of [...daySlots(day)].entries()){
@@ -2776,28 +2301,6 @@ function behaviourDay(day){
     }else run=0;
   }
   return {day,productive:productive/2,sleep:sleep/2,gaming:gaming/2,firstSlot,firstWork,firstGaming,longest:longest*30};
-}
-function behaviourChart(title,description,series,unit,{scale,showDayCounts=true}={}){
-  const card=element('section',undefined,'card');
-  card.append(element('h2',title));
-  const max=scale??Math.max(1,...series.map(([,values])=>values.length?values.reduce((sum,n)=>sum+n,0)/values.length:0));
-  for(const [name,values,weekend] of series){
-    const row=element('div',undefined,'timing-row');
-    if(weekend)row.dataset.weekend=String(weekend);
-    const label=element('div',undefined,'timing-label');
-    const average=values.length?values.reduce((sum,n)=>sum+n,0)/values.length:null;
-    label.append(element('span',name),element('strong',average===null?'—':decimal.format(average)+' '+unit));
-    const track=element('div',undefined,'timing-track');
-    track.setAttribute('aria-hidden','true');
-    const fill=element('span',undefined,'timing-fill');fill.style.width=(average===null?0:100*average/max)+'%';
-    track.append(fill);
-    row.style.marginTop='10px';
-    row.append(label,track);
-    if(showDayCounts)row.append(element('p',values.length+' '+(values.length===1?'day':'days'),'small'));
-    card.append(row);
-  }
-  card.append(element('p',description,'small board-caption'));
-  return card;
 }
 function analysisRange(){
   return {a:first,b:performanceSpan?.end??latest};   // Insights graphs cover all data through the report's date
@@ -2982,523 +2485,8 @@ function renderRatingScatters(){
     })
   );
 }
-function renderBehaviour(){
-  const {a:start,b:end}=analysisRange();
-  const focusDays=Object.keys(timedFocus).map(Number);
-  const rows=complete.filter(([day])=>day>=start&&day<=end).map(([day])=>behaviourDay(day));
-  const pairs=consecutiveBehaviourDays(rows);
-  const comparison=(label,filter)=>[label,pairs.filter(([prior])=>filter(prior)).map(([,next])=>next.productive)];
-  const starting=(label,min,max)=>[label,rows.filter(row=>row.firstSlot>=min&&row.firstSlot<max).map(row=>row.productive)];
-  $('behaviourScope').textContent=dateRange(start,end)+' · '+rows.length+' fully logged days';
-  const focusLabels=['Morning · before noon','Afternoon · noon–18:00','Evening · 18:00 onward'];
-  const scoreDates=focusDays.filter(day=>day>=start&&day<=end);
-  const scores=scoreDates.map(day=>timedFocus[day]);
-  const scoreSeries=focusLabels.map((label,i)=>[label,scores.map(row=>row[i]).filter(Number.isFinite)]).filter(([,values])=>values.length);
-  const activityDays=rows.map(row=>row.day);
-  const blocks=[[0,24],[24,36],[36,48]];
-  const focus=scoreSeries.length?
-    behaviourChart('Focus across the workday','Self-reported focus · '+dateRange(Math.min(...scoreDates),Math.max(...scoreDates)),scoreSeries,'/ 10',{scale:10}):
-    behaviourChart('Productive time by time of day','Logged productive activity · '+(activityDays.length?dateRange(activityDays[0],activityDays.at(-1)):'No complete days'),focusLabels.map((label,i)=>[
-      label,activityDays.map(day=>productiveSlots(daySlots(day).slice(...blocks[i])))
-    ]),'h/day');
-  $('behaviourCharts').replaceChildren(
-    behaviourChart('Productivity after a busy day','Next-day productive hours after days with different workloads.',[
-      comparison('Under 3 h',row=>row.productive<3),comparison('3 to under 5 h',row=>row.productive>=3&&row.productive<5),comparison('5 h or more',row=>row.productive>=5)
-    ],'h/day'),
-    behaviourChart('Sleep and next-day productivity','Comparisons use consecutive fully logged days. Sleep is counted on the date it was logged.',[
-      comparison('Under 7 h sleep',row=>row.sleep<7),comparison('7 to under 9 h',row=>row.sleep>=7&&row.sleep<9),comparison('9 h or more',row=>row.sleep>=9)
-    ],'h/day'),
-    behaviourChart('First productive start','Full-day productive hours by time of the first productive slot.',[
-      starting('Before 09:00',0,18),starting('09:00 to noon',18,24),starting('Noon or later',24,48)
-    ],'h/day'),
-    behaviourChart('Longest productive block','Average of each day’s longest uninterrupted productive block. Weekends are blue.',weekdayNames.map((name,i)=>[name,rows.filter(row=>(date(row.day).getUTCDay()+6)%7===i).map(row=>row.longest),i>=5?i+1:null]),'min',{showDayCounts:false}),
-    focus
-  );
-  renderAnalysisPie(start,end);
-  drawChart();
-}
-function patternRows(start,end){
-  return complete.filter(r=>r[0]>=start&&r[0]<=end).map(r=>{
-    const d=r[0],slots=daySlots(d),previousIndex=indexAt(d-1);
-    const prior=completeDates[previousIndex]===d-1?daySlots(d-1):null;
-    const firstProductive=[...slots].findIndex(slot=>activities[slot.charCodeAt(0)-65]?.group===groups[0]);
-    const firstGaming=[...slots].findIndex(slot=>activities[slot.charCodeAt(0)-65]?.id==='2.04');
-    const priorProductive=prior?productiveSlots(prior):null;
-    const priorGaming=prior?[...prior.slice(36)].filter(slot=>activities[slot.charCodeAt(0)-65]?.id==='2.04').length/2:null;
-    const priorEveningWork=prior?productiveSlots(prior.slice(36)):null;
-    const priorScreen=prior?[...prior].filter(slot=>activities[slot.charCodeAt(0)-65]?.screen===screens[0]).length/2:null;
-    const precedingSleep=prior?[...prior].filter(slot=>activities[slot.charCodeAt(0)-65]?.id==='3.01').length/2:null;
-    return {d,weekday:(date(d).getUTCDay()+6)%7,productive:productiveSlots(slots),firstProductive,firstGaming,precedingSleep,priorProductive,priorGaming,priorEveningWork,priorScreen};
-  });
-}
-function patternMean(rows,key){return rows.reduce((sum,row)=>sum+row[key],0)/rows.length;}
-function comparePattern(rows,split,metric,title,yesName,noName,recommend,minGroup=6){ 
-  const yes=rows.filter(split),no=rows.filter(row=>!split(row));
-  if(Math.min(yes.length,no.length)<minGroup)return null;
-  const a=patternMean(yes,metric),b=patternMean(no,metric),delta=a-b;
-  const line=yesName+' averaged '+decimal.format(a)+' vs '+decimal.format(b)+' productive hours per day for '+noName+' ('+yes.length+' vs '+no.length+' days).';
-  return {title,detail:line,values:[a,b],labels:[yesName,noName],delta,recommendation:recommend(delta)};
-}
-function patternFinding(pattern){
-  if(pattern.finding)return pattern.finding;
-  const wording={
-    'Sleep logged the previous day':['Next-day productive time was similar across sleep groups','More prior-day sleep was associated with '+(pattern.delta>0?'more':'less')+' productive time the next day'],
-    'Momentum from yesterday':['Yesterday’s output made little difference in this comparison','Days after two or more productive hours averaged '+(pattern.delta>0?'more':'less')+' productive time'],
-    'Gaming the previous evening':['Evening gaming showed little difference in next-day productive time','Evening gaming was associated with '+(pattern.delta>0?'more':'less')+' productive time the next day'],
-    'Work the previous evening':['Evening work showed little difference in next-day productive time','Evening work was associated with '+(pattern.delta>0?'more':'less')+' productive time the next day'],
-    'Screen time the previous day':['Next-day productive time was similar across screen-use groups','Higher prior-day screen use was associated with '+(pattern.delta>0?'more':'less')+' productive time the next day'],
-    'First productive block':['Early and late starters averaged similar productive time',(pattern.delta>0?'Before-noon starters':'Noon-or-later starters')+' averaged more productive time over the full day'],
-    'Productive block before gaming':['Either order showed similar productive time',(pattern.delta>0?'Starting with productive work':'Starting with gaming')+' was associated with more productive time']
-  }[pattern.title];
-  return wording?wording[Math.abs(pattern.delta)>=.25?1:0]:pattern.title;
-}
-function compareProductiveOrder(rows,split,title,yesName,noName,tryEarlier){
-  const yes=rows.filter(split),no=rows.filter(row=>!split(row));
-  const cohorts=[yes,no].map(group=>({
-    count:group.length,
-    mean:group.length?patternMean(group,'productive'):null,
-    rate:group.length?(group.filter(row=>row.productive>=2).length/group.length*100).toFixed(1)+'%':null
-  }));
-  const smallSample=Math.min(yes.length,no.length)<6;
-  const result=comparePattern(rows,split,'productive',title,yesName,noName,delta=>
-    smallSample?'Check whether the difference repeats over more days with similar workloads.':
-    delta>=.25?tryEarlier+' Compare days with similar workloads.':
-    'Compare both schedules again on days with similar workloads.',2);
-  if(!result)return {title,cohorts,detail:'At least two days per group are needed to compare.',delta:null,recommendation:tryEarlier};
-  result.cohorts=cohorts;
-  result.detail+=' At least 2 productive hours were logged on '+cohorts[0].rate+' vs '+cohorts[1].rate+' of days.';
-  if(smallSample)result.detail+=' Small sample.';
-  return result;
-}
-function buildPatterns(rows){
-  const worked=rows.filter(row=>row.firstProductive>=0);
-  const gaming=worked.filter(row=>row.firstGaming>=0);
-  const results=[
-    compareProductiveOrder(worked,row=>row.firstProductive<24,'First productive block',
-      'Days with a first productive block before noon','days that started at noon or later',
-      'Try starting your first 30-minute productive block before noon.'),
-    compareProductiveOrder(gaming,row=>row.firstProductive<row.firstGaming,'Productive block before gaming',
-      'Days with productive work before gaming','days when gaming came first',
-      'Try finishing one 30-minute priority block before gaming.')
-  ];
-  const sleep=rows.filter(r=>r.precedingSleep!==null),sorted=sleep.map(r=>r.precedingSleep).sort((a,b)=>a-b);
-  if(sorted.length>=12){
-    const mid=Math.floor(sorted.length/2),median=(sorted[mid]+sorted[Math.floor((sorted.length-1)/2)])/2;
-    results.push(comparePattern(sleep,row=>row.precedingSleep>=median,'productive','Sleep logged the previous day','Days after at least '+decimal.format(median)+' h of sleep','days after less',delta=>delta>=.25?'Keep your sleep opportunity steady and compare next-day focus on days with similar workloads.':'Keep sleep steady and test changes to task timing or workload.'));
-  }
-  const byDay=weekdayNames.map((name,i)=>{
-    const matching=rows.filter(row=>row.weekday===i);
-    return {name,count:matching.length,mean:patternMean(matching,'productive')};
-  }).filter(day=>day.count>=3).sort((a,b)=>b.mean-a.mean);
-  if(byDay.length>=2){
-    const top=byDay[0],bottom=byDay.at(-1);
-    results.push({title:'Weekly rhythm',finding:top.mean-bottom.mean>=.25?top.name+' averaged the most productive time, '+bottom.name+' the least':'Productive time was similar across weekdays',detail:top.name+' averaged '+decimal.format(top.mean)+' productive h and '+bottom.name+' averaged '+decimal.format(bottom.mean)+' h ('+top.count+' vs '+bottom.count+' logged days).',values:[top.mean,bottom.mean],labels:[top.name,bottom.name],delta:top.mean-bottom.mean,recommendation:top.mean-bottom.mean>=.25?'Put your hardest task on '+top.name+'. Try one protected block on '+bottom.name+' if you want to improve that day.':'Pick a consistent day and time for your highest-priority task.'});
-  }
-  const preceding=rows.filter(row=>row.priorProductive!==null);
-  results.push(comparePattern(preceding,row=>row.priorProductive>=2,'productive','Momentum from yesterday','Days after at least two productive hours','days after less',delta=>delta>=.25?'End a productive day by scheduling the first task for tomorrow.':'After either a busy or slow day, start the next morning with one clearly defined task.'));
-  results.push(comparePattern(preceding,row=>row.priorGaming>=1,'productive','Gaming the previous evening','Days after at least one hour of gaming from 18:00','days after less',delta=>delta<=-.25?'Try finishing gaming earlier and compare similar days the next morning.':'Test a predictable evening stop time and see whether it changes your next-day productive hours.'));
-  results.push(comparePattern(preceding,row=>row.priorEveningWork>=1,'productive','Work the previous evening','Days after at least one productive hour from 18:00','days after less',()=> 'Compare similar workdays with and without a planned evening stop time.'));
-  results.push(comparePattern(preceding,row=>row.priorScreen>=4,'productive','Screen time the previous day','Days after at least four hours marked Screen on','days after less',()=> 'Try moving a discretionary screen session later, then compare productive hours on similar days.'));
-  return results.filter(Boolean);
-}
-function renderTimingCharts(results,scope){
-  const root=$('timingCharts');
-  $('timingChartScope').textContent=scope;
-  root.replaceChildren();
-  const labels=[['Before noon','Noon or later'],['Productive block first','Gaming first']];
-  const charts=results.filter(item=>item.cohorts);
-  const maxHours=Math.max(1,...charts.flatMap(item=>item.cohorts.map(group=>group.mean??0)));
-  charts.forEach((item,index)=>{
-    const card=element('article',undefined,'insight-signal timing-chart');
-    const heading=element('div');
-    heading.append(element('h3',item.title));
-    card.append(heading);
-    item.cohorts.forEach((group,i)=>{
-      const row=element('div',undefined,'timing-row');
-      const label=element('div',undefined,'timing-label');
-      const value=group.mean===null?'—':decimal.format(group.mean)+' h/day';
-      label.append(element('strong',labels[index][i]),element('strong',value));
-      const track=element('div',undefined,'timing-track');
-      track.setAttribute('aria-hidden','true');
-      const fill=element('span',undefined,'timing-fill');
-      fill.style.width=((group.mean??0)/maxHours*100)+'%';
-      track.append(fill);
-      const count=group.count+(group.count===1?' day':' days');
-      row.append(label,track,element('p',group.rate===null?count:count+' · '+group.rate+' reached 2 productive hours','small'));
-      card.append(row);
-    });
-    const note=element('div',undefined,'board-finding');
-    if(item.delta!==null){
-      const winner=item.delta>=0?0:1;
-      const takeaway=Math.abs(item.delta)<.05?'Difference under 0.05 h/day':labels[index][winner]+' averaged '+decimal.format(Math.abs(item.delta))+' more productive h/day.';
-      note.append(element('strong',takeaway));
-    }
-    note.append(element('p',index===0?'Days with at least one productive block.':'Days with both productive time and gaming.','small'));
-    if(item.delta===null)note.append(element('p',item.detail,'small'));
-    else if(item.cohorts.some(group=>group.count<6))note.append(element('p','Small sample.','small'));
-    if(item.delta!==null)note.append(element('p','Historical association','small'));
-    card.append(note);
-    root.append(card);
-  });
-}
-function renderPatterns(span,periodName){
-  const root=$('insightPatterns');
-  root.replaceChildren();
-  const rows=span?patternRows(span.a,span.end):[];
-  const scope=span?periodName+' · '+dateRange(span.a,span.end)+' · '+rows.length+' fully logged days':'No comparison period is available for this date.';
-  $('patternScope').textContent=scope;
-  const results=buildPatterns(rows);
-  renderTimingCharts(results,scope);
-  if(!span)return [];
-  const otherPatterns=results.filter(item=>!item.cohorts).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
-  const scale=Math.max(1,...otherPatterns.flatMap(item=>item.values??[]));
-  for(const item of otherPatterns){
-    const node=element('article',undefined,'insight-signal');
-    const headline=element('h3',patternFinding(item));
-    const magnitude=Math.abs(item.delta);
-    const comparison=magnitude<.25?'Small difference':decimal.format(magnitude)+' h difference';
-    node.append(element('h3',item.title));
-    for(const [i,value] of (item.values??[]).entries()){
-      const row=element('div',undefined,'timing-row comparison-bar'),label=element('div',undefined,'timing-label');
-      label.append(element('span',item.labels[i]),element('strong',decimal.format(value)+' h/day'));
-      const track=element('div',undefined,'timing-track'),bar=element('span',undefined,'timing-fill');
-      track.setAttribute('aria-hidden','true');bar.style.width=100*value/scale+'%';
-      track.append(bar);row.append(label,track);node.append(row);
-    }
-    const note=element('div',undefined,'board-finding');note.append(headline,element('p',item.detail));
-    if(item.delta!==null)note.append(element('p',comparison));
-    node.append(note);
-    root.append(node);
-  }
-  return results;
-}
 
-function reportTrendPeriods(asOf,unit,selected){
-  if(unit==='week'){
-    const days=completeDates.filter(day=>day<=asOf);
-    const periods=[];
-    for(let i=days.length;i>=7;i-=7)periods.unshift({start:days[i-7],end:days[i-1]});
-    return periods;
-  }
-  const periods=[];
-  const span=selected.end-selected.a+1;
-  for(let start=selected.a,bound=selected.end;start<=bound&&bound>=first;){
-    periods.unshift({start,end:Math.min(bound,start+span-1)});
-    bound=start-1;
-    start=unit==='rolling30'?bound-29:insightStart(bound,unit);
-  }
-  return periods;
-}
-function renderReportTrend(asOf,unit='week',selected){
-  const chart=$('reportProductiveTrend'),summary=$('reportTrendSummary');
-  chart.replaceChildren();
-  const periods=reportTrendPeriods(asOf,unit,selected).map(({start,end})=>{
-    const record=aggregate(start,end);
-    const enough=unit==='week'?7:Math.max(7,Math.ceil((end-start+1)/2));
-    return {start,end,value:record.days>=enough?record.value(groups[0].key)/record.days:null};
-  });
-  while(periods[0]?.value===null)periods.shift();
-  const measured=periods.filter(period=>period.value!==null);
-  const interval=unit==='rolling30'?'30-day period':unit;
-  $('reportTrendTitle').textContent='Productive time in all data, by '+interval;
-  chart.setAttribute('viewBox',unit==='quarter'?'0 0 640 200':'0 0 640 180');
-  chart.hidden=!measured.length;
-  if(!measured.length){summary.textContent='The trend starts with the first seven fully logged days.';return;}
-  const firstWeek=measured[0],lastWeek=measured.at(-1);
-  const pace=week=>decimal.format(week.value)+' h/day';
-  summary.textContent='Latest '+interval+' plotted: '+pace(lastWeek)+' · '+dateRange(lastWeek.start,lastWeek.end)+
-    (firstWeek===lastWeek?'':' · First '+interval+': '+pace(firstWeek))+
-    (unit==='week'?' · Seven logged days per point.':unit==='rolling30'?' · Consecutive 30-day windows.':' · Calendar periods aligned to the selected date span.');
-  const append=(tag,attributes,label)=>{
-    const mark=document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for(const [key,value] of Object.entries(attributes))mark.setAttribute(key,value);
-    if(label!==undefined)mark.textContent=label;
-    chart.append(mark);
-  };
-  const step=Math.max(1,Math.ceil(Math.max(...measured.map(week=>week.value))/4));
-  const lastIndex=periods.length-1;
-  const x=i=>lastIndex?52+i*550/lastIndex:327,y=value=>143-120*value/(step*4);
-  for(let i=0;i<=4;i++){
-    const value=i*step;
-    append('line',{x1:52,y1:y(value),x2:602,y2:y(value),class:'guide'});
-    append('text',{x:43,y:y(value)+4,'text-anchor':'end'},String(value));
-  }
-  append('text',{x:52,y:14},'h/day');
-  const ticks=unit==='year'||unit==='quarter'?periods.keys():new Set([0,Math.round(lastIndex/3),Math.round(2*lastIndex/3),lastIndex]);
-  const quarterYears=new Map();
-  for(const i of ticks){
-    const end=date(periods[i].end),year=end.getUTCFullYear();
-    const label=unit==='year'?String(year):unit==='quarter'?'Q'+(Math.floor(end.getUTCMonth()/3)+1):
-      monthFmt.format(end);
-    append('text',{x:x(i),y:168,'text-anchor':'middle'},label);
-    if(unit==='quarter'){
-      const group=quarterYears.get(year)??{first:i,last:i};
-      group.last=i;
-      quarterYears.set(year,group);
-    }
-  }
-  for(const [year,{first,last}] of quarterYears){
-    if(first>0){
-      const boundary=(x(first-1)+x(first))/2;
-      append('line',{x1:boundary,x2:boundary,y1:23,y2:188,class:'guide'});
-    }
-    append('text',{x:(x(first)+x(last))/2,y:189,'text-anchor':'middle'},year);
-  }
-  let segment=[];
-  const draw=()=>{
-    if(segment.length>1)append('polyline',{points:segment.map(([px,py])=>px+','+py).join(' '),class:'series'});
-    if(segment.length===1)append('circle',{cx:segment[0][0],cy:segment[0][1],r:3});
-    segment=[];
-  };
-  periods.forEach((period,i)=>{if(period.value===null)draw();else segment.push([x(i),y(period.value)]);});
-  draw();
-  if(unit==='year'){
-    periods.forEach(({value},i)=>{
-      if(value===null)return;
-      append('circle',{cx:x(i),cy:y(value),r:3});
-      append('text',{x:x(i),y:y(value)-8,'text-anchor':'middle',class:'report-trend-value'},decimal.format(value));
-    });
-  }else append('circle',{cx:x(periods.indexOf(lastWeek)),cy:y(lastWeek.value),r:4});
-}
-const performanceTargets=[
-  {label:'Work',key:'work',target:1,weight:25},
-  {label:'Learning / research',key:'learn',target:1.5,weight:20},
-  {label:'Sleep',key:'sleep',target:7.5,weight:20},
-  {label:'Family time',key:'family',target:2,weight:20},
-  {label:'Gaming + general screen',key:'screen',target:6,weight:15,max:true}
-];
-const performanceHour=value=>Number.isFinite(value)?decimal.format(value)+' h/day':'—';
-const performanceIndex=value=>Number.isFinite(value)?value.toFixed(1)+'/100':'—';
-function performanceRows(end){
-  const indices=new Map(activities.map((activity,index)=>[activity.id,index]));
-  const gamingSlot=String.fromCharCode(65+(indices.get('2.04')??-100));
-  return complete.filter(([day])=>day<=end).map(row=>{
-    const hours=id=>(row[(indices.get(id)??-100)+2]??0)/2;
-    const work=hours('1.03'),learn=hours('1.02'),gaming=hours('2.04'),generalScreen=hours('2.05');
-    return {day:row[0],work,learn,gaming,generalScreen,screen:gaming+generalScreen,sleep:hours('3.01'),
-      family:hours('2.01'),focus:work+learn+hours('1.01')+hours('1.05')+hours('1.06'),
-      morningGame:[...daySlots(row[0]).slice(12,24)].filter(slot=>slot===gamingSlot).length/2};
-  });
-}
-function performanceAverage(rows,key){
-  return rows.length?rows.reduce((sum,row)=>sum+row[key],0)/rows.length:null;
-}
-function performancePoints(actual,{max,target,weight}){
-  return weight*Math.min(1,max?(actual===0?1:target/actual):actual/target);
-}
-function performanceScore(rows){
-  return rows.length?performanceTargets.reduce((sum,metric)=>sum+performancePoints(performanceAverage(rows,metric.key),metric),0):null;
-}
-function performanceTable(id,headers,rows,empty='No eligible observations in this period.'){
-  const table=$(id);
-  table.replaceChildren();
-  headingRow(table,headers);
-  const body=table.createTBody();
-  for(const values of rows){
-    const row=body.insertRow(),label=element('th',String(values[0]));
-    label.scope='row';row.append(label);
-    for(const value of values.slice(1))row.append(element('td',String(value)));
-  }
-  if(!rows.length){const cell=body.insertRow().insertCell();cell.colSpan=headers.length;cell.textContent=empty;}
-}
-function performanceCard(root,title,value,detail,tone='neutral'){
-  const card=element('article',undefined,'insight-signal');
-  card.dataset.tone=tone;
-  card.append(element('h3',title),element('strong',value,'insight-takeaway'),element('p',detail));
-  root.append(card);
-}
-function performanceIndexTrend(history,start,end){
-  const svg=$('performanceIndexTrend'),note=$('performanceIndexTrendNote');
-  svg.replaceChildren();
-  const values=[];
-  let lo=0,hi=0;
-  for(let day=start;day<=end;day++){
-    while(hi<history.length&&history[hi].day<=day)hi++;
-    while(lo<hi&&history[lo].day<day-29)lo++;
-    values.push(hi-lo>=24?performanceScore(history.slice(lo,hi)):null);
-  }
-  const empty=!values.some(Number.isFinite);
-  svg.style.display=empty?'none':'';
-  note.textContent=empty?'No rolling window in this period reaches 24 fully logged days.':
-    dateRange(start,end)+' · Score shown on a 0–100 scale. Each point needs 24 fully logged days in the trailing 30 calendar days.';
-  if(empty)return;
-  const x=i=>44+565*i/Math.max(1,values.length-1),y=value=>122-value*1.04;
-  const add=(tag,attrs,label)=>{
-    const node=document.createElementNS(svg.namespaceURI,tag);
-    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
-    if(label!==undefined)node.textContent=label;
-    svg.append(node);
-  };
-  for(const tick of [0,25,50,75,100]){
-    add('line',{x1:44,x2:609,y1:y(tick),y2:y(tick),class:'guide'});
-    add('text',{x:37,y:y(tick)+4,'text-anchor':'end'},tick);
-  }
-  add('line',{x1:44,x2:609,y1:y(80),y2:y(80),class:'guide','stroke-dasharray':'4 4'});
-  add('text',{x:609,y:y(80)-4,'text-anchor':'end'},'Target 80');
-  for(let i=0;i<=4;i++){
-    const at=Math.round((values.length-1)*i/4);
-    add('text',{x:x(at),y:145,'text-anchor':i===0?'start':i===4?'end':'middle'},monthFmt.format(date(start+at)));
-  }
-  let segment=[];
-  const flush=()=>{
-    if(segment.length>1)add('polyline',{points:segment.map(point=>point.join(',')).join(' '),class:'series'});
-    if(segment.length===1)add('circle',{cx:segment[0][0],cy:segment[0][1],r:3});
-    segment=[];
-  };
-  values.forEach((value,i)=>Number.isFinite(value)?segment.push([x(i),y(value)]):flush());
-  flush();
-}
-function performanceWeeklyTransitions(rows,start,end){
-  const buckets=new Map();
-  for(const row of rows){
-    const week=recordWeek(row.day);
-    if(week<start||week+6>end)continue;
-    if(!buckets.has(week))buckets.set(week,[]);
-    buckets.get(week).push(row);
-  }
-  const transitions=[];
-  for(const [week,prior] of buckets){
-    const next=buckets.get(week+7);
-    if(prior.length<6||!next||next.length<6)continue;
-    const nextFocus=performanceAverage(next,'focus');
-    transitions.push({prior,nextFocus,change:nextFocus-performanceAverage(prior,'focus')});
-  }
-  return transitions;
-}
-function renderPerformanceReport(span){
-  const history=performanceRows(span.end);
-  const range=(start,end)=>history.filter(row=>row.day>=start&&row.day<=end);
-  const current=range(span.a,span.end),previous=range(span.priorA,span.priorEnd);
-  const mean=key=>performanceAverage(current,key),prior=key=>performanceAverage(previous,key);
-  const latestWeek=range(Math.max(span.a,span.end-6),span.end);
-  const sleepWeek=performanceAverage(latestWeek,'sleep'),familyWeek=performanceAverage(latestWeek,'family');
-  const score=performanceScore(current),priorScore=performanceScore(previous);
-  const weekdays=current.filter(row=>![0,6].includes(date(row.day).getUTCDay()));
-  const workFree=weekdays.filter(row=>row.work===0).length;
-  const focus=mean('focus'),priorFocus=prior('focus');
-  const protectedBreach=latestWeek.length>=6&&(sleepWeek<7||familyWeek<2);
-  const change=(now,then)=>Number.isFinite(now)&&Number.isFinite(then)?signedHours(now-then)+' h/day':'—';
-  const measure=key=>performanceHour(mean(key));
 
-  $('performanceCoverage').textContent=dateRange(span.a,span.end)+' · '+current.length+'/'+(span.end-span.a+1)+
-    ' complete days · Prior '+dateRange(span.priorA,span.priorEnd)+' ('+previous.length+' complete days)';
-  const executive=$('performanceExecutive');executive.replaceChildren();
-  performanceCard(executive,'Focused activity',performanceHour(focus),
-    'Change '+change(focus,priorFocus)+' · Work, learning, mindset, reading and creation.',
-    focus===null||priorFocus===null?'neutral':insightTone(focus-priorFocus));
-  performanceCard(executive,'Execution',measure('work'),workFree+' of '+weekdays.length+' complete weekdays had no Work activity logged.',
-    weekdays.length&&workFree/weekdays.length>.5?'down':'neutral');
-  performanceCard(executive,'Recovery and family',latestWeek.length<6?'Limited coverage':protectedBreach?'Guardrail breached':'Within weekly guardrails',
-    'Trailing 7 days · Sleep '+performanceHour(sleepWeek)+' · Family '+performanceHour(familyWeek)+' · '+latestWeek.length+' complete days.',
-    protectedBreach?'down':latestWeek.length>=6?'up':'neutral');
-
-  $('performanceIndex').textContent='Balanced Discipline Index · '+performanceIndex(score)+' · Prior '+performanceIndex(priorScore)+
-    (score!==null&&priorScore!==null?' · '+signedHours(score-priorScore,1)+' points':'');
-  if(history.length)performanceIndexTrend(history,history[0].day,span.end);
-  performanceTable('performanceKpis',['Measure','Target','Current','Prior','Change','Index points','Days met'],[
-    ...performanceTargets.map(metric=>{
-      const {label,key,target,weight,max}=metric,actual=mean(key);
-      const points=actual===null?null:performancePoints(actual,metric);
-      const met=current.filter(row=>max?row[key]<=target:row[key]>=target).length;
-      return [label,(max?'≤ ':'≥ ')+target+' h/day',measure(key),performanceHour(prior(key)),change(actual,prior(key)),
-        points===null?'—':points.toFixed(1)+' / '+weight,current.length?met+'/'+current.length+' · '+percentShare(met/current.length):'—'];
-    }),
-    ['Focused activity','—',measure('focus'),performanceHour(priorFocus),change(focus,priorFocus),'—','—']
-  ]);
-  const risk=$('performanceRisks');risk.replaceChildren();
-  const morning=performanceAverage(latestWeek,'morningGame'),gaming=performanceAverage(latestWeek,'gaming');
-  const warning=(title,value,rule,breach,coverage)=>performanceCard(risk,title,performanceHour(value),
-    (coverage?(value===null?'No data':breach?'Warning':'Within limit'):'Limited coverage')+' · '+rule,
-    coverage&&value!==null?(breach?'down':'up'):'neutral');
-  warning('Work below 0.5 h/day',mean('work'),'Selected period',mean('work')<.5,current.length>0);
-  warning('Gaming + general screen above 7 h/day',mean('screen'),'Selected period · screen-use proxy',mean('screen')>7,current.length>0);
-  warning('Morning gaming at or above 0.5 h/day',morning,'Trailing 7 days · 06:00–12:00',morning>=.5,latestWeek.length>=6);
-  warning('Gaming at or above 2 h/day',gaming,'Trailing 7 days',gaming>=2,latestWeek.length>=6);
-  warning('Sleep below 7 h/day',sleepWeek,'Trailing 7 days · recovery floor',sleepWeek<7,latestWeek.length>=6);
-  warning('Family below 2 h/day',familyWeek,'Trailing 7 days · protected time',familyWeek<2,latestWeek.length>=6);
-  $('performanceDrivers').textContent='Change in focused activity · Work '+change(mean('work'),prior('work'))+
-    ' · Learning '+change(mean('learn'),prior('learn'))+' · Other focus activities '+change(
-      focus===null?null:focus-mean('work')-mean('learn'),priorFocus===null?null:priorFocus-prior('work')-prior('learn'))+
-    '. Gaming '+change(mean('gaming'),prior('gaming'))+' · General screen '+change(mean('generalScreen'),prior('generalScreen'))+'.';
-  performanceTable('performanceMomentum',['Trailing window','Logged days','Focused activity','Change vs prior'],[7,30,90,365].map(days=>{
-    const now=range(span.end-days+1,span.end),then=range(span.end-2*days+1,span.end-days);
-    const a=performanceAverage(now,'focus'),b=performanceAverage(then,'focus');
-    return [days+' days',now.length+'/'+days,performanceHour(a),change(a,b)];
-  }).concat([['All data',integers.format(history.length),performanceHour(performanceAverage(history,'focus')),'—']]));
-  const transitions=performanceWeeklyTransitions(history,first,span.end);
-  const signals=[['Morning gaming ≥0.5 h/day','morningGame',.5],['Gaming ≥2 h/day','gaming',2],['Sleep <7.5 h/day','sleep',7.5]];
-  const lowRate=pairs=>{
-    const count=pairs.filter(pair=>pair.nextFocus<2).length;
-    return pairs.length?count+'/'+pairs.length+' · '+percentShare(count/pairs.length):'—';
-  };
-  performanceTable('performanceWarnings',['Prior-week signal','Low focus with signal','Low focus without signal'],transitions.length?signals.map(([label,key,limit])=>{
-    const match=pair=>key==='sleep'?performanceAverage(pair.prior,key)<limit:performanceAverage(pair.prior,key)>=limit;
-    return [label,lowRate(transitions.filter(match)),lowRate(transitions.filter(pair=>!match(pair)))];
-  }):[],'The log has no adjacent complete calendar weeks with six logged days each.');
-  const rises=transitions.filter(pair=>pair.change>=.5),falls=transitions.filter(pair=>pair.change<=-.5);
-  performanceTable('performanceTransitions',['Prior-week average','Before rises ('+rises.length+')','Before falls ('+falls.length+')'],
-    transitions.length?[['Focused activity','focus'],['Gaming','gaming'],['Morning gaming','morningGame'],['Sleep','sleep'],['General screen','generalScreen']]
-      .map(([label,key])=>[label,performanceHour(performanceAverage(rises.flatMap(p=>p.prior),key)),performanceHour(performanceAverage(falls.flatMap(p=>p.prior),key))]):[]);
-  $('performanceWarningNote').textContent=transitions.length+' eligible adjacent week pairs in all data. Low focus means under 2 h/day. Rises and falls require a change of at least 0.5 h/day. These are historical associations.';
-
-  const gap=(actual,target,max=false)=>actual===null?null:clamp(1+Math.ceil((max?Math.max(0,actual/target-1):Math.max(0,1-actual/target))*4),1,5);
-  const matrix=[
-    ['Execution / output',5,gap(mean('work'),1),5,'Schedule output blocks.'],
-    ['Gaming and screen habits',5,gap(mean('screen'),6,true),5,'Audit purpose and reduce discretionary use.'],
-    ['Sleep consistency',5,gap(mean('sleep'),7.5),4,'Protect bedtime and recovery.'],
-    ['Exercise logging',3,null,3,'Track movement consistently.'],
-    ['Learning application',4,null,3,'Apply one lesson to a deliverable each week.'],
-    ['Family quality time',5,null,2,'Keep protected time and add an intentional check-in.']
-  ].map(([label,importance,delta,urgency,action])=>({label,importance,delta,urgency,score:delta===null?null:importance*delta*urgency,action}))
-    .sort((a,b)=>(b.score??-1)-(a.score??-1));
-  performanceTable('performanceDevelopment',['Area','Importance','Gap','Urgency','Priority','Next action'],matrix.map(row=>
-    [row.label,row.importance,row.delta??'Untracked',row.urgency,row.score??'—',row.action]));
-  performanceTable('performanceOkrs',['Objective','Key result','Selected-period baseline','Proposed milestone'],[
-    ['Execute on priorities','Planned output blocks','Completion untracked · Work '+measure('work'),'5 × 45 min per week, with completed deliverables recorded'],
-    ['Execute on priorities','Learning / research',measure('learn'),'Maintain at least 1.5 h/day and apply one lesson per week'],
-    ['Reduce avoidable screen use','Gaming',measure('gaming'),'No gaming before first output block. Work toward ≤0.5 h/day'],
-    ['Reduce avoidable screen use','Discretionary screen','Purpose untracked · General screen '+measure('generalScreen'),'Audit purpose and reclaim 5 h/week across verified discretionary activities'],
-    ['Protect recovery and family','Sleep',measure('sleep'),'Aim for ≥7.5 h/day and protect a 7 h/day weekly floor'],
-    ['Protect recovery and family','Family time',measure('family')+' · Quality untracked','Protect ≥2 h/day and add an intentional check-in']
-  ]);
-  $('performanceActions').replaceChildren(...[
-    protectedBreach?'Restore the breached sleep or family guardrail first. Keep recovery and family commitments protected.':'Block out sleep, recovery and intentional family time before scheduling extra work.',
-    'Test a first output block before gaming on matched weekdays for four weeks. Log one finished deliverable alongside focus time.',
-    'Audit general screen use to identify genuinely discretionary time. If you reclaim 20 hours over four weeks, try allocating 15 to output and 5 to sleep opportunity.'
-  ].map(text=>element('li',text)));
-}
-
-function topRatedYears(ratings,end){
-  const complete=[...ratings.values()].filter(entry=>entry.logged===48&&entry.day<=end);
-  const threshold=complete.map(entry=>entry.score).sort((a,b)=>b-a)[Math.ceil(complete.length/10)-1];
-  const byYear=new Map();
-  let selected=0;
-  for(const entry of complete){
-    const year=date(entry.day).getUTCFullYear();
-    const row=byYear.get(year)??{year,total:0,top:0};
-    row.total++;
-    if(entry.score>=threshold){row.top++;selected++;}
-    byYear.set(year,row);
-  }
-  return {years:[...byYear.values()].sort((a,b)=>a.year-b.year),fullyLogged:complete.length,selected,threshold};
-}
-function renderTopRatedYears(end){
-  const root=$('topRatedYears'),note=$('topRatedYearsNote');
-  root.replaceChildren();
-  const {years,fullyLogged,selected,threshold}=topRatedYears(dailyRatings,end);
-  if(!fullyLogged){note.textContent='The chart needs at least one fully logged day.';return;}
-  const max=Math.max(1,...years.map(row=>row.top));
-  for(const {year,total,top} of years){
-    const row=element('li'),track=element('div',undefined,'timing-track'),bar=element('span',undefined,'timing-fill');
-    track.setAttribute('aria-hidden','true');
-    bar.style.width=100*top/max+'%';track.append(bar);
-    const count=element('div',undefined,'top-rated-year-count');
-    count.append(element('strong',integers.format(top)),element('small',' of '+integers.format(total)+' · '+percentShare(top/total)));
-    row.append(element('strong',String(year)),track,count);root.append(row);
-  }
-  note.textContent='History through '+fmt(end)+' · '+integers.format(selected)+' of '+integers.format(fullyLogged)+
-    ' fully logged days scored '+ratingText(threshold)+' or higher. Ties at the cutoff are included. Each percentage is the share of that year’s logged days.';
-}
 // ---------- Executive report ----------
 const reportAreas=[
   {name:'Learning & reading',codes:['1.02','1.05'],unit:'day',step:'Read or study for 30 minutes at the same time every day.'},
@@ -3585,8 +2573,8 @@ function renderExecutiveReport(span){
   };
   if(!cur.length){
     $('execHeadline').textContent='Log a few complete days to see your report.';
-    for(const id of ['execKpis','execKris','execRecs','execOkrs','execMatrix'])$(id).replaceChildren();
-    $('execScope').textContent='';$('execMethod').textContent='';return;
+    for(const id of ['execKpis','execKris','execOkrs','execMatrix'])$(id).replaceChildren();
+    $('execScope').textContent='';return;
   }
   const hFmt=v=>reportFmtH(v),wFmt=v=>reportFmtH(v,'week');
   // headline
@@ -3605,8 +2593,6 @@ function renderExecutiveReport(span){
   t(kris,'Gaming','gaming',hFmt,true);
   t(kris,'Late-night screens','late',reportPct,true,'days with screens after 23:00');
   t(kris,'Short nights','short',reportPct,true,'nights under 7 h');
-  // recommendations
-  renderReportRecs(span,cur,m,T);
   // OKRs
   const okrRoot=$('execOkrs');okrRoot.replaceChildren();
   const kr=(label,k,fmt,lower)=>{
@@ -3648,7 +2634,6 @@ function renderExecutiveReport(span){
     const every=week?' a week':' a day';
     cells[key].push({name:area.name,value:reportFmtH(now,area.unit),
       share:now===0?(area.lower?1:0):Math.min(1,area.lower?target/now:now/target),
-      detail:'Target '+(area.lower?'≤ ':'≥ ')+reportFmtH(target,area.unit)+(prior===null?'':Math.abs(change)<.05?' · same as before':' · '+(change>0?'▲ ':'▼ ')+amount(Math.abs(change))),
       next:onTarget?(rising?'Hold this level.':'Still on target, but '+(area.lower?'up ':'down ')+amount(Math.abs(change))+every+'. Protect this time.'):
         (area.lower?'Cut ':'Add ')+amount(gap)+every+' to reach the target. '+area.step});
   }
@@ -3662,85 +2647,10 @@ function renderExecutiveReport(span){
       const top=element('div',undefined,'exec-cell-top'),bar=element('span',undefined,'exec-bar'),fill=element('span');
       top.append(element('b',a.name),element('span',a.value,'exec-cell-value'));
       fill.style.width=Math.round(a.share*100)+'%';bar.append(fill);
-      li.append(top,bar,element('span',a.detail,'exec-kr-detail'),element('span',a.next));list.append(li);}
+      li.append(top,bar,element('span',a.next));list.append(li);}
     if(!cells[key].length)list.append(element('li','Nothing here right now.','small'));
     cell.append(list);matrix.append(cell);
   }
-  $('execMethod').textContent='How to read: KPIs are time you want more of, KRIs are risks to cut. Purple: better than the prior period. Green: on target without a gain. Red: short of target without a gain. A ✓ marks every target you meet. Targets: about 25% better than your previous 90 days; sleep 7.5 h.';
-}
-function renderReportRecs(span,cur,m,T){
-  const root=$('execRecs');root.replaceChildren();
-  const recs=[];
-  const screen=reportLetters(['2.04','2.05']),gaming=reportLetters(['2.04']);
-  const FOCUS=['1.01','1.02','1.03','1.05','1.06'];
-  const amount=h=>h<1?Math.round(h*12)*5+' min':(Math.round(h*10)/10).toFixed(1)+' h';
-  // 1. heaviest two-hour screen window
-  if(cur.length){
-    const perSlot=Array(48).fill(0);
-    for(const row of cur){const s=daySlots(row[0]);for(let i=0;i<48;i++)if(screen.has(s[i]))perSlot[i]+=.5;}
-    let best=0,at=0;for(let i=0;i<48;i++){const v=[0,1,2,3].reduce((x,k)=>x+perSlot[(i+k)%48],0);if(v>best){best=v;at=i;}}
-    const perDay=best/cur.length;
-    if(perDay>=.5)recs.push({impact:perDay*.6,title:'Keep '+clock(at)+'–'+clock((at+4)%48)+' free of screens',
-      act:'At '+clock(at)+', put your phone and console in another room. Read, learn or wind down instead.',
-      why:'This is your heaviest screen time: '+amount(perDay)+' of these two hours on an average day.',
-      goal:'Free '+amount(perDay*.6)+' a day, about '+(perDay*.6*7).toFixed(1)+' h a week.'});
-  }
-  // 2. gaming days vs focus, in all data
-  const wide=reportDays(first,span.end);
-  const split=(rows,test)=>{const a=rows.filter(test),b2=rows.filter(r=>!test(r));return [reportHours(a,FOCUS),reportHours(b2,FOCUS),a.length,b2.length];};
-  {
-    const [withG,withoutG,n1,n2]=split(wide,r=>reportHours([r],['2.04'])>=1);
-    if(n1>=5&&n2>=5&&withoutG-withG>=.3)recs.push({impact:(withoutG-withG)*Math.min(1,n1/Math.max(1,wide.length))*2,
-      title:'Limit gaming to 1 hour a day',
-      act:'Finish your focused work first. Then set a 60-minute timer and stop when it rings.',
-      why:'You focused '+amount(withG)+' on days with an hour or more of gaming, and '+amount(withoutG)+' on other days ('+n1+' and '+n2+' days compared).',
-      goal:'No day with more than 1 hour of gaming this week.'});
-  }
-  // 3. sleep → next-day focus
-  {
-    const byDay=new Map(complete.map(r=>[r[0],r]));
-    const pairs=wide.map(r=>[reportHours([r],['3.01']),byDay.get(r[0]+1)]).filter(([,n])=>n);
-    const good=pairs.filter(([s])=>s>=7).map(([,n])=>n),bad=pairs.filter(([s])=>s<7).map(([,n])=>n);
-    const g=reportHours(good,FOCUS),bd=reportHours(bad,FOCUS);
-    if(good.length>=5&&bad.length>=5&&g-bd>=.25)recs.push({impact:(g-bd)*bad.length/Math.max(1,pairs.length),
-      title:'Sleep at least 7 hours',
-      act:'Set an alarm for 22:45 to start winding down. Turn screens off at 23:00.',
-      why:'You focused '+amount(g)+' the day after 7 hours of sleep or more, and '+amount(bd)+' after shorter nights.',
-      goal:'7 hours or more on at least 6 of the next 7 nights.'});
-  }
-  // 4. worst weekday for screens
-  if(cur.length>=14){
-    const by=Array.from({length:7},()=>[]);for(const r of cur)by[date(r[0]).getUTCDay()].push(r);
-    const vals=by.map(rows=>reportHours(rows,['2.04','2.05']));
-    const avg=m.screen[0],worst=vals.reduce((w,v,i)=>v!==null&&(w<0||v>vals[w])?i:w,-1);
-    const names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-    if(worst>=0&&vals[worst]-avg>=.75)recs.push({impact:(vals[worst]-avg)/7,
-      title:'Plan something offline on '+names[worst]+'s',
-      act:'Choose one activity for next '+names[worst]+' now, such as sport, a walk or seeing friends, and agree on a time.',
-      why:names[worst]+' is your heaviest screen day: '+amount(vals[worst])+', which is '+amount(vals[worst]-avg)+' more than your average day.',
-      goal:'Bring '+names[worst]+' down to your average of '+amount(avg)+'.'});
-  }
-  // 5. late nights
-  if(m.late[0]!==null&&m.late[0]>T.late+.05)recs.push({impact:.4*(m.late[0]-T.late),
-    title:'Turn screens off at 23:00',
-    act:'Charge your phone outside the bedroom and use a separate alarm clock.',
-    why:'You used screens or played games after 23:00 on '+reportPct(m.late[0])+' of days.',
-    goal:'No screens after 23:00 on '+Math.round(7*(1-T.late))+' of 7 nights.'});
-  // 6. movement
-  if(m.active[0]!==null&&m.active[0]<T.active)recs.push({impact:.15,
-    title:'Move three times a week',
-    act:'Pick three days now. On each one, swap 30 minutes of evening screen time for a walk or a workout.',
-    why:'Sport and time outdoors add up to '+amount(m.active[0]*7)+' a week. Your target is '+amount(T.active*7)+'.',
-    goal:'Three sessions of 30 minutes this week.'});
-  recs.sort((x,y)=>y.impact-x.impact);
-  for(const r of recs.slice(0,4)){
-    const li=element('li');
-    const lines=element('dl');
-    for(const [name,text,style] of [['Do this',r.act,'exec-act'],['Why',r.why],['Goal',r.goal]])lines.append(element('dt',name),element('dd',text,style));
-    li.append(element('strong',r.title),lines);
-    root.append(li);
-  }
-  if(!recs.length)root.append(element('li','Not enough history yet. Keep logging complete days.','small'));
 }
 // ---------- what to do more and less ----------
 // Time that is never suggested to cut, whatever the numbers say.
@@ -3793,75 +2703,29 @@ function renderDrivers(end){
   $('driverNote').textContent='Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
 }
 function renderInsights(){
-  const asOf=clamp(insightAsOf??latest,completeDates[Math.min(13,completeDates.length-1)]??first,last);
-  $('insightReportDate').textContent='Through '+fmt(asOf);
+  const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,asOf=clamp(insightAsOf??latest,earliest,last);
   const dateBox=$('insightDate');
-  dateBox.min=iso(completeDates[Math.min(13,completeDates.length-1)]??first);dateBox.max=iso(last);dateBox.value=iso(asOf);
-  const periodsRoot=$('insightPeriods');
-  periodsRoot.replaceChildren();
+  dateBox.min=iso(earliest);dateBox.max=iso(last);dateBox.value=iso(asOf);
   const views=insightPeriods.map(spec=>({spec,result:latestComparable(asOf,spec.key)})).filter(view=>view.result);
   if(views.length&&!views.some(v=>v.spec.key===insightType))insightType=views[0].spec.key;
   const selected=views.find(view=>view.spec.key===insightType);
   performanceSpan=selected?.result??{a:Math.max(first,asOf-29),end:asOf,priorA:asOf-59,priorEnd:asOf-30};
-  const scope=selected?.spec.name??'Available history';
-  renderTopRatedYears(latest);
-  renderRatingScatters();
-  drawDisciplineCorrelation();
-  const allData={a:first,end:performanceSpan.end};
-  renderDrivers(allData.end);
-  progress.renderWeek(asOf);
-  const patterns=renderPatterns(allData,'All data');
-  renderInsightIdeas(patterns,allData);
-  renderPerformanceReport(performanceSpan);
-  renderExecutiveReport(performanceSpan);
-  renderBehaviour();
-  $('insightMethodTitle').closest('section').hidden=!views.length;
-  $('insightRecoverySection').hidden=false;
-  if(!views.length){
-    renderReportTrend(asOf);
-    $('insightReportTakeaway').textContent='Productivity patterns from your time log';
-    renderInsightRecovery(asOf,null,null,patterns);
-    renderDisciplineInsights(performanceSpan,scope);
-    $('insightSignals').replaceChildren();$('insightDates').textContent='';
-    periodsRoot.append(element('p','See the historical patterns below.','small'));
-    return;
-  }
-  for(const {spec,result} of views){
-    const p=button(undefined,'insight-period',()=>{
+  $('insightReportDate').textContent='Executive summary · '+(selected?.spec.name??'Available history')+' · Through '+fmt(performanceSpan.end);
+  $('insightPeriods').replaceChildren(...views.map(({spec})=>{
+    const choice=button(spec.short,'btn',()=>{
       insightType=spec.key;renderInsights();
       $('insightPeriods').querySelector('[aria-pressed=true]')?.focus();
     });
-    p.setAttribute('aria-pressed',String(insightType===spec.key));
-    p.append(
-      element('strong',spec.short,'insight-period-label'),
-      element('span',result.comparable?signedHours(result.line(groups[0]).delta)+' h/day':'—','insight-period-value')
-    );
-    periodsRoot.append(p);
-  }
-  const {spec,result:s}=views.find(v=>v.spec.key===insightType);
-  renderReportTrend(asOf,spec.key,s);
-  const productive=s.line(groups[0]);
-  const direction=s.comparable?insightTone(productive.delta):'neutral';
-  $('insightReportTakeaway').textContent='Productive time '+(!s.comparable?'averaged ':direction==='up'?'rose to ':direction==='down'?'fell to ':'held broadly steady at ')+ (productive.now==null?'—':decimal.format(productive.now)+' h/day');
-  $('insightReportDate').textContent=spec.name+' · Through '+fmt(asOf);
-  renderInsightRecovery(s.end,s,spec.key,patterns);
-  renderDisciplineInsights(s,spec.name);
-  $('insightDates').textContent=dateRange(s.a,s.end)+' vs '+dateRange(s.priorA,s.priorEnd);
-  renderInsightSignals(s);
-  const table=$('insightMetrics');table.replaceChildren();
-  headingRow(table,['Metric','Current h/day','Previous h/day','Change h/day']);
-  const body=table.createTBody();
-  const orderedMetrics=[...groups,...insightMetrics].map(metric=>s.line(metric)).sort((a,b)=>(b.now??-Infinity)-(a.now??-Infinity));
-  for(const {metric,now,then,delta} of orderedMetrics){
-    const row=body.insertRow();
-    const name=element('th');name.scope='row';name.append(dot(metric.color),metric.name);
-    const change=element('td',s.comparable?signedHours(delta):'—','num');
-    const tone=insightDirection(metric,delta);
-    if(s.comparable&&tone!=='neutral')change.classList.add(tone==='up'?'trend-positive':'trend-negative');
-    row.append(name,element('td',now===null?'—':now.toFixed(2),'num'),element('td',then===null?'—':then.toFixed(2),'num'),change);
-  }
-  $('insightCoverage').textContent='Fully logged days: '+s.current.days+' current · '+s.prior.days+' previous. Partial days are excluded.';
-
+    choice.title=spec.name;choice.setAttribute('aria-pressed',String(insightType===spec.key));
+    return choice;
+  }));
+  progress.renderSummary(asOf);
+  renderExecutiveReport(performanceSpan);
+  renderDrivers(performanceSpan.end);
+  progress.renderWeek(asOf);
+  renderRatingScatters();
+  drawDisciplineCorrelation();
+  drawChart();
 }
 $('insightDate').addEventListener('change',()=>{
   const value=parse($('insightDate').value);
@@ -3869,19 +2733,20 @@ $('insightDate').addEventListener('change',()=>{
   renderInsights();
 });
 $('insightLatest').addEventListener('click',()=>{insightAsOf=null;renderInsights();});
-$('reportDetail').addEventListener('toggle',()=>{if($('reportDetail').open)renderInsights();});
 $('exportInsightsPdf').addEventListener('click',()=>window.print());
-let prePrintTheme;
+let beforePrint=null;
+// Both printed graphs are canvases, so they are drawn again in the light colours and at the width of the paper.
 window.addEventListener('beforeprint',()=>{
   if($('insightsView').hidden)return;
-  prePrintTheme=document.body.dataset.theme;
+  beforePrint={theme:document.body.dataset.theme,title:document.title};
   document.body.dataset.theme='original';
-  drawDisciplineCorrelation();
+  document.title='LifeAlpha executive summary '+iso(performanceSpan.end);   // the name of the PDF
+  drawDisciplineCorrelation();drawChart();
 });
 window.addEventListener('afterprint',()=>{
-  if(prePrintTheme===undefined)return;
-  document.body.dataset.theme=prePrintTheme;
-  prePrintTheme=undefined;drawDisciplineCorrelation();
+  if(!beforePrint)return;
+  document.body.dataset.theme=beforePrint.theme;document.title=beforePrint.title;beforePrint=null;
+  drawDisciplineCorrelation();drawChart();
 });
 
 
@@ -4716,8 +3581,8 @@ const cardPages={streaks:['goals','Goals','goalStreaks'],
   dailyRatingsCard:['ratings','Daily ratings','dailyRatingsChart'],
   ratingTrendCard:['ratings','Daily ratings','dailyRatingsChart'],
   weekdayRatings:['ratings','Daily ratings','ratingTitle'],
-  disciplineCard:['focus','Discipline','disciplineTrend'],
-  disciplineInsightsCard:['focus','Discipline','focusHistoryTitle']};
+  disciplineCard:['focus','Discipline','disciplineTrend']};
+
 function showCardData(id){
   const target=$(id).closest('.card')??$(id),details=target.closest('details');
   if(details)details.open=true;
@@ -5260,7 +4125,7 @@ function routeView(scroll=true){
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
     progress.open(current!=='breakdown'&&location.hash);   // a link to one section shows the overview
-    drawChart();drawActivityPie();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
+    drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(scroll){
     if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
