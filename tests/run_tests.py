@@ -985,7 +985,9 @@ async def test_week_columns(browser):
     check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
     check("weeks: the Dashboard has only the graph", not await p.locator("#pgWeekly :is(p,table,details,h3,a)").count())
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400)
-    check("weeks: Insights shows the graph first, and the rest is closed", await p.locator("#weekDetail .pg-week-columns").count() == 9 and await p.is_visible("#weekDetail .pg-clusters") and not await p.is_visible("#weekDetail table") and not await p.is_visible("#weekDetail dl"))
+    check("weeks: Insights shows the graph first, and the rest is closed", await p.locator("#weekDetail .pg-week-columns").count() == 10 and await p.is_visible("#weekDetail .pg-clusters") and not await p.is_visible("#weekDetail table") and not await p.is_visible("#weekDetail dl"))
+    colours = await p.evaluate("[...document.querySelectorAll('#weekDetail .pg-week-columns i')].map(n=>getComputedStyle(n).backgroundColor)")
+    check("weeks: the columns in Insights have their colours", "rgba(0, 0, 0, 0)" not in colours and len(set(colours)) == 4, str(set(colours)))
     await p.click("#weekDetail summary"); detail = await p.inner_text("#weekDetail")
     check("weeks: Insights has the same numbers and the words", "6 h\t8 h\t+2 h (+33.3%)" in detail and "Best day" in detail and "Next 7 days" in detail, detail)
     # The periods end on the latest complete day, also in the middle of a week: Thursday 25 January is added here.
