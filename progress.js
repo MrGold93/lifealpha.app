@@ -414,14 +414,14 @@ function weekComparison(history, date) {
   return { end, week, pairs, previous, diff, signed, change }
 }
 // The Dashboard shows only the graph. The words about it are in Insights, where a double click leads.
+const weekGraph = (history, { end, week, pairs, change }) => weekColumns(history, end, new Set((pairs.length ? pairs : week).map(r => (end - r.day) % 7)), change)
 function weeklyReport(history) {
-  const { end, week, pairs, change } = weekComparison(history, selected)
-  return `<section class="card" id="pgWeekly"><h2>Week-over-week progress</h2>${week.length
-    ? weekColumns(history, end, new Set((pairs.length ? pairs : week).map(r => (end - r.day) % 7)), change)
-    : '<p>No complete days yet.</p>'}</section>`
+  const comparison = weekComparison(history, selected)
+  return `<section class="card" id="pgWeekly"><h2>Week-over-week progress</h2>${comparison.week.length ? weekGraph(history, comparison) : '<p>No complete days yet.</p>'}</section>`
 }
+// Insights shows the same graph as the Dashboard first. The words and the numbers open with a click.
 function weekDetail(history, date) {
-  const { end, week, pairs, previous, diff, signed, change } = weekComparison(history, date)
+  const comparison = weekComparison(history, date), { end, week, pairs, previous, diff, signed, change } = comparison
   const heading = '<h2 id="weekDetailTitle">Week-over-week progress</h2>', dates = ledger.fmt(end - 6) + ' – ' + ledger.fmt(end)
   if (!week.length) return heading + '<p>' + dates + ' · No complete days. Choose an earlier date.</p>'
   const top = week.reduce((a, b) => a.productive >= b.productive ? a : b)
@@ -446,13 +446,12 @@ function weekDetail(history, date) {
   let moved = 'No common weekdays to compare.'
   if (pairs.length) moved = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([label, amount]) => label + ' ' + signed(amount) + ' h/day').join(' · ') + '.'
-  return `${heading}
-  <p>${dates} · ${week.length} of 7 days complete · ${pairs.length ? 'Compares ' + pairs.length + ' matching weekdays with the week ending ' + ledger.fmt(end - 7) + '.' : 'No matching days the week before. Showing this week alone.'}</p>
+  const words = [['Changed', moved], ['Best day', `${ledger.fmt(top.day)}, ${top.productive} productive hours`], ['Next 7 days', action],
+    ['Targets met', wins.map(t => t.name).join(', ') || (totals.length ? 'None yet' : 'Choose weekly challenges in Goals.')]]
+  return `${heading}${week.length < 7 ? `<p>${week.length} of 7 days complete</p>` : ''}${weekGraph(history, comparison)}
+  <details class="week-numbers"><summary>More stats and insights</summary><dl class="week-words">${words.map(([name, text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('')}</dl>
   <div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>7 days before</th><th>Last 7 days</th><th>Change</th></tr></thead>
-  <tbody>${weekMetrics.map(([name, key]) => metric(name, key)).join('')}${metric('Daily rating', 'rating', '%')}</tbody></table></div>
-  <div class="pg-finding" id="pgFinding"><h3>Where productive time changed</h3><p>${moved}</p><p>Best day · ${ledger.fmt(top.day)} · ${top.productive} productive hours, including ${top.workCreation} h of work and creation.</p></div>
-  <h3>Next 7 days</h3><p class="pg-good">${action}</p>
-  <p>${wins.length ? 'Targets met · ' + wins.map(t => t.name).join(', ') : totals.length ? 'Targets met · 0' : 'Choose weekly challenges in Goals.'}</p>`
+  <tbody>${weekMetrics.map(([name, key]) => metric(name, key)).join('')}${metric('Daily rating', 'rating', '%')}</tbody></table></div></details>`
 }
 
 // ---------- achievements ----------
@@ -925,7 +924,22 @@ return {
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   renderStarGoals,
   renderStreaks,
-  renderWeek(date) { refresh(); el('weekDetail').innerHTML = weekDetail(rows, date) },
+  // The head of Insights: the same card as on the Dashboard, for that day.
+  renderSummary(date) {
+    refresh()
+    const box = el('summaryCharacter'), history = rows.filter(r => r.day <= date), { total } = experience(history, date)
+    box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
+    const redraw = figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
+    box.querySelector('select').onchange = event => { settings.uniform = Number(event.target.value); save(); redraw() }
+    box.querySelector('[data-act=rank]').onclick = () => showRanks(date)
+    box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
+  },
+  renderWeek(date) {
+    refresh()
+    const open = !!el('weekDetail').querySelector('details')?.open
+    el('weekDetail').innerHTML = weekDetail(rows, date)
+    if (open) el('weekDetail').querySelector('details')?.setAttribute('open', '')
+  },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {

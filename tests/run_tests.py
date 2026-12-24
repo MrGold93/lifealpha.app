@@ -188,15 +188,25 @@ async def test_import_plain(browser):
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
     check("report shows 3 OKRs and a 4-part matrix", await p.evaluate("document.querySelectorAll('#execOkrs .exec-okr').length===3&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
-    check("report has a headline and actions", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelectorAll('#execRecs li').length>=1"))
+    check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>100&&!!document.querySelector('#summaryCharacter .rank-badge')"))
+    card = "q=>{const c=document.querySelector(q).cloneNode(true);c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));c.querySelectorAll('canvas').forEach(n=>{n.removeAttribute('width');n.removeAttribute('height');n.removeAttribute('style')});return c.innerHTML.replace(/url\\(#[^)]*\\)/g,'')}"
+    in_report = await p.evaluate(card, "#summaryCharacter .pg-hero")
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.evaluate("document.getElementById('progressLatest').click()"); await p.wait_for_timeout(300)
+    same = [await p.evaluate(card, "#pgProfile"), in_report]
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(800)
+    check("report shows the same character card as the Dashboard", same[0] == same[1], str(next(((x[i-60:i+80], y[i-60:i+80]) for x, y in [same] for i in range(60, len(x)) if x[i] != y[i:i+1]), '')))
     heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle", "#execOkrTitle")]
     check("report spells out KPI, KRI and OKR", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)", "Objectives and key results (OKRs)"), heads)), str(heads))
-    advice = await p.evaluate("[...document.querySelectorAll('#execRecs li')].map(li=>[...li.querySelectorAll('dt')].map(n=>n.textContent).join()+[...li.querySelectorAll('dd')].every(n=>n.textContent.length>15&&!/undefined|NaN/.test(n.textContent)))")
-    check("every action says what to do, why, and the goal", advice and all(a == "Do this,Why,Goaltrue" for a in advice), str(advice))
     matrix = await p.inner_text("#execMatrix")
-    check("matrix covers 8 areas with targets", matrix.count("Target ") == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
-    await p.click("#reportDetail summary"); await p.wait_for_timeout(800)
-    check("detailed analysis opens", await p.evaluate("document.getElementById('reportDetail').open"))
+    check("matrix covers 8 areas with a next step", await p.locator("#execMatrix .exec-cell-top").count() == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
+    titles = await p.locator("#insightsView h2").all_inner_texts()
+    check("report says everything once", len(titles) == len(set(titles)) >= 9 and not await p.locator("#insightsView details[open]").count(), str(titles))
+    # Export PDF: light colours, a file name with the date, no controls, and everything as before afterwards
+    look = "()=>[document.body.dataset.theme,document.title]"; before = await p.evaluate(look)
+    await p.emulate_media(media="print"); await p.evaluate("dispatchEvent(new Event('beforeprint'))"); during = await p.evaluate(look)
+    hidden = await p.evaluate("['.sidebar','.summary-tools'].every(q=>!document.querySelector(q).offsetHeight)&&document.querySelector('#execKpis').offsetHeight>0")
+    await p.evaluate("dispatchEvent(new Event('afterprint'))"); await p.emulate_media(media="screen")
+    check("report exports as a PDF", hidden and during[0] == "original" and during[1].startswith("LifeAlpha executive summary 20") and await p.evaluate(look) == before, str((before, during, hidden)))
     # stays signed in: the homepage sends a signed-in visitor straight to the ledger
     await p.goto(BASE); await p.wait_for_timeout(1500)
     check("signed-in visitor goes straight to the ledger", p.url.endswith("app.html"), p.url)
@@ -619,10 +629,6 @@ async def test_double_click(browser):
     check("double click: no extra buttons", not await p.locator("#dashboardSections a.btn").count())
     await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
     check("double click: a button keeps its own click", p.url.endswith("#breakdown")); await p.click("#closeProgressDialog")
-    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400)
-    await p.dispatch_event("#disciplineInsightsTitle", "dblclick"); await p.wait_for_timeout(200)
-    await p.wait_for_timeout(300)
-    check("double click: also in Insights", p.url.endswith("#focus") and await p.evaluate(seen, "focusHistoryTitle"))
     check("no page errors (double click)", not errors, str(errors)); await p.close()
 
 async def test_versions(browser):
@@ -832,15 +838,25 @@ async def test_drivers(browser):
     await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#driverNote")]
-    check("drivers: suggests more work and less gaming, with the last 30 days", more.startswith("Work") and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in less and "200 full days" in note, more + " / " + less)
+    check("drivers: suggests more work and less gaming, with the last 30 days", more.startswith("Work") and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
     check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
     check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
-    await p.click("#reportDetail summary"); await p.wait_for_timeout(500)
-    scopes = [await p.inner_text(x) for x in ("#patternScope", "#behaviourScope", "#timingChartScope")]
-    check("insights: patterns use all days", all("200 fully logged days" in x for x in scopes), str(scopes))
-    check("insights: the trends start with the first days", "in all data" in await p.inner_text("#reportTrendTitle") and "8 Jan" in await p.inner_text("#performanceIndexTrendNote"), await p.inner_text("#performanceIndexTrendNote"))
+    check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
-    check("insights: the weekly trend covers all weeks", "First week" in await p.inner_text("#reportTrendSummary") and await p.evaluate("Math.max(...[...document.querySelectorAll('#reportProductiveTrend polyline')].map(l=>l.points.length))") == 28)
+    check("insights: another period changes the summary", "Week over week" in (await p.inner_text("#insightReportDate")) and await p.get_attribute("#insightPeriods button >> nth=1", "aria-pressed") == "true")
+    focus = await p.inner_text("#execFocus")
+    check("insights: one KPI to focus on, with its worth in rating points", "Your one focus" in focus and "→" in focus and re.search(r"about \+[1-9]\d* rating points", focus) and await p.locator("#execFocus strong").count() == 1, focus)
+    best = await p.inner_text("#topRatedYears"); note = await p.inner_text("#bestPeriod")
+    check("insights: best days by year, and the best 30 days", best.startswith("2022") and "of 200" in best and "Your best 30 days were" in note, best + note)
+    ranges = await p.locator("#insightRange option").all_inner_texts()
+    check("insights: every quarter and year with data can be chosen", ranges == ["Quarter or year", "2022", "Q3 2022", "Q2 2022", "Q1 2022"], str(ranges))
+    await p.select_option("#insightRange", "2022-Q2"); await p.wait_for_timeout(400)
+    table = await p.inner_text("#rangeCompare"); heads = await p.locator("#rangeCompare thead th").all_inner_texts()
+    check("insights: a quarter is side by side with the one before", heads == ["Daily average", "Q1 2022", "Q2 2022"] and table.count("\n") == 10 + 1 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.inner_text("#summaryCharacter"), str(heads) + table)
+    title = await p.evaluate("dispatchEvent(new Event('beforeprint')),document.title"); await p.evaluate("dispatchEvent(new Event('afterprint'))")
+    check("insights: the PDF is named after the quarter", title == "LifeAlpha executive summary Q2 2022", title)
+    await p.click("#insightLatest"); await p.wait_for_timeout(300)
+    check("insights: Latest leads back to now", await p.is_visible("#weekDetail") and not await p.is_visible("#rangeCompare") and await p.input_value("#insightRange") == "")
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: insights fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     check("no page errors (drivers)", not errors, str(errors)); await p.close()
@@ -968,8 +984,12 @@ async def test_week_columns(browser):
     check("weeks: the columns are in proportion", all(abs(h / heights[0] - i - 1) < .03 for i, h in enumerate(heights)), str(heights))
     check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
     check("weeks: the Dashboard has only the graph", not await p.locator("#pgWeekly :is(p,table,details,h3,a)").count())
-    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400); detail = await p.inner_text("#weekDetail")
-    check("weeks: Insights has the same numbers and the words", "6 h\t8 h\t+2 h (+33.3%)" in detail and "Where productive time changed" in detail and "Next 7 days" in detail, detail)
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400)
+    check("weeks: Insights shows the graph first, and the rest is closed", await p.locator("#weekDetail .pg-week-columns").count() == 10 and await p.is_visible("#weekDetail .pg-clusters") and not await p.is_visible("#weekDetail table") and not await p.is_visible("#weekDetail dl"))
+    colours = await p.evaluate("[...document.querySelectorAll('#weekDetail .pg-week-columns i')].map(n=>getComputedStyle(n).backgroundColor)")
+    check("weeks: the columns in Insights have their colours", "rgba(0, 0, 0, 0)" not in colours and len(set(colours)) == 4, str(set(colours)))
+    await p.click("#weekDetail summary"); detail = await p.inner_text("#weekDetail")
+    check("weeks: Insights has the same numbers and the words", "6 h\t8 h\t+2 h (+33.3%)" in detail and "Best day" in detail and "Next 7 days" in detail, detail)
     # The periods end on the latest complete day, also in the middle of a week: Thursday 25 January is added here.
     slots[str(monday + 24)] = slots.pop(str(monday + 27)); [slots.pop(str(monday + d)) for d in (25, 26)]
     ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
@@ -988,14 +1008,19 @@ async def test_insight_colours(browser):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
-    tiles = await p.evaluate("""[...document.querySelectorAll('.exec-tile')].map(n=>({status:n.classList[1],badge:n.querySelector('.exec-badge').textContent,
-      gain:n.querySelector('.exec-delta').classList.contains('up'),flat:n.querySelector('.exec-delta').textContent.startsWith('flat'),
-      met:n.querySelector('.exec-target').textContent.includes('✓'),colour:getComputedStyle(n).borderLeftColor}))""")
-    wrong = [t for t in tiles if t["status"] != ("up" if t["gain"] and not t["flat"] else "met" if t["met"] else "short")]
-    check("insights: improved, on target and short are told apart", len(tiles) == 8 and not wrong, str(wrong or tiles))
+    tiles = await p.evaluate("""[...document.querySelectorAll('.exec-tile')].map(n=>{const box=q=>n.querySelector(q).getBoundingClientRect(),track=box('.goal-track'),mark=box('.goal-track>i'),small=box('.goal-bar small');
+      return {status:n.classList[1],words:n.title,text:n.innerText,past:box('.goal-track>span').right-(mark.left+mark.right)/2,
+        inside:mark.right<=track.right&&small.left>=track.left-1&&small.right<=track.right+1,colour:getComputedStyle(n).borderLeftColor}})""")
+    def agrees(t):
+        now, target, before = [float(x) for x in re.findall(r"(?:: |at most |at least )([\d.]+)", t["words"])][:3]
+        lower = "at most" in t["words"]; met = t["past"] <= .5 if lower else t["past"] >= -.5
+        return (now <= before if lower else now >= before) if t["status"] == "up" else met == (t["status"] == "met")
+    wrong = [t for t in tiles if not agrees(t)]
+    check("insights: improved, on target and short are told apart, and the bars agree", len(tiles) == 8 and not wrong, str(wrong or tiles))
+    check("insights: a KPI is a number and a bar, without sentences", all(t["inside"] and "Target" not in t["text"] and "prior" not in t["text"] and len(t["text"].split("\n")) <= 5 for t in tiles), str(tiles))
     colours = {"up": "rgb(160, 43, 212)", "met": "rgb(31, 154, 85)", "short": "rgb(217, 43, 43)"}
     check("insights: purple, green and red", all(t["colour"] == colours[t["status"]] for t in tiles) and len({t["status"] for t in tiles}) > 1, str(tiles))
-    rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell,.insight-signal')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
+    rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
     check("insights: only KPI and KRI tiles use those colours", not any(c in rest for c in colours.values()), rest[:300])
     check("no page errors (insights)", not errors, "; ".join(errors))
 

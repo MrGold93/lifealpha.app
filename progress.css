@@ -1,6 +1,6 @@
 /* Progress sections of the Dashboard, plus the weekly challenges on the Goals page. Colours follow the app's themes. */
-#dashboardView,#progressDialog,#challengeForm,#checkinDialog{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
-body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkinDialog){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
+#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#weekDetail{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
+body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#weekDetail){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
 #progressContent{display:grid;gap:18px;margin-top:18px}
 .pg-slot small,#progressContent small,#challengeForm small{color:var(--muted);font-size:12px}
 .pg-slot .card>p,#progressContent :is(.card>p,article p),#progressDialog p{margin-top:8px;font-size:13px}
@@ -51,7 +51,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-art{background:radial-gradient(circle at 81% 46%,#ffdf9e 0 42px,#ffe0a32b 43px,transparent 125px);mask-image:linear-gradient(to right,transparent 35%,#000 68%)}
 .pg-art::before{background:#327165;clip-path:polygon(25% 100%,61% 40%,66% 55%,71% 21%,79% 63%,88% 40%,92% 48%,100% 12%,100% 100%)}
 .pg-art::after{background:linear-gradient(140deg,#318573,#0e302b);clip-path:polygon(36% 100%,60% 48%,68% 69%,75% 47%,83% 75%,93% 36%,100% 58%,100% 100%)}
-#pgExplorer{position:absolute;right:3%;bottom:0;height:100%;max-width:45%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
+#pgExplorer,#summaryCharacter canvas{position:absolute;right:3%;bottom:0;height:100%;max-width:45%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 
 /* Streaks: one line each */
 .pg-streak{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 118px;gap:4px 20px;align-items:center;padding:9px 0}.pg-streak+.pg-streak{border-top:1px solid var(--line)}#pgStreaks h2{margin-bottom:6px}
@@ -81,8 +81,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-week-columns span{flex:none;height:16px;margin-bottom:2px;font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}.pg-week-columns>div:last-child span{color:var(--ink);font-weight:700}.pg-week-columns i{flex:none;height:calc((100% - 18px)*var(--share));width:100%;border-radius:4px 4px 0 0}
 :is(.pg-week-key,.pg-week-columns) i{background:color-mix(in srgb,var(--pg-fill) var(--shade,55%),var(--card))}
 .pg-table tfoot :is(th,td){font-weight:650;color:var(--pg-accent)}
-.pg-finding,#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
-.pg-finding{margin:12px 0}.pg-finding p{margin-top:6px}
+#progressContent article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pg-soft)}
 .pg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:12px;margin-top:14px}
 #progressContent article.pg-stats{display:block;margin:0}
 .pg-medal{display:grid;place-items:center;width:44px;height:44px;margin-bottom:10px;border:2px solid var(--line);border-radius:50%;background:#10231f;font-size:20px}
@@ -104,7 +103,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 @media(max-width:860px){.pg-streak{grid-template-columns:minmax(0,1fr) auto}.pg-streak-days{grid-row:2;grid-column:1/-1}.pg-streak-days i{height:10px}.pg-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
   .pg-rank{top:42px;right:18px;width:82px}.pg-hero{padding:18px 18px 0}.pg-hero-text{width:100%}.pg-art{opacity:.35}
-  #pgExplorer{position:relative;right:auto;display:block;height:200px;max-width:100%;margin:8px auto 0}
+  #pgExplorer,#summaryCharacter canvas{position:relative;right:auto;display:block;height:200px;max-width:100%;margin:8px auto 0}
   .pg-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
   #pgWeekly :is(th,td){padding:8px 4px;font-size:12px;white-space:normal}
 }
@@ -152,3 +151,4 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
 }
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
 .card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
+.week-numbers .table-scroll{margin-top:14px}.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}
