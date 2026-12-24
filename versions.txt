@@ -37,3 +37,19 @@
 37 | 2026-12-23 | Creator akorsic | The footer of every page names akorsic as the creator, with a link to akorsic.com.
 38 | 2026-12-23 | Insights from all data | Every graph in Insights uses all your data, and a short list shows what to do more and less for a higher daily rating.
 39 | 2026-12-23 | Week over week as columns | Week over week on the Dashboard shows the last four weeks as clustered columns in one row, the activity with the most time first, with gaming and screen time.
+40 | 2026-12-23 | Much more in Resources | Many more books, certifications, courses, apps, products, magazines and news for every career field with pictures, all on one page. A click on a book shows who recommends it. Admin lists the affiliate programmes.
+42 | 2026-12-23 | Activity input on phones | Tap one or more times, then choose one activity for all of them. Hold and drag selects a longer time.
+43 | 2026-12-23 | Discipline streak | Streaks also shows how many days in a row you earned discipline points.
+44 | 2026-12-24 | Shorter Dashboard | Your last seven days, the activity timeline with its summary, and the line above the week-over-week columns are gone.
+45 | 2026-12-24 | Calendar button | The Dashboard has one calendar button. It opens the arrows, the date, Today and Latest complete.
+46 | 2026-12-24 | Hours a day per year | Year in review also shows the average hours a day of every activity, for each year and in total.
+47 | 2026-12-24 | Daily input pop-up | Daily input opens when you visit and today is below 100%. You can mute it, and open it with the button next to the calendar. Needs version 44.
+48 | 2026-12-24 | Rank pop-up on the same day | The rank pop-up with its animation follows the badge on the Dashboard: it plays on the day your rank changes, also after the bell curve was changed.
+49 | 2026-12-24 | Double click | Double click a card to jump to its data. The extra buttons on the cards are gone.
+50 | 2026-12-24 | Quarters in Year in review | Click a year to see its quarters, also in All history. Hours a day come before the total hours. Needs version 46.
+51 | 2026-12-24 | Do more and Do less | The line above Do more and Do less in Insights is gone.
+52 | 2026-12-24 | Skin tones | Choose one of six skin tones for your character in Profile, with matching hair and eyes.
+53 | 2026-12-24 | Week over week from the last 7 days | Week over week compares the last 7 days with the three periods of 7 days before them, instead of calendar weeks.
+54 | 2026-12-24 | Choose your streaks | In Goals you choose the activities and goals whose streaks the Dashboard shows.
+55 | 2026-12-24 | Week over week as a graph | The Dashboard shows week over week as a graph only. The table and the words about it are in Insights, a double click away.
+56 | 2026-12-24 | Simpler Streaks | Each streak is one line on the Dashboard: the last 30 days, the current streak and the best one. Weeks in a row and the rules are in Goals.
