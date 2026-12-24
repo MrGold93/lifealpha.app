@@ -742,6 +742,7 @@ async def test_streaks(browser):
     check("streaks: a missed day keeps the streak until the day is over", values["Working"][:2] == [34, 34] and status["Working"].startswith("Not yet today"), str(values))
     values, _ = await on(end - 4)
     check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [1, 34] and values["Creating"][:2] == [0, 0], str(values))
+    check("streaks: the 30-day bars have their colours in Goals", await p.evaluate("new Set(['on',''].map(c=>getComputedStyle(document.querySelector(`.pg-streak-days i[class='${c}']`)).backgroundColor)).size===2&&!getComputedStyle(document.querySelector('.pg-streak-days .on')).backgroundColor.includes(', 0)')"))
     # Add and remove: saved to the account, and nothing of the history is lost.
     names = lambda: p.evaluate("[...document.querySelectorAll('.pg-streak b')].map(n=>n.textContent.replace(/^\\S+ /,''))")
     before, _ = await on(end); await p.click("[data-streak-remove='1.06']"); await p.click("[data-streak-remove=log]")
