@@ -351,7 +351,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <main id="main">
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
 <div id="dashboardView">
-  <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
+  <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><button type="button" class="btn" id="openCheckin"></button><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
   <div class="pg-controls">
     <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button></div>
     <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates"><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div></div>
@@ -359,7 +359,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div id="progressContent"></div>
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
-  <div id="checkin"><div class="pg-slot" data-part="checkin"></div></div>
   <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
   <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
@@ -824,6 +823,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   </div>
 </dialog>
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
+<dialog id="checkinDialog" aria-label="Daily check-in"><div class="dialog-inner"><div id="checkinBody"></div><label class="weekday-option"><input type="checkbox" id="muteCheckin"> Don’t open this when I visit</label><div class="dialog-footer"><button class="btn primary" type="button" id="closeCheckin">Close</button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
 <script src="drivers.js"></script>
@@ -4632,6 +4632,7 @@ const progress=window.createProgress({
 window.currentRank=()=>progress.rank();
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
+window.welcome=()=>progress.welcome();
 window.useRankCurve=curve=>progress.useRankCurve(curve);
 window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
 function showSharedChatSummary(){
@@ -4825,9 +4826,9 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['level','checkin','streaks','goalBalance','challenges','weekReview'];
+const progressSections=['level','streaks','goalBalance','challenges','weekReview'];
 const halfWidth=new Set(['ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',checkin:'Daily check-in',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
+const dashboardLabels={level:'Level',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
   dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
@@ -4853,7 +4854,7 @@ function splitSections(rows){
   });
 }
 // Sections that are gone. One that shared its row with a gone section takes the whole row.
-const goneSections=['consistency','sevenDays','overview','periodSummary'];
+const goneSections=['consistency','checkin','sevenDays','overview','periodSummary'];
 function fillRows(rows){
   let run=[];
   const close=()=>{
@@ -5345,6 +5346,7 @@ async function start(user) {
     if (window.lifeRanks.validCurve(curve)) window.useRankCurve(curve);
   } catch (error) { console.warn('Default rank curve in use', error); }
   window.watchRank();
+  window.welcome();
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
 }
 
