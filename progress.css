@@ -1,6 +1,6 @@
 /* Progress sections of the Dashboard, plus the weekly challenges on the Goals page. Colours follow the app's themes. */
-#dashboardView,#progressDialog,#challengeForm,#checkinDialog{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
-body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkinDialog){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
+#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#weekDetail{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
+body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#weekDetail){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
 #progressContent{display:grid;gap:18px;margin-top:18px}
 .pg-slot small,#progressContent small,#challengeForm small{color:var(--muted);font-size:12px}
 .pg-slot .card>p,#progressContent :is(.card>p,article p),#progressDialog p{margin-top:8px;font-size:13px}
