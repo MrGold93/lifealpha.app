@@ -688,6 +688,9 @@ async def test_resources(browser):
     check("resources: all types show everything", counts == await p.evaluate("[...document.querySelectorAll(\'.resource-grid\')].map(n=>n.children.length)") and max(counts) >= 10, str(counts))
     await p.click(".resource-tabs >> text=Books"); counts = await visible()
     check("resources: one tab shows everything of its type", len(counts) == 1 and counts[0] >= 10, str(counts))
+    bare = await p.evaluate("""keys=>{const bad=[],root=document.createElement('div');for(const field of keys){window.lifeAlphaResources.render(root,{role:{title:'x',field},goals:[],names:new Map()});
+      for(const n of root.querySelectorAll('.pictured')){const b=n.querySelector('.item-picture');if(!b||!(b.querySelector('svg')||b.textContent.trim())||b.textContent==='🛍️')bad.push(n.querySelector('h3').textContent)}}return bad}""", fields)
+    check("resources: every card has a picture", not bare, str(bare))
     check("resources: no button for more", not await p.locator(".resource-more").count())
     await p.click(".book-open[aria-label='About Mindset']"); text = await p.inner_text("#bookDetails")
     check("resources: a click on a book names who recommends it", "Recommended by" in text and "Bill Gates" in text and "Satya Nadella" in text and await p.locator("#bookDetails li a[href^='https://']").count() == 2, text)
