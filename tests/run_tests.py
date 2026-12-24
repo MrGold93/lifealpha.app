@@ -188,15 +188,19 @@ async def test_import_plain(browser):
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
     check("report shows 3 OKRs and a 4-part matrix", await p.evaluate("document.querySelectorAll('#execOkrs .exec-okr').length===3&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
-    check("report has a headline and actions", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelectorAll('#execRecs li').length>=1"))
+    check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and "Level" in await p.inner_text("#summaryCharacter") and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>100&&!!document.querySelector('#summaryCharacter .rank-badge')"))
     heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle", "#execOkrTitle")]
     check("report spells out KPI, KRI and OKR", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)", "Objectives and key results (OKRs)"), heads)), str(heads))
-    advice = await p.evaluate("[...document.querySelectorAll('#execRecs li')].map(li=>[...li.querySelectorAll('dt')].map(n=>n.textContent).join()+[...li.querySelectorAll('dd')].every(n=>n.textContent.length>15&&!/undefined|NaN/.test(n.textContent)))")
-    check("every action says what to do, why, and the goal", advice and all(a == "Do this,Why,Goaltrue" for a in advice), str(advice))
     matrix = await p.inner_text("#execMatrix")
-    check("matrix covers 8 areas with targets", matrix.count("Target ") == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
-    await p.click("#reportDetail summary"); await p.wait_for_timeout(800)
-    check("detailed analysis opens", await p.evaluate("document.getElementById('reportDetail').open"))
+    check("matrix covers 8 areas with a next step", await p.locator("#execMatrix .exec-cell-top").count() == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
+    titles = await p.locator("#insightsView h2").all_inner_texts()
+    check("report says everything once", len(titles) == len(set(titles)) == 7 and not await p.locator("#insightsView details[open]").count(), str(titles))
+    # Export PDF: light colours, a file name with the date, no controls, and everything as before afterwards
+    look = "()=>[document.body.dataset.theme,document.title]"; before = await p.evaluate(look)
+    await p.emulate_media(media="print"); await p.evaluate("dispatchEvent(new Event('beforeprint'))"); during = await p.evaluate(look)
+    hidden = await p.evaluate("['.sidebar','.summary-tools'].every(q=>!document.querySelector(q).offsetHeight)&&document.querySelector('#execKpis').offsetHeight>0")
+    await p.evaluate("dispatchEvent(new Event('afterprint'))"); await p.emulate_media(media="screen")
+    check("report exports as a PDF", hidden and during[0] == "original" and during[1].startswith("LifeAlpha executive summary 20") and await p.evaluate(look) == before, str((before, during, hidden)))
     # stays signed in: the homepage sends a signed-in visitor straight to the ledger
     await p.goto(BASE); await p.wait_for_timeout(1500)
     check("signed-in visitor goes straight to the ledger", p.url.endswith("app.html"), p.url)
@@ -619,10 +623,6 @@ async def test_double_click(browser):
     check("double click: no extra buttons", not await p.locator("#dashboardSections a.btn").count())
     await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
     check("double click: a button keeps its own click", p.url.endswith("#breakdown")); await p.click("#closeProgressDialog")
-    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400)
-    await p.dispatch_event("#disciplineInsightsTitle", "dblclick"); await p.wait_for_timeout(200)
-    await p.wait_for_timeout(300)
-    check("double click: also in Insights", p.url.endswith("#focus") and await p.evaluate(seen, "focusHistoryTitle"))
     check("no page errors (double click)", not errors, str(errors)); await p.close()
 
 async def test_versions(browser):
@@ -835,12 +835,9 @@ async def test_drivers(browser):
     check("drivers: suggests more work and less gaming, with the last 30 days", more.startswith("Work") and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in less and "200 full days" in note, more + " / " + less)
     check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
     check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
-    await p.click("#reportDetail summary"); await p.wait_for_timeout(500)
-    scopes = [await p.inner_text(x) for x in ("#patternScope", "#behaviourScope", "#timingChartScope")]
-    check("insights: patterns use all days", all("200 fully logged days" in x for x in scopes), str(scopes))
-    check("insights: the trends start with the first days", "in all data" in await p.inner_text("#reportTrendTitle") and "8 Jan" in await p.inner_text("#performanceIndexTrendNote"), await p.inner_text("#performanceIndexTrendNote"))
+    check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
-    check("insights: the weekly trend covers all weeks", "First week" in await p.inner_text("#reportTrendSummary") and await p.evaluate("Math.max(...[...document.querySelectorAll('#reportProductiveTrend polyline')].map(l=>l.points.length))") == 28)
+    check("insights: another period changes the summary", "Week over week" in (await p.inner_text("#insightReportDate")) and await p.get_attribute("#insightPeriods button >> nth=1", "aria-pressed") == "true")
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: insights fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     check("no page errors (drivers)", not errors, str(errors)); await p.close()
@@ -968,8 +965,8 @@ async def test_week_columns(browser):
     check("weeks: the columns are in proportion", all(abs(h / heights[0] - i - 1) < .03 for i, h in enumerate(heights)), str(heights))
     check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
     check("weeks: the Dashboard has only the graph", not await p.locator("#pgWeekly :is(p,table,details,h3,a)").count())
-    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400); detail = await p.inner_text("#weekDetail")
-    check("weeks: Insights has the same numbers and the words", "6 h\t8 h\t+2 h (+33.3%)" in detail and "Where productive time changed" in detail and "Next 7 days" in detail, detail)
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400); await p.click("#weekDetail summary"); detail = await p.inner_text("#weekDetail")
+    check("weeks: Insights has the same numbers and the words", "6 h\t8 h\t+2 h (+33.3%)" in detail and "Best day" in detail and "Next 7 days" in detail, detail)
     # The periods end on the latest complete day, also in the middle of a week: Thursday 25 January is added here.
     slots[str(monday + 24)] = slots.pop(str(monday + 27)); [slots.pop(str(monday + d)) for d in (25, 26)]
     ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
