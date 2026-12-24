@@ -595,7 +595,7 @@ function annualReport(year, earned) {
   }).join('')
   const activityRows = times.filter(a => a.hours > 0).map(a => years.length
     ? `<tbody class="pg-by-year">${line(escapeText(a.name), a.hours, total)}${byYear(a)}</tbody>`
-    : line(opener(escapeText(a.name)) + bar(a.hours / total), a.hours, total) + byQuarter(a, [...logged.keys()][0], 24, '')).join('')
+    : line(opener(escapeText(a.name)) + `<span class="pg-year-bar">Year${bar(a.hours / total)}</span>`, a.hours, total) + byQuarter(a, [...logged.keys()][0], 24, '')).join('')
   return `<section class="card" id="pgYear"><div class="heading"><h2>${year === 'all' ? 'All history' : year + ' in review'}</h2><p>${period.length} complete days · ${ledger.fmt(period[0].day)} – ${ledger.fmt(period.at(-1).day)}</p></div>
   <div class="pg-summary"><article><h3>Daily averages</h3><div class="pg-stats">
   ${stat('Productive', number(productive) + ' h')}${stat('Rating', number(mean(period, 'rating')) + '%')}${stat('Sleep', number(mean(period, 'sleep')) + ' h')}${stat('Family', number(mean(period, 'family')) + ' h')}</div></article>
