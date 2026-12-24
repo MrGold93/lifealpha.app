@@ -149,3 +149,4 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
   @starting-style{#checkinDialog[open],#checkinDialog[open]::backdrop{opacity:0}#checkinDialog[open]{translate:0 22px}}
 }
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
+.card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
