@@ -674,6 +674,34 @@ async def test_resources(browser):
         for(const n of root.querySelectorAll('.resource-item'))if(n.querySelector('a').textContent==='Find on Amazon'&&n.querySelector('.small')&&!/^https:\\/\\/covers\\.openlibrary\\.org\\/b\\/id\\/\\d+-M\\.jpg$/.test(n.querySelector('.book-cover img')?.src??''))bad.push(n.querySelector('h3').textContent)}
       return bad}""", fields)
     check("resources: every book has a front cover", len(fields) == 13 and not plain, str(plain))
+    await p.evaluate("""keys=>{window.__titles=keys.flatMap(field=>{const root=document.createElement('div');window.lifeAlphaResources.render(root,{role:{title:'x',field},goals:['3.01'].map(activityId=>({activityId})),names:new Map()});return [...root.querySelectorAll('.book-open')].map(n=>n.parentNode.querySelector('h3').textContent)})}""", fields)
+    gaps = await p.evaluate("""keys=>{const L=window.resourceLibrary,bad=[],all=[...Object.entries(L.fields),['time',{...L.time,certs:[],courses:[],news:[]}]];
+      for(const [key,f] of all){if(key!=='time'&&(!keys.includes(key)||f.news.length<4||f.tools.length<2))bad.push(key);
+        if(key==='time')for(const [id,source,titles] of L.recommendations)for(const t of titles)if(!source.startsWith('https://')||L.recommendedBy(t).some(x=>!x.who)||!all.some(([,f])=>f.books.some(b=>b[0]===t))&&!window.__titles.includes(t))bad.push(id+': '+t);
+        for(const i of [...f.certs,...f.courses,...f.tools,...f.news])if(i.length!==4||!i[2]||!i[3].startsWith('https://'))bad.push(i[0]);
+        for(const i of f.books)if(i.length!==3)bad.push(i[0]);for(const i of f.products)if(i.length!==2)bad.push(i[0])}
+      return bad.concat(keys.filter(k=>!L.fields[k]))}""", fields)
+    check("resources: every field has tools and news, and every recommendation a source and a listed book", not gaps, str(gaps))
+    # Tabs show one type; "All" shows every type in full.
+    visible = lambda: p.evaluate("[...document.querySelectorAll('.resource-grid')].filter(n=>n.offsetParent).map(n=>[...n.children].filter(c=>c.offsetParent).length)")
+    counts = await visible()
+    check("resources: all types show everything", counts == await p.evaluate("[...document.querySelectorAll(\'.resource-grid\')].map(n=>n.children.length)") and max(counts) >= 10, str(counts))
+    await p.click(".resource-tabs >> text=Books"); counts = await visible()
+    check("resources: one tab shows everything of its type", len(counts) == 1 and counts[0] >= 10, str(counts))
+    bare = await p.evaluate("""keys=>{const bad=[],root=document.createElement('div');for(const field of keys){window.lifeAlphaResources.render(root,{role:{title:'x',field},goals:[],names:new Map()});
+      for(const n of root.querySelectorAll('.pictured')){const b=n.querySelector('.item-picture');if(!b||!(b.querySelector('svg')||b.textContent.trim())||b.textContent==='🛍️')bad.push(n.querySelector('h3').textContent)}}return bad}""", fields)
+    check("resources: every card has a picture", not bare, str(bare))
+    check("resources: no button for more", not await p.locator(".resource-more").count())
+    await p.click(".book-open[aria-label='About Mindset']"); text = await p.inner_text("#bookDetails")
+    check("resources: a click on a book names who recommends it", "Recommended by" in text and "Bill Gates" in text and "Satya Nadella" in text and await p.locator("#bookDetails li a[href^='https://']").count() == 2, text)
+    await p.click("#bookDetails >> text=Close"); await p.wait_for_timeout(300)
+    check("resources: the book closes again", not await p.locator("#bookDetails").count())
+    tabs = await p.locator(".resource-tabs button").all_inner_texts()
+    check("resources: time books are under Books", tabs == ["All", "Books", "Certifications", "Courses", "Apps", "Products", "News"] and await p.locator(".book-open[aria-label='About Getting Things Done']").count() == 1, str(tabs))
+    paid = await p.evaluate("""()=>{const L=window.resourceLibrary,p=L.programmes.find(p=>p.name==='Coursera'),root=document.createElement('div');p.link='https://imp.example.net/c/1/2/3?u={encoded}';
+      window.lifeAlphaResources.render(root,{role:{title:'x',field:'data'},goals:[],names:new Map()});p.link='';
+      const links=[...root.querySelectorAll('.resource-item a')];return {paid:links.filter(a=>a.rel.includes('sponsored')).map(a=>a.href),plain:links.filter(a=>/coursera/.test(a.href)&&!a.rel.includes('sponsored')).length,told:root.textContent.includes('may earn a commission')}}""")
+    check("resources: a joined programme gets its links and the notice", len(paid["paid"]) == 3 and all(h.startswith("https://imp.example.net/c/1/2/3?u=https%3A%2F%2Fwww.coursera.org") for h in paid["paid"]) and not paid["plain"] and paid["told"], str(paid))
     # the test browser cannot reach the cover server, so the plain cover has to take over
     await p.wait_for_timeout(600)
     check("resources: a missing picture falls back to a plain cover", await p.evaluate("[...document.querySelectorAll('#resourcesContent .book-cover')].every(n=>n.querySelector('.book-plain')||n.querySelector('img')?.naturalWidth>20)"))
@@ -737,6 +765,8 @@ async def test_my_list(browser):
     tab = await p.inner_text("#resourcesTab")
     check("admin resources: reviews without names", "Changed how I talk to <b>patients</b>." in tab and "Healthcare" in tab and "Olga" not in tab and "Test User" not in tab and "example.com" not in tab, tab)
     check("admin resources: another account's text stays text", not await p.locator("#resourcesTab img").count())
+    programmes = await p.locator("#programmeRows tr").all_inner_texts()
+    check("admin resources: lists the affiliate programmes", len(programmes) == 11 and all("Not joined yet" in t for t in programmes) and "0 of 11" in await p.inner_text("#programmeNote"), str(programmes))
     await p.select_option("#libraryField", "design"); check("admin resources: filter by career field", await p.locator("#libraryRows tr").count() == 2)
     await p.select_option("#libraryField", "health"); await p.select_option("#libraryKind", "course"); check("admin resources: filter by type", "Wound care" in await p.inner_text("#libraryRows") and await p.locator("#libraryRows tr").count() == 1)
     # Sharing can be stopped, which removes what was shared.

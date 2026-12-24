@@ -104,6 +104,14 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
       <p class="note" id="libraryEmpty"></p>
     </div>
     <div class="card ladder"><h2>Reviews</h2><div id="libraryReviews"></div></div>
+    <div class="card" style="margin-top:18px">
+      <h2>Affiliate programmes</h2>
+      <p class="note" id="programmeNote"></p>
+      <div class="scroll"><table>
+        <thead><tr><th>Programme</th><th>Pays</th><th>Runs on</th><th class="num">Links here</th><th>Status</th></tr></thead>
+        <tbody id="programmeRows"></tbody>
+      </table></div>
+    </div>
   </section>
   <section id="celebrationsTab" hidden>
     <div class="tools" style="margin-top:12px"><p class="sub" style="margin:0">Samples of every pop-up, with made-up results. Nothing is saved, and only you see them.</p>
@@ -116,6 +124,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 <script src="celebrations.js"></script>
 <script src="rules.js"></script>
 <script src="ranks.js"></script>
+<script src="resource-library.js"></script>
 <script src="resources.js"></script>
 <script type="module">
 import { backend, errorText, isAdminEmail } from './backend.js';
@@ -268,6 +277,14 @@ function showLibrary(users) {
     if (!reviews.length) $('libraryReviews').textContent = 'No reviews yet.';
   };
   $('libraryField').onchange = $('libraryKind').onchange = render; render();
+  const programmes = window.lifeAlphaResources.programmes(), active = programmes.filter(p => p.active).length;
+  $('programmeNote').textContent = `${active} of ${programmes.length} set up. Links earn only after you join a programme and its ID is added to the site.`;
+  $('programmeRows').replaceChildren(...programmes.map(p => {
+    const tr = document.createElement('tr'), name = cell(''), link = document.createElement('a');
+    link.textContent = p.name; link.href = p.join; link.target = '_blank'; link.rel = 'noopener'; name.append(link);
+    tr.append(name, cell(p.pays), cell(p.network), cell(p.items, 'num'), cell(p.active ? 'Set up' : 'Not joined yet'));
+    return tr;
+  }));
 }
 // One sample of every pop-up. They use the app's own texts and styles, so what shows here is what people see.
 function setUpCelebrations() {
