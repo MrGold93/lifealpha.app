@@ -316,7 +316,7 @@ function recap(history) {
 const weekRange = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const weekMetrics = [['Productivity', 'productive'], ['Work / Creation', 'workCreation'], ['Sleep', 'sleep'], ['Family', 'family'], ['Learning', 'learning'], ['Sport', 'sport'], ['Reading', 'reading'], ['Gaming', 'gaming'], ['Screen time', 'screenTime']]
 const lessIsBetter = new Set(['gaming', 'screenTime'])
-// Clustered columns: for every activity one column per week, the newest week last and in the strongest shade.
+// Clustered columns: for every activity one column per seven days, the newest last and in the strongest shade.
 // All weeks use the same weekdays, those that the table compares, so a missing day does not tilt the picture.
 // All activities stand in one row, the one with the most time first, and the daily rating at the end on its own scale.
 function weekColumns(history, end, weekdays, change) {
@@ -334,13 +334,11 @@ function weekColumns(history, end, weekdays, change) {
   const sorted = [...weekMetrics].sort((a, b) => mean(all, b[1]) - mean(all, a[1]))
   return `<div class="pg-week-key">${weeks.map(w => `<span><i style="--shade:${w.shade}%"></i>${w.label}</span>`).join('')}</div>
   <h3>Hours a day, most time first</h3>
-  <div class="pg-clusters" tabindex="0" role="group" aria-label="Hours a day in the last four weeks">${sorted.map(([name, key]) => cluster(name, key, ' h', hours)).join('')}${cluster('Daily rating %', 'rating', '%', highest(['rating']))}</div>`
+  <div class="pg-clusters" tabindex="0" role="group" aria-label="Hours a day in the last four periods of seven days">${sorted.map(([name, key]) => cluster(name, key, ' h', hours)).join('')}${cluster('Daily rating %', 'rating', '%', highest(['rating']))}</div>`
 }
 function weeklyReport(history) {
-  const sunday = bounds(selected, 1)[1]
-  const closed = selected === sunday && history.at(-1)?.day === sunday ? sunday : sunday - 7
-  const last = history.findLast(r => r.day <= closed)
-  const end = last ? bounds(last.day, 1)[1] : closed
+  // Four periods of seven days, counted back from the latest complete day, so the newest data is always in.
+  const end = history.findLast(r => r.day <= selected)?.day ?? selected
   const week = history.filter(r => r.day > end - 7 && r.day <= end)
   const dates = ledger.fmt(end - 6) + ' – ' + ledger.fmt(end)
   if (!week.length) return '<section class="card" id="pgWeekly"><h2>Week-over-week progress</h2><p>' + dates + ' · No complete days. Choose an earlier review date.</p></section>'
@@ -378,11 +376,11 @@ function weeklyReport(history) {
   return `<section class="card" id="pgWeekly"><div class="heading"><div><h2>Week-over-week progress</h2>
   <p>${dates} · ${week.length} of 7 days complete · ${pairs.length ? 'Compares ' + pairs.length + ' matching weekdays with the week ending ' + ledger.fmt(end - 7) + '.' : 'No matching days the week before. Showing this week alone.'}</p></div><a class="btn" href="#insights">Open Insights</a></div>
   ${weekColumns(history, end, new Set((pairs.length ? pairs : week).map(r => (end - r.day) % 7)), change)}
-  <details><summary>Show as a table</summary><div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>Prior week</th><th>Current week</th><th>Change</th></tr></thead>
+  <details><summary>Show as a table</summary><div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>7 days before</th><th>Last 7 days</th><th>Change</th></tr></thead>
   <tbody>${weekMetrics.map(([name, key]) => metric(name, key)).join('')}${metric('Daily rating', 'rating', '%')}</tbody></table></div></details>
   <div class="pg-finding" id="pgFinding"><h3>Where productive time changed</h3><p>${moved}</p><p>Best day · ${ledger.fmt(top.day)} · ${top.productive} productive hours, including ${top.workCreation} h of work and creation.</p></div>
-  <h3>Next week</h3><p class="pg-good">${action}</p>
-  <p>${wins.length ? 'Targets met · ' + wins.map(t => t.name).join(', ') : totals.length ? 'Targets met · 0' : 'Choose weekly challenges in Goals.'} · Next review ${ledger.fmt(closed + 7)}</p></section>`
+  <h3>Next 7 days</h3><p class="pg-good">${action}</p>
+  <p>${wins.length ? 'Targets met · ' + wins.map(t => t.name).join(', ') : totals.length ? 'Targets met · 0' : 'Choose weekly challenges in Goals.'}</p></section>`
 }
 
 // ---------- achievements ----------
