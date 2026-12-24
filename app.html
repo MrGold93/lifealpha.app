@@ -361,7 +361,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div id="progressContent"></div>
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
-  <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
   <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
   <div id="weekReview"><div class="pg-slot" data-part="weekReview"></div></div>
@@ -475,6 +474,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save targets</button><span class="small" id="starStatus" role="status"></span></div>
     </form>
+    <div id="goalStreaks"></div>
     <section class="card" aria-labelledby="goalProgressTitle">
       <div class="heading"><div><h2 id="goalProgressTitle">Goal vs. actual</h2><p id="goalProgressDates"></p></div>
       <label>Period <select id="goalPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
@@ -4691,7 +4691,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,activities,daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
+  goals,renderGoals,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
   today:localToday,
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
@@ -4700,7 +4700,7 @@ window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
 window.welcome=()=>progress.welcome();
 // A double click on a card opens the page with the data behind it.
-const cardPages={streaks:['entry','Data'],goalBalance:['goals','Goals'],challenges:['goals','Goals'],weekReview:['insights','Insights'],dailyRatingsCard:['ratings','Daily ratings'],
+const cardPages={goalBalance:['goals','Goals'],challenges:['goals','Goals'],weekReview:['insights','Insights'],dailyRatingsCard:['ratings','Daily ratings'],
   disciplineCard:['focus','Discipline'],ratingTrendCard:['ratings','Daily ratings'],weekdayRatings:['ratings','Daily ratings'],disciplineInsightsCard:['focus','Discipline']};
 for(const [id,[page,name]] of Object.entries(cardPages)){
   const card=$(id);
@@ -4904,9 +4904,9 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['level','streaks','goalBalance','challenges','weekReview'];
+const progressSections=['level','goalBalance','challenges','weekReview'];
 const halfWidth=new Set(['ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
+const dashboardLabels={level:'Level',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
   dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
@@ -4932,7 +4932,7 @@ function splitSections(rows){
   });
 }
 // Sections that are gone. One that shared its row with a gone section takes the whole row.
-const goneSections=['consistency','checkin','sevenDays','overview','periodSummary'];
+const goneSections=['consistency','checkin','streaks','sevenDays','overview','periodSummary'];
 function fillRows(rows){
   let run=[];
   const close=()=>{
@@ -5225,7 +5225,7 @@ function routeView(scroll=true){
     else link.removeAttribute('aria-current');
   }
   if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
-  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
+  else if(current==='goals'){renderRole();renderGoals();progress.renderStreaks();progress.renderChallenges();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();

@@ -50,3 +50,4 @@
 51 | 2026-12-24 | Do more and Do less | The line above Do more and Do less in Insights is gone.
 52 | 2026-12-24 | Skin tones | Choose one of six skin tones for your character in Profile, with matching hair and eyes.
 53 | 2026-12-24 | Week over week from the last 7 days | Week over week compares the last 7 days with the three periods of 7 days before them, instead of calendar weeks.
+54 | 2026-12-24 | Streaks in Goals | Streaks moved from the Dashboard to Goals, where you can add and remove them. Every activity can have a streak.
