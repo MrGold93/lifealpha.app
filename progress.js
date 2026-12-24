@@ -209,7 +209,7 @@ function daily(row) {
   const from = shownScore
   shownScore = score
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
-  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)} · ${score} of 100 XP${points ? ' · +' + points + ' discipline XP' : ''}</p><p>${left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
+  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)} · ${score} of 100 XP</p><p>${left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
   ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
