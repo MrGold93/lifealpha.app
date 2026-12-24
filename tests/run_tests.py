@@ -604,7 +604,7 @@ async def test_double_click(browser):
     errors = []; p = await new_page(browser, errors)
     await sign_up(p, "double@example.com")
     pages = {"streaks": "goals", "goalBalance": "goals", "challenges": "goals", "weekReview": "insights", "dailyRatingsCard": "ratings", "disciplineCard": "focus", "ratingTrendCard": "ratings", "weekdayRatings": "ratings"}
-    parts = {"streaks": "streakSettingsTitle", "goalBalance": "starTitle", "challenges": "challengeTitle", "weekReview": "insightDetailTitle", "dailyRatingsCard": "dailyRatingsChartTitle", "disciplineCard": "disciplineTrendTitle", "ratingTrendCard": "dailyRatingsChartTitle", "weekdayRatings": "ratingTitle"}
+    parts = {"streaks": "streakSettingsTitle", "goalBalance": "starTitle", "challenges": "challengeTitle", "weekReview": "weekDetailTitle", "dailyRatingsCard": "dailyRatingsChartTitle", "disciplineCard": "disciplineTrendTitle", "ratingTrendCard": "dailyRatingsChartTitle", "weekdayRatings": "ratingTitle"}
     seen = "id=>{const n=document.getElementById(id),r=n.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight&&!!n.closest('.card-found')}"
     opened, missed = {}, []
     for card in pages:
@@ -953,13 +953,15 @@ async def test_week_columns(browser):
     await p.set_input_files("#importFile", str(TMP / "weeks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(300)
     work = p.locator(".pg-cluster").filter(has_text="Work / Creation"); text = await work.inner_text()
-    check("weeks: every week has its column, on the same weekdays", (await work.locator(".pg-week-columns span").all_inner_texts()) == ["2.0", "4.0", "6.0", "8.0"] and "+2 h\n(+33.3%)" in text, text)
+    check("weeks: every week has its column, on the same weekdays", (await work.locator(".pg-week-columns span").all_inner_texts()) == ["2.0", "4.0", "6.0", "8.0"] and "+33%" in text, text)
     names = await p.locator(".pg-cluster b").all_inner_texts(); tops = await p.locator(".pg-cluster").evaluate_all("ns=>new Set(ns.map(n=>Math.round(n.getBoundingClientRect().top))).size")
     check("weeks: one row, the most time first, with gaming and screen time", tops == 1 and names[0] == "Sleep" and {"Gaming", "Screen time"} < set(names) and names[-1] == "Daily rating %" and len(names) == 10, str(names))
     heights = await work.evaluate("n=>[...n.querySelectorAll('i')].map(i=>i.getBoundingClientRect().height)")
     check("weeks: the columns are in proportion", all(abs(h / heights[0] - i - 1) < .03 for i, h in enumerate(heights)), str(heights))
     check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
-    await p.click("#pgWeekly summary"); check("weeks: the table has the same numbers", "6 h\t8 h\t+2 h (+33.3%)" in await p.inner_text("#pgWeekly table"), await p.inner_text("#pgWeekly table"))
+    check("weeks: the Dashboard has only the graph", not await p.locator("#pgWeekly :is(p,table,details,h3,a)").count())
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400); detail = await p.inner_text("#weekDetail")
+    check("weeks: Insights has the same numbers and the words", "6 h\t8 h\t+2 h (+33.3%)" in detail and "Where productive time changed" in detail and "Next 7 days" in detail, detail)
     # The periods end on the latest complete day, also in the middle of a week: Thursday 25 January is added here.
     slots[str(monday + 24)] = slots.pop(str(monday + 27)); [slots.pop(str(monday + d)) for d in (25, 26)]
     ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
