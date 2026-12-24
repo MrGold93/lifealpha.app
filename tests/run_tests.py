@@ -386,6 +386,8 @@ async def test_checkin_popup(browser):
     check("check-in: not in the way on Data", not await shown())
     await p.goto(BASE + "app.html#breakdown"); await p.reload(); await p.wait_for_timeout(2500)
     check("check-in: opens again when it is no longer muted", await shown())
+    await p.goto(BASE + "app.html#goals"); await p.reload(); await p.wait_for_timeout(2500)
+    check("check-in: has its content on any page", await shown() and "of 100 XP" in await p.inner_text("#checkinBody"), await p.inner_text("#checkinDialog"))
     # Fill today, record discipline and check the goals: 100%.
     await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(300)
     check("check-in: Log time leads to Data", p.url.endswith("#entry") and not await shown())

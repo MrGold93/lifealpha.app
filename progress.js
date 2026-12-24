@@ -668,10 +668,13 @@ function renderCheckin() {
 }
 // On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.
 function welcome() {
-  if (settings.muteCheckin || location.hash === '#entry' || checkinScore(rows.find(r => r.day === selected)) === 100) return
+  if (settings.muteCheckin || location.hash === '#entry') return
   // One message at a time: a new rank comes first.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }
+  refresh()
+  if (checkinScore(rows.find(r => r.day === selected)) === 100) return
+  renderCheckin()   // the visit can start on any page, before the Dashboard has filled it
   el('checkinDialog').classList.add('visit')
   el('checkinDialog').showModal()
 }
