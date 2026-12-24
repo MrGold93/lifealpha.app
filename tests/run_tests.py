@@ -782,7 +782,7 @@ async def test_week_columns(browser):
     ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
     (TMP / "weeks.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300); await p.set_input_files("#importFile", str(TMP / "weeks.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
-    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.click("#progressLatest"); await p.wait_for_timeout(300)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.evaluate("document.getElementById('progressLatest').click()"); await p.wait_for_timeout(300)
     keys = [t.replace("\u2009", "").replace(" ", "") for t in await p.locator(".pg-week-key span").all_inner_texts()]
     check("weeks: the last seven days end on the latest complete day", keys == ["29Dec2023–4Jan2024", "5–11Jan", "12–18Jan", "19–25Jan"], str(keys))
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
