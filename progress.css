@@ -127,7 +127,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#goalStr
 .pg-table .pg-quarter>th{padding-left:2em}
 /* the Daily input pop-up */
 @property --progress{syntax:'<percentage>';inherits:true;initial-value:0%}
-#checkinDialog{width:440px;border-radius:22px}#checkinDialog .dialog-inner{position:relative;padding:24px}
+#checkinDialog{width:440px;border-radius:22px;outline:0}#checkinDialog .dialog-inner{position:relative;padding:24px}
 .checkin-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer}.checkin-close:hover{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
 .checkin-head{display:flex;align-items:center;gap:18px;padding-right:34px;margin-bottom:18px}.checkin-head h2{margin:0 0 3px}.checkin-head p{margin:0;font-size:13px}.checkin-head p+p{color:var(--pg-accent);font-weight:600}
 .checkin-head .pg-ring{flex:none;animation:checkin-fill .9s cubic-bezier(.2,.7,.2,1) both}@keyframes checkin-fill{from{--progress:var(--from)}}
