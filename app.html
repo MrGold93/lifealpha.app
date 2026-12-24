@@ -823,7 +823,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   </div>
 </dialog>
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
-<dialog id="checkinDialog" aria-label="Daily input"><div class="dialog-inner"><div id="checkinBody"></div><label class="weekday-option"><input type="checkbox" id="muteCheckin"> Don’t open this when I visit</label><div class="dialog-footer"><button class="btn primary" type="button" id="closeCheckin">Close</button></div></div></dialog>
+<dialog id="checkinDialog" aria-label="Daily input"><div class="dialog-inner"><button class="checkin-close" type="button" id="closeCheckin" aria-label="Close">×</button><div id="checkinBody"></div><div class="checkin-mute"><small id="muteNote" role="status"></small><button class="btn" type="button" id="muteCheckin"></button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
 <script src="drivers.js"></script>
