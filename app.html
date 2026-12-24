@@ -588,6 +588,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
       <p class="small" id="driverNote"></p>
     </section>
+    <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
@@ -3808,6 +3809,7 @@ function renderInsights(){
   drawDisciplineCorrelation();
   const allData={a:first,end:performanceSpan.end};
   renderDrivers(allData.end);
+  progress.renderWeek(asOf);
   const patterns=renderPatterns(allData,'All data');
   renderInsightIdeas(patterns,allData);
   renderPerformanceReport(performanceSpan);
@@ -4710,7 +4712,7 @@ window.welcome=()=>progress.welcome();
 const cardPages={streaks:['goals','Goals','goalStreaks'],
   goalBalance:['goals','Goals','starForm'],
   challenges:['goals','Goals','challengeForm'],
-  weekReview:['insights','Insights','insightDetailTitle'],
+  weekReview:['insights','Insights','weekDetail'],
   dailyRatingsCard:['ratings','Daily ratings','dailyRatingsChart'],
   ratingTrendCard:['ratings','Daily ratings','dailyRatingsChart'],
   weekdayRatings:['ratings','Daily ratings','ratingTitle'],
