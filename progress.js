@@ -292,7 +292,9 @@ function changeStreaks(change) {
 }
 // The link on the Dashboard opens Goals at this choice, once the page is shown.
 el('dashboardView').addEventListener('click', event => {
-  if (event.target.closest('#editStreaks')) addEventListener('hashchange', () => requestAnimationFrame(() => el('goalStreaks').scrollIntoView({ block: 'center', behavior: 'instant' })), { once: true })
+  if (!event.target.closest('#editStreaks')) return
+  const show = () => el('goalStreaks').scrollIntoView({ block: 'center', behavior: 'instant' })
+  addEventListener('hashchange', () => { requestAnimationFrame(show); setTimeout(show, 150) }, { once: true })   // the second one after the page's own scroll to its top
 })
 el('goalStreaks').addEventListener('click', event => {
   const key = event.target.closest('[data-streak-remove]')?.dataset.streakRemove
