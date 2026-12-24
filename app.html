@@ -361,6 +361,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div id="progressContent"></div>
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
+  <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
   <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
   <div id="weekReview"><div class="pg-slot" data-part="weekReview"></div></div>
@@ -4600,7 +4601,7 @@ function closeGoalForm(){
   $('addGoal').focus();
 }
 function renderGoals(){
-  progress.renderStarGoals();
+  progress.renderStarGoals();progress.renderStreaks();
   const root=$('goalResults');
   root.replaceChildren();
   const end=last,start=end-Number($('goalPeriod').value)+1;
@@ -4922,9 +4923,9 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['level','goalBalance','challenges','weekReview'];
+const progressSections=['level','streaks','goalBalance','challenges','weekReview'];
 const halfWidth=new Set(['ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
+const dashboardLabels={level:'Level',streaks:'Streaks',goalBalance:'Goal balance',challenges:'Weekly challenges',weekReview:'Week over week',
   dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
@@ -4950,7 +4951,7 @@ function splitSections(rows){
   });
 }
 // Sections that are gone. One that shared its row with a gone section takes the whole row.
-const goneSections=['consistency','checkin','streaks','sevenDays','overview','periodSummary'];
+const goneSections=['consistency','checkin','sevenDays','overview','periodSummary'];
 function fillRows(rows){
   let run=[];
   const close=()=>{
@@ -5243,7 +5244,7 @@ function routeView(scroll=true){
     else link.removeAttribute('aria-current');
   }
   if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
-  else if(current==='goals'){renderRole();renderGoals();progress.renderStreaks();progress.renderChallenges();}
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
