@@ -241,7 +241,7 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
-.driver-columns .timing-track{margin:4px 0}.driver-columns [data-sign=less]{background:#c0703c}
+.driver-columns [data-sign]{--bar:#479979}.driver-columns [data-sign=less]{--bar:#c0703c}
 @media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
 .exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .exec-okrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 26px}
@@ -2573,8 +2573,8 @@ function reportStatus(now,prior,target,lower){
   return (lower?now<=target:now>=target)?'met':'short';
 }
 // The value as a bar with a mark at its target. The mark can be passed, so a bar over a limit is seen at once.
-function reportBar(now,target,fmt){
-  const scale=1.15*Math.max(now??0,target)||1,at=100*target/scale;
+function reportBar(now,target,fmt,scale=1.15*Math.max(now??0,target)||1){
+  const at=100*target/scale;
   const box=element('div',undefined,'goal-bar'),track=element('span',undefined,'goal-track'),fill=element('span'),mark=element('i'),label=element('small',fmt(target));
   fill.style.width=100*(now??0)/scale+'%';mark.style.left=at+'%';
   label.style.left=at+'%';label.style.transform='translateX(-'+at+'%)';   // stays inside the tile at both ends
@@ -2809,21 +2809,21 @@ function renderDrivers(end){
   // Only a difference of at least one rating point becomes advice.
   const links=window.lifeDrivers.find(days,driverFactors(),d=>dailyRatings.get(d.day)?.score).filter(l=>Math.abs(l.difference)>=1);
   const more=links.filter(l=>l.difference>0).slice(0,4),less=links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,4);
-  const scale=Math.max(...[...more,...less].map(l=>Math.abs(l.difference)));
   const card=({factor,side,difference},up)=>{
-    const item=element('li'),head=element('div',undefined,'timing-label'),track=element('div',undefined,'timing-track'),fill=element('span',undefined,'timing-fill');
+    const item=element('li'),head=element('div',undefined,'timing-label');
     head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+side.high+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
-    track.setAttribute('aria-hidden','true');fill.style.width=100*Math.abs(difference)/scale+'%';fill.dataset.sign=up?'more':'less';track.append(fill);
-    item.append(head,track);
+    item.append(head);
     const known=recent.filter(d=>Number.isFinite(factor.value(d))),count=known.filter(d=>factor.value(d)>=side.high).length;
+    if(!known.length)return item;
     const step=Math.max(2,Math.round(known.length/8)),aim=up?Math.min(known.length,count+step):Math.max(0,count-step);
-    if(known.length)item.append(element('p',count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.'),'small'));
-    return item;
+    const bar=reportBar(count,aim,days=>days+' days',known.length),words=count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.');
+    bar.dataset.sign=up?'more':'less';bar.setAttribute('role','img');bar.setAttribute('aria-label',words);item.title=words;
+    item.append(bar);return item;
   };
   const none=()=>[element('li','No clear link yet.','small')];
   $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none()));
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
-  $('driverNote').textContent='Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
+  $('driverNote').textContent='The bar shows your last '+recent.length+' days, and the mark is the number to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
 }
 function renderInsights(){
   const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
