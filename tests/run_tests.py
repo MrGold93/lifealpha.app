@@ -1004,14 +1004,19 @@ async def test_insight_colours(browser):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
-    tiles = await p.evaluate("""[...document.querySelectorAll('.exec-tile')].map(n=>({status:n.classList[1],badge:n.querySelector('.exec-badge').textContent,
-      gain:n.querySelector('.exec-delta').classList.contains('up'),flat:n.querySelector('.exec-delta').textContent.startsWith('flat'),
-      met:n.querySelector('.exec-target').textContent.includes('✓'),colour:getComputedStyle(n).borderLeftColor}))""")
-    wrong = [t for t in tiles if t["status"] != ("up" if t["gain"] and not t["flat"] else "met" if t["met"] else "short")]
-    check("insights: improved, on target and short are told apart", len(tiles) == 8 and not wrong, str(wrong or tiles))
+    tiles = await p.evaluate("""[...document.querySelectorAll('.exec-tile')].map(n=>{const box=q=>n.querySelector(q).getBoundingClientRect(),track=box('.goal-track'),mark=box('.goal-track>i'),small=box('.goal-bar small');
+      return {status:n.classList[1],words:n.title,text:n.innerText,past:box('.goal-track>span').right-(mark.left+mark.right)/2,
+        inside:mark.right<=track.right&&small.left>=track.left-1&&small.right<=track.right+1,colour:getComputedStyle(n).borderLeftColor}})""")
+    def agrees(t):
+        now, target, before = [float(x) for x in re.findall(r"(?:: |at most |at least )([\d.]+)", t["words"])][:3]
+        lower = "at most" in t["words"]; met = t["past"] <= .5 if lower else t["past"] >= -.5
+        return (now <= before if lower else now >= before) if t["status"] == "up" else met == (t["status"] == "met")
+    wrong = [t for t in tiles if not agrees(t)]
+    check("insights: improved, on target and short are told apart, and the bars agree", len(tiles) == 8 and not wrong, str(wrong or tiles))
+    check("insights: a KPI is a number and a bar, without sentences", all(t["inside"] and "Target" not in t["text"] and "prior" not in t["text"] and len(t["text"].split("\n")) <= 5 for t in tiles), str(tiles))
     colours = {"up": "rgb(160, 43, 212)", "met": "rgb(31, 154, 85)", "short": "rgb(217, 43, 43)"}
     check("insights: purple, green and red", all(t["colour"] == colours[t["status"]] for t in tiles) and len({t["status"] for t in tiles}) > 1, str(tiles))
-    rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell,.insight-signal')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
+    rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
     check("insights: only KPI and KRI tiles use those colours", not any(c in rest for c in colours.values()), rest[:300])
     check("no page errors (insights)", not errors, "; ".join(errors))
 
