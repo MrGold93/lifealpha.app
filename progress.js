@@ -203,18 +203,26 @@ function levelCard(xp, count, end) {
 // ---------- the explorer ----------
 // ---------- overview ----------
 const checkinScore = row => (row ? 50 : 0) + (discipline(selected) ? 20 : 0) + bonus(selected)
+// The Daily input pop-up: every step is one button, and the big button leads to the first open one.
+let shownScore = 0
 function daily(row) {
-  const count = logged(selected), done = discipline(selected), points = disciplinePoints(ledger.focus(), selected), goalsDone = checked(selected)
-  const score = checkinScore(row)
-  const item = (name, detail, value, complete, action = '') => `<div class="pg-task"><span>${complete ? '✓ ' : ''}${name}<small>${detail}</small></span>${action}<b class="${complete ? 'pg-good' : ''}">${complete ? '+' : ''}${value} XP</b></div>`
-  const act = (name, label, enabled = true) => `<button type="button" class="btn" data-act="${name}" ${enabled ? '' : 'disabled'}>${label}</button>`
-  return `<section id="pgCheckin"><div class="pg-row"><div><h2>Daily input</h2><p>${ledger.fmt(selected)} · ${score} of 100 XP earned${points ? ' · +' + points + ' discipline XP' : ''}</p></div>
-  <div class="pg-ring" style="--progress:${score}%"><strong>${score}%</strong></div></div>
-  ${item('Time log', count + ' / 48 half-hour slots', 50, !!row, act('entry', row ? 'Open' : 'Log time'))}
-  ${item('Discipline', (ledger.focus().get(selected)?.values.filter(v => v !== null).length || 0) + ' / 3 values recorded' + (points ? ' · ' + points + ' points = +' + points + ' XP' : ''), 20, done, act('entry', done ? 'Open' : 'Enter'))}
-  ${item('Daily review', 'Added when the day is fully logged', 20, !!row, act('review', 'View', !!row))}
-  ${item('Check goals', 'Compare the day with your goals', 10, !!row && goalsDone, act('goals', goalsDone ? 'View' : 'Check', !!row))}
-  ${row ? '' : '<p>Log all 48 slots of this day to unlock the review.</p>'}</section>`
+  const count = logged(selected), values = ledger.focus().get(selected)?.values.filter(v => v !== null).length || 0
+  const points = disciplinePoints(ledger.focus(), selected), score = checkinScore(row), after = 'After the day is fully logged'
+  const steps = [
+    ['entry', 'Log time', 'Time log', `${count} of 48 half hours`, 50, !!row, true, count / 48],
+    ['discipline', 'Enter discipline', 'Discipline', `${values} of 3 values` + (points ? ` · ${points} points = +${points} XP` : ''), 20, discipline(selected), true, values / 3],
+    ['review', '', 'Daily review', row ? 'See how the day went' : after, 20, !!row, !!row],
+    ['goals', 'Check goals', 'Check goals', row ? 'Compare the day with your goals' : after, 10, !!row && checked(selected), !!row]
+  ]
+  const next = steps.find(([, label, , , , done, enabled]) => label && enabled && !done)
+  const left = steps.filter(([, , , , , done]) => !done).length
+  const from = shownScore
+  shownScore = score
+  return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
+  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)} · ${score} of 100 XP${points ? ' · +' + points + ' discipline XP' : ''}</p><p>${left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
+  <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
+    <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
+  ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
 }
 // name, icon, activity or 'discipline' (undefined: the time log itself)
 const streakRows = [
@@ -698,7 +706,7 @@ function renderCheckin() {
   const row = rows.find(r => r.day === selected)
   el('checkinBody').innerHTML = daily(row)
   el('openCheckin').textContent = `Daily input · ${checkinScore(row)}%`
-  el('muteCheckin').checked = settings.muteCheckin
+  renderMute()
 }
 // On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.
 function welcome() {
@@ -708,13 +716,26 @@ function welcome() {
   if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }
   refresh()
   if (checkinScore(rows.find(r => r.day === selected)) === 100) return
-  renderCheckin()   // the visit can start on any page, before the Dashboard has filled it
-  el('checkinDialog').classList.add('visit')
+  openCheckin(true)
+}
+// The ring fills from zero each time the pop-up opens.
+function openCheckin(visit) {
+  shownScore = 0
+  renderCheckin()
+  el('checkinDialog').classList.toggle('visit', visit)
   el('checkinDialog').showModal()
 }
-el('openCheckin').addEventListener('click', () => { el('checkinDialog').classList.remove('visit'); el('checkinDialog').showModal() })
+const bell = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2 2 0 0 0 4 0"/><path class="slash" d="M4 4l16 16"/></svg>'
+function renderMute() {
+  const muted = settings.muteCheckin
+  el('muteCheckin').setAttribute('aria-pressed', muted)
+  el('muteCheckin').innerHTML = bell + (muted ? 'Unmute' : 'Mute')
+  el('muteNote').textContent = muted ? 'Muted. It opens only from the button on the Dashboard.' : 'Opens when you visit, until the day is complete.'
+}
+el('openCheckin').addEventListener('click', () => openCheckin(false))
 el('closeCheckin').addEventListener('click', () => el('checkinDialog').close())
-el('muteCheckin').addEventListener('change', event => { settings.muteCheckin = event.target.checked; save() })
+el('checkinDialog').addEventListener('click', event => { if (event.target === el('checkinDialog')) el('checkinDialog').close() })   // beside the pop-up
+el('muteCheckin').addEventListener('click', () => { settings.muteCheckin = !settings.muteCheckin; save(); renderMute() })
 function pick(day) { selected = day; render() }
 for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {
   const target = event.target.closest('[data-act]')
@@ -726,7 +747,13 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
     target.setAttribute('aria-expanded', String(open))
     for (let line = target.closest('tr').nextElementSibling; line?.classList.contains('pg-quarter'); line = line.nextElementSibling) line.hidden = !open
   }
-  if (act === 'entry') { el('checkinDialog').close(); ledger.openDay(selected) }
+  if (act === 'entry' || act === 'discipline') {
+    el('checkinDialog').close()
+    const show = () => { if (act === 'discipline') el('focusForm').scrollIntoView({ block: 'center' }) }
+    if (location.hash === '#entry') show()
+    else window.addEventListener('hashchange', () => requestAnimationFrame(show), { once: true })
+    ledger.openDay(selected)
+  }
   if (act === 'review' && row) showReview(row)
   if (act === 'goals' && row) showGoals(row)
   if (act === 'xp') showExperience(shownEnd)
