@@ -48,3 +48,4 @@
 50 | 2026-12-24 | Quarters in Year in review | Click a year to see its quarters, also in All history. Needs version 46.
 47 | 2026-12-24 | Daily input pop-up | Daily input opens when you visit and today is below 100%. You can mute it, and open it with the button next to the calendar. Needs version 44.
 51 | 2026-12-24 | Do more and Do less | The line above Do more and Do less in Insights is gone.
+52 | 2026-12-24 | Skin tones | Choose one of six skin tones for your character in Profile, with matching hair and eyes.

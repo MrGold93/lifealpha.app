@@ -1210,6 +1210,12 @@ async def test_character(browser):
     check("character: the choice comes back from the account", await pressed() == "Female")
     await p.click("#characterSex button:text-is('Male')"); await p.wait_for_timeout(200)
     check("character: switching back restores the first look", await picture("profileCharacter") == male)
+    pictures = {}
+    for tone in await p.locator("#characterTone button").all():
+        await tone.click(); await p.wait_for_timeout(150); pictures[await tone.get_attribute("aria-label")] = await picture("profileCharacter")
+    check("character: six skin tones, each with its own picture", list(pictures) == ["Light", "Medium", "Light, black hair", "Tan", "Brown", "Deep"] and len(set(pictures.values())) == 6 and pictures["Medium"] == male, str(list(pictures)))
+    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800); await go("profile")
+    check("character: the skin tone comes back", await p.get_attribute("#characterTone [aria-pressed=true]", "aria-label") == "Deep" and await picture("profileCharacter") == pictures["Deep"])
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: the character card fits the screen", await p.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
     check("no page errors (character)", not errors, "; ".join(errors))

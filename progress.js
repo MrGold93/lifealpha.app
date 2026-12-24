@@ -20,13 +20,14 @@ const FULL_DAY = 48
 // ---------- settings ----------
 const { messages, badgeIcons, showRank, showItems } = window.lifeCelebrations
 const { challenges, badgeRules, disciplineDone, validRules, readRules } = window.progressRules
-const { uniforms, characters, starGraph } = window.figures
+const { uniforms, characters, tones, starGraph } = window.figures
 const settings = {
   rules: readRules(saved),
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
+  tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
@@ -775,20 +776,30 @@ el('challengeForm').addEventListener('submit', event => {
 function renderCharacter() {
   refresh()
   const redraw = figures.mountCharacter(el('profileCharacter'), settings, medals(rows.filter(r => r.day <= limit), limit).pins)
-  const buttons = Object.entries(characters).map(([sex, { name }]) => {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.textContent = name
-    button.setAttribute('aria-pressed', settings.sex === sex)
-    button.onclick = () => {
-      settings.sex = sex
-      for (const other of buttons) other.setAttribute('aria-pressed', other === button)
-      save()
-      redraw()
-    }
-    return button
-  })
-  el('characterSex').replaceChildren(...buttons)
+  // One button for each option of a setting. A choice shows at once and is saved.
+  const choose = (setting, options, dress) => {
+    const buttons = Object.entries(options).map(([key, option]) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      dress(button, option)
+      button.setAttribute('aria-pressed', settings[setting] === key)
+      button.onclick = () => {
+        settings[setting] = key
+        for (const other of buttons) other.setAttribute('aria-pressed', other === button)
+        save()
+        redraw()
+      }
+      return button
+    })
+    return buttons
+  }
+  el('characterSex').replaceChildren(...choose('sex', characters, (button, { name }) => { button.textContent = name }))
+  el('characterTone').replaceChildren(...choose('tone', tones, (button, { name, skin, hair }) => {
+    button.style.setProperty('--tone', skin)
+    button.style.setProperty('--hair', hair[1])
+    button.title = name
+    button.setAttribute('aria-label', name)
+  }))
 }
 
 return {
