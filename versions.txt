@@ -54,3 +54,4 @@
 40 | 2026-12-23 | Much more in Resources | Many more books, certifications, courses, apps, products, magazines and news for every career field, all on one page. A click on a book shows who recommends it. Admin lists the affiliate programmes.
 48 | 2026-12-24 | Rank pop-up on the same day | The rank pop-up with its animation follows the badge on the Dashboard: it plays on the day your rank changes, also after the bell curve was changed.
 49 | 2026-12-24 | Double click | Double click a card to jump to its data. The extra buttons on the cards are gone.
+50 | 2026-12-24 | Quarters in Year in review | Click a year to see its quarters, also in All history. Hours a day come before the total hours. Needs version 46.
