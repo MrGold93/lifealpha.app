@@ -126,7 +126,7 @@ function rankBadge(end) {
   return `<button type="button" class="pg-rank" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}</button>`
 }
 // Tells the person when their rank has changed since the last time. A new curve from the admin changes ranks
-// without anyone's doing, so then the new rank is only remembered.
+// without anyone's doing, so then the new rank is compared with yesterday's on the same curve.
 let watchingRank = false
 const halfHours = 48, sleepNeeded = 16, impactOf = (a, slots) => a.points * slots / halfHours * 100   // in points of the daily rating
 // Three things for someone whose rank went down: first what cost the most points compared with the 14 days before,
@@ -161,16 +161,17 @@ function rankNow() {
 function checkRank() {
   if (!watchingRank) return
   const { starts, ranks, curve } = window.lifeRanks, { middle, spread } = curve
-  const { rank, average } = rankNow(), seen = settings.seenRank
-  const sameCurve = seen?.middle === middle && seen?.spread === spread
-  if (sameCurve && seen.rank === rank) return
+  const { rank, average } = rankNow(), last = settings.seenRank, day = ledger.today()
+  const sameCurve = last?.middle === middle && last?.spread === spread
+  if (sameCurve && last.rank === rank) return
+  const seen = !last || sameCurve ? last : { rank: last.day !== day && window.lifeRanks.measure(ledger.dailyRatings, day - 1, curve).rank || rank }
   // One message at a time: wait until an open one, such as "Day fully logged", is closed.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(checkRank), { once: true }); return }
-  settings.seenRank = { rank, middle, spread }
+  settings.seenRank = { rank, middle, spread, day }
   if (!rank && !seen) return   // nothing to remember yet: only opening the app must not rewrite the account's data
   save()
-  if (!sameCurve || !rank) return
+  if (!seen || !rank || seen.rank === rank) return
   const up = rank > seen.rank, from = starts(curve), target = up ? rank + 1 : seen.rank
   showRank({ from: seen.rank, to: rank, average, missing: ranks[target - 1] ? from[target - 1] - average : null, advice: up ? [] : rankAdvice(ledger.latest) })
 }
@@ -776,7 +777,11 @@ return {
   // After every change: first the rank, then the smaller celebrations.
   changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
-  watchRank() { watchingRank = true; checkRank(); refresh(); before = achievements() },
+  // A page that stays open notices a new day when the person comes back to it.
+  watchRank() {
+    watchingRank = true; checkRank(); refresh(); before = achievements()
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkRank() })
+  },
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   renderStarGoals,

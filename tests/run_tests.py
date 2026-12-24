@@ -358,9 +358,9 @@ async def test_popup_for_rank(browser):
     letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
     of = lambda code: chr(65 + letters.index(code))
     popup = lambda: p.is_visible("#rankChange")
-    async def load(slots):
+    async def load(slots, seen=None):
         """Replaces the time log, as another device would, and opens the app again."""
-        await p.evaluate("""slots=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid;window.ledgerCloud.queue(()=>JSON.stringify({...JSON.parse(localStorage.getItem(k)),slots,savedAt:Date.now()+1000}));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))}""", slots)
+        await p.evaluate("""([slots,seen])=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid;window.ledgerCloud.queue(()=>{const s=JSON.parse(localStorage.getItem(k));if(seen)s.progress.seenRank=seen;return JSON.stringify({...s,slots,savedAt:Date.now()+1000})});return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))}""", [slots, seen])
         await p.reload(); await p.wait_for_timeout(2000)
     async def close(): await p.click("#rankChange button"); await p.wait_for_timeout(200)
     neutral = of("4.01") * 48; half = of("1.03") * 24 + of("4.01") * 24   # ratings of 100% and 150%
@@ -415,6 +415,16 @@ async def test_popup_for_rank(browser):
     await p.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('fake:db'));d['settings/ranks']={middle:65,spread:27.5};localStorage.setItem('fake:db',JSON.stringify(d))})()")
     await p.reload(); await p.wait_for_timeout(2000)
     check("rank pop-up: none when only the curve changed", not await popup())
+    # But a rank that changed between yesterday and today is news on a new curve too.
+    await p.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('fake:db'));d['settings/ranks']={middle:100,spread:25};localStorage.setItem('fake:db',JSON.stringify(d))})()")
+    await load({**days(14, neutral), str(today): of("1.03") * 48}, {"rank": 10, "middle": 80, "spread": 35})
+    check("rank pop-up: a rank up on the day of a new curve plays", await popup() and await p.inner_text("#rankChangeTitle") == "Congratulations!" and await p.locator("#rankChangeBadges svg").count() == 2)
+    check("rank pop-up: the old badge turns into the new one", await p.evaluate("getComputedStyle(document.querySelector('#rankChangeBadges .old')).animationName") == "rank-charge")
+    await close(); await p.reload(); await p.wait_for_timeout(2000); check("rank pop-up: plays once on the new curve", not await popup())
+    # A page that stays open: the rank is checked again when the person comes back to it.
+    await p.evaluate("(()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true})})()")
+    await p.clock.set_fixed_time(datetime.datetime.now() + datetime.timedelta(days=9)); await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await p.wait_for_timeout(300)
+    check("rank pop-up: a new day is noticed on an open page", await popup(), await p.evaluate("window.currentRank()"))
     check("no page errors (rank pop-up)", not errors, "; ".join(errors))
 
 async def test_samples(browser):
