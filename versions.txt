@@ -59,3 +59,4 @@
 60 | 2026-12-25 | One goal everywhere | Every goal is set once in Goals, for a week. The Dashboard, Daily input, Insights and the PDF all show that same number. Needs version 59.
 61 | 2026-12-25 | Goals card | Goal balance is now called Goals, without the line under its name.
 62 | 2026-12-25 | Quarters per day | In Year in review the bars of quarters and years show the average hours a day.
+63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character, from bald to long, ponytail, bun and braids. Choose one in Profile.

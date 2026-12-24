@@ -1341,6 +1341,18 @@ async def test_character(browser):
     check("character: six skin tones, each with its own picture", list(pictures) == ["Light", "Medium", "Light, black hair", "Tan", "Brown", "Deep"] and len(set(pictures.values())) == 6 and pictures["Medium"] == male, str(list(pictures)))
     await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800); await go("profile")
     check("character: the skin tone comes back", await p.get_attribute("#characterTone [aria-pressed=true]", "aria-label") == "Deep" and await picture("profileCharacter") == pictures["Deep"])
+    # Hair: follows the sex and the skin tone until one is chosen, then stays.
+    hair = lambda: p.evaluate("[...document.querySelectorAll('#characterHair [aria-pressed=true]')].map(n=>n.textContent).join()")
+    before = await hair(); await p.click("#characterTone button >> nth=1"); usual = await hair(); await p.click("#characterSex button:text-is('Female')")
+    check("hair: without a choice it follows sex and skin tone", [before, usual, await hair()] == ["Curls", "Short", "Shoulder length"], f"{before} {usual} {await hair()}")
+    pictures = {}
+    for style in await p.locator("#characterHair button").all():
+        await style.click(); await p.wait_for_timeout(150); pictures[await style.inner_text()] = await picture("profileCharacter")
+    check("hair: every style has its own picture", len(pictures) == 12 and len(set(pictures.values())) == 12, str(list(pictures)))
+    await p.click("#characterHair button:text-is('Ponytail')"); await p.click("#characterSex button:text-is('Male')")
+    check("hair: a chosen style stays with another sex", await hair() == "Ponytail")
+    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800); await go("profile")
+    check("hair: the choice comes back from the account", await hair() == "Ponytail")
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: the character card fits the screen", await p.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
     check("no page errors (character)", not errors, "; ".join(errors))

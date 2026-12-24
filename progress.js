@@ -20,7 +20,7 @@ const FULL_DAY = 48
 // ---------- settings ----------
 const { messages, badgeIcons, showRank, showItems } = window.lifeCelebrations
 const { challenges, badgeRules, disciplineDone, readRules } = window.progressRules
-const { uniforms, characters, tones, starGraph } = window.figures
+const { uniforms, characters, tones, hairstyles, hairOf, starGraph } = window.figures
 const settings = {
   rules: readRules(saved),
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
@@ -28,6 +28,7 @@ const settings = {
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
+  hair: Object.hasOwn(hairstyles, saved?.hair) ? saved.hair : null,   // null: follows the sex and the skin tone
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
@@ -902,6 +903,7 @@ function renderCharacter() {
   refresh()
   const redraw = figures.mountCharacter(el('profileCharacter'), settings, medals(rows.filter(r => r.day <= limit), limit).pins)
   // One button for each option of a setting. A choice shows at once and is saved.
+  const showHair = () => { for (const [i, key] of Object.keys(hairstyles).entries()) el('characterHair').children[i]?.setAttribute('aria-pressed', key === hairOf(settings)) }
   const choose = (setting, options, dress) => {
     const buttons = Object.entries(options).map(([key, option]) => {
       const button = document.createElement('button')
@@ -911,6 +913,7 @@ function renderCharacter() {
       button.onclick = () => {
         settings[setting] = key
         for (const other of buttons) other.setAttribute('aria-pressed', other === button)
+        showHair()
         save()
         redraw()
       }
@@ -919,6 +922,8 @@ function renderCharacter() {
     return buttons
   }
   el('characterSex').replaceChildren(...choose('sex', characters, (button, { name }) => { button.textContent = name }))
+  el('characterHair').replaceChildren(...choose('hair', hairstyles, (button, { name }) => { button.textContent = name }))
+  showHair()
   el('characterTone').replaceChildren(...choose('tone', tones, (button, { name, skin, hair }) => {
     button.style.setProperty('--tone', skin)
     button.style.setProperty('--hair', hair[1])
