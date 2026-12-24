@@ -806,6 +806,7 @@ async def test_drivers(browser):
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#driverNote")]
     check("drivers: suggests more work and less gaming, with the last 30 days", more.startswith("Work") and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in less and "200 full days" in note, more + " / " + less)
+    check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
     check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     await p.click("#reportDetail summary"); await p.wait_for_timeout(500)
     scopes = [await p.inner_text(x) for x in ("#patternScope", "#behaviourScope", "#timingChartScope")]
