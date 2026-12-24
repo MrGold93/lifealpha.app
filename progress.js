@@ -422,7 +422,7 @@ function weeklyReport(history) {
 // Insights shows the same graph as the Dashboard first. The words and the numbers open with a click.
 function weekDetail(history, date) {
   const comparison = weekComparison(history, date), { end, week, pairs, previous, diff, signed, change } = comparison
-  const heading = '<h2 id="weekDetailTitle">Week-over-week progress</h2>', dates = ledger.fmt(end - 6) + ' – ' + ledger.fmt(end)
+  const heading = '<h2 id="weekDetailTitle">Week-over-week progress <span class="small">hours a day · the change is against the 7 days before</span></h2>', dates = ledger.fmt(end - 6) + ' – ' + ledger.fmt(end)
   if (!week.length) return heading + '<p>' + dates + ' · No complete days. Choose an earlier date.</p>'
   const top = week.reduce((a, b) => a.productive >= b.productive ? a : b)
   function metric(name, key, unit = ' h') {
