@@ -46,3 +46,4 @@
 47 | 2026-12-24 | Check-in pop-up | The daily check-in opens when you visit and today is below 100%. You can mute it, and open it with a button on the Dashboard. Needs version 44.
 48 | 2026-12-24 | Rank pop-up on the same day | The rank pop-up uses the rank of today, like the badge on the Dashboard. Before, it waited until the day was fully logged.
 49 | 2026-12-24 | Double click | Double click a card to open the page with its data. The extra buttons on the cards are gone.
+50 | 2026-12-24 | Quarters in Year in review | Click a year to see its quarters, also in All history. Needs version 46.
