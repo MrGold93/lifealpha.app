@@ -34,6 +34,8 @@
     async saveProfile(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['user/' + uid] = { ...(d['user/' + uid] || {}), ...data, lastActive: new Date().toISOString() }; save(d); },
     async loadRankCurve() { if (!me()) throw err('permission-denied'); return db()['settings/ranks'] || null; },
     async saveRankCurve(curve) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/ranks'] = curve; save(d); },
+    async loadSetup() { if (!me()) throw err('permission-denied'); return db()['settings/setup'] || null; },
+    async saveSetup(setup) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/setup'] = setup; save(d); },
     async listUsers() { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied');
       return Object.entries(db()).filter(([k]) => k.startsWith('user/')).map(([k, v]) => ({ uid: k.slice(5), ...v })); },
     // test-only: try reading someone else's ledger

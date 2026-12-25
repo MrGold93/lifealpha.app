@@ -93,6 +93,9 @@ export async function backend() {
     // The bell curve of the ranks: one for everyone, set on the Admin page.
     async loadRankCurve() { const snap = await F.getDoc(F.doc(db, 'settings', 'ranks')); return snap.exists() ? snap.data() : null; },
     saveRankCurve: curve => F.setDoc(F.doc(db, 'settings', 'ranks'), curve),
+    // The setup new accounts start with: one for everyone, set on the Admin page.
+    async loadSetup() { const snap = await F.getDoc(F.doc(db, 'settings', 'setup')); return snap.exists() ? JSON.parse(snap.data().setup) : null; },
+    saveSetup: setup => F.setDoc(F.doc(db, 'settings', 'setup'), { setup: JSON.stringify(setup), savedAt: F.serverTimestamp() }),
     async listUsers() {
       const result = await F.getDocs(F.collection(db, 'users'));
       return result.docs.map(d => { const v = d.data(); return { uid: d.id, ...v, lastActive: v.lastActive?.toDate?.().toISOString() || '' }; });
