@@ -1552,13 +1552,33 @@ async def test_starting_setup(browser):
     check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
     check("no page errors (pasted setup)", not errors, "; ".join(errors))
 
+async def test_how_calculated(browser):
+    """The explanation of the numbers agrees with how the app calculates them."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "how@example.com")
+    await p.evaluate("""()=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}');s.slots={20000:'N'.repeat(16)+'C'.repeat(18)+'K'.repeat(4)+'O'.repeat(10)};s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""")
+    await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("location.hash='#ratings'"); await p.wait_for_timeout(400)
+    shown = await p.inner_text("#ratingTable tbody"); await p.click("#ratingsView .how-open")
+    text = await p.inner_text("#howDialog"); example = re.search(r"= ([\d.]+%)\.", text).group(1)
+    check("how: the example has the rating the app gives that day", example in shown, f"{example} {shown}")
+    check("how: opens at the top", await p.evaluate("document.querySelector('#howDialog').scrollTop") == 0)
+    points = await p.locator("#howPoints dd").all_inner_texts()
+    check("how: lists every activity by what it adds", "Work" in points[0] and "Gaming" in points[1] and "Sleep" in points[1] and "Meals" in points[2] and sum(len(x.split(", ")) for x in points) == 18, str(points))
+    ranks, drivers = (ROOT / "ranks.js").read_text(), (ROOT / "drivers.js").read_text()
+    check("how: the numbers of days are the ones in the code", "const placement = 14 " in ranks and "14 full days" in text and "const GROUP = 30 " in drivers and "At least 30 days" in text and "1 fully logged day" in text)
+    check("how: says that a link is no cause", "not what causes what" in text)
+    await p.set_viewport_size({"width": 390, "height": 844})
+    check("phone: the explanation fits", await p.evaluate("document.querySelector('#howDialog').scrollWidth<=document.querySelector('#howDialog').clientWidth+1"))
+    await p.click("#closeHow"); await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(300); await p.click("#insightsView .how-open")
+    check("how: opens from Insights too", await p.is_visible("#howTitle"))
+    check("no page errors (how)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_how_calculated, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
