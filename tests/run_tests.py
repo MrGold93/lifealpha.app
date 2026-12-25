@@ -100,6 +100,15 @@ async def profile_days(p):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
     return await p.inner_text("#profileDays")
 
+async def fill_days(p, js, wait=1500):
+    """Fills the account with days: js is a function that gets how many days ago and returns the 48 letters, or more of the state to save."""
+    await p.evaluate("""([body])=>{const make=eval('('+body+')'),k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots={};for(let i=500;i>=0;i--){const day=make(i,t-i);if(typeof day==='string')s.slots[t-i]=day;}Object.assign(s,make.state?.(t)??{});s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", [js])
+    await p.reload(); await p.wait_for_timeout(wait); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+async def go_to(p, page):
+    await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(500)
+
 # ---------- tests ----------
 async def test_accounts(browser):
     errors = []; p = await new_page(browser, errors)
@@ -1734,13 +1743,31 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_time_budget(browser):
+    """Plan and reality of a week, and the rating a planned week would give, by the app's own formula."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "budget@example.com")
+    await fill_days(p, "i=>i&&i<40?'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(6)+'O'.repeat(10):null"); await go_to(p, "#goals")
+    check("budget: says how many hours are left to plan", "168 of 168 h not" in await p.inner_text("#budgetSum"), await p.inner_text("#budgetSum"))
+    await p.click("#budgetUsual")
+    check("budget: the last four weeks fill it, with their own rating", "gives a daily rating of 88%" in await p.inner_text("#budgetSum") and await p.input_value("[data-code='3.01']") == "56" and "four weeks: 88%" in await p.inner_text("#budgetSum"), await p.inner_text("#budgetSum"))
+    await p.fill("[data-code='2.05']", "14"); await p.fill("[data-code='1.05']", "7")
+    check("budget: another week can be tried out", "of 96%" in await p.inner_text("#budgetSum"), await p.inner_text("#budgetSum"))
+    await p.fill("[data-code='1.05']", "8"); check("budget: a week has no more than 168 hours", "1 h more" in await p.inner_text("#budgetSum") and await p.is_disabled("#budgetSave"))
+    await p.fill("[data-code='1.05']", "7"); await p.click("#budgetSave"); await p.click("#budgetLast")
+    check("budget: last week shows what was spent", "56 h" in await p.inner_text("#budgetRows") and await p.get_attribute("#budgetLast", "aria-pressed") == "true")
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#goals")
+    check("budget: is kept", await p.input_value("[data-code='1.05']") == "7")
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the budget fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (budget)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_time_budget, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
