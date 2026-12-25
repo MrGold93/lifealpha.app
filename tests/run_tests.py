@@ -1552,13 +1552,34 @@ async def test_starting_setup(browser):
     check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
     check("no page errors (pasted setup)", not errors, "; ".join(errors))
 
+async def test_home_message(browser):
+    """The home page says what LifeAlpha answers, and links to a privacy page that matches the access rules."""
+    errors = []; p = await new_page(browser, errors)
+    await p.goto(BASE); await p.wait_for_timeout(500)
+    check("home: four questions", await p.locator(".questions .feature h3").all_inner_texts() == ["How am I doing?", "Why?", "What should I change?", "Is it working?"])
+    for width in (390, 768, 1300):
+        await p.set_viewport_size({"width": width, "height": 860})
+        wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        check(f"home: fits a screen of {width}", wide <= 1, f"{wide}px too wide")
+    await p.click("footer a[href='privacy.html']"); await p.wait_for_timeout(500)
+    text = await p.inner_text("main")
+    check("privacy: says what is stored, who sees it and what the limits are", all(word in text for word in ("Your time log", "The Admin page", "Google Firebase", "not end-to-end encrypted", "Open Library")), text[:200])
+    # What the page promises about the time log is what the access rules say.
+    rules = (ROOT / "firestore.rules").read_text()
+    check("privacy: only the owner reads the time log", re.search(r"match /private/\{docId\} \{\s*allow read, write: if isOwner\(uid\);\s*\}", rules))
+    await p.set_viewport_size({"width": 390, "height": 860})
+    check("phone: the privacy page fits", await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1)
+    await p.click("header a"); await p.wait_for_timeout(500)
+    check("privacy: leads back to the home page", await p.is_visible(".questions"))
+    check("no page errors (home message)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_home_message, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
