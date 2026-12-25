@@ -57,3 +57,29 @@ window.progressRules = (() => {
   }
   return { challenges, defaults, badgeRules, nightDone, disciplineDone, validRules, readRules }
 })()
+// The setup new accounts start with: the look and the settings of the admin's own account, never what was logged.
+window.startingSetup = (() => {
+  const kept = ['groupColours', 'groupNames', 'extraCategories', 'additions', 'edits', 'moves', 'deleted', 'goals']
+  const keptProgress = ['rules', 'enabled', 'streaks', 'star']   // not the character, the rank or the days checked in
+  const pick = (from, keys) => Object.fromEntries(keys.filter(key => from?.[key] !== undefined).map(key => [key, from[key]]))
+  const valid = setup => setup?.format === 'lifealpha-setup' && Array.isArray(setup.layout?.sections) && !!setup.state && typeof setup.state === 'object'
+  const from = (state, layout) => ({
+    format: 'lifealpha-setup', layout: pick(layout, ['theme', 'density', 'locked', 'sections']),
+    state: { ...pick(state, kept), progress: pick(state?.progress, keptProgress) }
+  })
+  // Gives an account this setup. Logged days point to activities by their place in the list, so an account's own activities stay in front.
+  function apply(state, setup, now = Date.now()) {
+    const own = Array.isArray(state.additions) ? state.additions : [], codes = new Set(own.map(a => a?.code)), next = setup.state
+    const count = list => Array.isArray(list) ? list.length : 0
+    return {
+      state: {
+        ...state, ...pick(next, kept), progress: { ...state.progress, ...pick(next.progress, keptProgress) },
+        additions: [...own, ...(Array.isArray(next.additions) ? next.additions : []).filter(a => !codes.has(a?.code))],
+        extraCategories: count(next.extraCategories) >= count(state.extraCategories) ? next.extraCategories ?? [] : state.extraCategories,
+        savedAt: now
+      },
+      layout: { ...setup.layout, savedAt: now }
+    }
+  }
+  return { valid, from, apply }
+})()

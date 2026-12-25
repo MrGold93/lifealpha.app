@@ -4004,10 +4004,10 @@ function fillRows(rows){
   close();
   return rows;
 }
-function readLayout(){
+function readLayout(from){
   const defaults=defaultLayout();
   try{
-    const saved=JSON.parse(localStorage.getItem(layoutKey)||'null');
+    const saved=from??JSON.parse(localStorage.getItem(layoutKey)||'null');
     if(!saved)return defaults;
     const pending=new Map(defaults.sections.map(row=>[row.id,row])),sections=[];
     const legacyAnalysisVisible=Array.isArray(saved.sections)&&saved.sections.some(row=>row?.id==='behaviour'&&row.show!==false);
@@ -4239,7 +4239,7 @@ $('layoutLocked').addEventListener('change',()=>setLocked($('layoutLocked').chec
 $('emptyCustomize').addEventListener('click',openLayout);
 $('layoutTheme').addEventListener('change',()=>{dashboardLayout.theme=$('layoutTheme').value;saveLayout();});
 $('layoutDensity').addEventListener('change',()=>{dashboardLayout.density=$('layoutDensity').value;saveLayout();});
-$('layoutReset').addEventListener('click',()=>{dashboardLayout=defaultLayout();saveLayout();renderLayoutForm();});
+$('layoutReset').addEventListener('click',()=>{dashboardLayout=window.startingLayout?readLayout(window.startingLayout):defaultLayout();saveLayout();renderLayoutForm();});
 $('layoutDone').addEventListener('click',()=>$('layoutDialog').close());
 function renderProfile(){
   const cloud=window.ledgerCloud,u=cloud.user;
@@ -4369,7 +4369,19 @@ function emptyLedger() {
 async function start(user) {
   const isAdmin = isAdminEmail(user.email) && user.verified;
   let record = await be.loadLedger(user.uid);
-  if (!record) { record = emptyLedger(); await be.saveLedger(user.uid, record); }
+  // The look and settings the admin chose for new accounts. Without them, or offline, the usual ones apply.
+  let setup = null;
+  try { setup = await be.loadSetup(); } catch (error) { console.warn('Usual setup in use', error); }
+  if (!window.startingSetup.valid(setup)) setup = null;
+  window.startingLayout = setup?.layout ?? null;
+  if (!record) {
+    record = emptyLedger();
+    if (setup) {
+      const { state, layout } = window.startingSetup.apply(JSON.parse(record.state), setup);
+      record.state = JSON.stringify(state); record.layout = JSON.stringify(layout);
+    }
+    await be.saveLedger(user.uid, record);
+  }
   await be.saveProfile(user.uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, createdAt: user.created });
 
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';

@@ -1502,13 +1502,63 @@ async def test_touch_input(browser):
     check("mouse: the range gets the activity", await p.locator(".slot[data-filled=true]").count() == 4)
     check("no page errors (mouse)", not errors, "; ".join(errors))
 
+async def test_starting_setup(browser):
+    """New accounts start with the look and settings of the admin, and a copied setup works on another site."""
+    errors = []; p = await new_page(browser, errors)
+    async def admin():
+        await p.goto(BASE); await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await p.wait_for_timeout(2500)
+    async def log_out():
+        await p.goto(BASE + "app.html#profile"); await p.wait_for_timeout(1500); await p.click("#profileLogout"); await p.wait_for_timeout(1200)
+    look = "JSON.stringify([document.body.dataset.theme,[...document.querySelectorAll('#dashboardSections>*')].filter(n=>!n.hidden).map(n=>n.id+n.dataset.width)])"
+    ledger = "JSON.parse(localStorage.getItem('fake:db'))['ledger/'+window.ledgerCloud.uid]"
+    await admin()
+    # The admin's own look, settings and one logged day.
+    await p.evaluate("""(async()=>{const be=window.__ledgerFakeBackend,uid=window.ledgerCloud.uid,r=await be.loadLedger(uid),l=JSON.parse(localStorage.getItem('time-ledger-layout-v1:'+uid)||'null');
+      const sections=[{id:'goalBalance',show:true,width:'full'},{id:'level',show:true,width:'full'},{id:'streaks',show:false,width:'full'},{id:'goals',label:'My aims',show:true,width:'full'}],now=Date.now()+5000;
+      await be.saveLedger(uid,{layout:JSON.stringify({theme:'warm',density:'compact',locked:true,sections,savedAt:now}),state:JSON.stringify({slots:{20000:'A'.repeat(48)},focusEdits:{20000:[1,2,3]},role:{title:'Secret plan',field:''},
+        groupColours:{productive:'#123456'},extraCategories:['Garden'],additions:[{code:'5.01',name:'Roses',screen:'Screen off',points:1}],
+        progress:{sex:'female',seenRank:{rank:9},checked:[20000],streaks:['reading'],star:{workWeek:30}},savedAt:now})});localStorage.removeItem('time-ledger-state-v2:'+uid)})()""")
+    await p.goto(BASE + "app.html"); await p.wait_for_timeout(2500); mine = await p.evaluate(look)
+    await p.goto(BASE + "admin.html#setup"); await p.wait_for_timeout(1000)
+    check("setup: nothing of the admin is used before the tap", "Nothing of yours" in await p.inner_text("#setupNow"))
+    await p.click("#setupSave"); await p.wait_for_timeout(300)
+    listed = await p.locator("#setupSections li").all_inner_texts()
+    check("setup: saved, and shows the sections in order", "Saved" in await p.inner_text("#setupFeedback") and listed[:2] == ["Goals", "Level"] and "Streaks" not in listed and "Warm" in await p.inner_text("#setupNow"), str(listed))
+    saved = await p.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('fake:db'))['settings/setup'])")
+    check("setup: holds no logged days, character, rank or plans", not re.search("slots|focusEdits|AAAA|Secret|sex|seenRank|checked|role", saved), saved[:300])
+    await p.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.copied=t}}})"); await p.click("#setupCopy"); await p.wait_for_timeout(100)
+    copied = await p.evaluate("window.copied"); check("setup: copies the same setup", json.loads(copied) == json.loads(saved))
+    await p.set_viewport_size({"width": 390, "height": 844})
+    check("phone: starting setup fits the screen", await p.evaluate("document.documentElement.scrollWidth<=innerWidth")); await p.set_viewport_size({"width": 1300, "height": 860})
+    await log_out(); await sign_up(p, "newcomer@example.com"); state = json.loads(await p.evaluate(ledger + ".state"))
+    check("setup: a new account gets the same look", await p.evaluate(look) == mine, await p.evaluate(look) + mine)
+    check("setup: and the same settings", state["groupColours"] == {"productive": "#123456"} and state["extraCategories"] == ["Garden"] and state["progress"]["star"]["workWeek"] == 30 and "sex" not in state["progress"], str(state)[:300])
+    check("setup: and starts empty", await profile_days(p) == "0" and not state.get("slots"))
+    # Own changes stay, and Restore defaults leads back to the starting setup.
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); await p.click("#openLayout"); await p.uncheck("#layoutItems [data-layout-id=level] input[type=checkbox]"); await p.click("#layoutDone")
+    await p.reload(); await p.wait_for_timeout(2500); check("setup: own changes stay", "levelfull" not in await p.evaluate(look))
+    await p.click("#openLayout"); await p.click("#layoutReset"); await p.click("#layoutDone"); check("setup: Restore defaults gives the starting setup", await p.evaluate(look) == mine)
+    check("no page errors (starting setup)", not errors, "; ".join(errors))
+
+    # Another site, where the admin has logged days and an own activity.
+    p = await new_page(browser, errors); await admin()
+    await p.evaluate("""(async()=>{const be=window.__ledgerFakeBackend,uid=window.ledgerCloud.uid;await be.saveLedger(uid,{state:JSON.stringify({slots:{20000:'B'.repeat(48)},additions:[{code:'4.90',name:'Chess',screen:'Screen off',points:2}],
+      progress:{sex:'female'},savedAt:Date.now()+5000})});localStorage.removeItem('time-ledger-state-v2:'+uid)})()""")
+    await p.goto(BASE + "admin.html#setup"); await p.wait_for_timeout(1000)
+    await p.fill("#setupText", '{"a":1}'); await p.click("#setupPaste button"); check("paste: other text is refused", "not a LifeAlpha setup" in await p.inner_text("#setupFeedback"))
+    await p.fill("#setupText", copied); await p.click("#setupPaste button"); await p.wait_for_timeout(400); check("paste: saved", "Saved" in await p.inner_text("#setupFeedback"))
+    await p.goto(BASE + "app.html"); await p.wait_for_timeout(2500); state = json.loads(await p.evaluate(ledger + ".state"))
+    check("paste: this site looks the same", await p.evaluate(look) == mine)
+    check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
+    check("no page errors (pasted setup)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
