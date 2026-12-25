@@ -1567,7 +1567,9 @@ async def test_closest_activity(browser):
         await p.fill("#activitySearch", text)
         return [await p.locator("#activityOptions h3").all_inner_texts(), [t.split("\n")[-1][4:] if "\n" not in t else t.split("\n")[-1] for t in await p.locator("#activityOptions button").all_inner_texts()]]
     wanted = {"slep": "Sleep", "wrok": "Work", "Gamming": "Gaming", "lerning": "Learning / research", "socializing": "Socialising", "familly": "Family", "drivng": "Driving", "screan": "Screen activity", "reserch": "Learning / research",
-        "gym": "Sport", "lunch": "Meals", "yutube": "Screen activity", "Shoping": "Errands", "creatoin": "Creation", "m\u00fasik": "Music"}
+        "gym": "Sport", "lunch": "Meals", "yutube": "Screen activity", "Shoping": "Errands", "creatoin": "Creation", "m\u00fasik": "Music",
+        "teaching": "Learning / research", "teachng": "Learning / research", "teach": "Learning / research", "teaching kids": "Learning / research", "breathing": "Mindset", "coding": "Creation", "netflix": "Screen activity", "groceries": "Errands", "doctor": "Errands",
+        "walk the dog": "Nature", "instagram": "Screen activity", "coffee with friends": "Socialising", "train": "Driving", "football": "Sport", "dinner": "Meals", "wife": "Love", "shower": "Preparation"}
     wrong = {text: got for text, name in wanted.items() if (got := await shown(text)) != [["Did you mean"], [name]]}
     check("closest: a typo or another word suggests one activity", not wrong, str(wrong))
     exact = await shown("read"); check("closest: a match is shown as before", "Did you mean" not in exact[0] and "Reading" in exact[1], str(exact))

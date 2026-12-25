@@ -1821,10 +1821,24 @@ function editDistance(a,b){
 }
 // Other words people look for, per activity.
 const otherWords={
-  Mindset:'meditation journal gratitude breathing',"Learning / research":'study course school lecture',Work:'job office meeting email',Sport:'gym workout exercise running training fitness football swimming',
-  Reading:'book',Creation:'writing design building project',Family:'kids children parents',Love:'partner date wife husband',Nature:'walk hiking park garden',Gaming:'console playstation xbox',
-  'Screen activity':'tv youtube netflix movie series phone scrolling internet',Socialising:'friends party visit',Music:'guitar piano singing concert',Sleep:'nap bed rest',
-  Meals:'food eating breakfast lunch dinner cooking snack',Errands:'shopping groceries cleaning chores laundry',Driving:'car commute travel bus train',Preparation:'shower dressing packing planning'
+  Mindset:'meditation meditate journal journaling diary gratitude breathing breathwork prayer praying affirmations visualisation reflection therapy mindfulness goals stretching yoga',
+  "Learning / research":'study studying teaching teacher tutoring tutor course school class lecture lesson university college exam homework education training workshop seminar webinar language duolingo science podcast practice',
+  Work:'job office meeting meetings email emails client customer business shift call calls project admin career interview report invoice',
+  Sport:'gym workout exercise running run jogging fitness football soccer basketball tennis padel volleyball swimming swim cycling bike biking climbing skiing boxing weights lifting pilates cardio crossfit',
+  Reading:'book books novel article magazine newspaper kindle audiobook',
+  Creation:'writing write blog design designing building coding programming drawing painting art craft crafts photography video editing content woodworking knitting diy side',
+  Family:'kids kid children child baby parents mum mom dad mother father brother sister grandma grandpa son daughter relatives home',
+  Love:'partner date dating wife husband girlfriend boyfriend romance romantic intimacy relationship sex',
+  Nature:'walk walking hiking hike park garden gardening forest beach outdoors outside mountain dog fishing camping',
+  Gaming:'console playstation xbox nintendo steam game games csgo chess',
+  'Screen activity':'tv television youtube netflix movie movies film series show phone scrolling internet instagram tiktok facebook reddit twitter social news browsing computer',
+  Socialising:'friends friend party visit visiting pub bar club drinks coffee chatting talking hangout wedding birthday event',
+  Music:'guitar piano drums violin singing sing concert band spotify listening instrument',
+  Sleep:'nap napping bed rest resting asleep insomnia',
+  Meals:'food eating eat breakfast lunch dinner supper brunch cooking cook baking snack restaurant drinking tea',
+  Errands:'shopping shop groceries grocery cleaning clean chores housework laundry washing dishes tidying ironing bank post repair doctor dentist hospital appointment haircut paperwork bills',
+  Driving:'car commute commuting travel travelling traveling bus train tram plane flight airport taxi trip journey transport',
+  Preparation:'shower showering bath dressing dressed packing planning plan makeup shaving hygiene toilet brushing morning routine ready getting'
 };
 // The one activity whose name is closest to what was typed, or none when nothing comes near.
 function closestActivity(term){
@@ -1841,7 +1855,8 @@ function closestActivity(term){
     const name=words(a.name);
     if(!name.length)continue;
     const each=typed.map(word=>Math.min(...name.map(part=>apart(word,part))));
-    const others=words(otherWords[a.name]??'').map(word=>apart(typed.join(''),word)+.02); // the name itself comes first
+    // Another word counts when any typed word is that word, its beginning, or it with one small slip. The name itself comes first.
+    const others=words(otherWords[a.name]??'').map(word=>Math.min(...typed.map(part=>part.length<3?1:apart(part,word)))).map(value=>value>.26?1:value+.02);
     const score=Math.min(apart(typed.join(''),name.join('')),each.reduce((sum,value)=>sum+value,0)/each.length,...others);
     if(score<least){best=a;least=score;}
   }
