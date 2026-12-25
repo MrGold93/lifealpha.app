@@ -81,3 +81,4 @@
 105 | 2026-12-26 | What comes before a good day | Insights compares each day with the day after: what goes with more productive hours, a better morning and, once you enter them, more energy and finished priorities. It shows how many days each link rests on.
 106 | 2026-12-26 | Shorter menu | Six main pages instead of ten. Daily ratings and Discipline open below Insights, Activities (before: Catalogue) and Connections below Profile. Names and pages you chose in Customize layout stay.
 107 | 2026-12-26 | Without the game | One switch in Profile hides levels, XP, medals, ranks, the character and their messages, for anyone who prefers plain numbers. Nothing is lost: switch it on again and everything is there.
+108 | 2026-12-26 | Search and shared links | A shared link to LifeAlpha shows a picture and a description. Search engines get a list of the public pages and leave out the app and the Admin page.
