@@ -217,11 +217,12 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
 /* Without an account there is nothing to log out of, back up or import into. */
-body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
+body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #deleteCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
 @media(max-width:520px){.demo-bar{flex-wrap:wrap}}
 .summary-head .how-open{margin-top:12px}@media print{.how-open{display:none}}
 #howDialog{width:620px}#howTitle:focus{outline:0}#howDialog h3{margin:20px 0 6px;font-size:15px}#howDialog p{margin:6px 0}#howDialog h2+p{margin-top:10px}#howDialog dl{margin:0}#howDialog dl div{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line)}#howDialog dt{font-weight:650}#howDialog dd{margin:0}
@@ -544,6 +545,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <p class="small" id="importStatus" role="status"></p>
       </form>
     </section>
+    <section class="card" id="deleteCard">
+      <h2>Delete my account</h2><p class="small">Removes your account and everything in it: time log, goals, settings and profile. This can't be undone, so download a backup first if you want to keep your data.</p>
+      <div class="buttons"><button class="btn danger" type="button" id="openDelete">Delete my account</button></div>
+    </section>
   </div>
 </div>
 <div id="connectionsView" hidden>
@@ -751,6 +756,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <h3>What it can't tell you</h3>
   <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
   <div class="dialog-footer"><button class="btn primary" type="button" id="closeHow">Close</button></div></div></dialog>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle"><form class="dialog-inner profile-form" id="deleteForm"><h2 id="deleteTitle">Delete your account?</h2>
+  <p>All your logged days are deleted from every device. This can't be undone.</p>
+  <label id="deletePasswordRow">Your password<input type="password" id="deletePassword" autocomplete="current-password"></label>
+  <p class="small" id="deleteGoogle">Google asks you to choose your account once more, to be sure it is you.</p>
+  <p class="message" id="deleteStatus" role="status"></p>
+  <div class="dialog-footer"><button class="btn" type="button" id="cancelDelete">Keep my account</button><button class="btn danger" type="submit" id="confirmDelete">Delete everything</button></div></form></dialog>
 <dialog id="checkinDialog" aria-label="Daily input" tabindex="-1"><div class="dialog-inner"><button class="checkin-close" type="button" id="closeCheckin" aria-label="Close">×</button><div id="checkinBody"></div><div class="checkin-mute"><small id="muteNote" role="status"></small><button class="btn" type="button" id="muteCheckin"></button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
@@ -4414,6 +4425,20 @@ function renderProfile(){
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
+$('deleteCard').hidden=!window.ledgerCloud.deleteAccount;
+$('openDelete').addEventListener('click',()=>{
+  const google=window.ledgerCloud.user.provider==='Google';
+  $('deletePasswordRow').hidden=google;$('deleteGoogle').hidden=!google;$('deletePassword').value='';$('deleteStatus').textContent='';
+  $('deleteDialog').showModal();$('cancelDelete').focus();
+});
+$('cancelDelete').addEventListener('click',()=>$('deleteDialog').close());
+$('deleteForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!$('deletePasswordRow').hidden&&!$('deletePassword').value){$('deleteStatus').textContent='Enter your password.';return;}
+  $('confirmDelete').disabled=true;$('deleteStatus').textContent='Deleting…';
+  try{await window.ledgerCloud.deleteAccount($('deletePassword').value);}
+  catch(error){$('deleteStatus').textContent=error.message;$('confirmDelete').disabled=false;}
+});
 $('importFile').addEventListener('change',async ()=>{
   const file=$('importFile').files[0];
   $('importPasswordRow').hidden=!(file&&/\.html?$/i.test(file.name)&&/"sealed"\s*:\s*true/.test(await file.text()));
@@ -4557,6 +4582,7 @@ async function start(user) {
   const showOther = () => { $('otherDevice').hidden = false; };
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
+  let deleted = false;   // nothing may be saved any more, or the data would come back
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
   const show = () => { const el = $('sidebarSync'); if (el) el.textContent = status(); };
@@ -4571,7 +4597,7 @@ async function start(user) {
   async function pushLayout() {
     clearTimeout(layoutTimer);
     const layout = pendingLayout;
-    if (!layout) return;
+    if (!layout || deleted) return;
     try {
       await be.saveLedger(user.uid, { layout });
       record.layout = layout; lastSaved = new Date();
@@ -4582,10 +4608,11 @@ async function start(user) {
   }
   async function flush() {
     if (saving) { await saving; }
-    if (!pending) return;
+    if (!pending || deleted) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
       const mine = getter(), saved = await be.loadLedger(user.uid), theirs = saved?.state || common;
+      if (!saved && !be.demo) throw new Error('this account was deleted');
       const state = theirs === common ? mine : merged(common, mine, theirs);
       if (state.length > 900000) throw new Error('Your ledger is too large to save. Download a backup.');
       await be.saveLedger(user.uid, { state });
@@ -4620,6 +4647,14 @@ async function start(user) {
     saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
     backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state, layout: localLayout() }, null, 1); },
     async logout() { try { await flush(); } catch {} await be.signOut(); location.assign('./'); },
+    deleteAccount: be.deleteAccount && (async password => {
+      deleted = true;
+      try { await saving; await be.deleteAccount(password); }
+      catch (error) { deleted = false; throw new Error(errorText(error) || 'Nothing was deleted. Try again.'); }
+      pending = pendingLayout = null;
+      try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid]) localStorage.removeItem(key); } catch {}
+      location.replace('./');
+    }),
     async importFile(file, password) {
       const saved = await be.loadLedger(user.uid);
       const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));

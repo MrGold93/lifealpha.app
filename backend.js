@@ -33,6 +33,7 @@ const ERRORS = {
   'auth/network-request-failed': 'No connection. Check your internet and try again.',
   'auth/account-exists-with-different-credential': 'This email already signs in another way. Try the other sign-in option.',
   'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
+  'auth/user-mismatch': 'That is another Google account. Choose the one you use for LifeAlpha.',
   'auth/operation-not-allowed': 'This sign-in option isn\u2019t switched on yet.',
   'permission-denied': 'You don\u2019t have access to this.',
   'unavailable': 'No connection. Check your internet and try again.'
@@ -89,6 +90,15 @@ export async function backend() {
     async signIn(email, password) { return shape((await A.signInWithEmailAndPassword(auth, email, password)).user); },
     resetPassword: email => A.sendPasswordResetEmail(auth, email),
     signOut: () => A.signOut(auth),
+    // Deletes everything of this person. Firebase only allows it right after a sign-in, so that comes first: when it fails, nothing is gone.
+    async deleteAccount(password) {
+      const user = auth.currentUser;
+      if (user.providerData[0]?.providerId === 'google.com') await A.reauthenticateWithPopup(user, new A.GoogleAuthProvider());
+      else await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, password));
+      await F.deleteDoc(ledgerRef(user.uid));
+      await F.deleteDoc(F.doc(db, 'users', user.uid));
+      await A.deleteUser(user);
+    },
     async loadLedger(uid) { const snap = await F.getDoc(ledgerRef(uid)); return snap.exists() ? snap.data() : null; },
     saveLedger: (uid, data) => F.setDoc(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true }),
     saveProfile: (uid, data) => F.setDoc(F.doc(db, 'users', uid), { ...data, lastActive: F.serverTimestamp() }, { merge: true }),
