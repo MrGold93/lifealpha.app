@@ -36,6 +36,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .ladder{margin-top:18px}#ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:12px}#ladder>div{text-align:center;font-size:12px;color:var(--muted)}#ladder b{display:block;color:var(--ink);font-size:13px}.rank-badge{display:block;width:100%;height:auto}td .rank-badge{width:62px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}.filters select{padding:8px 10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);font:inherit}.review{padding:10px 0;border-top:1px solid #e7ece6}.review p{white-space:pre-wrap;overflow-wrap:anywhere}
 #setupNow{margin-top:6px;color:var(--muted)}#setupSections{columns:2;gap:24px;margin:10px 0 0;padding-left:22px}#setupPaste textarea{display:block;width:100%;margin:10px 0;padding:10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);color:var(--ink);font:12px/1.4 ui-monospace,monospace;resize:vertical}#setupPaste button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.use-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:8px 0;border-top:1px solid #e7ece6;font-size:14px;overflow-wrap:anywhere}.use-row u{grid-column:1/-1;height:7px;border-radius:7px;background:#e7ece6;overflow:hidden}.use-row i{display:block;height:100%;background:#2f7d59}#useTab .pair{margin-top:18px}
 [hidden]{display:none!important}
 @media(max-width:760px){#ladder{grid-template-columns:repeat(3,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1fr)}.reasons ul{columns:1}}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -56,7 +57,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 </div></header>
 <main>
   <h1>Admin</h1>
-  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="use">Use</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
   <div id="state" class="state">Loading…</div>
   <div id="content" hidden>
     <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
@@ -101,6 +102,12 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
     <form class="card" id="setupPaste" style="margin-top:18px"><h2>Paste a setup</h2><p class="note">Copied from another LifeAlpha site, such as the live one. It changes the look and settings of your account here, and new users here get it too. Logged days stay as they are.</p>
       <textarea id="setupText" rows="4" required aria-label="Copied setup"></textarea><button type="submit">Use this setup here</button></form>
   </section>
+  <section id="useTab" hidden>
+    <p class="sub">Do people start, and do they stay? Counted from the accounts. Logging time and errors come only from people who switched that on in Profile.</p>
+    <div class="pair"><section class="card"><h2>From account to habit</h2><div id="useFunnel"></div></section><section class="card"><h2>Logging</h2><div id="useTime"></div></section></div>
+    <div class="pair"><section class="card"><h2>Has it helped to decide differently?</h2><div id="useHelped"></div></section><section class="card"><h2>What makes logging hard</h2><div id="useHard"></div></section></div>
+    <div class="pair"><section class="card"><h2>In their words</h2><div id="useTexts"></div></section><section class="card"><h2>Errors</h2><div id="useErrors"></div></section></div>
+  </section>
   <section id="resourcesTab" hidden>
     <p class="sub" id="libraryNote">Loading…</p>
     <div class="card" style="margin-top:18px">
@@ -131,6 +138,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 <script src="versions.js"></script>
 <script src="celebrations.js"></script>
 <script src="rules.js"></script>
+<script src="help-improve.js"></script>
 <script src="ranks.js"></script>
 <script src="resource-library.js"></script>
 <script src="resources.js"></script>
@@ -408,12 +416,13 @@ else {
     $('logout').onclick = async () => { await be.signOut(); location.assign('./'); };
     let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
     const showTab = () => {
-      const tab = ['requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
+      const tab = ['use', 'requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
       for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
       $('requirementsForm').hidden = tab !== 'requirements';
       $('ranksForm').hidden = tab !== 'ranks';
       $('resourcesTab').hidden = tab !== 'resources';
       $('setupTab').hidden = tab !== 'setup';
+      $('useTab').hidden = tab !== 'use';
       $('celebrationsTab').hidden = tab !== 'celebrations';
       $('content').hidden = tab !== 'accounts' || !!accounts;
       $('state').hidden = tab !== 'accounts' || !accounts;
@@ -429,6 +438,7 @@ else {
     try {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
       showLibrary(users);
+      window.lifeHelp.showAdmin(users);
       const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       const ago = days => Date.now() - days * 86400000;
       $('tUsers').textContent = users.length;
