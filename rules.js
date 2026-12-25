@@ -7,7 +7,9 @@ window.progressRules = (() => {
     ['Productivity','productive',2,5],['Sleep','sleep',7,5],['Family','family',2,5],
     ['Sport','sport',.5,3],['Reading','reading',.5,4],['Learning','learning',.5,4]
   ]
-  const disciplineDone = (focus, day) => focus.get(day)?.values.every(v => v !== null) === true
+  // N.R. is finished just before bed, so a day asks for the one of the day before. N.R. of the day itself counts as well.
+  const nightDone = (focus, day) => [day - 1, day].some(d => (focus.get(d)?.values[2] ?? null) !== null)
+  const disciplineDone = (focus, day) => focus.get(day)?.values.slice(0, 2).every(v => v !== null) === true && nightDone(focus, day)
   // name, target, description, value of one day, weekly (true: total per week, 'average': mean of a full week)
   function badgeRules() {
     return [
@@ -53,5 +55,5 @@ window.progressRules = (() => {
     for (const key of ['hours', 'frequency']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
     return validRules(rules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, rules[key]])) : defaults
   }
-  return { challenges, defaults, badgeRules, disciplineDone, validRules, readRules }
+  return { challenges, defaults, badgeRules, nightDone, disciplineDone, validRules, readRules }
 })()
