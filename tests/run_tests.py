@@ -1552,13 +1552,30 @@ async def test_starting_setup(browser):
     check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
     check("no page errors (pasted setup)", not errors, "; ".join(errors))
 
+async def test_closest_activity(browser):
+    """The search for an activity suggests the closest one when nothing matches."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "closest@example.com")
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click(".slot[data-slot='4']"); await p.wait_for_timeout(200)
+    async def shown(text):
+        await p.fill("#activitySearch", text)
+        return [await p.locator("#activityOptions h3").all_inner_texts(), [t.split("\n")[-1][4:] if "\n" not in t else t.split("\n")[-1] for t in await p.locator("#activityOptions button").all_inner_texts()]]
+    wanted = {"slep": "Sleep", "wrok": "Work", "Gamming": "Gaming", "lerning": "Learning / research", "socializing": "Socialising", "familly": "Family", "drivng": "Driving", "screan": "Screen activity", "reserch": "Learning / research",
+        "gym": "Sport", "lunch": "Meals", "yutube": "Screen activity", "Shoping": "Errands", "creatoin": "Creation", "m\u00fasik": "Music"}
+    wrong = {text: got for text, name in wanted.items() if (got := await shown(text)) != [["Did you mean"], [name]]}
+    check("closest: a typo or another word suggests one activity", not wrong, str(wrong))
+    exact = await shown("read"); check("closest: a match is shown as before", "Did you mean" not in exact[0] and "Reading" in exact[1], str(exact))
+    check("closest: nothing near, no suggestion", (await shown("qqxzzv"))[1] == [] and await p.is_visible(".picker-empty"))
+    await p.fill("#activitySearch", "slep"); await p.click("#activityOptions button"); await p.wait_for_timeout(300)
+    check("closest: the suggestion can be chosen", "Sleep" in await p.get_attribute(".slot[data-slot='4']", "title"))
+    check("no page errors (closest)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
