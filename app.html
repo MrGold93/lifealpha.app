@@ -216,6 +216,8 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.game-switch{display:flex;align-items:center;gap:9px;margin:4px 0 12px;font-weight:600;cursor:pointer}.game-switch input{width:20px;height:20px;accent-color:#1f7a55}
+body.plain :is(#level,#pgProfile,#summaryCharacter,.checkin-step em,#progressTabs [data-tab=achievements],#characterCard>:not(h2,.game-switch)){display:none!important}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
@@ -515,6 +517,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     </section>
     <section class="card" id="characterCard">
       <h2>Your character</h2><p class="small">Shown beside your level on the Dashboard. Saved to your account.</p>
+      <label class="game-switch"><input type="checkbox" id="showGame"> Show levels, medals, ranks and the character</label>
       <canvas class="profile-character" width="720" height="580" role="button" tabindex="0" id="profileCharacter" aria-label="Your character. Salute, or drag to turn."></canvas>
       <div class="character-choice"><span id="characterSexLabel">Sex</span><div class="seg" id="characterSex" role="group" aria-labelledby="characterSexLabel"></div></div>
       <div class="character-choice"><span id="characterToneLabel">Skin tone</span><div id="characterTone" role="group" aria-labelledby="characterToneLabel"></div></div>
@@ -1389,6 +1392,7 @@ function loggingStreaks(days,today){
   return {current:previous===today||previous===today-1?run:0,longest,longestEnd,last:previous};
 }
 function showLoggingReward(day){
+  if(progress.plain())return;
   const today=localToday();
   const throughDay=new Set(completeDates.filter(d=>d<=day));
   let run=0;

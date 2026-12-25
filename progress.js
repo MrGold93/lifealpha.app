@@ -28,6 +28,7 @@ const settings = {
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
+  plain: saved?.plain === true,               // no levels, XP, medals, ranks and character
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
   hair: Object.hasOwn(hairstyles, saved?.hair) ? saved.hair : null,   // null: follows the sex and the skin tone
@@ -191,7 +192,7 @@ function rankNow() {
   return current.rank ? current : measure(ledger.dailyRatings, ledger.latest, curve)
 }
 function checkRank() {
-  if (!watchingRank) return
+  if (!watchingRank || settings.plain) return
   const { starts, ranks, curve } = window.lifeRanks, { middle, spread } = curve
   const { rank, average } = rankNow(), last = settings.seenRank, day = ledger.today()
   const sameCurve = last?.middle === middle && last?.spread === spread
@@ -239,7 +240,7 @@ function daily(row) {
   const points = disciplinePoints(ledger.focus(), selected), score = checkinScore(row), after = 'After the day is fully logged'
   const steps = [
     ['entry', 'Log time', 'Time log', `${count} of 48 half hours`, 50, !!row, true, count / 48],
-    ['discipline', 'Enter discipline', 'Discipline', `${values} of 3 values` + (points ? ` · ${points} points = +${points} XP` : ''), 20, discipline(selected), true, values / 3],
+    ['discipline', 'Enter discipline', 'Discipline', `${values} of 3 values` + (points ? ` · ${points} points` + (settings.plain ? '' : ` = +${points} XP`) : ''), 20, discipline(selected), true, values / 3],
     ['review', '', 'Daily review', row ? 'See how the day went' : after, 20, !!row, !!row],
     ['goals', 'Check goals', 'Check goals', row ? 'Compare the day with your goals' : after, 10, !!row && checked(selected), !!row]
   ]
@@ -248,7 +249,7 @@ function daily(row) {
   const from = shownScore
   shownScore = score
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
-  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)} · ${score} of 100 XP</p><p>${left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
+  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)}${settings.plain ? '' : ` · ${score} of 100 XP`}</p><p>${left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
     <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
@@ -682,6 +683,7 @@ function celebrate() {
   const old = before, now = before = achievements()
   // Changed requirements and a whole imported history are no achievement of the moment: only remember them.
   if (!old || old.rules !== now.rules || [...now.days.keys()].filter(day => !old.days.has(day)).length > 7) return
+  if (settings.plain) return
   waiting.push(...improvements(old, now))
   showCelebration()
 }
@@ -923,6 +925,18 @@ el('challengeForm').addEventListener('submit', event => {
 })
 
 // ---------- the character, chosen on the Profile page ----------
+function applyPlain() {
+  document.body.classList.toggle('plain', settings.plain)
+  el('showGame').checked = !settings.plain
+  if (settings.plain && tab === 'achievements') tab = 'overview'
+}
+el('showGame').addEventListener('change', () => {
+  settings.plain = !el('showGame').checked
+  applyPlain()
+  save()
+  if (!settings.plain) renderCharacter()   // drawn again, now that it has a size
+})
+applyPlain()
 function renderCharacter() {
   refresh()
   const redraw = figures.mountCharacter(el('profileCharacter'), settings, medals(rows.filter(r => r.day <= limit), limit).pins)
@@ -990,6 +1004,7 @@ return {
   useRules(saved) { settings.rules = readRules(saved); if (page.offsetParent) { refresh(); render() } },
   // The rank through the latest complete day, for the Admin page's overview.
   rank: () => rankNow().rank,
+  plain: () => settings.plain,
   // After every change: first the rank, then the smaller celebrations.
   changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
