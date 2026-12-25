@@ -216,6 +216,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.quick-log{margin:0 0 14px;font-size:13px}.quick-log summary{cursor:pointer;font-weight:600}.quick-log[open]{padding:12px 14px;border:1px solid var(--line);border-radius:12px}.quick-log .buttons{margin-top:8px}.quick-row{display:flex;align-items:center;gap:8px;margin-top:8px}.quick-row select:first-child{flex:1 1 150px;min-width:0;max-width:260px}#templateForm label{display:grid;gap:5px;max-width:320px;font-weight:600}#templateForm input{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
@@ -365,6 +366,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates" hidden><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div><button type="button" class="btn" id="openCheckin"></button><button type="button" class="btn" id="openDates" aria-expanded="false" aria-controls="progressDates" aria-label="Choose the day" title="Choose the day"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg><span id="shownDay"></span></button></div>
   </div>
   <div id="progressContent"></div>
+  <aside class="other-device" id="welcomeBack" hidden><span id="welcomeBackText"></span><button type="button" class="btn primary" id="backToday">Log today</button><button type="button" class="btn" id="backFill">Fill open days like usual</button><button type="button" class="btn" id="backUndo" hidden>Undo</button></aside>
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
   <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
@@ -428,7 +430,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
       </div>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
-      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button></div>
+      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="dayTemplate" aria-label="Templates"></select></div>
+      <details class="quick-log" id="quickLog"><summary>Quick entry for a busy day</summary><p class="small">A few blocks are enough. They fill open times only.</p><div id="quickRows"></div>
+        <div class="buttons"><button type="button" class="btn primary" id="quickFill">Fill in</button><button type="button" class="btn" id="quickAdd">+ Block</button></div></details>
+      <form class="quick-log" id="templateForm" hidden><label>Name of the template<input id="templateName" maxlength="40" autocomplete="off" placeholder="For example, office day"></label><div class="buttons"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="cancelTemplate">Cancel</button></div></form>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
@@ -754,6 +759,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="celebrations.js"></script>
 <script src="drivers.js"></script>
 <script src="merge.js"></script>
+<script src="quick-log.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -834,6 +840,7 @@ let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
+let dayTemplates=[];   // named days to fill in again: {name, codes}
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
 const catalogueEdits=Object.create(null);
@@ -904,6 +911,7 @@ try{
     const name=stored?.groupNames?.[group.key];
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
+  dayTemplates=window.lifeQuickLog.read(stored?.dayTemplates);
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===3&&
@@ -946,7 +954,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,dayTemplates,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -1738,7 +1746,7 @@ function copiedDay(back){
   const usable=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
   return [...daySlots(entryDay)].map((c,i)=>c==='-'&&i<until&&usable(source[i])?source[i]:c).join('');
 }
-const copyButtons=[...document.querySelectorAll('.entry-copy button')];
+const copyButtons=[...document.querySelectorAll('.entry-copy [data-back]')];
 function renderCopies(){
   for(const copy of copyButtons){
     const back=Number(copy.dataset.back),name=fmt(entryDay-back);
@@ -1757,7 +1765,90 @@ for(const copy of copyButtons)copy.addEventListener('click',()=>{
   refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+fmt(entryDay-back)+'. Change what was different.');
   if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
 });
+// ---------- faster logging ----------
+const quickLog=window.lifeQuickLog,usableSlot=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
+const passedSlots=day=>{const now=new Date(),today=localToday();return day<today?48:day>today?0:now.getHours()*2+Math.floor(now.getMinutes()/30);};
+const templateSlots=codes=>codes.map(code=>{const i=activities.findIndex(a=>a.id===code);return i<0?'-':String.fromCharCode(65+i);}).join('');
+function fillFrom(source,name){
+  const before=daySlots(entryDay),after=quickLog.fill(before,source,passedSlots(entryDay),usableSlot);
+  if(after===before){$('entryStatus').textContent='Nothing to fill in: no open time matches.';return false;}
+  const filled=[...after].filter((c,i)=>c!==before[i]).length;
+  clearSelection();entryUndo={day:entryDay,before};
+  refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+name+'. Change what was different.');
+  if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
+  return true;
+}
+function renderQuickLog(){
+  const usual=quickLog.usual(entryDay,daySlots),weekday=new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'}).format(date(entryDay));
+  $('fillUsual').textContent='Usual '+weekday;
+  $('fillUsual').disabled=!usual||quickLog.fill(daySlots(entryDay),usual,passedSlots(entryDay),usableSlot)===daySlots(entryDay);
+  $('fillUsual').title=usual?'What you do at each time on most '+weekday+'s':'After three fully logged '+weekday+'s';
+  const choice=(value,text)=>{const node=element('option',text);node.value=value;return node;},named=element('optgroup'),change=element('optgroup');
+  named.label='Fill with';named.append(...dayTemplates.map((t,i)=>choice('use'+i,t.name)));
+  change.label='Change';change.append(choice('save','Save this day as a template…'),...dayTemplates.map((t,i)=>choice('drop'+i,'Remove '+t.name)));
+  $('dayTemplate').replaceChildren(choice('','Templates'),...(dayTemplates.length?[named]:[]),change);
+}
+$('fillUsual').addEventListener('click',()=>{const usual=quickLog.usual(entryDay,daySlots);if(usual)fillFrom(usual,'your usual day');});
+$('dayTemplate').addEventListener('change',()=>{
+  const [,act,i]=$('dayTemplate').value.match(/^(use|save|drop)(\d*)$/)??[];
+  if(act==='use')fillFrom(templateSlots(dayTemplates[i].codes),dayTemplates[i].name);
+  if(act==='drop'){dayTemplates=dayTemplates.filter((_,n)=>n!==Number(i));persistLedger();}
+  if(act==='save'){$('templateForm').hidden=false;$('templateName').value='';$('templateName').focus();}
+  renderQuickLog();
+});
+$('templateForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const name=$('templateName').value.trim(),slots=daySlots(entryDay);
+  if(!name||!/[^-]/.test(slots)){$('entryStatus').textContent=name?'Log some time first, then save the day as a template.':'Give the template a name.';return;}
+  dayTemplates=[...dayTemplates.filter(t=>t.name!==name),{name,codes:[...slots].map(c=>activities[c.charCodeAt(0)-65]?.id??'')}].slice(-20);
+  persistLedger();$('templateForm').hidden=true;renderQuickLog();$('entryStatus').textContent='Saved '+name+' as a template.';
+});
+$('cancelTemplate').addEventListener('click',()=>{$('templateForm').hidden=true;});
+function addQuickRow(code='',from=-1,to=-1){
+  const row=element('div',undefined,'quick-row'),what=element('select'),times=[['From',from],['To',to]].map(([name,at])=>{
+    const select=element('select');select.setAttribute('aria-label',name);
+    select.append(...Array.from({length:48},(_,i)=>{const node=element('option',clock(i));node.value=i;node.selected=i===at;return node;}));return select;
+  });
+  what.setAttribute('aria-label','Activity');
+  what.append(...activities.filter(a=>!a.deleted).map(a=>{const node=element('option',a.name);node.value=a.id;node.selected=a.id===code;return node;}));
+  row.append(what,times[0],element('span','to'),times[1]);$('quickRows').append(row);
+}
+$('quickLog').addEventListener('toggle',()=>{
+  if($('quickLog').open&&!$('quickRows').children.length)for(const row of [['3.01',46,14],['1.03',18,24],['1.03',26,34],['2.01',36,40]])addQuickRow(...row);
+});
+$('quickAdd').addEventListener('click',()=>addQuickRow('',40,42));
+$('quickFill').addEventListener('click',()=>{
+  const list=[...$('quickRows').children].map(row=>{const [what,from,to]=row.querySelectorAll('select');return {letter:String.fromCharCode(65+activities.findIndex(a=>a.id===what.value)),from:Number(from.value),to:Number(to.value)};});
+  if(fillFrom(quickLog.blocks(list),'your blocks'))$('quickLog').open=false;
+});
+// After three days or more away. It names no missed days as a failure, and offers the two quickest ways on.
+let backBefore=null;
+function renderWelcomeBack(){
+  const today=localToday(),started=currentDays.map(row=>row[0]).filter(day=>day<=today&&dailyRatings.get(day)?.logged),latestDay=started.at(-1),away=latestDay===undefined?0:today-latestDay;
+  if(backBefore)return;
+  $('welcomeBack').hidden=started.length<3||away<3;
+  $('welcomeBackText').textContent='Good to see you again. Start with today, the days between can stay open.';
+  $('backFill').hidden=!openDays().length;
+}
+function openDays(){
+  const today=localToday(),days=[];
+  for(let day=today-1;day>today-15;day--)if(daySlots(day)==='-'.repeat(48)){const usual=quickLog.usual(day,daySlots);if(usual&&!usual.includes('-'))days.push([day,usual]);}
+  return days;
+}
+$('backToday').addEventListener('click',()=>{setEntryDay(localToday());location.hash='#entry';});
+$('backFill').addEventListener('click',()=>{
+  const days=openDays();backBefore=days.map(([day])=>day);
+  for(const [day,usual] of days)saveDay(day,usual);
+  rebuildLedger();updateDateControls();render();routeView(false);
+  $('welcomeBackText').textContent='Filled '+days.length+(days.length===1?' day':' days')+' with your usual week. Correct what was different in Data.';
+  $('backFill').hidden=true;$('backUndo').hidden=false;
+});
+$('backUndo').addEventListener('click',()=>{
+  for(const day of backBefore)saveDay(day,'-'.repeat(48));
+  backBefore=null;$('backUndo').hidden=true;rebuildLedger();updateDateControls();render();routeView(false);
+});
 function renderEntry(){
+  renderQuickLog();
   const values=daySlots(entryDay);
   const filled=48-[...values].filter(c=>c==='-').length;
   $('entryDate').value=iso(entryDay);
@@ -4445,6 +4536,7 @@ function routeView(scroll=true){
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
     progress.open(current!=='breakdown'&&location.hash);   // a link to one section shows the overview
+    renderWelcomeBack();
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(scroll){
@@ -4507,7 +4599,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTemplates']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
