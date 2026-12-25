@@ -30,7 +30,7 @@ function showDay({ date, colours, run, past, xp, rating, usual, productive, slee
   el('loggingRewardTitle').textContent = special ? `${run} days in a row!` : 'Day complete!'
   el('loggingRewardDetails').textContent = `${date} · all 48 half hours logged`
   el('loggingRewardRun').textContent = special ? (run % 7 ? 'Not one day missed' : run === 7 ? 'A full week without a gap' : `${run / 7} full weeks without a gap`) : run === 1 ? 'Day 1 of a new streak' : `${run} days in a row${past ? ' through this date' : ''}`
-  el('loggingRewardStats').innerHTML = stat(Math.round(rating) + '%', 'Rating', better > 0 ? `▲ ${better} on your last 7 days` : '') + stat(number(productive) + ' h', 'Productive') + stat(number(sleep) + ' h', 'Sleep')
+  el('loggingRewardStats').innerHTML = stat(Math.round(rating) + '%', 'Rating', better > 0 ? `▲ ${better} on your last 7 days` : '') + stat(productive.toFixed(1) + ' h', 'Productive') + stat(sleep.toFixed(1) + ' h', 'Sleep')
   el('loggingRewardXp').textContent = `+${xp} XP`
   el('loggingRewardLevel').textContent = level
   el('loggingRewardLeft').textContent = `${number(xpLeft)} XP${daysLeft ? ` and ${daysLeft} days` : ''} to Level ${level + 1}`
