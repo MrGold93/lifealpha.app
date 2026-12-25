@@ -125,7 +125,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-open::before{content:"▸";display:inline-block;width:1em}
 .pg-open[aria-expanded=true]::before{content:"▾"}
 .pg-table .pg-quarter>*{border:0;padding-top:1px;padding-bottom:1px;font-size:12px;font-weight:400;color:var(--muted)}
-.pg-table .pg-quarter>th{padding-left:2em}
+.pg-table .pg-quarter .pg-year-bar{text-indent:12px}
 /* the Daily input pop-up */
 @property --progress{syntax:'<percentage>';inherits:true;initial-value:0%}
 #checkinDialog{width:440px;border-radius:22px;outline:0}#checkinDialog .dialog-inner{position:relative;padding:24px}
