@@ -66,3 +66,4 @@
 67 | 2026-12-25 | Starting setup | In Admin, use the layout, colours, categories, goals and streaks of the admin account as the start for new users, or copy them to another LifeAlpha site. Logged days are never part of it.
 68 | 2026-12-25 | Choose activity on a phone | The button reacts to every tap. An invisible part of the Ask LifeAlpha button covered almost half of it. It is also bigger now.
 69 | 2026-12-25 | Closest activity | When the search for an activity has a typo or finds nothing, the one closest activity is suggested.
+70 | 2026-12-25 | Demo without an account | Try the demo on the home page opens the full app with 300 days of example data. No registration, and nothing is saved.

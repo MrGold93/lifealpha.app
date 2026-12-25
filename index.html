@@ -24,6 +24,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper)
 .hero h1{font:400 clamp(40px,6vw,68px)/1.02 Georgia,serif;letter-spacing:-.055em}
 .hero p.lead{margin-top:18px;max-width:46ch;color:var(--muted);font-size:18px}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.demo-note{margin-top:12px;color:var(--muted);font-size:13px}
 .grid-card{background:var(--deep);border-radius:22px;padding:22px;box-shadow:0 30px 70px #12271f33;color:#d4e3d8}
 .grid-card .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:14px;opacity:.85}
 .days{display:grid;gap:5px}.day{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;font-size:11px}
@@ -114,8 +115,9 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <p class="lead">Log your day in 30-minute slots. LifeAlpha turns them into clear charts, ratings and patterns, so you can spend more hours on what matters.</p>
       <div class="cta" id="ctaOut">
         <a class="btn primary" href="#account" data-tab="signup">Create your free account</a>
-        <a class="btn" href="#account" data-tab="signin">Sign in</a>
+        <a class="btn" href="app.html?demo" id="tryDemo">Try the demo</a>
       </div>
+      <p class="demo-note" id="demoNote">The demo is the full app with example data. No account needed.</p>
       <div class="cta" id="ctaIn" hidden><a class="btn primary" href="app.html">Open my ledger</a></div>
     </div>
     <div class="grid-card" aria-hidden="true">
@@ -282,7 +284,7 @@ if (!be.configured) {
   function show(user) {
     const signedIn = Boolean(user);
     $('navOut').hidden = signedIn; $('navIn').hidden = !signedIn;
-    $('ctaOut').hidden = signedIn; $('ctaIn').hidden = !signedIn;
+    $('ctaOut').hidden = $('demoNote').hidden = signedIn; $('ctaIn').hidden = !signedIn;
     $('authBox').hidden = signedIn; $('signedIn').hidden = !signedIn;
     $('navAdmin').hidden = !(user && isAdminEmail(user.email) && user.verified);
     if (user) {
