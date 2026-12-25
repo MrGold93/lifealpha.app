@@ -67,3 +67,4 @@
 68 | 2026-12-25 | Choose activity on a phone | The button reacts to every tap. An invisible part of the Ask LifeAlpha button covered almost half of it. It is also bigger now.
 70 | 2026-12-25 | Demo without an account | Try the demo on the home page opens the full app with 300 days of example data. No registration, and nothing is saved.
 71 | 2026-12-25 | Clearer home page and privacy | The home page says what LifeAlpha answers: how am I doing, why, what should I change, and is it working. A new privacy page shows what is stored and who can see it.
+72 | 2026-12-25 | Data quality beside the star graph | The star graph only has life areas. How many days are fully logged now stands beside it, because it says how complete the data is and not how you are doing.
