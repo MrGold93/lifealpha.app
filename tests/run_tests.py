@@ -1734,13 +1734,28 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_day_before(browser):
+    """What a day does to the next one is found when it is there, and nothing is claimed when it is not."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "before@example.com")
+    async def log(linked):
+        await p.evaluate("""linked=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;let x=11;const r=()=>(x=x*16807%2147483647)/2147483647;s.slots={};let sport=false;
+          for(let i=400;i>=1;i--){const work=Math.round(12+r()*4+(linked&&sport?5:0));sport=r()<.5;s.slots[t-i]='N'.repeat(16)+'C'.repeat(work)+(sport?'DD':'OO')+'O'.repeat(30-work)}s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", linked)
+        await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#insights'"); await p.wait_for_timeout(900)
+        return await p.inner_text("#dayBefore")
+    text = await log(True); hours = re.search(r"Sport.*?\+([\d.]+) h", text, re.S)
+    check("day before: finds that sport comes before a better day", hours and 2 <= float(hours.group(1)) <= 3, text)
+    check("day before: says how many days it rests on", re.search(r"\d+ days with, \d+ without", text) and "399 pairs" in text, text)
+    text = await log(False)
+    check("day before: claims nothing without a link", "Nothing in your 399 pairs" in text, text)
+    check("no page errors (day before)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_day_before, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

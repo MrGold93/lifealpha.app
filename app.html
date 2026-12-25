@@ -256,6 +256,8 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
+.before-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 26px;margin-bottom:12px}.before-columns h3{font-size:15px;margin:0 0 8px}.before-columns ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.before-columns small{color:var(--muted);font-size:12px}
+.before-bar{display:block;height:8px;margin:4px 0;border-radius:8px;background:var(--line);overflow:hidden}.before-bar i{display:block;height:100%;border-radius:8px;background:#479979}.before-bar[data-sign=less] i{background:#c0703c}
 .driver-columns .goal-plot{padding-bottom:2px}.driver-columns .goal-plot>i{bottom:1px}.driver-columns [data-sign]{--bar:#479979}.driver-columns [data-sign=less]{--bar:#c0703c}
 @media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
 .exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
@@ -609,6 +611,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
       <p class="small" id="driverNote"></p>
+    </section>
+    <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
+      <h2 id="dayBeforeTitle">What comes before a good day <span class="small">the day before, against the day after</span></h2>
+      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
@@ -2998,6 +3004,43 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+// The daily rating is made of the same hours as the factors above. Here every factor is of one day and the result of the next,
+// so that nothing is compared with itself.
+function dayBeforeResults(){
+  const productive=activities.flatMap((a,i)=>pointWeights[0].ids.has(a.id)?[i+2]:[]),discipline=focusRows();
+  const results=[
+    ['Productive hours','h',d=>productive.reduce((sum,i)=>sum+(d.row[i]??0),0)/2],
+    ['J.R. of the morning','points',d=>discipline.get(d.day)?.values[0]??NaN]
+  ];
+  if(typeof energy!=='undefined')results.push(['Morning energy','of 5',d=>energy[d.day]?.[0]??NaN]);
+  if(typeof priorities!=='undefined')results.push(['Priorities done','%',d=>{const list=(priorities[d.day]??[]).filter(Boolean);return list.length?100*list.filter(([done])=>done).length/list.length:NaN;}]);
+  return results;
+}
+function renderDayBefore(end){
+  const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
+  // The night belongs to the next day's record: its bedtime is that of the evening before.
+  const pairs=all.flatMap(next=>{const before=byDay.get(next.day-1);return before?[{...next,before}]:[];});
+  const factors=[...driverFactors().filter(f=>f.name!=='In bed before midnight').map(f=>({...f,value:d=>f.value(d.before)})),{name:'In bed before midnight',value:d=>d.bed}];
+  // Four results times all factors are many questions, so a link must stand out more than usual (t 3.5) to be shown.
+  const found=dayBeforeResults().map(([name,unit,value])=>{
+    const links=window.lifeDrivers.find(pairs,factors,value,3.5);
+    return {name,unit,links:[...links.filter(l=>l.difference>0).slice(0,3),...links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,2)]};
+  }).filter(result=>result.links.length);
+  $('dayBefore').hidden=pairs.length<60;
+  $('dayBeforeLinks').replaceChildren(...found.map(({name,unit,links})=>{
+    const column=element('div'),list=element('ul'),most=Math.max(...links.map(l=>Math.abs(l.difference)));
+    for(const {factor,side,difference,much,little} of links){
+      const item=element('li'),head=element('div',undefined,'timing-label'),track=element('span',undefined,'before-bar'),fill=element('i');
+      const value=signedHours(difference,unit==='h'||unit==='of 5'?1:0);
+      head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'')),element('strong',unit==='of 5'?value:value+(unit==='%'?'%':' '+unit)));
+      fill.style.width=100*Math.abs(difference)/most+'%';track.dataset.sign=difference>0?'more':'less';track.append(fill);
+      item.append(head,track,element('small',much+' days with, '+little+' without'));list.append(item);
+    }
+    column.append(element('h3',name+' the next day'),list);return column;
+  }));
+  $('dayBeforeNote').textContent=found.length?'Compared within the same season and part of the week, over '+integers.format(pairs.length)+' pairs of days. Try one for two weeks and see if it holds: a link is not proof of a cause.':
+    'Nothing in your '+integers.format(pairs.length)+' pairs of days stands out clearly yet.';
+}
 // ---------- how it is calculated ----------
 // The lists of activities come from the catalogue, and the example is rated by the same function as every day.
 function showCalculation(){
@@ -3033,6 +3076,7 @@ function renderInsights(){
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
+  renderDayBefore(asOf);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
