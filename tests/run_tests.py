@@ -198,7 +198,7 @@ async def test_import_plain(browser):
     heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle", "#execOkrTitle")]
     check("report spells out KPI, KRI and OKR", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)", "Objectives and key results (OKRs)"), heads)), str(heads))
     matrix = await p.inner_text("#execMatrix")
-    check("matrix covers 8 areas with a next step", await p.locator("#execMatrix .exec-cell-top").count() == 8 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
+    check("matrix covers the 6 areas with a goal, and a next step", await p.locator("#execMatrix .exec-cell-top").count() == 6 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
     titles = await p.locator("#insightsView h2").all_inner_texts()
     check("report says everything once", len(titles) == len(set(titles)) >= 9 and not await p.locator("#insightsView details[open]").count(), str(titles))
     # Export PDF: light colours, a file name with the date, no controls, and everything as before afterwards
@@ -582,16 +582,16 @@ async def test_star_goals(browser):
         return await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].map(n=>n.textContent)")
     same = lambda graph, rows: [t.split(" · ")[0] for t in graph] == rows
     await go("goals"); rows = await names(); graph = await points()
-    check("star goals: Goals lists every point of the graph", len(rows) == 9 and same(graph, rows), f"{rows} {graph}")
+    check("star goals: Goals lists every point of the graph, and the limits", len(rows) == 13 and same(graph, rows[:9]), f"{rows} {graph}")
     await go("goals"); await p.fill("#starWork", "20.5"); await p.fill("#starDiscipline", "120"); await p.fill("#starTimeLog", "6"); await p.fill("#starChallenge1", "56")
     await p.click("#starForm [type=submit]"); await p.wait_for_timeout(300)
-    check("star goals: targets save", "Saved" in await p.inner_text("#starStatus") and await p.input_value("#challengeHours1") == "7")
+    check("star goals: targets save", "Saved" in await p.inner_text("#starStatus") and "Goal 56 h a week" in await p.inner_text("#challengeRows"))
     await p.wait_for_timeout(3500); await p.reload(); await p.wait_for_timeout(1800)
     graph = await points(); text = "|".join(graph)
     check("star goals: the graph uses them, also after a reload", all(t in text for t in ("Work / Creation · No data · Goal 20.5 h a week", "Discipline · No data · Goal 120 points a day", "Goal 6 days a week", "Goal 56 h a week", "Family · No data · Goal 14 h a week")), text)
     await go("goals"); await p.click("#addGoal"); await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.05"); await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
     rows = await names(); graph = await points()
-    check("star goals: own goals are listed too", rows == ["Work / Creation", "Reading", "Discipline", "Time log"] and same(graph, rows), f"{rows} {graph}")
+    check("star goals: own goals are listed too", rows.count("Reading") == 1 and "Sleep" in rows and [t.split(" · ")[0] for t in graph] == ["Work / Creation", "Reading", "Discipline", "Time log"], f"{rows} {graph}")
     await go("goals"); await p.click("#starRows [data-goal='0']")
     check("star goals: Edit opens that goal", await p.is_visible("#goalForm") and await p.input_value("#goalMinutes") == "45")
     await p.fill("#starGoal0", "7"); await p.click("#starForm [type=submit]"); await p.wait_for_timeout(200)
@@ -852,7 +852,7 @@ async def test_drivers(browser):
     check("insights: every quarter and year with data can be chosen", ranges == ["Quarter or year", "2022", "Q3 2022", "Q2 2022", "Q1 2022"], str(ranges))
     await p.select_option("#insightRange", "2022-Q2"); await p.wait_for_timeout(400)
     table = await p.inner_text("#rangeCompare"); heads = await p.locator("#rangeCompare thead th").all_inner_texts()
-    check("insights: a quarter is side by side with the one before", heads == ["Daily average", "Q1 2022", "Q2 2022"] and table.count("\n") == 10 + 1 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.inner_text("#summaryCharacter"), str(heads) + table)
+    check("insights: a quarter is side by side with the one before", heads == ["Average", "Q1 2022", "Q2 2022"] and table.count("\n") == 10 + 1 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.inner_text("#summaryCharacter"), str(heads) + table)
     title = await p.evaluate("dispatchEvent(new Event('beforeprint')),document.title"); await p.evaluate("dispatchEvent(new Event('afterprint'))")
     check("insights: the PDF is named after the quarter", title == "LifeAlpha executive summary Q2 2022", title)
     await p.click("#insightLatest"); await p.wait_for_timeout(300)
@@ -1012,7 +1012,7 @@ async def test_insight_colours(browser):
       return {status:n.classList[1],words:n.title,text:n.innerText,rows,names:[...n.querySelectorAll('.goal-name')].map(x=>x.textContent).join(),past:box('.goal-track>span').right-(mark.left+mark.right)/2,
         inside:mark.right<=track.right&&small.left>=track.left-1&&small.right<=track.right+1,colour:getComputedStyle(n).borderLeftColor}})""")
     def agrees(t):
-        now, target, before = [float(x) for x in re.findall(r"(?:: |at most |at least )([\d.]+)", t["words"])][:3]
+        now, target, before = [float(x) for x in re.findall(r"(?:: |at most |at least )([\d.,]+)", t["words"])][:3]
         lower = "at most" in t["words"]; met = t["past"] <= .5 if lower else t["past"] >= -.5
         longer = t["rows"][0] - t["rows"][1]
         # "Improved" must be visible: another number than before, and a longer bar, or a shorter one where less is better
@@ -1020,9 +1020,27 @@ async def test_insight_colours(browser):
         return (met or now == target) == (t["status"] == "met")
     wrong = [t for t in tiles if not agrees(t)]
     check("insights: improved, on target and short are told apart, and the bars agree", len(tiles) == 8 and not wrong, str(wrong or tiles))
-    check("insights: a KPI shows now, before and the target", all(t["inside"] and t["names"] == "Now,Before" and ("Limit " if "at most" in t["words"] else "Target ") in t["text"] and "All data" not in t["text"] for t in tiles), str(tiles))
+    check("insights: a KPI shows now, before and the target", all(t["inside"] and t["names"] == "Now,Before" and ("Limit " if "at most" in t["words"] else "Goal ") in t["text"] and "All data" not in t["text"] for t in tiles), str(tiles))
     okrs = await p.evaluate("""[...document.querySelectorAll('.exec-kr')].map(n=>({now:n.querySelector('.exec-kr-top>:last-child').textContent.slice(4),ends:[...n.querySelectorAll('.exec-kr-detail span')].map(x=>x.textContent),full:n.querySelector('.exec-bar span').style.width==='100%'}))""")
-    check("insights: OKRs show start, now and target, and are full at the target", len(okrs) == 7 and all(o["ends"][0].startswith("start ") and o["ends"][1].startswith("target ") and (o["full"] or o["now"] != o["ends"][1][7:]) for o in okrs), str(okrs))
+    check("insights: OKRs show start, now and target, and are full at the target", len(okrs) == 7 and all(o["ends"][0].startswith("start ") and o["ends"][1].startswith("goal ") and (o["full"] or o["now"] != o["ends"][1][5:]) for o in okrs), str(okrs))
+    # One goal everywhere: change them in Goals, and every page shows those numbers.
+    await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(400)
+    for field, value in {"#starWork": "33", "#starChallenge0": "41", "#starChallenge1": "57.5", "#starChallenge3": "6.5", "#starLimit-screen": "12.5", "#starLimit-gaming": "4.5", "#starLimit-late": "3", "#starLimit-short": "2"}.items(): await p.fill(field, value)
+    await p.click("#starForm [type=submit]"); await p.wait_for_timeout(300)
+    check("goals: goals and limits save", "Saved" in await p.inner_text("#starStatus"), await p.inner_text("#starStatus"))
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
+    marks = await p.evaluate("[...document.querySelectorAll('.exec-tile')].map(n=>n.querySelector('.exec-tile-label').textContent+' '+n.querySelector('.goal-plot small').textContent)")
+    check("one goal: Insights shows the goals from Goals", marks == ["Productivity Goal 41 h/wk", "Work / Creation Goal 33 h/wk", "Sleep Goal 57.5 h/wk", "Sport Goal 6.5 h/wk", "Screens + gaming Limit 12.5 h/wk", "Gaming Limit 4.5 h/wk", "Screens after 23:00 Limit 3 days/wk", "Nights under 8.2 h Limit 2 days/wk"], str(marks))
+    ends = await p.evaluate("[...document.querySelectorAll('.exec-kr')].map(n=>n.querySelector('.exec-kr-label').textContent+' '+n.querySelector('.exec-kr-detail>:last-child').textContent)")
+    check("one goal: OKRs have the same ones", sorted(ends) == sorted(m.replace("Goal", "goal").replace("Limit", "goal") for m in marks[:-1]), str(ends))
+    matrix = await p.inner_text("#execMatrix")
+    check("one goal: the matrix has the same ones", all(t in matrix for t in ("goal 33 h/wk", "goal 57.5 h/wk", "goal 6.5 h/wk", "limit 12.5 h/wk")), matrix)
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(500); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
+    star, week = await p.text_content("#pgRadar"), await p.inner_text("#pgWeek")
+    check("one goal: the star graph and the challenges have the same ones", all(f"Goal {n} h a week" in star and (n == "33" or f"of {n} h" in week) for n in ("33", "41", "57.5", "6.5")), star + week)
+    await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300); await p.uncheck("#challenge3"); await p.click("#challengeForm [type=submit]")
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
+    check("one goal: without a goal, Insights invents none", await p.evaluate("[...document.querySelectorAll('.exec-tile')].filter(n=>/^Sport/.test(n.innerText)).every(n=>!/Goal \\d/.test(n.innerText))") and "Sport" not in await p.inner_text("#execOkrs") and "Sport" not in await p.inner_text("#execMatrix"))
     colours = {"up": "rgb(160, 43, 212)", "met": "rgb(31, 154, 85)", "short": "rgb(217, 43, 43)"}
     check("insights: purple, green and red", all(t["colour"] == colours[t["status"]] for t in tiles) and len({t["status"] for t in tiles}) > 1, str(tiles))
     rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
@@ -1128,13 +1146,13 @@ async def test_progress(browser):
     # Goals are one list: a goal added on the Goals page is what Progress measures.
     await go("goals"); await p.click("#addGoal"); await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.05")
     await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
-    await p.uncheck("#challenge3"); await p.fill("#challengeHours0", "3.5"); await p.click("#challengeForm [type=submit]")
-    check("goals: weekly challenges save", "saved" in await p.inner_text("#challengeStatus"))
+    await p.uncheck("#challenge3"); await p.click("#challengeForm [type=submit]"); await p.fill("#starChallenge0", "24.5"); await p.click("#starForm [type=submit]")
+    check("goals: weekly challenges save", "Saved" in await p.inner_text("#starStatus") and await p.locator("#starChallenge3").count() == 0)
     await go("breakdown"); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     radar, week = await p.text_content("#pgRadar"), await p.inner_text("#pgWeek")
     check("progress: uses the goals from the Goals page", "Reading" in radar and "Goal 5.3 h a week" in radar, radar[:200])
     check("goal balance: only the graph and the score", await p.evaluate("[...document.querySelector('#pgRadar .pg-radar').children].map(n=>n.id||n.tagName).join()") == "svg,pgOverall")
-    check("progress: uses the weekly challenges from the Goals page", "3.5 h per day" in week and "Sport" not in week, week)
+    check("progress: uses the weekly challenges from the Goals page", "of 24.5 h" in week and "of 5.3 h" in week and "Sport" not in week, week)
     check("overall: daily rating is no challenge and no part of the graph", "Daily rating" not in week and "Daily rating" not in await p.text_content("#pgRadar svg"), week)
     score = await p.evaluate("Number(document.querySelector('#pgOverall .pg-ovr strong').textContent)")
     stats = await p.evaluate("[...document.querySelectorAll('.pg-ovr-stats strong')].map(n=>Number(n.textContent))")
@@ -1159,7 +1177,7 @@ async def test_progress(browser):
     # Choices saved while the rating was a seventh challenge keep their values.
     await p.evaluate("(()=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),r=s.progress.rules;r.hours.push(70);r.frequency.push(5);s.progress.enabled.push(true);s.savedAt=Date.now()+5000;window.ledgerCloud.queue(()=>JSON.stringify(s));return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))})()")
     await p.reload(); await p.wait_for_timeout(1800); await go("goals")
-    check("challenge: older saved choices are kept", await p.input_value("#challengeHours0") == "3.5" and not await p.is_checked("#challenge3") and await p.locator("#challenge6").count() == 0)
+    check("challenge: older saved choices are kept", await p.input_value("#starChallenge0") == "24.5" and not await p.is_checked("#challenge3") and await p.locator("#challenge6").count() == 0)
     await go("breakdown"); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     await p.select_option("#pgUniform", "2")
     await tab("achievements")
@@ -1169,7 +1187,7 @@ async def test_progress(browser):
     await p.wait_for_timeout(3500)
     await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
     await p.reload(); await p.wait_for_timeout(2000); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
-    check("progress: choices come back from the account", await p.evaluate("document.getElementById('pgUniform').value") == "2" and "3.5 h per day" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
+    check("progress: choices come back from the account", await p.evaluate("document.getElementById('pgUniform').value") == "2" and "of 24.5 h" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
 
     # Discipline points count as XP, next to the 20 XP for recording all three values.
     async def discipline(*values):

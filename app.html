@@ -461,9 +461,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn primary" type="submit">Save goal</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div>
     </form>
     <form class="card" id="starForm" aria-labelledby="starTitle">
-      <div class="heading"><div><h2 id="starTitle">Points in your star graph</h2><p>Every point of Goal balance on the Dashboard, with its target for a week.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
+      <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p>The Dashboard, Insights and Daily input all use these numbers.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
       <div id="starRows"></div>
-      <div class="buttons"><button class="btn primary" type="submit">Save targets</button><span class="small" id="starStatus" role="status"></span></div>
+      <div class="buttons"><button class="btn primary" type="submit">Save goals</button><span class="small" id="starStatus" role="status"></span></div>
     </form>
     <div id="goalStreaks"></div>
     <section class="card" aria-labelledby="goalProgressTitle">
@@ -472,7 +472,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <p class="small" id="goalStatus" role="status"></p><div class="stack" id="goalResults"></div>
     </section>
     <form class="card" id="challengeForm" aria-labelledby="challengeTitle">
-      <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. Results show on the Dashboard.</p></div><a class="btn" href="#challenges">See results</a></div>
+      <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. The goals are the ones above.</p></div><a class="btn" href="#challenges">See results</a></div>
       <div id="challengeRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save challenges</button><span class="small" id="challengeStatus" role="status"></span></div>
     </form>
@@ -572,12 +572,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
     <section class="exec-block" aria-labelledby="execKpiTitle">
-      <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress · more is better</span></h2>
-      <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Not better, and short of target</span></p>
+      <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
+      <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">Goal reached</span><span style="--c:var(--short)">Not better, and short of the goal</span></p>
       <div class="exec-tiles" id="execKpis"></div>
     </section>
     <section class="exec-block" aria-labelledby="execKriTitle">
-      <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">where productivity leaks · less is better</span></h2>
+      <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h2>
       <div class="exec-tiles" id="execKris"></div>
     </section>
     <section class="exec-block" aria-labelledby="execOkrTitle">
@@ -591,7 +591,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
-      <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by target and trend"></div>
+      <div class="exec-matrix" id="execMatrix" role="table" aria-label="Life areas by goal and trend"></div>
     </section>
     <section class="exec-block" id="insightRatingDetail" aria-labelledby="ratingScatterTitle">
       <h2 id="ratingScatterTitle">Correlations <span class="small" id="ratingScatterScope"></span></h2>
@@ -2538,14 +2538,12 @@ function renderTopRatedYears(end){
 }
 // ---------- Executive report ----------
 const reportAreas=[
-  {name:'Learning & reading',codes:['1.02','1.05'],unit:'day',step:'Read or study for 30 minutes at the same time every day.'},
-  {name:'Mindset & creation',codes:['1.01','1.06'],unit:'day',step:'Start the day with 15 minutes before opening any screen.'},
-  {name:'Work & career',codes:['1.03'],unit:'day',step:'Block the first 90 minutes of work for your most important task.'},
-  {name:'Sport',codes:['1.04'],unit:'week',step:'Fix the days and times of your workouts on Sunday.'},
-  {name:'Nature',codes:['2.03'],unit:'week',step:'Take one longer walk outside at the weekend.'},
-  {name:'Relationships',codes:['2.01','2.02','2.06'],unit:'day',step:'Plan one meal or call a day without phones.'},
-  {name:'Sleep & recovery',codes:['3.01'],unit:'day',fixed:7.5,step:'Go to bed at the same time every night this week.'},
-  {name:'Screens & gaming',codes:['2.04','2.05'],unit:'day',lower:true,step:'Choose one evening block without screens.'}
+  {name:'Work / Creation',goals:['workCreation'],codes:['1.03','1.06'],step:'Block the first 90 minutes of the day for your most important task.'},
+  {name:'Learning & reading',goals:['learning','reading'],codes:['1.02','1.05'],step:'Read or study for 30 minutes at the same time every day.'},
+  {name:'Sport',goals:['sport'],codes:['1.04'],step:'Fix the days and times of your workouts on Sunday.'},
+  {name:'Family',goals:['family'],codes:['2.01'],step:'Plan one meal or call a day without phones.'},
+  {name:'Sleep',goals:['sleep'],codes:['3.01'],step:'Go to bed at the same time every night this week.'},
+  {name:'Screens + gaming',goals:['screen'],codes:['2.04','2.05'],lower:true,step:'Choose one evening block without screens.'}
 ];
 function reportDays(a,end){return complete.filter(row=>row[0]>=a&&row[0]<=end);}
 function reportHours(rows,codes){
@@ -2563,26 +2561,41 @@ function reportLateShare(rows){
   const late=rows.filter(row=>{const s=daySlots(row[0]);return [46,47].some(i=>screen.has(s[i]))||[0,1,2,3].some(i=>screen.has(daySlots(row[0]+1)[i]));});
   return late.length/rows.length;
 }
-function reportShortSleep(rows){return rows.length?rows.filter(row=>reportHours([row],['3.01'])<7).length/rows.length:null;}
+// A short night has less sleep than the goal.
+function reportShortSleep(rows){const goal=progress.sleepGoal();return rows.length?rows.filter(row=>reportHours([row],['3.01'])<goal).length/rows.length:null;}
 function reportFmtH(v,unit='day'){if(v===null||!Number.isFinite(v))return '—';const n=unit==='week'?v*7:v;return (Math.round(n*10)/10).toFixed(1)+' h'+(unit==='week'?'/wk':'/day');}
-function reportPct(v){return v===null||!Number.isFinite(v)?'—':Math.round(v*100)+'%';}
+// Goals are for a week, so everything next to a goal is shown per week: the average day times seven.
+const reportWeek=unit=>v=>v===null||!Number.isFinite(v)?'—':(Math.round(v*70)/10).toLocaleString('en-GB')+unit;
+const reportWeekH=reportWeek(' h/wk'),reportWeekDays=reportWeek(' days/wk');
+const productiveCodes=()=>activities.filter(a=>a.group===groups[0]).map(a=>a.id);
+// Limits nobody has set follow the 90 days before this quarter, so they stay the same for the whole quarter.
+function usualLimits(){
+  const now=date(last),start=Date.UTC(now.getUTCFullYear(),Math.floor(now.getUTCMonth()/3)*3,1)/86400000;
+  let rows=reportDays(start-90,start-1);
+  if(rows.length<14)rows=reportDays(first,last);
+  if(!rows.length)return {screen:21,gaming:7,late:3,short:1};
+  const half=n=>Math.round(2*n)/2,hours=codes=>7*reportHours(rows,codes);
+  return {screen:half(Math.max(14,hours(['2.04','2.05'])*.75)),gaming:half(Math.max(3.5,hours(['2.04'])*.6)),
+    late:Math.round(Math.max(1,7*reportLateShare(rows)-2)),short:Math.round(Math.max(1,7*reportShortSleep(rows)-1))};
+}
 // Like F1 timing: better than the period before is purple. Otherwise on target is green, and short of it red.
 // The numbers are compared as they are shown, so the label never says more than the tile.
 function reportStatus(now,prior,target,lower,fmt){
   if(now===null||!Number.isFinite(now))return 'none';
   const gain=prior===null||!Number.isFinite(prior)?0:lower?prior-now:now-prior;
   if(gain>=.05&&fmt(now)!==fmt(prior))return 'up';
+  if(target===null)return 'open';
   return fmt(now)===fmt(target)||(lower?now<=target:now>=target)?'met':'short';
 }
 // Bars on one scale, one for each [name, value], with a mark at the target across all of them.
 function reportBar(values,target,scale,caption){
-  const box=element('div',undefined,'goal-bar'),plot=element('div',undefined,'goal-plot'),mark=element('i'),at=100*target/scale;
+  const box=element('div',undefined,'goal-bar'),plot=element('div',undefined,'goal-plot'),mark=element('i'),at=100*(target??0)/scale;
   for(const [name,value] of values){
     const track=element('span',undefined,'goal-track'),fill=element('span');
     fill.style.width=100*Math.min(1,value/scale)+'%';track.append(fill);plot.append(track);
     if(name)box.append(element('span',name,'goal-name'));
   }
-  mark.style.left=at+'%';plot.append(mark);box.append(plot);
+  mark.style.left=at+'%';if(target!==null)plot.append(mark);box.append(plot);
   if(caption){
     const label=element('small',caption);
     label.style.left=at+'%';label.style.transform='translateX(-'+at+'%)';   // stays inside the tile at both ends
@@ -2593,11 +2606,11 @@ function reportBar(values,target,scale,caption){
 function reportTile(root,{label,now,prior,all,target,lower,fmt,hint}){
   const status=reportStatus(now,prior,target,lower,fmt),known=prior!==null&&Number.isFinite(prior);
   const tile=element('div',undefined,'exec-tile '+status),top=element('div',undefined,'exec-tile-top'),value=element('div',undefined,'exec-now');
-  const bar=reportBar(known?[['Now',now??0],['Before',prior]]:[['Now',now??0]],target,1.15*Math.max(now??0,known?prior:0,target)||1,(lower?'Limit ':'Target ')+fmt(target));
-  top.append(element('span',label,'exec-tile-label'),element('span',{up:'Improved',met:lower?'Within limit':'On target',short:lower?'Over limit':'Short',none:'No data'}[status],'exec-badge'));
+  const bar=reportBar(known?[['Now',now??0],['Before',prior]]:[['Now',now??0]],target,1.15*Math.max(now??0,known?prior:0,target??0)||1,target===null?'':(lower?'Limit ':'Goal ')+fmt(target));
+  top.append(element('span',label,'exec-tile-label'),element('span',{up:'Improved',met:lower?'Within limit':'Goal reached',short:lower?'Over limit':'Short',none:'No data',open:'No goal'}[status],'exec-badge'));
   value.append(element('strong',fmt(now),'exec-value'));
   if(known)value.append(element('span','before '+fmt(prior).replace(/ h\/.*/,''),'small'));
-  const words=label+(hint?' ('+hint+')':'')+': '+fmt(now)+'. Target: '+(lower?'at most ':'at least ')+fmt(target)+'. Period before: '+fmt(prior)+'. All data: '+fmt(all)+'.';
+  const words=label+(hint?' ('+hint+')':'')+': '+fmt(now)+(target===null?'':'. Goal: '+(lower?'at most ':'at least ')+fmt(target))+'. Period before: '+fmt(prior)+'. All data: '+fmt(all)+'.';
   bar.setAttribute('role','img');bar.setAttribute('aria-label',words);tile.title=words;
   tile.append(top,value,bar);
   root.append(tile);
@@ -2607,7 +2620,7 @@ function renderExecutiveReport(span){
   const cur=reportDays(span.a,span.end),prev=reportDays(span.priorA,span.priorEnd);
   const baseRows=reportDays(span.a-90,span.a-1),base=baseRows.length>=14?baseRows:prev;
   const H=(rows,codes)=>reportHours(rows,codes),history=reportDays(first,span.end);
-  const FOCUS=['1.01','1.02','1.03','1.05','1.06'],DEEP=['1.02','1.03'],ACTIVE=['1.04','2.03'],SCREEN=['2.04','2.05'];
+  const FOCUS=productiveCodes(),DEEP=['1.03','1.06'],ACTIVE=['1.04'],SCREEN=['2.04','2.05'];
   const m={
     focus:[H(cur,FOCUS),H(prev,FOCUS),H(base,FOCUS)],
     deep:[H(cur,DEEP),H(prev,DEEP),H(base,DEEP)],
@@ -2620,54 +2633,51 @@ function renderExecutiveReport(span){
   };
   const all={focus:H(history,FOCUS),deep:H(history,DEEP),sleep:H(history,['3.01']),active:H(history,ACTIVE),screen:H(history,SCREEN),gaming:H(history,['2.04']),late:reportLateShare(history),short:reportShortSleep(history)};
   const b=k=>m[k][2]??m[k][0]??0;
-  const T={
-    focus:Math.min(6,Math.max(b('focus')*1.25,b('focus')+.75)),
-    deep:Math.min(5,Math.max(b('deep')*1.25,b('deep')+.5)),
-    sleep:7.5,
-    active:Math.max(2/7,b('active')*1.5),
-    screen:Math.max(2,b('screen')*.75),
-    gaming:Math.max(.5,b('gaming')*.6),
-    late:Math.max(.2,b('late')-.3),
-    short:Math.max(.1,b('short')-.2)
-  };
+  // Every goal comes from the Goals page. Here it is an average day, like the numbers it is compared with.
+  const T=Object.fromEntries(Object.entries({focus:'productive',deep:'workCreation',sleep:'sleep',active:'sport',screen:'screen',gaming:'gaming',late:'late',short:'short'})
+    .map(([key,name])=>{const goal=progress.goalFor(name);return [key,goal===null?null:goal/7];}));
   if(!cur.length){
     $('execHeadline').textContent='Log a few complete days to see your report.';
     for(const id of ['execKpis','execKris','execOkrs','execMatrix'])$(id).replaceChildren();
     $('execFocus').hidden=true;
     $('execScope').textContent='';return;
   }
-  const hFmt=v=>reportFmtH(v),wFmt=v=>reportFmtH(v,'week');
+  const hFmt=reportWeekH;
   // headline
   const lostVsTarget=Math.max(0,m.screen[0]-T.screen);
-  $('execHeadline').textContent='You focused '+reportFmtH(m.focus[0])+' and spent '+reportFmtH(m.screen[0])+' on screens and gaming. '+
-    (lostVsTarget>.2?'Cutting screens to '+reportFmtH(T.screen)+' frees '+reportFmtH(lostVsTarget)+' for focused work.':'Screen time is within target. Keep building focus.');
-  $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days · compared with '+dateRange(span.priorA,span.priorEnd)+' · targets set from your previous 90 days';
+  const perWeek=v=>hFmt(v).replace('/wk',' a week');
+  $('execHeadline').textContent='You spent '+perWeek(m.focus[0])+' on productive activities and '+perWeek(m.screen[0])+' on screens and gaming. '+
+    (lostVsTarget>.2?'Cutting screens to your limit of '+perWeek(T.screen).replace(' a week','')+' frees '+perWeek(lostVsTarget)+'.':'Screen time is within your limit.');
+  $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days · compared with '+dateRange(span.priorA,span.priorEnd)+' · goals and limits from the Goals page';
   // KPIs and KRIs
   const kpis=$('execKpis'),kris=$('execKris');kpis.replaceChildren();kris.replaceChildren();
   const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],all:all[k],target:T[k],lower,fmt,hint});
-  t(kpis,'Focused time','focus',hFmt,false,'work, learning, mindset, reading, creation');
-  t(kpis,'Work + learning','deep',hFmt,false);
+  t(kpis,'Productivity','focus',hFmt,false,'all productive activities');
+  t(kpis,'Work / Creation','deep',hFmt,false);
   t(kpis,'Sleep','sleep',hFmt,false);
-  t(kpis,'Sport & nature','active',wFmt,false);
+  t(kpis,'Sport','active',hFmt,false);
   t(kris,'Screens + gaming','screen',hFmt,true);
   t(kris,'Gaming','gaming',hFmt,true);
-  t(kris,'Screens after 23:00','late',reportPct,true,'share of days');
-  t(kris,'Nights under 7 h','short',reportPct,true,'share of nights');
+  t(kris,'Screens after 23:00','late',reportWeekDays,true);
+  t(kris,'Nights under '+progress.sleepGoal().toLocaleString('en-GB',{maximumFractionDigits:1})+' h','short',reportWeekDays,true);
   // OKRs
   const okrRoot=$('execOkrs');okrRoot.replaceChildren();
   const kr=(label,k,fmt,lower)=>{
     const now=m[k][0],start=b(k),target=T[k];
+    if(target===null)return null;
     let p=now===null?0:lower?(start-now)/Math.max(1e-6,start-target):(now-start)/Math.max(1e-6,target-start);
     if((lower&&now<=target)||(!lower&&now>=target)||fmt(now)===fmt(target))p=1;   // as shown: 2.2 of 2.2 is done
     p=Math.max(0,Math.min(1,p));
-    return {label,now:fmt(now),start:fmt(start),target:fmt(target),words:label+': '+fmt(now)+' now, from '+fmt(start)+' at the start to '+fmt(target)+' as the target',p};
+    return {label,now:fmt(now),start:fmt(start),target:fmt(target),words:label+': '+fmt(now)+' now, from '+fmt(start)+' at the start to '+fmt(target)+' as the goal',p};
   };
   const okrs=[
-    {o:'Reclaim time from screens',krs:[kr('Screens + gaming','screen',hFmt,true),kr('Gaming','gaming',hFmt,true),kr('Screens after 23:00','late',reportPct,true)]},
-    {o:'Grow focused output',krs:[kr('Focused time','focus',hFmt,false),kr('Work + learning','deep',hFmt,false)]},
-    {o:'Recover and move',krs:[kr('Sleep','sleep',hFmt,false),kr('Sport & nature','active',wFmt,false)]}
+    {o:'Reclaim time from screens',krs:[kr('Screens + gaming','screen',hFmt,true),kr('Gaming','gaming',hFmt,true),kr('Screens after 23:00','late',reportWeekDays,true)]},
+    {o:'Grow focused output',krs:[kr('Productivity','focus',hFmt,false),kr('Work / Creation','deep',hFmt,false)]},
+    {o:'Recover and move',krs:[kr('Sleep','sleep',hFmt,false),kr('Sport','active',hFmt,false)]}
   ];
   for(const okr of okrs){
+    okr.krs=okr.krs.filter(Boolean);
+    if(!okr.krs.length)continue;
     const box=element('div',undefined,'exec-okr');
     const avg=okr.krs.reduce((s,k)=>s+k.p,0)/okr.krs.length;
     const head=element('div',undefined,'exec-okr-head');head.append(element('strong',okr.o),element('span',Math.round(avg*100)+'%','exec-okr-score'));
@@ -2675,7 +2685,7 @@ function renderExecutiveReport(span){
     for(const k of okr.krs){
       const row=element('div',undefined,'exec-kr');
       const bar=element('span',undefined,'exec-bar');const fill=element('span');fill.style.width=Math.round(k.p*100)+'%';bar.append(fill);
-      const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span','start '+k.start),element('span','target '+k.target));
+      const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span','start '+k.start),element('span','goal '+k.target));
       const top=element('span',undefined,'exec-kr-top');top.append(element('span',k.label,'exec-kr-label'),element('span','now '+k.now,'exec-kr-label'));
       bar.setAttribute('role','img');bar.setAttribute('aria-label',k.words);row.title=k.words;
       row.append(top,bar,ends);
@@ -2687,18 +2697,20 @@ function renderExecutiveReport(span){
   // development matrix
   const cells={keep:[],watch:[],building:[],act:[]};
   for(const area of reportAreas){
-    const now=H(cur,area.codes),prior=H(prev,area.codes),start=H(base,area.codes)??now;
+    const now=H(cur,area.codes),prior=H(prev,area.codes);
     if(now===null)continue;
-    const target=area.fixed??(area.lower?Math.max(2,start*.75):Math.max(start*1.15,start+(area.unit==='week'?1/7:.25)));
+    const goals=area.goals.map(key=>progress.goalFor(key));
+    if(goals.includes(null))continue;   // no goal, so nothing to be on or below
+    const target=goals.reduce((sum,goal)=>sum+goal,0)/7;
     const onTarget=area.lower?now<=target:now>=target;
     const rising=prior===null?true:area.lower?now<=prior:now>=prior;
     const key=onTarget?(rising?'keep':'watch'):(rising?'building':'act');
-    cells[key].push({name:area.name,value:reportFmtH(now,area.unit),
+    cells[key].push({name:area.name,value:hFmt(now)+(area.lower?' · limit ':' · goal ')+hFmt(target),
       share:now===0?(area.lower?1:0):Math.min(1,area.lower?target/now:now/target),
       next:onTarget?(rising?'':'Protect this time.'):area.step});
   }
   const matrix=$('execMatrix');matrix.replaceChildren();
-  const labels={keep:['Keep','on target, improving'],watch:['Watch','on target, slipping'],building:['Building','below target, improving'],act:['Act now','below target, slipping']};
+  const labels={keep:['Keep','goal reached, improving'],watch:['Watch','goal reached, slipping'],building:['Building','goal not reached, improving'],act:['Act now','goal not reached, slipping']};
   for(const key of ['building','keep','act','watch']){
     const cell=element('div',undefined,'exec-cell '+key);cell.setAttribute('role','cell');
     cell.append(element('strong',labels[key][0]),element('span',labels[key][1],'small'));
@@ -2713,17 +2725,17 @@ function renderExecutiveReport(span){
   }
 }
 const reportMetrics=[
-  {key:'focus',name:'Focused time',codes:['1.01','1.02','1.03','1.05','1.06'],step:'Block the first 90 minutes of the day for your most important task.'},
-  {key:'deep',name:'Work + learning',codes:['1.02','1.03'],step:'Block the first 90 minutes of the day for work or study.'},
+  {key:'focus',name:'Productivity',get codes(){return productiveCodes();},step:'Block the first 90 minutes of the day for your most important task.'},
+  {key:'deep',name:'Work / Creation',codes:['1.03','1.06'],step:'Block the first 90 minutes of the day for work or creation.'},
   {key:'sleep',name:'Sleep',codes:['3.01'],step:'Go to bed at the same time every night.'},
-  {key:'active',name:'Sport & nature',codes:['1.04','2.03'],unit:'week',step:'Fix the days and times of your workouts on Sunday.'},
+  {key:'active',name:'Sport',codes:['1.04'],step:'Fix the days and times of your workouts on Sunday.'},
   {key:'screen',name:'Screens + gaming',codes:['2.04','2.05'],lower:true,step:'Choose one evening block without screens.'},
   {key:'gaming',name:'Gaming',codes:['2.04'],lower:true,step:'Play only after your most important task is done.'},
-  {key:'late',name:'Late-night screens',share:reportLateShare,lower:true,step:'Put all screens away at 23:00.'},
+  {key:'late',name:'Screens after 23:00',share:reportLateShare,lower:true,step:'Put all screens away at 23:00.'},
   {key:'short',name:'Short nights',share:reportShortSleep,lower:true,step:'Go to bed 30 minutes earlier.'}
 ];
 const metricValue=(metric,rows)=>metric.share?metric.share(rows):reportHours(rows,metric.codes);
-const metricText=(metric,value)=>metric.share?reportPct(value):reportFmtH(value,metric.unit);
+const metricText=(metric,value)=>metric.share?reportWeekDays(value):reportWeekH(value);
 // The one KPI that is worth the most rating points: how the rating moves with it, times the way to its target.
 // Days are compared only with days of the same quarter, and weekends with weekends.
 function renderFocus(m,T,span){
@@ -2740,7 +2752,7 @@ function renderFocus(m,T,span){
   const y=centred(scores);
   const gains=reportMetrics.map(metric=>{
     const now=m[metric.key][0],target=T[metric.key];
-    if(now===null||(metric.lower?now<=target:now>=target))return {metric,gain:0};
+    if(now===null||target===null||(metric.lower?now<=target:now>=target))return {metric,gain:0};
     const x=centred(days.map(row=>metricValue(metric,[row]))),spread=x.reduce((sum,v)=>sum+v*v,0);
     return {metric,now,target,gain:spread?x.reduce((sum,v,i)=>sum+v*y[i],0)/spread*(target-now):0};
   }).sort((a,b)=>b.gain-a.gain);
@@ -2781,7 +2793,7 @@ function renderRangeCompare(range){
   const title=element('h2','Side by side');title.id='rangeCompareTitle';
   const wrap=element('div',undefined,'range-scroll'),table=element('table',undefined,'pg-table'),head=element('tr'),body=element('tbody');
   const cell=(tag,text,scope)=>{const n=element(tag,text);if(scope)n.scope=scope;return n;};
-  head.append(cell('th','Daily average','col'),...range.parts.map(p=>cell('th',p.name,'col')));
+  head.append(cell('th','Average','col'),...range.parts.map(p=>cell('th',p.name,'col')));
   const line=(name,values)=>{const row=element('tr');row.append(cell('th',name,'row'),...values.map(v=>cell('td',v)));body.append(row);};
   const rows=range.parts.map(p=>reportDays(p.a,p.end));
   line('Daily rating',rows.map(days=>{const s=days.map(row=>dailyRatings.get(row[0])?.score).filter(Number.isFinite);return s.length?wholeRating(s.reduce((a,b)=>a+b,0)/s.length):'—';}));
@@ -3625,7 +3637,7 @@ function renderGoals(){
   for(const [index,goal] of goals.entries()){
     const wake=goal.type==='wake',activityIndex=activities.findIndex(activity=>activity.id===goal.activityId);
     const activity=activities[activityIndex], activitySlot=activity?String.fromCharCode(65+activityIndex):null;
-    const target=wake?'By '+goalClock(goal.target):(goal.direction==='min'?'At least ':'At most ')+goal.target+' min';
+    const target=wake?'By '+goalClock(goal.target):(goal.direction==='min'?'At least ':'At most ')+goal.target+' min a day';
     const display=actual=>actual===null?'—':wake?goalClock(actual):actual+' min';
     const days=[];
     for(let day=end;day>=start;day--)if(goalApplies(goal,day))days.push({day,...goalOutcome(goal,day,sleepSlots,activitySlot)});
@@ -3706,7 +3718,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
+  goals,renderGoals,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
   today:localToday,
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
