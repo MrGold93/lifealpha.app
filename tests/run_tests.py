@@ -100,6 +100,15 @@ async def profile_days(p):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
     return await p.inner_text("#profileDays")
 
+async def fill_days(p, js, wait=1500):
+    """Fills the account with days: js is a function that gets how many days ago and returns the 48 letters, or more of the state to save."""
+    await p.evaluate("""([body])=>{const make=eval('('+body+')'),k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots={};for(let i=500;i>=0;i--){const day=make(i,t-i);if(typeof day==='string')s.slots[t-i]=day;}Object.assign(s,make.state?.(t)??{});s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", [js])
+    await p.reload(); await p.wait_for_timeout(wait); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+async def go_to(p, page):
+    await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(500)
+
 # ---------- tests ----------
 async def test_accounts(browser):
     errors = []; p = await new_page(browser, errors)
@@ -1734,13 +1743,33 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_experiments(browser):
+    """An experiment compares its days with as many before, and only calls a clear difference a success."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "try@example.com")
+    run = lambda i, name, measure: "{id:'%s',name:'%s',start:t-28,days:28,measure:'%s'}" % (i, name, measure)
+    body = "(i=>{const f=i=>i&&i<=56?'N'.repeat(i%%2?15:16)+'C'.repeat(i<=28?20:12)+'K'.repeat(i<=28?6:2)+'O'.repeat(i%%2?1:0)+'O'.repeat(i<=28?6:18):null;f.state=t=>({experiments:[%s,{id:'x',name:'Bad',start:'y'}]});return f})()" % ",".join([run('a', 'Work first', 'productive'), run('b', 'More screens', 'screens'), run('c', 'Same nights', 'sleep')])
+    await fill_days(p, body); await go_to(p, "#goals")
+    text = {name: await p.locator("#experimentList li", has_text=name).inner_text() for name in ("Work first", "More screens", "Same nights")}
+    check("experiments: a clear gain worked, with the days behind it", "It worked" in text["Work first"] and "6.0 h before, 10.0 h during (+4.0 h), from 28 and 28 full days" in text["Work first"], str(text))
+    check("experiments: more screen time is no success, and equal nights are no difference", "did not help" in text["More screens"] and "No clear difference" in text["Same nights"], str(text))
+    check("experiments: broken entries are left out", await p.locator("#experimentList li").count() == 3)
+    await p.click("#experimentForm [type=submit]"); check("experiments: asks what to try", "Write down" in await p.inner_text("#experimentNote"))
+    await p.fill("#experimentName", "Read <b>before</b> sleep"); await p.click("#experimentForm [type=submit]")
+    first = p.locator("#experimentList li").first
+    check("experiments: a new one starts today and waits", "Read <b>before</b> sleep" in await first.inner_text() and "Day 1 of 14" in await first.inner_text(), await first.inner_text())
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#goals"); await p.locator("#experimentList [data-remove=c]").click()
+    check("experiments: are kept, and can be removed", await p.locator("#experimentList li").count() == 3 and "Day 1 of 14" in await p.inner_text("#experimentList"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the experiments fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (experiments)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_experiments, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

@@ -1002,6 +1002,7 @@ return {
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   goalFor,
+  disciplineGoal: () => settings.star.disciplinePoints,
   sleepGoal: () => { const own = ledger.goals.find(g => g.activityId === areaIds.sleep && g.direction === 'min'); return own ? own.target / 60 : areaWeek(1) / 7 },
   renderStarGoals,
   renderStreaks,

@@ -57,7 +57,9 @@ export function exampleState(now = new Date()) {
   slots[today] = slots[today].slice(0, passed) + '-'.repeat(48 - passed)
   focusEdits[today][2] = null
   if (!passed) delete slots[today]
-  return JSON.stringify({ slots, focusEdits, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  // One finished experiment and one that is running.
+  const experiments = [{ id: 'a', name: 'No screens after 22:00', start: today - 70, days: 28, measure: 'screens' }, { id: 'b', name: 'Sport in the morning', start: today - 9, days: 14, measure: 'productive' }]
+  return JSON.stringify({ slots, focusEdits, experiments, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {
