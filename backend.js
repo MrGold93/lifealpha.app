@@ -44,8 +44,9 @@ export function errorText(error) {
 
 let cached = null;
 export async function backend() {
-  if (window.__ledgerFakeBackend) return window.__ledgerFakeBackend;   // used only by automated tests
   if (cached) return cached;
+  if (new URLSearchParams(location.search).has('demo')) return (cached = (await import('./demo.js')).demoBackend());   // app.html?demo: example data only
+  if (window.__ledgerFakeBackend) return window.__ledgerFakeBackend;   // used only by automated tests
   if (!firebaseConfig) return (cached = { configured: false });
 
   const [{ initializeApp }, A, F] = await Promise.all([
