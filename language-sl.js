@@ -581,7 +581,6 @@ Rested focus => Spočita zbranost
 Learn and create => Učenje in ustvarjanje
 Work first => Najprej delo
 // A number and its words, in the badges.
-# complete logs => {1} {1|popoln dnevni zapis|popolna dnevna zapisa|popolne dnevne zapise|popolnih dnevnih zapisov}
 # days starting productive work before 09:00 => {1} {1|dan|dneva|dni|dni} z začetkom produktivnega dela pred 9:00
 # hours on average for the longest daily focus block (7 complete days) => {1} {1|uro|uri|ure|ur} v povprečju za najdaljši dnevni sklop zbranega dela (7 popolnih dni)
 # days with 30+ minutes of sport => {1} {1|dan|dneva|dni|dni} z vsaj 30 minutami športa
