@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My ledger · LifeAlpha</title>
+<script src="languages.js"></script>
+<meta name="robots" content="noindex">
 <style>
 :root{color-scheme:light;--ink:#172820;--muted:#56675e;--paper:#f5f6f0;--card:#fff;--line:#dce4da;--green:#24664e;--side:#12271f;--radius:18px;--shadow:0 2px 3px #1e3e2207;--period1:#167452;--period2:#a55423;--period3:#6251a6;--period4:#1c6489;--period5:#a1366f;--period6:#846011}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45}h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(36px,5vw,63px);font-weight:400;letter-spacing:-.06em;line-height:1.03}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:14px}button,input,select{font:inherit}button,select,input{color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #218d65;outline-offset:3px}a{color:inherit}.skip{position:fixed;left:12px;top:-150px;background:white;padding:10px;z-index:10}.skip:focus{top:8px}
@@ -216,11 +218,16 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
+.checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
+.sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
+.game-switch{display:flex;align-items:center;gap:9px;margin:4px 0 12px;font-weight:600;cursor:pointer}.game-switch input{width:20px;height:20px;accent-color:#1f7a55}
+body.plain :is(#level,#pgProfile,#summaryCharacter,.checkin-step em,#progressTabs [data-tab=achievements],#characterCard>:not(h2,.game-switch)){display:none!important}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
 /* Without an account there is nothing to log out of, back up or import into. */
-body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
+body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #deleteCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
 @media(max-width:520px){.demo-bar{flex-wrap:wrap}}
 .summary-head .how-open{margin-top:12px}@media print{.how-open{display:none}}
 #howDialog{width:620px}#howTitle:focus{outline:0}#howDialog h3{margin:20px 0 6px;font-size:15px}#howDialog p{margin:6px 0}#howDialog h2+p{margin-top:10px}#howDialog dl{margin:0}#howDialog dl div{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line)}#howDialog dt{font-weight:650}#howDialog dd{margin:0}
@@ -256,6 +263,10 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
+.energy-graph{--morning:#d18a1a;--evening:#5b6bbf}.energy-graph svg{display:block;width:100%;height:auto;min-height:130px}.energy-graph line{stroke:var(--line)}.energy-graph text{fill:var(--muted);font-size:12px}.energy-graph path{fill:none;stroke-width:2.5;stroke-linejoin:round}.energy-graph path.energy-morning{stroke:var(--morning)}.energy-graph path.energy-evening{stroke:var(--evening)}.energy-graph circle.energy-morning{fill:var(--morning)}.energy-graph circle.energy-evening{fill:var(--evening)}
+.energy-key{display:flex;gap:18px;margin:0 0 6px;font-size:13px}.energy-key span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--morning)}.energy-key .energy-evening:before{background:var(--evening)}body[data-theme=dark] .energy-graph{--morning:#f0b04c;--evening:#9ba8f0}
+.energy-form{margin-top:16px}.energy-form h3{margin:0 0 8px;font-size:14.5px}
+.energy-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 8px;border:0;padding:0;font-size:13px}.energy-row legend{float:left;min-width:128px;padding:0;font-weight:600}.energy-row span{display:flex;gap:6px}.energy-row button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);font:inherit;font-weight:650;cursor:pointer}.energy-row button:hover{border-color:#2f7d59}.energy-row button[aria-pressed=true]{background:#2f7d59;border-color:#2f7d59;color:#fff}
 .before-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 26px;margin-bottom:12px}.before-columns h3{font-size:15px;margin:0 0 8px}.before-columns ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.before-columns small{color:var(--muted);font-size:12px}
 .before-bar{display:block;height:8px;margin:4px 0;border-radius:8px;background:var(--line);overflow:hidden}.before-bar i{display:block;height:100%;border-radius:8px;background:#479979}.before-bar[data-sign=less] i{background:#c0703c}
 .driver-columns .goal-plot{padding-bottom:2px}.driver-columns .goal-plot>i{bottom:1px}.driver-columns [data-sign]{--bar:#479979}.driver-columns [data-sign=less]{--bar:#c0703c}
@@ -341,7 +352,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</div>
   <nav id="layoutNav" aria-label="Dashboard sections">
     <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Dashboard</span></a>
-    <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Catalogue</span></a>
+    <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Activities</span></a>
     <a href="#insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4v16h16M7 15l4-5 4 2 5-7m-4 0h4v4"/></svg><span class="nav-label">Insights</span></a>
     <a href="#ratings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4zm3 12h2v-4H7zm4 0h2V8h-2zm4 0h2v-6h-2z"/></svg><span class="nav-label">Daily ratings</span></a>
     <a href="#connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 10l-2 2a3 3 0 004 4l3-3m1 1l2-2a3 3 0 00-4-4l-3 3"/></svg><span class="nav-label">Connections</span></a>
@@ -354,7 +365,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
+  <div class="side-note"><strong id="sidebarOwner" translate="no">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
 </aside>
 <main id="main">
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><a class="btn primary entry-link" href="./#signup">Create your free account</a></aside>
@@ -431,6 +442,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       </div>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
       <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button></div>
+      <div class="entry-copy"><label for="dayType">Kind of day</label><select id="dayType"></select><span id="dayTypeNote" hidden>Your streaks wait for you.</span></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
@@ -505,18 +517,20 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <header class="hero"><div><h1>Profile</h1><p>Your account and the data in it.</p></div></header>
   <div class="profile-grid">
     <section class="card">
-      <div class="profile-head"><span class="profile-avatar" id="profileAvatar" aria-hidden="true"></span><div><h2 id="profileName"></h2><p class="small" id="profileEmail"></p></div></div>
+      <div class="profile-head"><span class="profile-avatar" id="profileAvatar" aria-hidden="true"></span><div><h2 id="profileName" translate="no"></h2><p class="small" id="profileEmail" translate="no"></p></div></div>
       <dl class="profile-facts">
         <div><dt>Sign-in</dt><dd id="profileProvider"></dd></div>
         <div><dt>Member since</dt><dd id="profileSince"></dd></div>
         <div id="profileVersion" hidden><dt>Version</dt><dd><button type="button" class="version-button"></button></dd></div>
         <div><dt>Role</dt><dd id="profileRole"></dd></div>
+        <div><dt>Language</dt><dd><button type="button" id="profileLanguage" data-language title="Language"></button></dd></div>
         <div><dt>Privacy</dt><dd>Your time log opens only with your sign-in. Your list in Resources is shared only if you agree there. <a href="privacy.html">More</a></dd></div>
       </dl>
       <div class="buttons"><button class="btn primary" type="button" id="profileLogout">Log out</button><a class="btn" id="profileAdmin" href="admin.html" hidden>Admin page</a></div>
     </section>
     <section class="card" id="characterCard">
       <h2>Your character</h2><p class="small">Shown beside your level on the Dashboard. Saved to your account.</p>
+      <label class="game-switch"><input type="checkbox" id="showGame"> Show levels, medals, ranks and the character</label>
       <canvas class="profile-character" width="720" height="580" role="button" tabindex="0" id="profileCharacter" aria-label="Your character. Salute, or drag to turn."></canvas>
       <div class="character-choice"><span id="characterSexLabel">Sex</span><div class="seg" id="characterSex" role="group" aria-labelledby="characterSexLabel"></div></div>
       <div class="character-choice"><span id="characterToneLabel">Skin tone</span><div id="characterTone" role="group" aria-labelledby="characterToneLabel"></div></div>
@@ -532,6 +546,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div><dt>Fully logged days</dt><dd id="profileDays"></dd></div>
         <div><dt>Activities</dt><dd id="profileActivities"></dd></div>
         <div><dt>Last saved</dt><dd id="profileSaved"></dd></div>
+        <div><dt>Storage used</dt><dd id="profileStorage"></dd></div>
       </dl>
       <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button></div>
     </section>
@@ -543,6 +558,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <button class="btn primary" type="submit" id="importSubmit">Import into my account</button>
         <p class="small" id="importStatus" role="status"></p>
       </form>
+    </section>
+    <section class="card" id="deleteCard">
+      <h2>Delete my account</h2><p class="small">Removes your account and everything in it: time log, goals, settings and profile. This can't be undone, so download a backup first if you want to keep your data.</p>
+      <div class="buttons"><button class="btn danger" type="button" id="openDelete">Delete my account</button></div>
     </section>
   </div>
 </div>
@@ -571,7 +590,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <h2 id="categoryDialogTitle">Category</h2><label>Name <input id="categoryName" required maxlength="40"></label>
     <p id="categoryError" role="status"></p><div class="dialog-footer"><button class="btn" id="cancelCategory" type="button">Cancel</button><button class="btn primary" type="submit">Save category</button></div>
   </form></dialog>
-  <header class="hero"><div><h1>Activity catalogue</h1><p>Drag an activity into another category, or choose its category under Edit.</p><p class="small">Points are your Excel weights for each half hour: +1 for Productivity, −1 for Entertainment and for Sleep, 0 for the rest. Every daily rating uses them, and they stay the same when you rename or move an activity.</p></div><div class="buttons"><button class="btn" id="addCategory" type="button">+ Add category</button><a class="btn entry-link" href="#entry">Back to time log</a></div></header>
+  <header class="hero"><div><h1>Activities</h1><p>Drag an activity into another category, or choose its category under Edit.</p><p class="small">Points are your Excel weights for each half hour: +1 for Productivity, −1 for Entertainment and for Sleep, 0 for the rest. Every daily rating uses them, and they stay the same when you rename or move an activity.</p></div><div class="buttons"><button class="btn" id="addCategory" type="button">+ Add category</button><a class="btn entry-link" href="#entry">Back to time log</a></div></header>
   <p class="catalogue-summary" id="catalogueStatus" role="status">Set one colour per category. Subcategories inherit shades of that colour.</p>
   <div class="catalogue-grid" id="catalogueTables"></div>
   <details class="card deleted-activities" id="deletedActivities" hidden>
@@ -611,6 +630,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
       <p class="small" id="driverNote"></p>
+    </section>
+    <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
+      <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
     </section>
     <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
       <h2 id="dayBeforeTitle">What comes before a good day <span class="small">the day before, against the day after</span></h2>
@@ -755,6 +777,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <h3>What it can't tell you</h3>
   <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
   <div class="dialog-footer"><button class="btn primary" type="button" id="closeHow">Close</button></div></div></dialog>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle"><form class="dialog-inner profile-form" id="deleteForm"><h2 id="deleteTitle">Delete your account?</h2>
+  <p>All your logged days are deleted from every device. This can't be undone.</p>
+  <label id="deletePasswordRow">Your password<input type="password" id="deletePassword" autocomplete="current-password"></label>
+  <p class="small" id="deleteGoogle">Google asks you to choose your account once more, to be sure it is you.</p>
+  <p class="message" id="deleteStatus" role="status"></p>
+  <div class="dialog-footer"><button class="btn" type="button" id="cancelDelete">Keep my account</button><button class="btn danger" type="submit" id="confirmDelete">Delete everything</button></div></form></dialog>
 <dialog id="checkinDialog" aria-label="Daily input" tabindex="-1"><div class="dialog-inner"><button class="checkin-close" type="button" id="closeCheckin" aria-label="Close">×</button><div id="checkinBody"></div><div class="checkin-mute"><small id="muteNote" role="status"></small><button class="btn" type="button" id="muteCheckin"></button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
@@ -840,6 +868,8 @@ let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
+const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
+const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
 const catalogueEdits=Object.create(null);
@@ -910,6 +940,15 @@ try{
     const name=stored?.groupNames?.[group.key];
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
+  for(const [key,type] of Object.entries(stored?.dayTypes??{})){
+    const day=Number(key);
+    if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
+  }
+  for(const [key,values] of Object.entries(stored?.energy??{})){
+    const day=Number(key);
+    if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===2&&
+      values.every(value=>value===null||(Number.isInteger(value)&&value>=1&&value<=5)))energy[key]=values;
+  }
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===3&&
@@ -952,7 +991,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -1384,24 +1423,36 @@ function renderEntrySelection(){
   $('entryPicked').hidden=!entryPicked.size;
   $('entryPickedText').textContent=entryPicked.size?slotLength(entryPicked.size)+' selected':'';
 }
-function loggingStreaks(days,today){
+const dayOff=day=>Object.hasOwn(dayTypes,day);
+function setDayType(day,type){
+  if(Object.hasOwn(dayTypeNames,type))dayTypes[day]=type;else delete dayTypes[day];
+  persistLedger();
+}
+const dayTypeOptions=day=>[['','Ordinary day'],...Object.entries(dayTypeNames)].map(([type,name])=>{
+  const option=element('option',name);option.value=type;option.selected=(dayTypes[day]??'')===type;return option;
+});
+// `off` says which days a streak may skip. They do not end it, and count only when the thing was done anyway.
+function loggingStreaks(days,today,off=()=>false){
+  const joined=(from,to)=>{while(++from<to)if(!off(from))return false;return true;};
   let longest=0,longestEnd=null,run=0,previous=null;
   for(const d of days){
     if(d>today)break;
-    run=d===previous+1?run+1:1;
+    run=previous!==null&&joined(previous,d)?run+1:1;
     if(run>longest){longest=run;longestEnd=d;}
     previous=d;
   }
-  return {current:previous===today||previous===today-1?run:0,longest,longestEnd,last:previous};
+  return {current:previous!==null&&joined(previous,today)?run:0,longest,longestEnd,last:previous};
 }
 function showLoggingReward(day){
+  if(progress.plain())return;
   const today=localToday();
   const throughDay=new Set(completeDates.filter(d=>d<=day));
   let run=0;
-  for(let d=day;throughDay.has(d);d--)run++;
+  for(let d=day;throughDay.has(d)||dayOff(d);d--)run+=Number(throughDay.has(d));
   const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
   window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
 }
+$('dayType').addEventListener('change',()=>{setDayType(entryDay,$('dayType').value);renderEntry();});
 const focusInputs=['focusJR','focusNR'].map($);
 let focusFormDay=null;
 function cleanFocusValue(value){
@@ -1773,7 +1824,8 @@ function renderEntry(){
   $('entryUndo').disabled=!entryUndo;
   renderCopies();
   renderEntryRating();
-  const streak=loggingStreaks(completeDates,localToday());
+  $('dayType').replaceChildren(...dayTypeOptions(entryDay));$('dayTypeNote').hidden=!dayOff(entryDay);
+  const streak=loggingStreaks(completeDates,localToday(),dayOff);
   $('loggingStreak').textContent='Logging streak: '+streak.current+' '+(streak.current===1?'day':'days')+' · Best: '+streak.longest;
   for(const [i,slot] of slotButtons.entries()){
     const activity=activities[values.charCodeAt(i)-65];
@@ -1859,12 +1911,12 @@ function closestActivity(term){
   let best=null,least=.5;
   for(const a of activities){
     if(a.deleted)continue;
-    const name=words(a.name);
+    const translated=window.lifeLanguage.translate(a.name),name=words(a.name),shown=translated===a.name?[]:words(translated);
     if(!name.length)continue;
-    const each=typed.map(word=>Math.min(...name.map(part=>apart(word,part))));
+    const each=typed.map(word=>Math.min(...[...name,...shown].map(part=>apart(word,part))));
     // Another word counts when any typed word is that word, its beginning, or it with one small slip. The name itself comes first.
-    const others=words(otherWords[a.name]??'').map(word=>Math.min(...typed.map(part=>part.length<3?1:apart(part,word)))).map(value=>value>.26?1:value+.02);
-    const score=Math.min(apart(typed.join(''),name.join('')),each.reduce((sum,value)=>sum+value,0)/each.length,...others);
+    const others=words((otherWords[a.name]??'')+' '+window.lifeLanguage.translate(otherWords[a.name]??'')).map(word=>Math.min(...typed.map(part=>part.length<3?1:apart(part,word)))).map(value=>value>.26?1:value+.02);
+    const score=Math.min(apart(typed.join(''),name.join('')),shown.length?apart(typed.join(''),shown.join('')):1,each.reduce((sum,value)=>sum+value,0)/each.length,...others);
     if(score<least){best=a;least=score;}
   }
   return best;
@@ -1882,7 +1934,7 @@ function renderActivityOptions(){
     }
   };
   for(const group of groups){
-    const matches=activities.filter(a=>!a.deleted&&a.group===group&&(a.code+' '+a.name).toLowerCase().includes(term));
+    const matches=activities.filter(a=>!a.deleted&&a.group===group&&(a.code+' '+a.name+' '+window.lifeLanguage.translate(a.name)).toLowerCase().includes(term));
     if(matches.length)add(group.name,matches);
   }
   if(root.children.length)return;
@@ -2108,7 +2160,7 @@ function renderWeekdayRatings(){
   const years=[...new Set(currentDays.map(day=>date(day[0]).getUTCFullYear()))].sort((a,b)=>b-a);
   const options=[...years.map(year=>[String(year),String(year)]),['all','All history']];
   if(!options.some(([value])=>value===weekdayScope))weekdayScope=options[0][0];
-  if(scope.options.length!==options.length||options.some(([value,label],i)=>scope.options[i].value!==value||scope.options[i].textContent!==label)){
+  if(scope.options.length!==options.length||options.some(([value,label],i)=>scope.options[i].value!==value||window.lifeLanguage.source(scope.options[i])!==label)){
     scope.replaceChildren(...options.map(([value,label])=>{
       const item=element('option',label);item.value=value;return item;
     }));
@@ -3004,6 +3056,30 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+// Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
+function renderEnergy(end){
+  const start=end-29,known=Object.entries(energy).map(([day,values])=>[Number(day),...values]).filter(([day])=>day<=end),shown=known.filter(([day])=>day>=start);
+  $('energyDetail').hidden=!shown.length;
+  if(!shown.length)return;
+  const average=(rows,i)=>{const list=rows.map(row=>row[i]).filter(Number.isFinite);return list.length?list.reduce((a,b)=>a+b)/list.length:null;};
+  const text=value=>value===null?'–':focusAverageFormat.format(value);
+  const morning=average(shown,1),evening=average(shown,2);
+  $('energyScope').textContent='last 30 days · 1 is empty, 5 is full';
+  const x=day=>30+(day-start)/29*660,y=value=>130-(value-1)*28;
+  const line=(i,name)=>{
+    let path='',previous=null;
+    for(const row of shown.filter(row=>row[i]!==null).sort((a,b)=>a[0]-b[0])){path+=(previous!==null&&row[0]-previous<=3?'L':'M')+x(row[0]).toFixed(1)+' '+y(row[i]);previous=row[0];}
+    return `<path class="energy-${name}" d="${path}"/>`+shown.filter(row=>row[i]!==null).map(row=>`<circle class="energy-${name}" cx="${x(row[0]).toFixed(1)}" cy="${y(row[i])}" r="3.5"><title>${fmt(row[0])}, ${name}: ${row[i]} of 5</title></circle>`).join('');
+  };
+  $('energyGraph').innerHTML=`<p class="energy-key"><span class="energy-morning">Morning <b>${text(morning)}</b></span><span class="energy-evening">Evening <b>${text(evening)}</b></span></p>
+  <svg viewBox="0 0 700 160" role="img" aria-label="Energy in the last 30 days. Morning ${text(morning)} of 5, evening ${text(evening)} of 5 on average.">${[1,2,3,4,5].map(v=>`<line x1="30" x2="690" y1="${y(v)}" y2="${y(v)}"/><text x="14" y="${y(v)+4}">${v}</text>`).join('')}
+  ${[start,start+15,end].map((day,i)=>`<text x="${x(day)}" y="154" text-anchor="${['start','middle','end'][i]}">${fmt(day).replace(/ \d{4}$/,'')}</text>`).join('')}${line(1,'morning')}${line(2,'evening')}</svg>`;
+  // The sleep of the logged day itself, against the energy of that morning.
+  const goal=progress.sleepGoal(),nights=known.filter(([day,value])=>value!==null&&datedRecords.get(day)).map(([day,value])=>[[...daySlots(day)].filter(slot=>activities[slot.charCodeAt(0)-65]?.id==='3.01').length/2>=goal,value]);
+  const mean=list=>list.reduce((sum,[,value])=>sum+value,0)/list.length,enough=nights.filter(([ok])=>ok),short=nights.filter(([ok])=>!ok);
+  $('energySleep').textContent=Math.min(enough.length,short.length)<10?'':
+    `Morning energy on days with ${focusAverageFormat.format(goal)} h of sleep or more: ${text(mean(enough))} (${enough.length} days). With less: ${text(mean(short))} (${short.length} days).`;
+}
 // The daily rating is made of the same hours as the factors above. Here every factor is of one day and the result of the next,
 // so that nothing is compared with itself.
 function dayBeforeResults(){
@@ -3076,6 +3152,7 @@ function renderInsights(){
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
+  renderEnergy(asOf);
   renderDayBefore(asOf);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
@@ -3922,13 +3999,19 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
+  goals,renderGoals,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
     const values=(focusEdits[day]??focusBase[day]??[null,null,null]).map(cleanFocusValue);
     if(values[i]===cleanFocusValue(value))return;
     values[i]=cleanFocusValue(value);focusEdits[day]=values;focusFormDay=null;persistLedger();
+  },
+  energy:day=>energy[day]??[null,null],
+  setEnergy(day,i,value){
+    const values=[...(energy[day]??[null,null])];values[i]=value;
+    if(values.some(v=>v!==null))energy[day]=values;else delete energy[day];
+    persistLedger();
   },
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
@@ -4167,7 +4250,7 @@ const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','rati
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
 const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
-const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]),...Object.entries(dashboardLabels)]);
+const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,window.lifeLanguage.source(link).trim()]),...Object.entries(dashboardLabels)]);
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
 const isDashboard=id=>Object.hasOwn(dashboardLabels,id);   // the menu link #breakdown opens the Dashboard itself
 const supportedWidths=['full','centered','half'];
@@ -4215,7 +4298,7 @@ function readLayout(from){
       pending.delete(row.id);
       const label=typeof row.label==='string'?row.label.trim().slice(0,42):'';
       const width=supportedWidths.includes(row.width)&&!(viewPages[row.id]&&row.width==='half')?row.width:base.width;
-      const oldLabel={entry:'Data entry',focus:'Focus log',behaviour:'Behaviour analysis'}[row.id];
+      const oldLabel={entry:'Data entry',focus:'Focus log',behaviour:'Behaviour analysis',catalogue:'Catalogue'}[row.id];
       sections.push({...base,label:isDashboard(row.id)||label===oldLabel?base.label:label||base.label,show:row.show!==false||(row.id==='insights'&&legacyAnalysisVisible),width});
     }
     // A layout saved before these sections existed gets them at the top of its dashboard.
@@ -4246,6 +4329,14 @@ function layoutDestination(){
   if(dashboardLayout.sections.some(s=>isDashboard(s.id)&&s.show))return 'breakdown';
   return dashboardLayout.sections.find(s=>s.show)?.id??null;
 }
+// Pages that belong to another one. Their links stand below it in the menu, and show once that part is open.
+const menuParents={ratings:'insights',focus:'insights',catalogue:'profile',connections:'profile'};
+function groupMenu(menu){
+  const link=id=>layoutLinks.get(id),inside=id=>menu.includes(link(menuParents[id]));   // without its parent a page stands on its own
+  for(const id of Object.keys(menuParents))link(id).classList.toggle('nav-sub',inside(id));
+  const subs=parent=>menu.filter(a=>Object.keys(menuParents).some(id=>menuParents[id]===parent&&link(id)===a&&inside(id)));
+  return menu.filter(a=>!a.classList.contains('nav-sub')).flatMap(a=>[a,...subs(a.hash.slice(1))]);
+}
 function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
   document.body.dataset.density=dashboardLayout.density;
@@ -4272,7 +4363,7 @@ function applyLayout(){
     link.querySelector('.nav-label').textContent=s.label;
     if(s.show)menu.push(link);
   }
-  layoutNav.replaceChildren(...menu);
+  layoutNav.replaceChildren(...groupMenu(menu));
   $('emptyLayout').hidden=dashboardLayout.sections.some(s=>s.show);
 }
 function saveLayout(){
@@ -4446,16 +4537,31 @@ function renderProfile(){
   $('profileAvatar').style.backgroundImage=u.photo?'url("'+u.photo+'")':'';
   $('profileName').textContent=name;$('profileEmail').textContent=u.email;
   $('profileProvider').textContent=u.provider;
-  $('profileSince').textContent=u.created?new Date(u.created).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'}):'—';
+  $('profileSince').textContent=u.created?new Date(u.created).toLocaleDateString(window.lifeLanguage.locale, {day:'numeric',month:'short',year:'numeric'}):'—';
   $('profileRole').textContent=cloud.isAdmin?'Admin':'User';
   $('profileAdmin').hidden=!cloud.isAdmin;
-  $('profileThrough').textContent=$('sourceChip').textContent.replace(/^Data through /,'');
-  $('profileDays').textContent=$('sidebarCoverage').textContent.replace(/ fully logged days$/,'');
+  $('profileThrough').textContent=window.lifeLanguage.source($('sourceChip')).replace(/^Data through /,'');
+  $('profileDays').textContent=window.lifeLanguage.source($('sidebarCoverage')).replace(/ fully logged days$/,'');
   $('profileActivities').textContent=integers.format(activities.length);
   $('profileSaved').textContent=cloud.status();
+  const full=cloud.used();$('profileStorage').textContent=Math.max(1,Math.round(full*100))+'%'+(full>=.8?'. Download a backup soon.':'');
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
+$('deleteCard').hidden=!window.ledgerCloud.deleteAccount;
+$('openDelete').addEventListener('click',()=>{
+  const google=window.ledgerCloud.user.provider==='Google';
+  $('deletePasswordRow').hidden=google;$('deleteGoogle').hidden=!google;$('deletePassword').value='';$('deleteStatus').textContent='';
+  $('deleteDialog').showModal();$('cancelDelete').focus();
+});
+$('cancelDelete').addEventListener('click',()=>$('deleteDialog').close());
+$('deleteForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!$('deletePasswordRow').hidden&&!$('deletePassword').value){$('deleteStatus').textContent='Enter your password.';return;}
+  $('confirmDelete').disabled=true;$('deleteStatus').textContent='Deleting…';
+  try{await window.ledgerCloud.deleteAccount($('deletePassword').value);}
+  catch(error){$('deleteStatus').textContent=error.message;$('confirmDelete').disabled=false;}
+});
 $('importFile').addEventListener('change',async ()=>{
   const file=$('importFile').files[0];
   $('importPasswordRow').hidden=!(file&&/\.html?$/i.test(file.name)&&/"sealed"\s*:\s*true/.test(await file.text()));
@@ -4478,6 +4584,7 @@ function routeView(scroll=true){
     link.classList.toggle('current',activeLink);
     if(activeLink)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
+    if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
   else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
@@ -4537,7 +4644,8 @@ async function showVersions() {
     } catch {}
     $('versionsNote').textContent = live ? 'Live: on lifealpha.app. Waiting: only on the test site.' : 'Updates in this copy of the site, newest first.';
     $('versionList').replaceChildren(...versions.map(v => {
-      const row = document.createElement('li'), add = (tag, text, style) => { const n = document.createElement(tag); n.textContent = text; if (style) n.className = style; row.append(n); };
+      const row = document.createElement('li'), add = (tag, text, style) => { const n = document.createElement(tag); n.textContent = text; n.translate = tag === 'span'; if (style) n.className = style; row.append(n);   // names and descriptions of versions are in English
+        };
       add('b', codes.get(v.number)); add('strong', v.name);
       add('span', live ? live.has(v.number) ? 'Live' : 'Waiting' : new Date(v.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), live ? 'version-state' + (live.has(v.number) ? ' live' : '') : 'small');
       add('p', v.about.replace(/version (\d+)/g, (text, n) => 'version ' + (codes.get(Number(n)) ?? n))); return row;
@@ -4551,7 +4659,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
@@ -4583,6 +4691,9 @@ async function start(user) {
   }
   await be.saveProfile(user.uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, createdAt: user.created });
 
+  // The language chosen in this account, on any device.
+  window.lifeLanguage.useAccount(record.language, language => be.saveLedger(user.uid, { language }));
+
   // Two devices: `common` is the last state this page shared with the account, `account` what the account holds now.
   // While changes wait to be saved, this browser also keeps `common`, so that they can still be merged after the page was closed.
   const ledgerKey = 'time-ledger-state-v2:' + user.uid, commonKey = 'time-ledger-common-v1:' + user.uid;
@@ -4592,15 +4703,19 @@ async function start(user) {
     const mine = localStorage.getItem(ledgerKey), before = localStorage.getItem(commonKey);
     if (mine && before && before !== record.state) localStorage.setItem(ledgerKey, merged(before, mine, record.state));
   } catch (error) { console.warn('Could not merge the changes kept in this browser', error); }
+  // An account holds one document of at most 1 MiB: the imported data, the layout and everything entered since. This is how full it is (1 = full).
+  const LIMIT = 1000000, bytes = text => new TextEncoder().encode(text || '').length;
+  const used = state => (bytes(record.ledgerData) + bytes(record.focusData) + bytes(record.layout) + bytes(state)) / LIMIT;
   const showOther = () => { $('otherDevice').hidden = false; };
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
+  let deleted = false;   // nothing may be saved any more, or the data would come back
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
-  const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Saved';
-  const show = () => { const el = $('sidebarSync'); if (el) el.textContent = status(); };
+  const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
+  const show = () => { const el = $('sidebarSync'), full = used(account); if (el) el.textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : ''); };
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
-    through: ($('sourceChip')?.textContent || '').replace(/^Data through /, ''),
+    through: ($('sourceChip') ? window.lifeLanguage.source($('sourceChip')) : '').replace(/^Data through /, ''),
     rank: window.currentRank?.() ?? 0,
     library: window.sharedLibrary?.() ?? { field: '', items: [] }
   });
@@ -4609,7 +4724,7 @@ async function start(user) {
   async function pushLayout() {
     clearTimeout(layoutTimer);
     const layout = pendingLayout;
-    if (!layout) return;
+    if (!layout || deleted) return;
     try {
       await be.saveLedger(user.uid, { layout });
       record.layout = layout; lastSaved = new Date();
@@ -4620,12 +4735,13 @@ async function start(user) {
   }
   async function flush() {
     if (saving) { await saving; }
-    if (!pending) return;
+    if (!pending || deleted) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
       const mine = getter(), saved = await be.loadLedger(user.uid), theirs = saved?.state || common;
+      if (!saved && !be.demo) throw new Error('this account was deleted');
       const state = theirs === common ? mine : merged(common, mine, theirs);
-      if (state.length > 900000) throw new Error('Your ledger is too large to save. Download a backup.');
+      if (used(state) >= 1) throw new Error('Your account is full. Download a backup in Profile.');
       await be.saveLedger(user.uid, { state });
       if (theirs !== account) showOther();
       common = mine; account = state;
@@ -4653,11 +4769,20 @@ async function start(user) {
   const localLayout = () => { try { return localStorage.getItem('time-ledger-layout-v1:' + user.uid) || record.layout; } catch { return record.layout; } };
   window.ledgerCloud = Object.freeze({
     uid: user.uid, user, isAdmin, status,
+    used: () => used(account),
     queue(getter) { pending = getter; try { localStorage.setItem(commonKey, common || '{}'); } catch {} clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
     flush,
     saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
     backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state, layout: localLayout() }, null, 1); },
     async logout() { try { await flush(); } catch {} await be.signOut(); location.assign('./'); },
+    deleteAccount: be.deleteAccount && (async password => {
+      deleted = true;
+      try { await saving; await be.deleteAccount(password); }
+      catch (error) { deleted = false; throw new Error(errorText(error) || 'Nothing was deleted. Try again.'); }
+      pending = pendingLayout = null;
+      try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid]) localStorage.removeItem(key); } catch {}
+      location.replace('./');
+    }),
     async importFile(file, password) {
       const saved = await be.loadLedger(user.uid);
       const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));
