@@ -1560,13 +1560,38 @@ async def test_starting_setup(browser):
     check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
     check("no page errors (pasted setup)", not errors, "; ".join(errors))
 
+async def test_demo(browser):
+    """The demo opens without an account, shows every part of the app, and leaves nothing behind."""
+    errors = []; p = await new_page(browser, errors)
+    await p.goto(BASE); await p.wait_for_timeout(500)
+    await p.evaluate("localStorage.setItem('time-ledger-state-v2',JSON.stringify({role:{title:'Old copy',field:''}}))")
+    before = await p.evaluate("JSON.stringify(localStorage)")
+    await p.click("#tryDemo"); await p.wait_for_timeout(2500)
+    check("demo: opens from the homepage without an account", "app.html?demo" in p.url and await p.is_visible("#demoBar") and await p.is_visible("#pgProfile"), p.url)
+    check("demo: is full of example data", int((await profile_days(p)).replace(",", "")) >= 300 and not await p.is_visible("#importCard") and not await p.is_visible("#logoutSide"))
+    await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
+    check("demo: Insights has its KPIs and advice", await p.locator("#execKpis .exec-tile").count() == 4 and await p.locator("#driversMore li").count() > 0 and await p.locator("#driversLess li").count() > 0)
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryPrev")
+    await p.click(".slot[data-slot='20']"); await p.fill("#activitySearch", "Music"); await p.click("#activityOptions button"); await p.wait_for_timeout(300)
+    check("demo: time can be logged", "Music" in await p.get_attribute(".slot[data-slot='20']", "title"))
+    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(2000)
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryPrev")
+    check("demo: a new visit starts fresh", "Music" not in await p.get_attribute(".slot[data-slot='20']", "title"))
+    check("demo: accounts and older copies in this browser stay as they were", {k: v for k, v in json.loads(await p.evaluate("JSON.stringify(localStorage)")).items() if not k.endswith(":demo")} == json.loads(before))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(500)
+    wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    check("phone: the demo fits the screen", wide <= 1, f"{wide}px too wide")
+    await p.click("#demoBar a"); await p.wait_for_timeout(700)
+    check("demo: leads to creating an account", await p.is_visible("#nameRow"))
+    check("no page errors (demo)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_demo, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
