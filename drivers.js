@@ -33,7 +33,7 @@ function sides(values) {
   return high > low ? { high, low } : { high: sorted.find(v => v > low) ?? Infinity, low }
 }
 
-function link(days, factor, outcome, side) {
+function link(days, factor, outcome, side, clear) {
   const used = days.filter(day => Number.isFinite(factor.value(day)) && outcome.has(day.day))
   const x = centred(used, factor.value), pairs = [], high = [], low = []
   for (const day of used) {
@@ -49,18 +49,19 @@ function link(days, factor, outcome, side) {
   if (!xx || !yy) return null
   const r = xy / Math.sqrt(xx * yy), difference = mean(high) - mean(low)
   const t = Math.abs(r) * Math.sqrt((pairs.length - 2) / Math.max(1e-9, 1 - r * r))
-  return t >= CLEAR && Math.sign(r) === Math.sign(difference) ? difference : null
+  return t >= clear && Math.sign(r) === Math.sign(difference) ? { difference, much: high.length, little: low.length } : null
 }
 
 // days: [{ day, period, ... }] · factors: [{ name, value(day) }] · outcome(day): a number
-// Returns the clear links, the most helpful first: the factor, where "a lot" begins, and the difference in the outcome.
-function find(days, factors, outcome) {
+// Returns the clear links, the most helpful first: the factor, where "a lot" begins, the difference in the outcome,
+// and the number of days with much and with little of it. Whoever asks many questions at once sets `clear` higher.
+function find(days, factors, outcome, clear = CLEAR) {
   const results = centred(days, outcome)
   return factors.flatMap(factor => {
     const values = days.map(factor.value).filter(Number.isFinite)
     if (!values.length) return []
-    const side = sides(values), difference = link(days, factor, results, side)
-    return difference === null ? [] : [{ factor, side, difference }]
+    const side = sides(values), found = link(days, factor, results, side, clear)
+    return found ? [{ factor, side, ...found }] : []
   }).sort((a, b) => b.difference - a.difference)
 }
 return { find }

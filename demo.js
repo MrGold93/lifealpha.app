@@ -51,7 +51,10 @@ export function exampleState(now = new Date()) {
     const day = today - DAYS + i, form = i / DAYS, weekend = [0, 6].includes(new Date(day * 86400000).getUTCDay())
     slots[day] = makeDay(random, weekend, form)
     const points = () => Math.round((45 + 40 * form + 30 * (random() - .5)) / 5) * 5
-    focusEdits[day] = [points(), null, points()]
+    // A day carries on into the next: sport gives a fresher one with more learning, gaming a slower morning.
+    const before = slots[day - 1] ?? '', fresh = before.includes(SPORT)
+    if (fresh) slots[day] = slots[day].replace(SCREEN.repeat(3), SCREEN + LEARNING + LEARNING)
+    focusEdits[day] = [Math.max(0, points() + (fresh ? 10 : 0) - (before.includes(GAMING) ? 15 : 0)), null, points()]
   }
   const passed = now.getHours() * 2 + Math.floor(now.getMinutes() / 30)
   slots[today] = slots[today].slice(0, passed) + '-'.repeat(48 - passed)
