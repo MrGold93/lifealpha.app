@@ -7,7 +7,9 @@ window.progressRules = (() => {
     ['Productivity','productive',2,5],['Sleep','sleep',7,5],['Family','family',2,5],
     ['Sport','sport',.5,3],['Reading','reading',.5,4],['Learning','learning',.5,4]
   ]
-  const disciplineDone = (focus, day) => focus.get(day)?.values.every(v => v !== null) === true
+  // N.R. is finished just before bed, so a day asks for the one of the day before. N.R. of the day itself counts as well.
+  const nightDone = (focus, day) => [day - 1, day].some(d => (focus.get(d)?.values[2] ?? null) !== null)
+  const disciplineDone = (focus, day) => focus.get(day)?.values.slice(0, 2).every(v => v !== null) === true && nightDone(focus, day)
   // name, target, description, value of one day, weekly (true: total per week, 'average': mean of a full week)
   function badgeRules() {
     return [
@@ -31,7 +33,7 @@ window.progressRules = (() => {
   }
   const defaults = {
     xp: thresholds, days: thresholds.map(() => 0), badges: badgeRules().map(rule => rule[1]),
-    overall: [60, 75],   // the overall rating at which the card in Goal balance turns silver and gold; bronze below
+    overall: [60, 75],   // the overall rating at which the card in Goals on the Dashboard turns silver and gold; bronze below
     hours: challenges.map(c => c[2]), frequency: challenges.map(c => c[3])
   }
   function validRules(candidate) {
@@ -53,5 +55,31 @@ window.progressRules = (() => {
     for (const key of ['hours', 'frequency']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
     return validRules(rules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, rules[key]])) : defaults
   }
-  return { challenges, defaults, badgeRules, disciplineDone, validRules, readRules }
+  return { challenges, defaults, badgeRules, nightDone, disciplineDone, validRules, readRules }
+})()
+// The setup new accounts start with: the look and the settings of the admin's own account, never what was logged.
+window.startingSetup = (() => {
+  const kept = ['groupColours', 'groupNames', 'extraCategories', 'additions', 'edits', 'moves', 'deleted', 'goals']
+  const keptProgress = ['rules', 'enabled', 'streaks', 'star']   // not the character, the rank or the days checked in
+  const pick = (from, keys) => Object.fromEntries(keys.filter(key => from?.[key] !== undefined).map(key => [key, from[key]]))
+  const valid = setup => setup?.format === 'lifealpha-setup' && Array.isArray(setup.layout?.sections) && !!setup.state && typeof setup.state === 'object'
+  const from = (state, layout) => ({
+    format: 'lifealpha-setup', layout: pick(layout, ['theme', 'density', 'locked', 'sections']),
+    state: { ...pick(state, kept), progress: pick(state?.progress, keptProgress) }
+  })
+  // Gives an account this setup. Logged days point to activities by their place in the list, so an account's own activities stay in front.
+  function apply(state, setup, now = Date.now()) {
+    const own = Array.isArray(state.additions) ? state.additions : [], codes = new Set(own.map(a => a?.code)), next = setup.state
+    const count = list => Array.isArray(list) ? list.length : 0
+    return {
+      state: {
+        ...state, ...pick(next, kept), progress: { ...state.progress, ...pick(next.progress, keptProgress) },
+        additions: [...own, ...(Array.isArray(next.additions) ? next.additions : []).filter(a => !codes.has(a?.code))],
+        extraCategories: count(next.extraCategories) >= count(state.extraCategories) ? next.extraCategories ?? [] : state.extraCategories,
+        savedAt: now
+      },
+      layout: { ...setup.layout, savedAt: now }
+    }
+  }
+  return { valid, from, apply }
 })()

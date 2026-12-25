@@ -53,3 +53,22 @@
 54 | 2026-12-24 | Choose your streaks | In Goals you choose the activities and goals whose streaks the Dashboard shows.
 55 | 2026-12-24 | Week over week as a graph | The Dashboard shows week over week as a graph only. The table and the words about it are in Insights, a double click away.
 56 | 2026-12-24 | Simpler Streaks | Each streak is one line on the Dashboard: the last 30 days, the current streak and the best one. Weeks in a row and the rules are in Goals.
+57 | 2026-12-24 | Insights as an executive summary | One page without repeats: your character, one focus, KPIs, KRIs, OKRs, what to do, the week, correlations, best days and trends. Any quarter or year side by side with the ones before, and as a PDF.
+58 | 2026-12-25 | Insights with bars and graphs | KPIs, KRIs, OKRs and advice show a bar with a mark at the target instead of text. Week over week starts with the graph. Needs version 57.
+59 | 2026-12-25 | Clearer graphs in Insights | Every KPI and KRI shows now, before and the target, so you see what improved. OKRs show start, now and target. Needs version 58.
+60 | 2026-12-25 | One goal everywhere | Every goal is set once in Goals, for a week. The Dashboard, Daily input, Insights and the PDF all show that same number. Needs version 59.
+61 | 2026-12-25 | Goals card | Goal balance is now called Goals, without the line under its name.
+62 | 2026-12-25 | Quarters per day | In Year in review the bars of quarters and years show the average hours a day.
+63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character. Hair and uniform are lists with pictures in Profile, and the uniform is no longer chosen on the Dashboard.
+64 | 2026-12-25 | Day complete | The celebration of a fully logged day shows your 48 half hours as a ring that fills and bursts, then your streak, XP and level.
+65 | 2026-12-25 | N.R. of yesterday | The Daily input pop-up asks for today's J.R. and yesterday's N.R. and saves each to its own day. Data has the values of every day.
+66 | 2026-12-25 | One decimal everywhere | Hours, percentages and averages always show one decimal, also when it is 0. Counts such as days and XP stay whole.
+67 | 2026-12-25 | Starting setup | In Admin, use the layout, colours, categories, goals and streaks of the admin account as the start for new users, or copy them to another LifeAlpha site. Logged days are never part of it.
+68 | 2026-12-25 | Choose activity on a phone | The button reacts to every tap. An invisible part of the Ask LifeAlpha button covered almost half of it. It is also bigger now.
+69 | 2026-12-25 | Closest activity | A typo or another word in the activity search suggests the closest activity: teaching finds Learning, coding finds Creation.
+70 | 2026-12-25 | Demo without an account | Try the demo on the home page opens the full app with 300 days of example data. No registration, and nothing is saved.
+71 | 2026-12-25 | Clearer home page and privacy | The home page says what LifeAlpha answers: how am I doing, why, what should I change, and is it working. A new privacy page shows what is stored and who can see it.
+72 | 2026-12-25 | Data quality beside the star graph | The star graph only has life areas. How many days are fully logged now stands beside it, because it says how complete the data is and not how you are doing.
+73 | 2026-12-25 | Fill open times | In Data, one tap fills the times that are still open with those of the day before or of the same weekday. Logged times never change, today is only filled up to now, and it can be undone. On a phone, Choose activity is a wide button that opens on the first tap.
+74 | 2026-12-25 | How it is calculated | A button in Insights and Daily ratings explains every number in one place: the daily rating leads, rank and overall score are averages of it, how many days each result needs, and that a link is not proof of a cause.
+75 | 2026-12-25 | Two devices at once | Entries from a phone and a computer that are open at the same time are merged. Before, the last one to save replaced what the other had added. What you enter offline is merged on the next visit.

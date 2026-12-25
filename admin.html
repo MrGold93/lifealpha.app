@@ -35,6 +35,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .colours .bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}.colours .silver{background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);color:#20262b}.colours .gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}@media(max-width:640px){.colours{grid-template-columns:1fr}}
 .ladder{margin-top:18px}#ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:12px}#ladder>div{text-align:center;font-size:12px;color:var(--muted)}#ladder b{display:block;color:var(--ink);font-size:13px}.rank-badge{display:block;width:100%;height:auto}td .rank-badge{width:62px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}.filters select{padding:8px 10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);font:inherit}.review{padding:10px 0;border-top:1px solid #e7ece6}.review p{white-space:pre-wrap;overflow-wrap:anywhere}
+#setupNow{margin-top:6px;color:var(--muted)}#setupSections{columns:2;gap:24px;margin:10px 0 0;padding-left:22px}#setupPaste textarea{display:block;width:100%;margin:10px 0;padding:10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);color:var(--ink);font:12px/1.4 ui-monospace,monospace;resize:vertical}#setupPaste button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 [hidden]{display:none!important}
 @media(max-width:760px){#ladder{grid-template-columns:repeat(3,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1fr)}.reasons ul{columns:1}}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -55,7 +56,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 </div></header>
 <main>
   <h1>Admin</h1>
-  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button></div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
   <div id="state" class="state">Loading…</div>
   <div id="content" hidden>
     <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
@@ -75,7 +76,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
     </div>
   </div>
   <form id="requirementsForm" hidden>
-    <section class="card overall"><h2>Overall rating colours</h2><p>The card below Goal balance takes its colour from the overall rating, the 90-day average. Ratings run from 0 to 200.</p>
+    <section class="card overall"><h2>Overall rating colours</h2><p>The card below Goals on the Dashboard takes its colour from the overall rating, the 90-day average. Ratings run from 0 to 200.</p>
       <div class="colours"><div class="bronze"><b>Bronze</b><span>below <output id="bronzeBelow"></output></span></div>
       <div class="silver"><b>Silver</b><label>from <input required type="number" id="overall-0" min="1" max="199" step="1"></label></div>
       <div class="gold"><b>Gold</b><label>from <input required type="number" id="overall-1" min="2" max="200" step="1"></label></div></div></section>
@@ -93,6 +94,13 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
       <button type="submit">Save curve</button><button type="button" id="curveDefaults">Load defaults</button><span id="curveFeedback" role="status"></span></div>
     <div class="card ladder"><h2>Ranks</h2><div id="ladder"></div><p class="note" id="ladderNote"></p></div>
   </form>
+  <section id="setupTab" hidden>
+    <p class="sub">What a new account looks like on its first day. Taken from your own account: Dashboard layout, theme, colours, categories, activities, goals, requirements and streaks. Your logged days, your character and your lists stay private.</p>
+    <div class="card" style="margin-top:18px"><h2>New accounts start with</h2><p id="setupNow">Loading…</p><ol id="setupSections"></ol></div>
+    <div class="card save"><button type="submit" id="setupSave" disabled>Use my setup for new users</button><button type="button" id="setupCopy" disabled>Copy my setup</button><span id="setupFeedback" role="status"></span></div>
+    <form class="card" id="setupPaste" style="margin-top:18px"><h2>Paste a setup</h2><p class="note">Copied from another LifeAlpha site, such as the live one. It changes the look and settings of your account here, and new users here get it too. Logged days stay as they are.</p>
+      <textarea id="setupText" rows="4" required aria-label="Copied setup"></textarea><button type="submit">Use this setup here</button></form>
+  </section>
   <section id="resourcesTab" hidden>
     <p class="sub" id="libraryNote">Loading…</p>
     <div class="card" style="margin-top:18px">
@@ -140,25 +148,29 @@ const REASONS = [
   ['Curiosity', 'Explore a finding calculated from your own activity history.'],
   ['Anticipation', 'Check the latest weekly comparison and the next review date.'],
   ['Collection', 'Find the badges still in reach and see what each takes.'],
-  ['Identity', 'Choose a uniform and see your medals on the chest.'],
+  ['Identity', 'Choose hair and uniform in Profile and see your medals on the chest.'],
   ['Autonomy', 'Choose weekly challenges and set qualifying days.'],
   ['Recognition', 'See a specific accomplishment from the last recorded week.'],
   ['Meaning', 'Choose the daily goals that matter to you and track progress.']
 ];
 
+// The newest copy of something this account saved: this browser can hold changes that have not reached the account yet.
+const savedAt = copy => Number(copy?.savedAt) || 0;
+function newest(cloudText, localKey) {
+  const cloud = JSON.parse(cloudText || '{}');
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(localKey) || 'null'); } catch {}
+  return savedAt(local) > savedAt(cloud) ? local : cloud;
+}
+const stateKey = uid => 'time-ledger-state-v2:' + uid, layoutKey = uid => 'time-ledger-layout-v1:' + uid;
+
 // Level and badge requirements and the rating colours of the admin's own account. They live in the account's saved state, next to its time log.
 async function setUpRequirements(uid) {
   const { defaults, badgeRules, validRules, readRules } = window.progressRules;
-  const localKey = 'time-ledger-state-v2:' + uid;
-  const savedAt = state => Number(state?.savedAt) || 0;
-  // The newest state: this browser can hold changes that have not reached the account yet.
+  const localKey = stateKey(uid);
   const load = async () => {
     const record = await be.loadLedger(uid);
-    if (!record) return null;
-    const cloud = JSON.parse(record.state || '{}');
-    let local = null;
-    try { local = JSON.parse(localStorage.getItem(localKey) || 'null'); } catch {}
-    return savedAt(local) > savedAt(cloud) ? local : cloud;
+    return record && newest(record.state, localKey);
   };
   const field = (key, i, label, min, max = 10000000) =>
     `<label>${label} <input required type="number" id="${key}-${i}" min="${min}" max="${max}" step="1"${!i && key !== 'badges' ? ' readonly' : ''}></label>`;
@@ -207,7 +219,7 @@ const rankOf = user => Number.isInteger(user.stats?.rank) && window.lifeRanks.ra
 async function setUpRanks() {
   const { ranks, badge, defaults, validCurve, starts, placement, highest } = window.lifeRanks;
   let users = [];
-  const percent = value => value.toFixed(1).replace('.0', '') + '%';
+  const percent = value => value.toFixed(1) + '%';
   const read = () => ({ middle: $('curveMiddle').valueAsNumber, spread: $('curveSpread').valueAsNumber });
   const fill = curve => { $('curveMiddle').value = curve.middle; $('curveSpread').value = curve.spread; draw(); };
   const say = text => { $('curveFeedback').textContent = text; };
@@ -239,6 +251,56 @@ async function setUpRanks() {
   fill(defaults);
   be.listUsers().then(list => { users = list; draw(); }).catch(() => {});
   try { const curve = await be.loadRankCurve(); if (validCurve(curve)) fill(curve); } catch (error) { say('The default curve is in use.'); }
+}
+// The setup of new accounts, and a way to carry it to another LifeAlpha site as text.
+async function setUpStart(uid) {
+  const { valid, from, apply } = window.startingSetup;
+  const say = text => { $('setupFeedback').textContent = text; };
+  const mine = async () => {
+    const record = await be.loadLedger(uid);
+    if (!record) return null;
+    return from(newest(record.state, stateKey(uid)), newest(record.layout, layoutKey(uid)));
+  };
+  const names = { level: 'Level', streaks: 'Streaks', goalBalance: 'Goals', challenges: 'Weekly challenges', weekReview: 'Week over week', dailyRatingsCard: 'Daily ratings chart',
+    disciplineCard: 'Daily discipline chart', ratingTrendCard: 'Daily ratings trend', weekdayRatings: 'Average rating by weekday' };
+  const show = setup => {
+    $('setupNow').textContent = setup ? `${{ original: 'Light', slate: 'Slate', warm: 'Warm', dark: 'Dark' }[setup.layout.theme] ?? 'Light'} theme, and this Dashboard:` : 'The usual LifeAlpha setup. Nothing of yours is used yet.';
+    $('setupSections').replaceChildren(...(setup?.layout.sections ?? []).filter(s => Object.hasOwn(names, s?.id) && s.show !== false).map(s => { const li = document.createElement('li'); li.textContent = names[s.id]; return li; }));
+  };
+  let text = '';   // ready before the tap, because phones copy only right after one
+  const refresh = async () => {
+    const setup = await mine(), ready = valid(setup);
+    text = ready ? JSON.stringify(setup) : '';
+    $('setupSave').disabled = $('setupCopy').disabled = !ready;
+    if (!ready) say('Change something in Customize layout once, then come back here.');
+  };
+  $('setupSave').onclick = async () => {
+    say('Saving…');
+    try { const setup = await mine(); await be.saveSetup(setup); show(setup); say('Saved · New users start with your setup'); } catch (error) { say('Not saved: ' + (errorText(error) || 'try again')); }
+  };
+  $('setupCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); say('Copied'); }
+    catch { $('setupText').value = text; $('setupText').select(); say('Copy the selected text below'); }
+  };
+  $('setupPaste').onsubmit = async event => {
+    event.preventDefault();
+    let setup = null;
+    try { setup = JSON.parse($('setupText').value); } catch {}
+    if (!valid(setup)) return say('This is not a LifeAlpha setup. Copy it again.');
+    say('Saving…');
+    try {
+      const record = await be.loadLedger(uid);
+      if (!record) return say('Open My ledger once, then paste it here.');
+      const clean = from(setup.state, setup.layout), next = apply(newest(record.state, stateKey(uid)), clean);   // only settings, whatever else the text holds
+      const state = JSON.stringify(next.state), layout = JSON.stringify(next.layout);
+      await be.saveLedger(uid, { state, layout });
+      try { localStorage.setItem(stateKey(uid), state); localStorage.setItem(layoutKey(uid), layout); } catch {}
+      await be.saveSetup(clean);
+      show(clean); $('setupText').value = ''; say('Saved · Open My ledger to see it'); await refresh();
+    } catch (error) { say('Not saved: ' + (errorText(error) || 'try again')); }
+  };
+  try { const setup = await be.loadSetup(); show(valid(setup) ? setup : null); await refresh(); }
+  catch (error) { show(null); say(errorText(error) || 'Could not load your setup.'); }
 }
 // What people chose to share from their list in Resources, per career field. Names are left out on purpose.
 function showLibrary(users) {
@@ -289,6 +351,9 @@ function showLibrary(users) {
 // One sample of every pop-up. They use the app's own texts and styles, so what shows here is what people see.
 function setUpCelebrations() {
   const { messages, badgeIcons, showDay, showRank, showItems } = window.lifeCelebrations, date = '23 Dec 2026';
+  const slots = (n, colour) => Array(n).fill(colour);
+  const sampleDay = { date, colours: [...slots(15, '#5b6fb5'), ...slots(2, '#c9964f'), ...slots(9, '#2f8f63'), ...slots(2, '#c9964f'), ...slots(8, '#4fb286'), ...slots(4, '#d2708a'), ...slots(5, '#b5653f'), ...slots(3, '#5b6fb5')],
+    past: false, xp: 95, rating: 78, usual: 66, productive: 8.5, sleep: 7.5, level: 11, from: .8, to: .84, xpLeft: 7760, daysLeft: 0 };
   const rules = window.progressRules.badgeRules(), badge = (name, level) => {
     const i = rules.findIndex(rule => rule[0] === name), [, target, description, , weekly] = rules[i];
     return messages.badge({ name, icon: badgeIcons[i], level, target, description, weekly });
@@ -299,7 +364,8 @@ function setUpCelebrations() {
   const advice = [['Work', '6 h a day, 1.5 h less than in the 14 days before', '−6.3'], ['Gaming', '2 h a day, 1 h more than in the 14 days before', '−4.2'], ['Reading', '0.5 h a day. Try half an hour more', '+2.1']];
   const groups = [
     ['Days and ranks', [
-      ['Day fully logged', 'When all 48 slots of a day are filled', () => showDay({ date, run: '12 days in a row', xp: 95, rating: '78%', productive: 8.5, sleep: 7.5, level: 11, xpLeft: 7760, daysLeft: 0 })],
+      ['Day fully logged', 'When all 48 slots of a day are filled', () => showDay({ ...sampleDay, run: 12 })],
+      ['Day fully logged, 7 days in a row', 'In gold: every full week in a row, 30, 50, 100 and 365 days', () => showDay({ ...sampleDay, run: 7 })],
       ['First rank', 'After the first 14 fully logged days', () => showRank({ from: 0, to: 9, average: 74.2, missing: 3.1 })],
       ['Rank up', 'When the 14-day average reaches a higher rank', () => showRank({ from: 12, to: 13, average: 98.4, missing: 5.2 })],
       ['Highest rank', 'When someone reaches the last rank', () => showRank({ from: 23, to: 24, average: 171, missing: null })],
@@ -342,11 +408,12 @@ else {
     $('logout').onclick = async () => { await be.signOut(); location.assign('./'); };
     let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
     const showTab = () => {
-      const tab = ['requirements', 'ranks', 'resources', 'celebrations'].find(name => location.hash === '#' + name) ?? 'accounts';
+      const tab = ['requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
       for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
       $('requirementsForm').hidden = tab !== 'requirements';
       $('ranksForm').hidden = tab !== 'ranks';
       $('resourcesTab').hidden = tab !== 'resources';
+      $('setupTab').hidden = tab !== 'setup';
       $('celebrationsTab').hidden = tab !== 'celebrations';
       $('content').hidden = tab !== 'accounts' || !!accounts;
       $('state').hidden = tab !== 'accounts' || !accounts;
@@ -358,6 +425,7 @@ else {
     setUpRequirements(me.uid);
     setUpRanks();
     setUpCelebrations();
+    setUpStart(me.uid);
     try {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
       showLibrary(users);
