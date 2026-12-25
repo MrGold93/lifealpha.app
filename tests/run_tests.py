@@ -845,7 +845,7 @@ async def test_drivers(browser):
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
     check("insights: another period changes the summary", "Week over week" in (await p.inner_text("#insightReportDate")) and await p.get_attribute("#insightPeriods button >> nth=1", "aria-pressed") == "true")
     focus = await p.inner_text("#execFocus")
-    check("insights: one KPI to focus on, with its worth in rating points", "Your one focus" in focus and "→" in focus and re.search(r"about \+[1-9]\d* rating points", focus) and await p.locator("#execFocus strong").count() == 1, focus)
+    check("insights: one KPI to focus on, with its worth in rating points", "Your one focus" in focus and re.search(r"(Cut|Raise) from [\d.]+.* to [\d.]+", focus) and re.search(r"about \+[1-9]\d* rating points", focus) and await p.locator("#execFocus strong").count() == 1, focus)
     best = await p.inner_text("#topRatedYears"); note = await p.inner_text("#bestPeriod")
     check("insights: best days by year, and the best 30 days", best.startswith("2022") and "of 200" in best and "Your best 30 days were" in note, best + note)
     ranges = await p.locator("#insightRange option").all_inner_texts()
@@ -1008,16 +1008,21 @@ async def test_insight_colours(browser):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
-    tiles = await p.evaluate("""[...document.querySelectorAll('.exec-tile')].map(n=>{const box=q=>n.querySelector(q).getBoundingClientRect(),track=box('.goal-track'),mark=box('.goal-track>i'),small=box('.goal-bar small');
-      return {status:n.classList[1],words:n.title,text:n.innerText,past:box('.goal-track>span').right-(mark.left+mark.right)/2,
+    tiles = await p.evaluate("""[...document.querySelectorAll('.exec-tile')].map(n=>{const box=q=>n.querySelector(q).getBoundingClientRect(),track=box('.goal-track'),mark=box('.goal-plot>i'),small=box('.goal-bar small'),rows=[...n.querySelectorAll('.goal-track>span')].map(x=>x.getBoundingClientRect().width);
+      return {status:n.classList[1],words:n.title,text:n.innerText,rows,names:[...n.querySelectorAll('.goal-name')].map(x=>x.textContent).join(),past:box('.goal-track>span').right-(mark.left+mark.right)/2,
         inside:mark.right<=track.right&&small.left>=track.left-1&&small.right<=track.right+1,colour:getComputedStyle(n).borderLeftColor}})""")
     def agrees(t):
         now, target, before = [float(x) for x in re.findall(r"(?:: |at most |at least )([\d.]+)", t["words"])][:3]
         lower = "at most" in t["words"]; met = t["past"] <= .5 if lower else t["past"] >= -.5
-        return (now <= before if lower else now >= before) if t["status"] == "up" else met == (t["status"] == "met")
+        longer = t["rows"][0] - t["rows"][1]
+        # "Improved" must be visible: another number than before, and a longer bar, or a shorter one where less is better
+        if t["status"] == "up": return (now < before and longer < 0) if lower else (now > before and longer > 0)
+        return (met or now == target) == (t["status"] == "met")
     wrong = [t for t in tiles if not agrees(t)]
     check("insights: improved, on target and short are told apart, and the bars agree", len(tiles) == 8 and not wrong, str(wrong or tiles))
-    check("insights: a KPI is a number and a bar, without sentences", all(t["inside"] and "Target" not in t["text"] and "prior" not in t["text"] and len(t["text"].split("\n")) <= 5 for t in tiles), str(tiles))
+    check("insights: a KPI shows now, before and the target", all(t["inside"] and t["names"] == "Now,Before" and ("Limit " if "at most" in t["words"] else "Target ") in t["text"] and "All data" not in t["text"] for t in tiles), str(tiles))
+    okrs = await p.evaluate("""[...document.querySelectorAll('.exec-kr')].map(n=>({now:n.querySelector('.exec-kr-top>:last-child').textContent.slice(4),ends:[...n.querySelectorAll('.exec-kr-detail span')].map(x=>x.textContent),full:n.querySelector('.exec-bar span').style.width==='100%'}))""")
+    check("insights: OKRs show start, now and target, and are full at the target", len(okrs) == 7 and all(o["ends"][0].startswith("start ") and o["ends"][1].startswith("target ") and (o["full"] or o["now"] != o["ends"][1][7:]) for o in okrs), str(okrs))
     colours = {"up": "rgb(160, 43, 212)", "met": "rgb(31, 154, 85)", "short": "rgb(217, 43, 43)"}
     check("insights: purple, green and red", all(t["colour"] == colours[t["status"]] for t in tiles) and len({t["status"] for t in tiles}) > 1, str(tiles))
     rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")

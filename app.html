@@ -219,7 +219,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 .exec-report{display:grid;gap:18px;margin-bottom:18px}
 /* the head of the summary: the headline, your level and rank, and your character */
 .summary-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}.summary-periods{display:flex;gap:4px;margin-right:auto}.summary-periods .btn{padding:8px 11px}#insightPeriods [aria-pressed=true]{background:#24664e;border-color:#24664e;color:#fff}
-.goal-bar{position:relative;padding-bottom:18px;margin-top:4px}.goal-track{position:relative;display:block;height:12px;border-radius:6px;background:var(--line)}.goal-track>span{display:block;height:100%;border-radius:6px;background:var(--bar,var(--muted))}.goal-track>i{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--card)}.goal-bar small{position:absolute;bottom:0;font-size:11px;color:var(--muted);white-space:nowrap}.exec-tile.up{--bar:var(--up)}.exec-tile.met{--bar:var(--met)}.exec-tile.short{--bar:var(--short)}.exec-kr-detail{display:flex;justify-content:space-between}
+.goal-bar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;margin-top:4px}.goal-name{grid-column:1;font-size:11px;line-height:16px;color:var(--muted)}.goal-plot{position:relative;grid-column:2;grid-row:1/span 9;align-self:start;padding-bottom:17px}.goal-bar>.goal-plot:first-child{grid-column:1/-1}.goal-track{display:block;height:10px;margin:3px 0;border-radius:5px;background:var(--line)}.goal-track+.goal-track{margin-top:6px}.goal-track>span{display:block;height:100%;border-radius:5px;background:var(--bar,var(--muted))}.goal-track+.goal-track>span{background:var(--muted);opacity:.55}.goal-plot>i{position:absolute;top:-1px;bottom:16px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--card)}.goal-plot small{position:absolute;bottom:0;font-size:11px;line-height:14px;color:var(--muted);white-space:nowrap}.exec-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.exec-kr-top{display:flex;justify-content:space-between;gap:8px}.exec-tile.up{--bar:var(--up)}.exec-tile.met{--bar:var(--met)}.exec-tile.short{--bar:var(--short)}.exec-kr-detail{display:flex;justify-content:space-between}
 .focus-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:6px 0;font-size:17px}.focus-line b{color:#2f9a68}:is(#execFocus,#rangeCompare){margin-bottom:18px}.range-scroll{overflow-x:auto}#rangeCompare :is(th,td):not(:first-child){text-align:right}#rangeCompare :is(th,td):last-child{font-weight:700}
 .top-rated-years{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}.top-rated-years li{display:grid;grid-template-columns:3em minmax(0,1fr) 11em;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.top-rated-year-count{text-align:right}
 .summary-tools :is(input,select){border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
@@ -242,7 +242,7 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
-.driver-columns [data-sign]{--bar:#479979}.driver-columns [data-sign=less]{--bar:#c0703c}
+.driver-columns .goal-plot{padding-bottom:2px}.driver-columns .goal-plot>i{bottom:1px}.driver-columns [data-sign]{--bar:#479979}.driver-columns [data-sign=less]{--bar:#c0703c}
 @media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
 .exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .exec-okrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 26px}
@@ -572,16 +572,16 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
     <section class="exec-block" aria-labelledby="execKpiTitle">
-      <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress · the mark is your target</span></h2>
-      <p class="exec-legend"><span style="--c:var(--up)">Improved</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Short of target</span></p>
+      <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">what drives progress · more is better</span></h2>
+      <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">On target</span><span style="--c:var(--short)">Not better, and short of target</span></p>
       <div class="exec-tiles" id="execKpis"></div>
     </section>
     <section class="exec-block" aria-labelledby="execKriTitle">
-      <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">where productivity leaks · the mark is your limit</span></h2>
+      <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">where productivity leaks · less is better</span></h2>
       <div class="exec-tiles" id="execKris"></div>
     </section>
     <section class="exec-block" aria-labelledby="execOkrTitle">
-      <h2 id="execOkrTitle">Objectives and key results (OKRs) <span class="small">next 30 days · from your start to your target</span></h2>
+      <h2 id="execOkrTitle">Objectives and key results (OKRs) <span class="small">next 30 days · start is your average of the 90 days before</span></h2>
       <div id="execOkrs" class="exec-okrs"></div>
     </section>
     <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
@@ -2566,28 +2566,40 @@ function reportLateShare(rows){
 function reportShortSleep(rows){return rows.length?rows.filter(row=>reportHours([row],['3.01'])<7).length/rows.length:null;}
 function reportFmtH(v,unit='day'){if(v===null||!Number.isFinite(v))return '—';const n=unit==='week'?v*7:v;return (Math.round(n*10)/10).toFixed(1)+' h'+(unit==='week'?'/wk':'/day');}
 function reportPct(v){return v===null||!Number.isFinite(v)?'—':Math.round(v*100)+'%';}
-// Like F1 timing: better than the prior period is purple. Otherwise on target is green, and short of it red.
-function reportStatus(now,prior,target,lower){
+// Like F1 timing: better than the period before is purple. Otherwise on target is green, and short of it red.
+// The numbers are compared as they are shown, so the label never says more than the tile.
+function reportStatus(now,prior,target,lower,fmt){
   if(now===null||!Number.isFinite(now))return 'none';
   const gain=prior===null||!Number.isFinite(prior)?0:lower?prior-now:now-prior;
-  if(gain>=.05)return 'up';
-  return (lower?now<=target:now>=target)?'met':'short';
+  if(gain>=.05&&fmt(now)!==fmt(prior))return 'up';
+  return fmt(now)===fmt(target)||(lower?now<=target:now>=target)?'met':'short';
 }
-// The value as a bar with a mark at its target. The mark can be passed, so a bar over a limit is seen at once.
-function reportBar(now,target,fmt,scale=1.15*Math.max(now??0,target)||1){
-  const at=100*target/scale;
-  const box=element('div',undefined,'goal-bar'),track=element('span',undefined,'goal-track'),fill=element('span'),mark=element('i'),label=element('small',fmt(target));
-  fill.style.width=100*(now??0)/scale+'%';mark.style.left=at+'%';
-  label.style.left=at+'%';label.style.transform='translateX(-'+at+'%)';   // stays inside the tile at both ends
-  track.append(fill,mark);box.append(track,label);return box;
+// Bars on one scale, one for each [name, value], with a mark at the target across all of them.
+function reportBar(values,target,scale,caption){
+  const box=element('div',undefined,'goal-bar'),plot=element('div',undefined,'goal-plot'),mark=element('i'),at=100*target/scale;
+  for(const [name,value] of values){
+    const track=element('span',undefined,'goal-track'),fill=element('span');
+    fill.style.width=100*Math.min(1,value/scale)+'%';track.append(fill);plot.append(track);
+    if(name)box.append(element('span',name,'goal-name'));
+  }
+  mark.style.left=at+'%';plot.append(mark);box.append(plot);
+  if(caption){
+    const label=element('small',caption);
+    label.style.left=at+'%';label.style.transform='translateX(-'+at+'%)';   // stays inside the tile at both ends
+    plot.append(label);
+  }
+  return box;
 }
 function reportTile(root,{label,now,prior,all,target,lower,fmt,hint}){
-  const status=reportStatus(now,prior,target,lower);
-  const tile=element('div',undefined,'exec-tile '+status),top=element('div',undefined,'exec-tile-top'),bar=reportBar(now,target,fmt);
-  top.append(element('span',label,'exec-tile-label'),element('span',{up:'Improved',met:'On target',short:'Short',none:'No data'}[status],'exec-badge'));
+  const status=reportStatus(now,prior,target,lower,fmt),known=prior!==null&&Number.isFinite(prior);
+  const tile=element('div',undefined,'exec-tile '+status),top=element('div',undefined,'exec-tile-top'),value=element('div',undefined,'exec-now');
+  const bar=reportBar(known?[['Now',now??0],['Before',prior]]:[['Now',now??0]],target,1.15*Math.max(now??0,known?prior:0,target)||1,(lower?'Limit ':'Target ')+fmt(target));
+  top.append(element('span',label,'exec-tile-label'),element('span',{up:'Improved',met:lower?'Within limit':'On target',short:lower?'Over limit':'Short',none:'No data'}[status],'exec-badge'));
+  value.append(element('strong',fmt(now),'exec-value'));
+  if(known)value.append(element('span','before '+fmt(prior).replace(/ h\/.*/,''),'small'));
   const words=label+(hint?' ('+hint+')':'')+': '+fmt(now)+'. Target: '+(lower?'at most ':'at least ')+fmt(target)+'. Period before: '+fmt(prior)+'. All data: '+fmt(all)+'.';
   bar.setAttribute('role','img');bar.setAttribute('aria-label',words);tile.title=words;
-  tile.append(top,element('strong',fmt(now),'exec-value'),bar);
+  tile.append(top,value,bar);
   root.append(tile);
 }
 function renderExecutiveReport(span){
@@ -2646,9 +2658,9 @@ function renderExecutiveReport(span){
   const kr=(label,k,fmt,lower)=>{
     const now=m[k][0],start=b(k),target=T[k];
     let p=now===null?0:lower?(start-now)/Math.max(1e-6,start-target):(now-start)/Math.max(1e-6,target-start);
-    if((lower&&now<=target)||(!lower&&now>=target))p=1;
+    if((lower&&now<=target)||(!lower&&now>=target)||fmt(now)===fmt(target))p=1;   // as shown: 2.2 of 2.2 is done
     p=Math.max(0,Math.min(1,p));
-    return {label,start:fmt(start),target:fmt(target),words:label+': '+fmt(now)+' now, from '+fmt(start)+' at the start to '+fmt(target)+' as the target',p};
+    return {label,now:fmt(now),start:fmt(start),target:fmt(target),words:label+': '+fmt(now)+' now, from '+fmt(start)+' at the start to '+fmt(target)+' as the target',p};
   };
   const okrs=[
     {o:'Reclaim time from screens',krs:[kr('Screens + gaming','screen',hFmt,true),kr('Gaming','gaming',hFmt,true),kr('Screens after 23:00','late',reportPct,true)]},
@@ -2663,9 +2675,10 @@ function renderExecutiveReport(span){
     for(const k of okr.krs){
       const row=element('div',undefined,'exec-kr');
       const bar=element('span',undefined,'exec-bar');const fill=element('span');fill.style.width=Math.round(k.p*100)+'%';bar.append(fill);
-      const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span',k.start),element('span',k.target));
+      const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span','start '+k.start),element('span','target '+k.target));
+      const top=element('span',undefined,'exec-kr-top');top.append(element('span',k.label,'exec-kr-label'),element('span','now '+k.now,'exec-kr-label'));
       bar.setAttribute('role','img');bar.setAttribute('aria-label',k.words);row.title=k.words;
-      row.append(element('span',k.label,'exec-kr-label'),bar,ends);
+      row.append(top,bar,ends);
       box.append(row);
     }
     okrRoot.append(box);
@@ -2735,7 +2748,7 @@ function renderFocus(m,T,span){
   if(!(gain>=.5))return;
   const head=element('h2','Your one focus ');head.id='execFocusTitle';head.append(element('span','next 30 days','small'));
   const line=element('p',undefined,'focus-line');
-  line.append(element('strong',metric.name),element('span',metricText(metric,now)+' → '+metricText(metric,target)),element('b','about +'+Math.round(gain)+' rating points a day'));
+  line.append(element('strong',metric.name),element('span',(metric.lower?'Cut from ':'Raise from ')+metricText(metric,now)+' to '+metricText(metric,target)),element('b','about +'+Math.round(gain)+' rating points a day'));
   box.replaceChildren(head,line,element('p',metric.step+' The points are an estimate from your '+integers.format(days.length)+' rated days.','small'));
   box.hidden=false;
 }
@@ -2817,14 +2830,15 @@ function renderDrivers(end){
     const known=recent.filter(d=>Number.isFinite(factor.value(d))),count=known.filter(d=>factor.value(d)>=side.high).length;
     if(!known.length)return item;
     const step=Math.max(2,Math.round(known.length/8)),aim=up?Math.min(known.length,count+step):Math.max(0,count-step);
-    const bar=reportBar(count,aim,days=>days+' days',known.length),words=count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.');
+    const bar=reportBar([[null,count]],aim,known.length),words=count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.');
     bar.dataset.sign=up?'more':'less';bar.setAttribute('role','img');bar.setAttribute('aria-label',words);item.title=words;
-    item.append(bar);return item;
+    const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span',count+' of '+known.length+' days'),element('span',aim===count?'keep it':'try '+aim));
+    item.append(bar,ends);return item;
   };
   const none=()=>[element('li','No clear link yet.','small')];
   $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none()));
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
-  $('driverNote').textContent='The bar shows your last '+recent.length+' days, and the mark is the number to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
+  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
 }
 function renderInsights(){
   const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
