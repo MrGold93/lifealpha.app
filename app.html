@@ -1742,21 +1742,67 @@ function refreshEntryChange(saved,message){
   status.classList.toggle('entry-storage-error',!saved);
   status.textContent=saved?message:message+' Browser storage is unavailable. This edit will be lost when the page closes.';
 }
+// How many letters to add, drop, change or swap to get from one text to the other.
+function editDistance(a,b){
+  let older=[],previous=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){
+    const row=[i];
+    for(let j=1;j<=b.length;j++){
+      row[j]=Math.min(previous[j]+1,row[j-1]+1,previous[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],older[j-2]+1);
+    }
+    older=previous;previous=row;
+  }
+  return previous[b.length];
+}
+// Other words people look for, per activity.
+const otherWords={
+  Mindset:'meditation journal gratitude breathing',"Learning / research":'study course school lecture',Work:'job office meeting email',Sport:'gym workout exercise running training fitness football swimming',
+  Reading:'book',Creation:'writing design building project',Family:'kids children parents',Love:'partner date wife husband',Nature:'walk hiking park garden',Gaming:'console playstation xbox',
+  'Screen activity':'tv youtube netflix movie series phone scrolling internet',Socialising:'friends party visit',Music:'guitar piano singing concert',Sleep:'nap bed rest',
+  Meals:'food eating breakfast lunch dinner cooking snack',Errands:'shopping groceries cleaning chores laundry',Driving:'car commute travel bus train',Preparation:'shower dressing packing planning'
+};
+// The one activity whose name is closest to what was typed, or none when nothing comes near.
+function closestActivity(term){
+  const words=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
+  // 0: the same, 1: nothing in common. A word that is still being typed is compared with the start of the name.
+  const apart=(typed,name)=>Math.min(...[name.length,typed.length,typed.length+1].map(length=>{
+    const part=name.slice(0,length);return editDistance(typed,part)/Math.max(typed.length,part.length)+(part===name?0:.01);
+  }));
+  const typed=words(term);
+  if(typed.join('').length<2)return null;
+  let best=null,least=.5;
+  for(const a of activities){
+    if(a.deleted)continue;
+    const name=words(a.name);
+    if(!name.length)continue;
+    const each=typed.map(word=>Math.min(...name.map(part=>apart(word,part))));
+    const others=words(otherWords[a.name]??'').map(word=>apart(typed.join(''),word)+.02); // the name itself comes first
+    const score=Math.min(apart(typed.join(''),name.join('')),each.reduce((sum,value)=>sum+value,0)/each.length,...others);
+    if(score<least){best=a;least=score;}
+  }
+  return best;
+}
 function renderActivityOptions(){
   const term=$('activitySearch').value.trim().toLowerCase();
   const root=$('activityOptions');root.replaceChildren();
-  for(const group of groups){
-    const matches=activities.filter(a=>!a.deleted&&a.group===group&&(a.code+' '+a.name).toLowerCase().includes(term));
-    if(!matches.length)continue;
-    root.append(element('h3',group.name,'picker-group'));
-    for(const a of matches){
+  const add=(title,list)=>{
+    root.append(element('h3',title,'picker-group'));
+    for(const a of list){
       const pick=button(undefined,'picker-option',()=>applySelection(String.fromCharCode(65+activities.indexOf(a))));
       const code=element('span',a.code,'activity-code');
       code.style.setProperty('--shade',a.pale);
       pick.append(code,a.name);root.append(pick);
     }
+  };
+  for(const group of groups){
+    const matches=activities.filter(a=>!a.deleted&&a.group===group&&(a.code+' '+a.name).toLowerCase().includes(term));
+    if(matches.length)add(group.name,matches);
   }
-  if(!root.children.length)root.append(element('p','No matching activities.','small picker-empty'));
+  if(root.children.length)return;
+  const closest=closestActivity(term);
+  if(closest)add('Did you mean',[closest]);
+  else root.append(element('p','No matching activities.','small picker-empty'));
 }
 function openActivityPicker(){
   const slots=selectedSlots(),day=daySlots(entryDay);
