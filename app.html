@@ -216,6 +216,11 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.balance-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 30px;align-items:center;margin-bottom:16px}.balance-number strong{font:400 58px/1 Georgia,serif;letter-spacing:-.04em}.balance-number small{display:block;color:var(--muted)}.balance-number b{color:#1d6a40}.balance-number b[data-up=false]{color:#a84f22}body[data-theme=dark] .balance-number b{color:#8fe3b2}body[data-theme=dark] .balance-number b[data-up=false]{color:#ffb48a}
+.balance-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 26px}.balance-parts div{display:grid;grid-template-columns:92px 1fr 40px;gap:10px;align-items:center;font-size:13px}.balance-parts i{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.balance-parts u{display:block;height:100%;border-radius:9px;background:#479979}.balance-parts b{text-align:right}
+.week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.balance-more{margin-top:12px}.balance-more summary{cursor:pointer;font-weight:600}.balance-weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}.balance-weights label{display:grid;gap:4px;font-size:13px}.balance-weights input{width:100%;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+@media(max-width:740px){.balance-top{grid-template-columns:1fr}.week-columns div:nth-child(-n+6){display:none}.week-columns{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
@@ -610,6 +615,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
       <p class="small" id="driverNote"></p>
     </section>
+    <section class="exec-block" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
+      <h2 id="balanceTitle">Balance score <span class="small">last 7 days against your goals · more than a goal adds nothing</span></h2>
+      <div class="balance-top" id="balanceScore"></div><div class="week-columns" id="balanceWeeks" role="img"></div>
+      <details class="balance-more"><summary>What counts how much</summary><p class="small">Unlike the daily rating, sleep counts for you here, up to your goal. Parts without data don't count, and the others share their weight.</p>
+      <form id="balanceForm"><div id="balanceWeights" class="balance-weights"></div><div class="buttons"><button class="btn primary" type="submit">Save weights</button><button class="btn" type="button" id="balanceUsual">Usual weights</button><span class="small" id="balanceStatus" role="status"></span></div></form></details>
+    </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
@@ -738,6 +749,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <h3>What stands apart from it</h3>
   <dl><div><dt>XP and level</dt><dd>How much you log, plus your discipline points. Never how good the day was. No rating, challenge or badge changes your XP.</dd></div>
   <div><dt>Discipline</dt><dd>J.R. + Focus + N.R. You enter J.R. and N.R. yourself. Focus is 5 points for each half hour of Work or Creation.</dd></div>
+  <div><dt>Balance score</dt><dd>Your last 7 days against your own goals in six areas, from 0 to 100. Each area stops at its goal, so less sleep or more work than planned never raises it.</dd></div>
   <div><dt>Goals graph</dt><dd>Your average of 14 days against each goal. The edge is 100% of the goal.</dd></div>
   <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
   <h3>How many days it takes</h3>
@@ -754,6 +766,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="celebrations.js"></script>
 <script src="drivers.js"></script>
 <script src="merge.js"></script>
+<script src="balance.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -834,6 +847,7 @@ let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
+let balanceWeights=null;   // how much each part of the balance score counts, or null for the usual shares
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
 const catalogueEdits=Object.create(null);
@@ -904,6 +918,7 @@ try{
     const name=stored?.groupNames?.[group.key];
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
+  balanceWeights=window.lifeBalance.readWeights(stored?.balanceWeights);
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===3&&
@@ -946,7 +961,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,balanceWeights,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -3033,6 +3048,7 @@ function renderInsights(){
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
+  window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   progress.renderWeek(asOf);
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
@@ -3889,6 +3905,29 @@ const progress=window.createProgress({
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
 window.currentRank=()=>progress.rank();
+// What the parts of Insights and Goals in their own files (balance.js and so on) may read of the ledger.
+let factRows=null,factSource=null;
+const lifeFacts={
+  // One row for every fully logged day up to `end`, with hours per activity code in `h`.
+  rows(end=Infinity){
+    if(factSource!==currentDays){
+      const discipline=focusRows();factSource=currentDays;
+      factRows=complete.map(row=>{
+        const day=row[0],h={};
+        activities.forEach((a,i)=>{h[a.id]=(row[i+2]??0)/2;});
+        return {...behaviourDay(day),h,work:h['1.03']+h['1.06'],family:h['2.01'],sport:h['1.04'],reading:h['1.05'],learning:h['1.02'],screens:h['2.04']+h['2.05'],
+          rating:dailyRatings.get(day).score,discipline:discipline.get(day)?.total??null};
+      });
+    }
+    return factRows.filter(row=>row.day<=end);
+  },
+  activities,daySlots,fmt,iso,date,parse,today:localToday,points:a=>excelWeight(a)?.points??0,
+  goal:key=>progress.goalFor(key),sleepGoal:()=>progress.sleepGoal(),disciplineGoal:()=>progress.disciplineGoal(),
+  // These belong to updates of their own, so they can be missing.
+  energy:day=>typeof energy==='undefined'?null:energy[day]?.[0]??null,
+  priorities:day=>typeof priorities==='undefined'?[]:(priorities[day]??[]).filter(Boolean),
+  dayOff:day=>typeof dayTypes!=='undefined'&&Object.hasOwn(dayTypes,day)
+};
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
 window.welcome=()=>progress.welcome();
@@ -4507,7 +4546,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
