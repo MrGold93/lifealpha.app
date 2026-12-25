@@ -220,6 +220,10 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 /* Without an account there is nothing to log out of, back up or import into. */
 body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
 @media(max-width:520px){.demo-bar{flex-wrap:wrap}}
+.summary-head .how-open{margin-top:12px}@media print{.how-open{display:none}}
+#howDialog{width:620px}#howTitle:focus{outline:0}#howDialog h3{margin:20px 0 6px;font-size:15px}#howDialog p{margin:6px 0}#howDialog h2+p{margin-top:10px}#howDialog dl{margin:0}#howDialog dl div{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line)}#howDialog dt{font-weight:650}#howDialog dd{margin:0}
+.how-tree{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 0;padding:0;list-style:none}.how-tree li{padding:10px;border:1px solid var(--line);border-radius:10px;text-align:center}.how-tree li:first-child{border:2px solid var(--green)}.how-tree :is(b,span){display:block}.how-tree span{color:var(--muted);font-size:12px}
+@media(max-width:520px){.how-tree{grid-template-columns:1fr 1fr}#howDialog dl div{grid-template-columns:1fr}}
 body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}body.loading #loadScreen{display:grid;min-height:100vh;place-items:center;background:var(--side);color:#d4e3d8;font-size:14px}
 #loadScreen .box{display:grid;justify-items:center;gap:14px}#loadScreen .brandmark{width:42px;height:42px}
 
@@ -579,6 +583,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div id="summaryCharacter"></div>
   <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
     <h1 id="execHeadline" aria-live="polite"></h1><p class="small" id="execScope"></p>
+    <button type="button" class="btn how-open">How it is calculated</button>
   </header>
   <section class="exec-block" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
   <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
@@ -627,7 +632,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 </div>
 
 <div id="ratingsView" hidden>
-  <header class="hero"><div><h1>Daily ratings</h1></div><a class="btn entry-link" href="#weekdayRatings">Weekday averages</a></header>
+  <header class="hero"><div><h1>Daily ratings</h1></div><div class="buttons"><button type="button" class="btn how-open">How it is calculated</button><a class="btn entry-link" href="#weekdayRatings">Weekday averages</a></div></header>
   <div class="stack">
   <section class="card" aria-labelledby="dailyRatingsChartTitle">
     <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNote"></p></div><label>Chart period <select id="dailyRatingsChartPeriod"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
@@ -718,6 +723,27 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   </div>
 </dialog>
 <dialog id="versionsDialog" aria-labelledby="versionsTitle"><div class="dialog-inner"><h2 id="versionsTitle">Versions</h2><p class="small" id="versionsNote"></p><ul id="versionList"></ul><div class="dialog-footer"><button class="btn primary" type="button" id="closeVersions">Close</button></div></div></dialog>
+<dialog id="howDialog" aria-labelledby="howTitle"><div class="dialog-inner"><h2 id="howTitle" tabindex="-1" autofocus>How it is calculated</h2>
+  <p>One number leads: the <b>daily rating</b>. Rank and overall score are averages of it, so they never tell a different story.</p>
+  <ol class="how-tree"><li><b>Daily rating</b><span>one full day</span></li><li><b>7 days</b><span>the line in the graphs</span></li><li><b>Rank</b><span>14 days</span></li><li><b>Overall</b><span>90 days</span></li></ol>
+  <h3>Daily rating</h3>
+  <p>A day starts at 100%. Each of its 48 half hours can move it by 100 ÷ 48 = 2.1 points:</p>
+  <dl id="howPoints"></dl>
+  <p id="howExample"></p>
+  <h3>What stands apart from it</h3>
+  <dl><div><dt>XP and level</dt><dd>How much you log, plus your discipline points. Never how good the day was. No rating, challenge or badge changes your XP.</dd></div>
+  <div><dt>Discipline</dt><dd>J.R. + Focus + N.R. You enter J.R. and N.R. yourself. Focus is 5 points for each half hour of Work or Creation.</dd></div>
+  <div><dt>Goals graph</dt><dd>Your average of 14 days against each goal. The edge is 100% of the goal.</dd></div>
+  <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
+  <h3>How many days it takes</h3>
+  <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
+  <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
+  <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
+  <div><dt>Sleep and rating</dt><dd>30 days for each hour of sleep shown.</dd></div>
+  <div><dt>Your data now</dt><dd id="howDays"></dd></div></dl>
+  <h3>What it can't tell you</h3>
+  <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
+  <div class="dialog-footer"><button class="btn primary" type="button" id="closeHow">Close</button></div></div></dialog>
 <dialog id="checkinDialog" aria-label="Daily input" tabindex="-1"><div class="dialog-inner"><button class="checkin-close" type="button" id="closeCheckin" aria-label="Close">×</button><div id="checkinBody"></div><div class="checkin-mute"><small id="muteNote" role="status"></small><button class="btn" type="button" id="muteCheckin"></button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
@@ -2871,8 +2897,22 @@ function renderDrivers(end){
   const none=()=>[element('li','No clear link yet.','small')];
   $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none()));
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
-  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days.';
+  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+// ---------- how it is calculated ----------
+// The lists of activities come from the catalogue, and the example is rated by the same function as every day.
+function showCalculation(){
+  const named=points=>activities.filter(a=>!a.deleted&&Math.sign(originalRatingPoints(a))===points).map(a=>a.name).join(', ')||'None';
+  $('howPoints').replaceChildren(...[['+2.1 each',named(1)],['−2.1 each',named(-1)],['No change',named(0)]].map(([label,names])=>{
+    const row=element('div');row.append(element('dt',label),element('dd',names));return row;
+  }));
+  const day={'3.01':16,'1.03':18,'2.05':4,'4.01':10},rated=rateDay([0,1,...activities.map(a=>day[a.id]??0)]);
+  $('howExample').textContent='Example: 9 h of work, 8 h of sleep, 2 h of screens and 5 h of meals. 100 + (18 − 16 − 4) × 2.1 = '+ratingText(rated.score)+'.';
+  $('howDays').textContent=integers.format(complete.length)+' fully logged '+(complete.length===1?'day':'days');
+  $('howDialog').showModal();
+}
+for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
+$('closeHow').addEventListener('click',()=>$('howDialog').close());
 function renderInsights(){
   const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
   const dateBox=$('insightDate');
