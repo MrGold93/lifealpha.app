@@ -10,16 +10,16 @@
 :root{--ink:#172820;--muted:#56675e;--paper:#f5f6f0;--card:#fff;--line:#dce4da;--green:#24664e}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,sans-serif}
 .wrap{width:min(100% - 40px,760px);margin-inline:auto}a{color:var(--green)}
-header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;justify-content:space-between}header select{padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}header a{display:flex;align-items:center;gap:10px;height:64px;color:var(--ink);font:22px Georgia,serif;letter-spacing:-.03em;text-decoration:none}
+header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;justify-content:space-between}header a{display:flex;align-items:center;gap:10px;height:64px;color:var(--ink);font:22px Georgia,serif;letter-spacing:-.03em;text-decoration:none}
 .mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#cce7b3;color:#183626}.mark svg{width:20px}
 h1{margin:48px 0 12px;font:400 clamp(34px,6vw,52px)/1.05 Georgia,serif;letter-spacing:-.05em}h2{margin:36px 0 8px;font-size:19px}p,ul{margin:0 0 12px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}thead th{font-size:13px;color:var(--muted)}
 footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:13px}
-@media(max-width:520px){th,td{padding:8px 10px;font-size:14px}}
+@media(max-width:520px){th,td{padding:8px 7px;font-size:14px}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a href="./?home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a><select data-language aria-label="Language"></select></div></header>
+<header><div class="wrap"><a href="./?home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a><button type="button" data-language title="Language"></button></div></header>
 <main class="wrap">
   <h1>What happens with your data</h1>
   <p>LifeAlpha stores what you log, so that you can open it on every device. This page says what is stored, who can see it, and where the limits are.</p>

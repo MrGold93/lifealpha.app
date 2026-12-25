@@ -8,12 +8,15 @@
 // "English @@ selector => translation" is for a text that means something else inside that element.
 // Texts of the person (names, notes) stay as they are: mark their element with translate="no".
 //
-// To add a language: add it to `languages`, and write its file. The pages need no change.
+// To add a language: add it to `languages` with its flag, and write its file. The pages need no change.
 window.lifeLanguage = (() => {
 'use strict'
 const languages = {
-  en: { name: 'English' },
-  sl: { name: 'Slovenščina', plurals: ['one', 'two', 'few', 'other'] }
+  en: { name: 'English', flag: '<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3.5" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/>' },
+  sl: { name: 'Slovenščina', plurals: ['one', 'two', 'few', 'other'], flag: '<path fill="#fff" d="M0 0h60v40H0z"/><path fill="#005da4" d="M0 13.3h60V40H0z"/><path fill="#ed1c24" d="M0 26.7h60V40H0z"/><path fill="#005da4" stroke="#ed1c24" stroke-width="1.5" d="M10 7h13v10q0 7-6.5 10Q10 24 10 17z"/><path fill="#fff" d="M11.2 19l2.4-3.5 1 1 1.9-3.5 1.9 3.5 1-1 2.4 3.5q-1.3 4-5.3 6-4-2-5.3-6z"/><path fill="#ffdd00" d="M13.6 9h1.5v1.5h-1.5zM17.9 9h1.5v1.5h-1.5zM15.750 11h1.5v1.5h-1.5z"/>' },
+  de: { name: 'Deutsch', plurals: ['one', 'other'], flag: '<path d="M0 0h60v13.4H0z"/><path fill="#d00" d="M0 13.3h60v13.4H0z"/><path fill="#ffce00" d="M0 26.7h60V40H0z"/>' },
+  es: { name: 'Español', plurals: ['one', 'other'], flag: '<path fill="#aa151b" d="M0 0h60v40H0z"/><path fill="#f1bf00" d="M0 10h60v20H0z"/><path fill="#aa151b" d="M14 15h9v6q0 4-4.5 5-4.5-1-4.5-5z"/><path fill="#aa151b" d="M15 12h7v2h-7zM10.5 14h2v12h-2zM24.5 14h2v12h-2z"/>' },
+  fr: { name: 'Français', plurals: ['one', 'other'], flag: '<path fill="#fff" d="M0 0h60v40H0z"/><path fill="#002654" d="M0 0h20v40H0z"/><path fill="#ce1126" d="M40 0h20v40H40z"/>' }
 }
 const KEY = 'lifealpha-language', NEW = 'lifealpha-language-new'   // NEW: chosen here, and not yet saved in the account
 const read = key => { try { return localStorage.getItem(key) } catch { return null } }
@@ -220,13 +223,13 @@ async function show(language) {
     each(document.documentElement, showText, showAttribute)
     observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES })
   }
-  for (const picker of document.querySelectorAll('select[data-language]')) picker.value = code
+  markPickers()
   dispatchEvent(new Event('resize'))   // charts draw their texts again
 }
 let saveToAccount = null
 async function choose(language) {
   if (!known(language)) return
-  try { await show(language) } catch (error) { console.warn('Language not loaded', error); for (const picker of document.querySelectorAll('select[data-language]')) picker.value = code; return }
+  try { await show(language) } catch (error) { console.warn('Language not loaded', error); return }
   write(KEY, language); write(NEW, '1')
   await toAccount()
 }
@@ -242,13 +245,64 @@ async function useAccount(language, save) {
   write(KEY, language)
   try { await show(language) } catch (error) { console.warn('Language not loaded', error) }
 }
-// Every <select data-language> becomes a choice of language.
+// Every <button data-language> shows the flag and name of the language, and opens the list of languages.
+// The flags are drawn here: Windows shows no flags for the flag emoji.
+const STYLE = `
+[data-language],.language-menu button{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:14px;color:inherit;cursor:pointer}
+[data-language]{min-height:36px;padding:4px 10px;border:1px solid var(--line,#ccd5cf);border-radius:9px;background:var(--card,#fff)}
+[data-language]::after{content:"";width:6px;height:6px;margin:-3px 2px 0;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.language-flag{flex:none;width:24px;height:16px;border-radius:3px;box-shadow:0 0 0 1px #0003}
+.language-menu{position:fixed;z-index:9999;display:grid;gap:2px;min-width:180px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;padding:6px;border:1px solid var(--line,#ccd5cf);border-radius:12px;background:var(--card,#fff);color:var(--ink,#17231d);box-shadow:0 12px 32px #0003}
+.language-menu button{min-height:42px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:left}
+.language-menu button:hover,.language-menu button:focus-visible{background:color-mix(in srgb,currentColor 9%,transparent)}
+.language-menu [aria-checked=true]{font-weight:700}
+.language-menu [aria-checked=true]::after{content:"✓";margin-left:auto}
+@media(max-width:520px){header [data-language]{padding:4px 7px}header [data-language] .language-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header [data-language]::after{display:none}}`
+function flagAndName(value) {
+  const flag = new Image(), name = document.createElement('span')
+  flag.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">' + languages[value].flag + '</svg>')
+  flag.alt = ''; flag.className = 'language-flag'
+  name.textContent = languages[value].name; name.className = 'language-name'; name.lang = value; name.setAttribute('translate', 'no')
+  return [flag, name]
+}
+function markPickers() {
+  for (const picker of document.querySelectorAll('[data-language]')) { picker.replaceChildren(...flagAndName(code)); picker.dataset.language = code }
+}
+let closeMenu = null
+function openMenu(picker) {
+  const menu = document.createElement('div'), stop = new AbortController(), signal = stop.signal
+  menu.className = 'language-menu'; menu.setAttribute('role', 'menu')
+  menu.append(...Object.keys(languages).map(value => {
+    const item = document.createElement('button')
+    item.type = 'button'; item.value = value; item.setAttribute('role', 'menuitemradio'); item.setAttribute('aria-checked', value === code)
+    item.append(...flagAndName(value))
+    item.addEventListener('click', () => { closeMenu(true); choose(value) })
+    return item
+  }))
+  closeMenu = focus => { closeMenu = null; stop.abort(); menu.remove(); picker.setAttribute('aria-expanded', 'false'); if (focus) picker.focus() }
+  document.body.append(menu); picker.setAttribute('aria-expanded', 'true')
+  const box = picker.getBoundingClientRect(), below = box.bottom + 6
+  menu.style.left = Math.max(8, Math.min(box.left, innerWidth - menu.offsetWidth - 8)) + 'px'
+  menu.style.top = Math.max(8, below + menu.offsetHeight > innerHeight - 8 ? box.top - menu.offsetHeight - 6 : below) + 'px'
+  menu.querySelector('[aria-checked=true]').focus({ preventScroll: true })
+  menu.addEventListener('keydown', event => {
+    const items = [...menu.children], at = items.indexOf(document.activeElement)
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[event.key]
+    if (to !== undefined) { event.preventDefault(); items.at(to % items.length).focus() }
+    else if (event.key === 'Escape' || event.key === 'Tab') { event.stopPropagation(); if (event.key === 'Escape') event.preventDefault(); closeMenu(true) }
+  })
+  document.addEventListener('pointerdown', event => { if (!menu.contains(event.target) && !picker.contains(event.target)) closeMenu() }, { signal, capture: true })
+  addEventListener('scroll', event => { if (event.target !== menu) closeMenu() }, { signal, capture: true })
+  addEventListener('resize', () => closeMenu(), { signal })
+}
 function pickers() {
-  for (const picker of document.querySelectorAll('select[data-language]')) {
-    picker.setAttribute('translate', 'no')
-    picker.replaceChildren(...Object.entries(languages).map(([value, { name }]) => { const option = new Option(name, value); option.lang = value; return option }))
-    picker.value = code
-    picker.addEventListener('change', () => choose(picker.value))
+  const style = document.createElement('style')
+  style.textContent = STYLE
+  document.head.prepend(style)
+  markPickers()
+  for (const picker of document.querySelectorAll('[data-language]')) {
+    picker.setAttribute('aria-haspopup', 'menu'); picker.setAttribute('aria-expanded', 'false')
+    picker.addEventListener('click', () => { if (closeMenu) closeMenu(true); else openMenu(picker) })
   }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pickers); else pickers()
