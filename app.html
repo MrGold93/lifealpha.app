@@ -263,8 +263,6 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
-.week-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;text-align:center;font-size:12px}.week-bars b{display:block;margin-bottom:4px}.week-bars span{display:flex;align-items:end;height:72px;border-radius:8px;background:var(--surface,#eef3ef);overflow:hidden}.week-bars i{display:block;width:100%;background:#479979}.week-bars small{display:block;margin-top:4px;color:var(--muted);white-space:nowrap;font-size:11px}
-.priorities{margin:12px 0;border:0;padding:0}.priorities legend{font-weight:700;padding:0;margin-bottom:6px}.priorities div{display:flex;align-items:center;gap:10px;margin-bottom:6px}.priorities input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#1f7a55}.priorities input[type=text]{flex:1;min-width:0;min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit}.priorities :checked+input{text-decoration:line-through;opacity:.7}
 .energy-graph{--morning:#d18a1a;--evening:#5b6bbf}.energy-graph svg{display:block;width:100%;height:auto;min-height:130px}.energy-graph line{stroke:var(--line)}.energy-graph text{fill:var(--muted);font-size:12px}.energy-graph path{fill:none;stroke-width:2.5;stroke-linejoin:round}.energy-graph path.energy-morning{stroke:var(--morning)}.energy-graph path.energy-evening{stroke:var(--evening)}.energy-graph circle.energy-morning{fill:var(--morning)}.energy-graph circle.energy-evening{fill:var(--evening)}
 .energy-key{display:flex;gap:18px;margin:0 0 6px;font-size:13px}.energy-key span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--morning)}.energy-key .energy-evening:before{background:var(--evening)}body[data-theme=dark] .energy-graph{--morning:#f0b04c;--evening:#9ba8f0}
 .energy-form{margin-top:16px}.energy-form h3{margin:0 0 8px;font-size:14.5px}
@@ -633,9 +631,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
       <p class="small" id="driverNote"></p>
     </section>
-    <section class="exec-block" id="priorityDetail" aria-labelledby="priorityTitle" hidden>
-      <h2 id="priorityTitle">Priorities done <span class="small" id="priorityScope"></span></h2><div class="week-bars" id="priorityWeeks" role="img"></div>
-    </section>
     <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
     </section>
@@ -874,7 +869,6 @@ let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
-const priorities={};   // day -> three of [done 0/1, text], or null for an empty line
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
@@ -950,13 +944,6 @@ try{
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
   }
-  for(const [key,list] of Object.entries(stored?.priorities??{})){
-    const day=Number(key);
-    if(!Number.isInteger(day)||String(day)!==key||day<minEntryDay||day>maxEntryDay||!Array.isArray(list)||list.length!==3)continue;
-    if(!list.every(item=>item===null||(Array.isArray(item)&&(item[0]===0||item[0]===1)&&typeof item[1]==='string')))continue;
-    // The words are kept for 120 days, the results for good. That way years of them take little room.
-    priorities[key]=list.map(item=>item&&[item[0],day<localToday()-120?'':item[1].slice(0,80)]);
-  }
   for(const [key,values] of Object.entries(stored?.energy??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===2&&
@@ -1004,7 +991,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,dayTypes,priorities,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -3069,24 +3056,6 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
-// The share of the priorities of each week that was done, for the eight weeks up to `end`.
-function renderPriorities(end){
-  const monday=end-(date(end).getUTCDay()+6)%7,weeks=Array.from({length:8},(_,i)=>{
-    const start=monday-7*(7-i),items=[];
-    for(let day=start;day<start+7&&day<=end;day++)items.push(...(priorities[day]??[]).filter(Boolean));
-    return {start,all:items.length,done:items.filter(([done])=>done).length};
-  });
-  const all=weeks.reduce((sum,w)=>sum+w.all,0),done=weeks.reduce((sum,w)=>sum+w.done,0);
-  $('priorityDetail').hidden=!all;
-  $('priorityScope').textContent=done+' of '+all+' in 8 weeks';
-  $('priorityWeeks').setAttribute('aria-label',weeks.map(w=>'Week of '+fmt(w.start)+': '+(w.all?w.done+' of '+w.all:'none')).join('. '));
-  $('priorityWeeks').replaceChildren(...weeks.map(w=>{
-    const column=element('div'),track=element('span'),fill=element('i');
-    fill.style.height=w.all?100*w.done/w.all+'%':0;track.append(fill);
-    column.append(element('b',w.all?Math.round(100*w.done/w.all)+'%':'–'),track,element('small',fmt(w.start).replace(/ \d{4}$/,'')));
-    column.title='Week of '+fmt(w.start)+': '+w.done+' of '+w.all+' done';return column;
-  }));
-}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
 function renderEnergy(end){
   const start=end-29,known=Object.entries(energy).map(([day,values])=>[Number(day),...values]).filter(([day])=>day<=end),shown=known.filter(([day])=>day>=start);
@@ -3183,7 +3152,6 @@ function renderInsights(){
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
-  renderPriorities(asOf);
   renderEnergy(asOf);
   renderDayBefore(asOf);
   progress.renderWeek(asOf);
@@ -4039,13 +4007,6 @@ const progress=window.createProgress({
     if(values[i]===cleanFocusValue(value))return;
     values[i]=cleanFocusValue(value);focusEdits[day]=values;focusFormDay=null;persistLedger();
   },
-  priorities:day=>priorities[day]??[null,null,null],
-  setPriority(day,i,done,text){
-    const list=[...(priorities[day]??[null,null,null])];
-    list[i]=text.trim()?[Number(done),text.trim().slice(0,80)]:null;
-    if(list.some(Boolean))priorities[day]=list;else delete priorities[day];
-    persistLedger();
-  },
   energy:day=>energy[day]??[null,null],
   setEnergy(day,i,value){
     const values=[...(energy[day]??[null,null])];values[i]=value;
@@ -4698,7 +4659,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTypes', 'priorities', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }

@@ -1959,31 +1959,6 @@ async def test_days_off(browser):
     check("no page errors (days off)", not errors, "; ".join(errors))
 
 
-async def test_priorities(browser):
-    """Three priorities a day: written, ticked, taken over to the next day, and counted per week."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "three@example.com")
-    async def reopen():
-        await p.wait_for_timeout(2800); await p.reload(); await p.wait_for_timeout(1500)
-        await check_in(p)
-    saved = lambda: p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).priorities")
-    text, tick = p.locator(".priorities input[type=text]"), p.locator(".priorities input[type=checkbox]")
-    await reopen(); check("priorities: an empty line cannot be ticked", await text.count() == 3 and await tick.first.is_disabled())
-    await text.nth(0).fill("Send the <offer>"); await text.nth(1).fill("Run"); await text.nth(2).click(); await tick.nth(1).check(); await reopen()
-    check("priorities: are kept, with what is done", await text.nth(0).input_value() == "Send the <offer>" and not await tick.nth(0).is_checked() and await tick.nth(1).is_checked(), str(await saved()))
-    await text.nth(1).fill(""); await text.nth(0).click()
-    check("priorities: clearing the words clears the line", list((await saved()).values()) == [[[0, "Send the <offer>"], None, None]], str(await saved()))
-    # Yesterday: one done, one open. Long ago: only the result stays.
-    await p.evaluate("""()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
-      s.slots={[t-1]:'N'.repeat(16)+'C'.repeat(32)};s.priorities={[t-1]:[[1,'Done'],[0,'Open'],null],[t-200]:[[1,'Old'],null,null],bad:[1]};s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""")
-    await reopen(); await p.click("#takeOver")
-    check("priorities: what was left open moves to today", await text.nth(0).input_value() == "Open" and not await p.locator("#takeOver").count())
-    kept = await saved(); check("priorities: old ones keep only their result", [[1, ""], None, None] in kept.values() and "bad" not in kept, str(kept))
-    await p.keyboard.press("Escape"); await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(700)
-    check("priorities: Insights counts them", await p.is_visible("#priorityDetail") and await p.locator("#priorityWeeks>div").count() == 8 and "1 of" in await p.inner_text("#priorityScope"), await p.inner_text("#priorityScope"))
-    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); await p.set_viewport_size({"width": 390, "height": 844}); await p.click("#openCheckin")
-    check("phone: the priorities fit", await p.evaluate("document.querySelector('#checkinDialog').scrollWidth<=document.querySelector('#checkinDialog').clientWidth+1"))
-    check("no page errors (priorities)", not errors, "; ".join(errors))
-
 
 async def test_energy(browser):
     """Morning and evening energy: two taps, kept, and shown in Insights with the sleep behind it."""
@@ -2091,7 +2066,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_priorities, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages):
+        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

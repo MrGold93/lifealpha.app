@@ -234,12 +234,6 @@ const shortDay = day => ledger.fmt(day).replace(/ \d{4}$/, '')
 // The Daily input pop-up: every step is one button, except that discipline is typed in here. N.R. is finished just before bed,
 // so it is the one of the day before. The Data page has the values of each day.  and the big button leads to the first open one.
 let shownScore = 0
-function prioritiesForm() {
-  const list = ledger.priorities(selected), left = ledger.priorities(selected - 1).filter(item => item && !item[0] && item[1])
-  const free = list.filter(item => !item).length, name = selected === today ? 'Top 3 for today' : 'Top 3 of ' + shortDay(selected)
-  return `<fieldset class="priorities"><legend>${name}</legend>${list.map((item, i) => `<div><input type="checkbox" data-priority="${i}" aria-label="Priority ${i + 1} done"${item?.[0] ? ' checked' : ''}${item ? '' : ' disabled'}><input type="text" maxlength="80" data-priority="${i}" aria-label="Priority ${i + 1}" placeholder="${['What matters most?', 'And then?', 'And then?'][i]}" value="${escapeText(item?.[1] ?? '')}"></div>`).join('')}
-  ${left.length && free === 3 ? `<button type="button" class="btn" id="takeOver">Take over ${left.length} open from ${selected === today ? 'yesterday' : shortDay(selected - 1)}</button>` : ''}</fieldset>`
-}
 // One tap each. The evening is entered the next day, like N.R.
 function energyForm() {
   const days = [[selected, 0, selected === today ? 'This morning' : 'Morning'], [selected - 1, 1, selected === today ? 'Yesterday evening' : 'Evening before']]
@@ -262,7 +256,6 @@ function daily(row) {
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
   <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)}${settings.plain ? '' : ` · ${score} of 100 XP`}</p><p>${ledger.dayOff(selected) ? 'Your streaks wait for you' : left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
   <label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
-  ${prioritiesForm()}
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
     <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
@@ -843,22 +836,6 @@ el('checkinDialog').addEventListener('change', event => {
   refresh()
   render()
   el('checkinKind').focus()
-})
-// Saved line by line, without drawing the pop-up again, so nobody loses their place while typing.
-el('checkinDialog').addEventListener('change', event => {
-  const i = event.target.dataset?.priority
-  if (i === undefined) return
-  const [done, text] = event.target.parentElement.children
-  ledger.setPriority(selected, Number(i), text.value.trim() && done.checked, text.value)
-  done.disabled = !text.value.trim()
-  if (done.disabled) done.checked = false
-  if (el('takeOver')) el('takeOver').hidden = true
-})
-el('checkinDialog').addEventListener('click', event => {
-  if (event.target.id !== 'takeOver') return
-  ledger.priorities(selected - 1).filter(item => item && !item[0] && item[1]).forEach(([, text], i) => ledger.setPriority(selected, i, false, text))
-  saveDiscipline()
-  render()
 })
 el('checkinDialog').addEventListener('click', event => {
   if (!event.target.dataset.energy) return
