@@ -379,14 +379,10 @@ function goalMetrics() {
     if (active(i)) axes.push(amount(name, mean(measured, key) * 60, areaWeek(i) * 60, 7, measured.length))
   })
   axes.unshift(amount('Work / Creation', mean(measured, 'workCreation') * 60, workWeek() * 60, 7, measured.length))
-  const daysMet = (name, met, perWeek, what) => {
-    const count = dates.filter(met).length, due = dates.length * perWeek / 7
-    return [name, Math.min(count, due), due, `${what} on ${count} of ${dates.length} days · Goal ${perWeek} ${perWeek === 1 ? 'day' : 'days'} a week`]
-  }
   // Every day with discipline values counts, a day with a negative total as 0. A day with nothing entered yet does not.
   const entered = day => focus.has(day) && (logged(day) > 0 || focus.get(day).values.some((value, i) => i !== 1 && value !== null))
   const pointsGoal = settings.star.disciplinePoints, points = mean(dates.filter(entered).map(day => ({ sum: Math.max(0, focus.get(day).total) })), 'sum')
-  axes.push(['Discipline', Math.min(points ?? 0, pointsGoal), points === null ? 0 : pointsGoal, (points === null ? '' : 'Avg ' + number(Math.round(points)) + ' points a day · ') + 'Goal ' + pointsGoal + ' points a day'], daysMet('Time log', day => logged(day) === FULL_DAY, settings.star.timeLog, 'All 48 slots'))
+  axes.push(['Discipline', Math.min(points ?? 0, pointsGoal), points === null ? 0 : pointsGoal, (points === null ? '' : 'Avg ' + number(Math.round(points)) + ' points a day · ') + 'Goal ' + pointsGoal + ' points a day'])
   return axes
 }
 // The average daily rating of the last 90 days, shown like the overall score on a player card.
@@ -402,8 +398,16 @@ function overallScore() {
   <div><b>Daily rating</b><small>${quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90'}</small>
   <div class="pg-ovr-stats">${stat(day, whole(rated?.rating ?? null))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`
 }
+// How far the graph can be trusted: a day that is not fully logged is missing from it. This says something about the data, not about the person,
+// so it stands beside the graph and not in it. The goal for it is on the Goals page.
+function dataQuality() {
+  const days = Math.min(14, Math.max(1, selected - ledger.first + 1)), open = selected === today && logged(today) < FULL_DAY ? 1 : 0   // today is not over yet
+  const due = Math.max(1, days - open), count = rows.filter(r => r.day > selected - days && r.day <= selected).length
+  const enough = count / due >= settings.star.timeLog / 7
+  return `<span class="pg-quality${enough ? '' : ' low'}" id="pgQuality" title="Data quality: ${count} of ${due} days have all 48 slots filled. ${enough ? 'The graph shows nearly the whole picture.' : 'The missing days are not in the graph.'}">${count} of ${due} days logged</span>`
+}
 function goalRadar() {
-  return `<section class="card" id="pgRadar"><h2 title="Last 14 days">Goals</h2>
+  return `<section class="card" id="pgRadar"><div class="heading"><h2 title="Last 14 days">Goals</h2>${dataQuality()}</div>
   <div class="pg-radar">${starGraph(goalMetrics())}
   ${overallScore()}</div></section>`
 }
@@ -875,7 +879,7 @@ function renderStarGoals() {
   el('starRows').innerHTML = [
     row('Work / Creation', perDay(workWeek()), field('starWork', 'Work / Creation', workWeek(), 'hours / week', 168, .5)), ...own, ...weekly,
     row('Discipline', 'J.R. + Focus + N.R., the average of a day', field('starDiscipline', 'Discipline', settings.star.disciplinePoints, 'points / day', 1000, 1)),
-    row('Time log', 'Days with all 48 slots filled', field('starTimeLog', 'Time log', settings.star.timeLog, 'days / week', 7, 1)),
+    row('Data quality', 'Days with all 48 slots filled. Not in the graph, shown beside it', field('starTimeLog', 'Data quality', settings.star.timeLog, 'days / week', 7, 1)),
     '<h3>Stay below</h3>', ...below
   ].join('')
   el('starStatus').textContent = ''

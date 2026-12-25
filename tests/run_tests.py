@@ -107,7 +107,7 @@ async def test_accounts(browser):
     check("homepage shows sign-in for visitors", await p.is_visible("#navOut"))
     check("creator line links to akorsic.com on the homepage", await p.evaluate("document.querySelector('footer a[href=\"https://akorsic.com\"]')?.textContent==='akorsic'"))
     check("homepage slot grid has 7 rows x 48 slots", await p.evaluate("document.querySelectorAll('#demoDays svg').length===7 && [...document.querySelectorAll('#demoDays svg')].every(s=>s.querySelectorAll('rect').length===48)"))
-    check("homepage shows the star graph", await p.evaluate("document.querySelectorAll('#homeStar circle').length") == 8)
+    check("homepage shows the star graph", await p.evaluate("document.querySelectorAll('#homeStar circle').length") == 7)
     check("homepage shows a rank badge", await p.locator("#homeRank svg").count() == 1 and await p.get_attribute("#homeRank", "title") in await p.evaluate("lifeRanks.ranks.map(r=>r.name)"))
     score = await p.evaluate("[document.querySelector('#homeOverall .pg-ovr strong').textContent,String(Math.round([...document.querySelectorAll('#homeRatings rect')].reduce((a,r)=>a+Number(r.getAttribute('height')),0)/90))]")
     check("homepage score is the average of the 90 ratings shown", score[0] == score[1], str(score))
@@ -594,16 +594,16 @@ async def test_star_goals(browser):
         return await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].map(n=>n.textContent)")
     same = lambda graph, rows: [t.split(" · ")[0] for t in graph] == rows
     await go("goals"); rows = await names(); graph = await points()
-    check("star goals: Goals lists every point of the graph, and the limits", len(rows) == 13 and same(graph, rows[:9]), f"{rows} {graph}")
+    check("star goals: Goals lists every point of the graph, and the limits", len(rows) == 13 and same(graph, rows[:8]) and rows[8] == "Data quality", f"{rows} {graph}")
     await go("goals"); await p.fill("#starWork", "20.5"); await p.fill("#starDiscipline", "120"); await p.fill("#starTimeLog", "6"); await p.fill("#starChallenge1", "56")
     await p.click("#starForm [type=submit]"); await p.wait_for_timeout(300)
     check("star goals: targets save", "Saved" in await p.inner_text("#starStatus") and "Goal 56.0 h a week" in await p.inner_text("#challengeRows"))
     await p.wait_for_timeout(3500); await p.reload(); await p.wait_for_timeout(1800)
     graph = await points(); text = "|".join(graph)
-    check("star goals: the graph uses them, also after a reload", all(t in text for t in ("Work / Creation · No data · Goal 20.5 h a week", "Discipline · No data · Goal 120 points a day", "Goal 6 days a week", "Goal 56.0 h a week", "Family · No data · Goal 14.0 h a week")), text)
+    check("star goals: the graph uses them, also after a reload", all(t in text for t in ("Work / Creation · No data · Goal 20.5 h a week", "Discipline · No data · Goal 120 points a day", "Goal 56.0 h a week", "Family · No data · Goal 14.0 h a week")), text)
     await go("goals"); await p.click("#addGoal"); await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.05"); await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
     rows = await names(); graph = await points()
-    check("star goals: own goals are listed too", rows.count("Reading") == 1 and "Sleep" in rows and [t.split(" · ")[0] for t in graph] == ["Work / Creation", "Reading", "Discipline", "Time log"], f"{rows} {graph}")
+    check("star goals: own goals are listed too", rows.count("Reading") == 1 and "Sleep" in rows and [t.split(" · ")[0] for t in graph] == ["Work / Creation", "Reading", "Discipline"], f"{rows} {graph}")
     await go("goals"); await p.click("#starRows [data-goal='0']")
     check("star goals: Edit opens that goal", await p.is_visible("#goalForm") and await p.input_value("#goalMinutes") == "45")
     await p.fill("#starGoal0", "7"); await p.click("#starForm [type=submit]"); await p.wait_for_timeout(200)
@@ -1185,9 +1185,8 @@ async def test_progress(browser):
     last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     async def after(days):
         await open_dates(p); await p.fill("#progressDay", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#progressDay", "change"); await p.wait_for_timeout(150)
-        log = await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].at(-1).textContent")
-        return log.split(" · ")[1], await p.inner_text("#pgOverall small >> nth=1")
-    check("goal balance: the graph covers 14 days", (await p.inner_text("#pgRadar")).split() == ["Goals"] + (await p.inner_text("#pgRadar .pg-radar")).split() and [(await after(n))[0] for n in (0, 13, 14)] == ["100%", "7%", "0%"], str([await after(n) for n in (0, 13, 14)]))
+        return (await p.inner_text("#pgQuality")).split(" days")[0], await p.inner_text("#pgOverall small >> nth=1")
+    check("goal balance: the graph covers 14 days", (await p.inner_text("#pgRadar")).split() == ["Goals"] + (await p.inner_text("#pgQuality")).split() + (await p.inner_text("#pgRadar .pg-radar")).split() and [(await after(n))[0] for n in (0, 13, 14)] == ["14 of 14", "1 of 14", "0 of 14"], str([await after(n) for n in (0, 13, 14)]))
     check("overall: covers 90 days", [(await after(n))[1] for n in (0, 89, 90)] == [f"90-day average · {min(SAMPLE_DAYS, 90)} complete", "90-day average · 1 complete", "No complete days in the last 90"], str([await after(n) for n in (0, 89, 90)]))
     await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     # Choices saved while the rating was a seventh challenge keep their values.
@@ -1552,13 +1551,33 @@ async def test_starting_setup(browser):
     check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
     check("no page errors (pasted setup)", not errors, "; ".join(errors))
 
+async def test_data_quality(browser):
+    """How complete the log is stands beside the star graph, not in it."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "quality@example.com")
+    async def fill(back):
+        """Fully log the days that lie this many days back."""
+        await p.evaluate("""back=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),now=new Date(),t=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
+          s.slots=Object.fromEntries(back.map(n=>[t-n,'N'.repeat(16)+'C'.repeat(32)]));s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", back)
+        await p.reload(); await p.wait_for_timeout(1800); await pick_day(p, "#progressToday")
+        return await p.inner_text("#pgQuality"), "low" in await p.get_attribute("#pgQuality", "class")
+    got = await fill(list(range(1, 21)))
+    check("quality: today does not count against the log while it is open", got == ("13 of 13 days logged", False), str(got))
+    got = await fill([1, 2, 5, 20])
+    check("quality: missing days are named", got == ("3 of 13 days logged", True), str(got))
+    names = [t.split(" · ")[0] for t in await p.evaluate("[...document.querySelectorAll('#pgRadar text title')].map(n=>n.textContent)")]
+    check("quality: the graph only has life areas", "Time log" not in names and "Sleep" in names and len(names) == 8, str(names))
+    await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300); await p.fill("#starTimeLog", "1"); await p.click("#starForm [type=submit]")
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
+    check("quality: the goal for it decides the colour", "low" not in await p.get_attribute("#pgQuality", "class"))
+    check("no page errors (quality)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
+        for test in (test_accounts, test_data_quality, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
