@@ -1562,6 +1562,31 @@ async def test_starting_setup(browser):
     check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
     check("no page errors (pasted setup)", not errors, "; ".join(errors))
 
+async def test_quotes(browser):
+    """A quote stands under a finding only when the days show that finding, and never twice."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "quotes@example.com")
+    async def log(linked):
+        # Late nights (sleep from 02:00 instead of 22:00) come before a day with less work, or before any day.
+        await p.evaluate("""linked=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;let x=11;const r=()=>(x=x*16807%2147483647)/2147483647;s.slots={};let late=false;
+          for(let i=400;i>=1;i--){const work=Math.round(12+r()*4-(linked&&late?5:0)),start=late?'O'.repeat(4)+'N'.repeat(12):'N'.repeat(16);late=r()<.5;const end=late?'':'N'.repeat(4);s.slots[t-i]=start+'C'.repeat(work)+'O'.repeat(48-start.length-work-end.length)+end}s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", linked)
+        await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#insights'"); await p.wait_for_timeout(900)
+        return await p.evaluate("[...document.querySelectorAll('.insight-quote')].map(q=>[q.querySelector('blockquote').textContent,q.closest('[data-finding]').dataset.finding,q.closest('article')?.querySelector('h3').textContent??''])")
+    found = await log(True)
+    check("quotes: early to bed stands below the bedtime graph", ["In bed before midnight +", "Bedtime and next-day productivity"] in [q[1:] for q in found if q[0].startswith("Early to bed")], str(found))
+    check("quotes: none stands there twice", len({q[0] for q in found}) == len(found), str(found))
+    await p.evaluate("window.dispatchEvent(new Event('beforeprint'));window.dispatchEvent(new Event('afterprint'))")
+    check("quotes: drawing the graphs again adds none", await p.locator(".insight-quote").count() == len(found))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the quotes fit", await p.evaluate("[...document.querySelectorAll('.insight-quote')].every(q=>q.scrollWidth<=q.clientWidth+1&&q.getBoundingClientRect().right<=innerWidth)"))
+    found = await log(False)
+    check("quotes: nothing about bedtime when the days do not show it", not any(q[0].startswith("Early to bed") for q in found), str(found))
+    app = (ROOT / "app.html").read_text(encoding="utf-8")
+    names = {"Discipline", *re.findall(r"\{name:'([^']+)',value:d=>", app), *re.findall(r'"name": "([^"]+)"', app[app.index("const DEFAULT_ACTIVITIES"):].split("\n")[0])}
+    keys = await p.evaluate("Object.entries(lifeQuotes.quotes).map(([key,[text,author,source]])=>[key.slice(0,-2),key.slice(-2),text&&author&&source.startsWith('https://')])")
+    check("quotes: every one belongs to a finding that exists, with author and source", keys and all(name in names and sign in (" +", " -") and ok for name, sign, ok in keys), str([k for k in keys if k[0] not in names]))
+    check("no page errors (quotes)", not errors, "; ".join(errors))
+
+
 async def test_closest_activity(browser):
     """The search for an activity suggests the closest one when nothing matches."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "closest@example.com")
@@ -1755,7 +1780,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_day_before, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_day_before, test_quotes, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
