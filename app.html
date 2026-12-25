@@ -216,6 +216,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}body.loading #loadScreen{display:grid;min-height:100vh;place-items:center;background:var(--side);color:#d4e3d8;font-size:14px}
 #loadScreen .box{display:grid;justify-items:center;gap:14px}#loadScreen .brandmark{width:42px;height:42px}
 
@@ -415,6 +416,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
       </div>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
+      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
@@ -1693,6 +1695,33 @@ function drawDisciplineCorrelation(){
     ctx.beginPath();ctx.moveTo(x(a),y(fit.predict(a)));ctx.lineTo(x(b),y(fit.predict(b)));ctx.stroke();
   }
 }
+// Most days look like another one. This fills the times that are still open with those of an earlier day, and never changes a time
+// that is logged. Today is only filled up to now, because the rest has not happened yet.
+function copiedDay(back){
+  const now=new Date(),today=localToday(),source=daySlots(entryDay-back);
+  const until=entryDay<today?48:entryDay>today?0:now.getHours()*2+Math.floor(now.getMinutes()/30);
+  const usable=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
+  return [...daySlots(entryDay)].map((c,i)=>c==='-'&&i<until&&usable(source[i])?source[i]:c).join('');
+}
+const copyButtons=[...document.querySelectorAll('.entry-copy button')];
+function renderCopies(){
+  for(const copy of copyButtons){
+    const back=Number(copy.dataset.back),name=fmt(entryDay-back);
+    const weekday=new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'}).format(date(entryDay-back));
+    copy.textContent=back===1?(entryDay===localToday()?'Yesterday':'The day before'):entryDay===localToday()?'Last '+weekday:weekday+' before';
+    copy.disabled=copiedDay(back)===daySlots(entryDay);
+    copy.title=copy.disabled?'Nothing to fill in from '+name:'Fill the open times with those of '+name;
+  }
+}
+for(const copy of copyButtons)copy.addEventListener('click',()=>{
+  const back=Number(copy.dataset.back),before=daySlots(entryDay),after=copiedDay(back);
+  if(after===before)return;   // time has passed since the button was drawn
+  const filled=[...after].filter((c,i)=>c!==before[i]).length;
+  clearSelection();
+  entryUndo={day:entryDay,before};
+  refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+fmt(entryDay-back)+'. Change what was different.');
+  if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
+});
 function renderEntry(){
   const values=daySlots(entryDay);
   const filled=48-[...values].filter(c=>c==='-').length;
@@ -1701,6 +1730,7 @@ function renderEntry(){
   $('entryProgress').value=filled;
   $('entryProgressLabel').textContent=filled+' of 48 time slots logged'+(filled===48?' · Complete':'');
   $('entryUndo').disabled=!entryUndo;
+  renderCopies();
   renderEntryRating();
   const streak=loggingStreaks(completeDates,localToday());
   $('loggingStreak').textContent='Logging streak: '+streak.current+' '+(streak.current===1?'day':'days')+' · Best: '+streak.longest;
