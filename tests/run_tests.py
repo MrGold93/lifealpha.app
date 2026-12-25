@@ -1821,7 +1821,7 @@ async def test_languages(browser):
     await pick_language(p, "#profileLanguage", "en"); await p.wait_for_timeout(400)
     check("Profile changes the language back", await p.inner_text("#profileView h1") == "Profile" and await p.evaluate(saved) == "en")
     menu = await p.evaluate("[...document.querySelectorAll('#layoutNav .nav-label')].map(n=>n.textContent).join()")
-    check("the menu is in English again", menu == "Dashboard,Catalogue,Insights,Daily ratings,Connections,Discipline,Goals,Resources,Data,Profile", menu)
+    check("the menu is in English again", menu == "Dashboard,Insights,Daily ratings,Discipline,Goals,Resources,Data,Profile,Activities,Connections", menu)
     check("no script errors with languages", not errors, "; ".join(errors))
     await p.context.close()
 
