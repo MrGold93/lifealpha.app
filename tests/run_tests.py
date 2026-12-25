@@ -1734,13 +1734,71 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def open_inside(page):
+    """Lets a test read values inside the app, which keeps them to itself: inside(code)."""
+    async def app(route):
+        text = (ROOT / "app.html").read_text(encoding="utf-8"); assert text.count("\nrebuildLedger();\n") == 1
+        await route.fulfill(status=200, content_type="text/html", body=text.replace("\nrebuildLedger();\n", "\nwindow.inside=code=>eval(code);\nrebuildLedger();\n"))
+    await page.context.route(re.compile(re.escape(BASE) + r"app\.html"), app)
+    return lambda code: page.evaluate("code=>window.inside(code)", code)
+
+async def test_reliability(browser):
+    """Ten years of days: the formula is recalculated here, a backup brings back every total, and nothing gets slow or full."""
+    errors = []; p = await new_page(browser, errors); inside = await open_inside(p); await sign_up(p, "decade@example.com")
+    app = (ROOT / "app.html").read_text(encoding="utf-8")
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", app).group(1))
+    # The rule of the original spreadsheet, written down here on its own. Everything else is worth 0.
+    plus, minus = ("Mindset", "Learning / research", "Work", "Sport", "Reading", "Creation", "Family", "Music", "Errands", "Preparation"), ("Gaming", "Screen activity", "Socialising", "Sleep")
+    points = [(a["name"] in plus) - (a["name"] in minus) for a in activities]
+    rnd, today = random.Random(7), (datetime.date.today() - datetime.date(1970, 1, 1)).days
+    days = {today - n: "".join(rnd.choice("ABCDEFGHIJKLMNOPQR") for _ in range(48)) for n in range(1, 3651)}
+    focus = {d: [rnd.randrange(150), None, rnd.randrange(150)] for d in days}
+    expected = {str(d): round(100 + 100 * sum(points[ord(c) - 65] for c in s) / 48, 6) for d, s in days.items()}
+    await p.evaluate("""([slots,focusEdits])=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}');Object.assign(s,{slots,focusEdits,savedAt:Date.now()+5000});localStorage.setItem(k,JSON.stringify(s))}""", [days, focus])
+    began = asyncio.get_event_loop().time(); await p.reload(); await p.wait_for_selector("#pgProfile", timeout=30000); took = asyncio.get_event_loop().time() - began
+    check("ten years: opens within 8 seconds", took < 8, f"{took:.1f} s")
+    totals = """({ratings:Object.fromEntries([...dailyRatings.values()].filter(r=>r.logged).map(r=>[r.day,+r.score.toFixed(6)])),ranks:[...dailyRatings.values()].map(r=>r.rank).join(),hours:aggregate(0,99999).hours,focus:JSON.stringify([...focusRows()]),complete:complete.length})"""
+    first = await inside(totals)
+    wrong = [(d, first["ratings"].get(d), v) for d, v in expected.items() if first["ratings"].get(d) != v]
+    check("formula: all 3,650 ratings equal the ones calculated here", first["complete"] == 3650 and not wrong, str(wrong[:3]))
+    count = [sum(s.count(chr(65 + i)) for s in days.values()) / 2 for i in range(len(activities))]
+    check("ten years: the hours of every activity add up", first["hours"] == count)
+    # Fixed days with a fixed result: a later change of the formula cannot go unnoticed.
+    fixed = await inside("['C'.repeat(48),'N'.repeat(48),'K'.repeat(48),'O'.repeat(48),'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(6)+'O'.repeat(10)].map(s=>rateDay([1,1,...activities.map((_,i)=>[...s].filter(c=>c.charCodeAt(0)-65===i).length)]).score)")
+    check("formula: known days keep their known rating", fixed == [200, 0, 0, 100, 87.5], str(fixed))
+    await p.wait_for_timeout(4000); await profile_days(p); share = await p.inner_text("#profileStorage")
+    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.showSaveFilePicker=undefined")
+    check("ten years: use less than half of the storage", int(share.split("%")[0]) < 50, share)
+    async with p.expect_download() as d: await p.click("#profileBackup")
+    file = TMP / "decade.json"; await (await d.value).save_as(str(file))
+    q = await new_page(browser, errors); inside = await open_inside(q); await sign_up(q, "restored@example.com"); await q.evaluate("location.hash='#profile'"); await q.wait_for_timeout(300)
+    await q.set_input_files("#importFile", str(file)); await q.click("#importSubmit"); await q.wait_for_timeout(7000)
+    check("backup: every rating, rank, hour and discipline value is the same after restoring", await inside(totals) == first)
+    # A nearly full account is told early, and a full one is not saved half.
+    await inside("(()=>{const text='x'.repeat(620000);ledgerCloud.queue(()=>JSON.stringify({...ledgerSnapshot(),filler:text}));return ledgerCloud.flush()})()"); await q.wait_for_timeout(500)
+    check("storage: warns from 80%", re.search(r"Account (8|9)\d% full", await q.inner_text("#sidebarSync")), await q.inner_text("#sidebarSync"))
+    await inside("(()=>{const text='x'.repeat(990000);ledgerCloud.queue(()=>JSON.stringify({...ledgerSnapshot(),filler:text}));return ledgerCloud.flush()})()"); await q.wait_for_timeout(300)
+    check("storage: a full account says so", "Your account is full" in await q.inner_text("#sidebarSync"), await q.inner_text("#sidebarSync"))
+    check("no page errors (reliability)", not errors, "; ".join(errors))
+
+async def test_clock_changes(browser):
+    """The days the clocks change, and a journey across time zones, keep every date in its place."""
+    errors = []
+    for zone, at, want in (("Europe/Ljubljana", "2026-03-29T00:30:00Z", "2026-03-29"), ("Europe/Ljubljana", "2026-10-24T22:30:00Z", "2026-10-25"), ("Pacific/Auckland", "2026-04-04T13:30:00Z", "2026-04-05"), ("America/Los_Angeles", "2026-11-01T09:30:00Z", "2026-11-01")):
+        ctx_page = await new_page(browser, errors, timezone_id=zone); inside = await open_inside(ctx_page); await ctx_page.clock.set_fixed_time(at)
+        await ctx_page.goto(BASE + "app.html?demo"); await ctx_page.wait_for_timeout(2500)
+        got = await inside("(()=>{const t=localToday(),d=[...Array(400)].map((_,i)=>iso(t-i));return [iso(t),new Set(d).size,d.every(x=>iso(parse(x))===x)]})()")
+        check(f"clock change: {zone} on {want}", got == [want, 400, True], str(got))
+        await ctx_page.context.close()
+    check("no page errors (clocks)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_reliability, test_clock_changes, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
