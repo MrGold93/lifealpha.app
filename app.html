@@ -216,6 +216,8 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
+@media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
 /* Without an account there is nothing to log out of, back up or import into. */
 body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
@@ -426,6 +428,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
       </div>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
+      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
@@ -1727,6 +1730,33 @@ function drawDisciplineCorrelation(){
     ctx.beginPath();ctx.moveTo(x(a),y(fit.predict(a)));ctx.lineTo(x(b),y(fit.predict(b)));ctx.stroke();
   }
 }
+// Most days look like another one. This fills the times that are still open with those of an earlier day, and never changes a time
+// that is logged. Today is only filled up to now, because the rest has not happened yet.
+function copiedDay(back){
+  const now=new Date(),today=localToday(),source=daySlots(entryDay-back);
+  const until=entryDay<today?48:entryDay>today?0:now.getHours()*2+Math.floor(now.getMinutes()/30);
+  const usable=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
+  return [...daySlots(entryDay)].map((c,i)=>c==='-'&&i<until&&usable(source[i])?source[i]:c).join('');
+}
+const copyButtons=[...document.querySelectorAll('.entry-copy button')];
+function renderCopies(){
+  for(const copy of copyButtons){
+    const back=Number(copy.dataset.back),name=fmt(entryDay-back);
+    const weekday=new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'}).format(date(entryDay-back));
+    copy.textContent=back===1?(entryDay===localToday()?'Yesterday':'The day before'):entryDay===localToday()?'Last '+weekday:weekday+' before';
+    copy.disabled=copiedDay(back)===daySlots(entryDay);
+    copy.title=copy.disabled?'Nothing to fill in from '+name:'Fill the open times with those of '+name;
+  }
+}
+for(const copy of copyButtons)copy.addEventListener('click',()=>{
+  const back=Number(copy.dataset.back),before=daySlots(entryDay),after=copiedDay(back);
+  if(after===before)return;   // time has passed since the button was drawn
+  const filled=[...after].filter((c,i)=>c!==before[i]).length;
+  clearSelection();
+  entryUndo={day:entryDay,before};
+  refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+fmt(entryDay-back)+'. Change what was different.');
+  if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
+});
 function renderEntry(){
   const values=daySlots(entryDay);
   const filled=48-[...values].filter(c=>c==='-').length;
@@ -1735,6 +1765,7 @@ function renderEntry(){
   $('entryProgress').value=filled;
   $('entryProgressLabel').textContent=filled+' of 48 time slots logged'+(filled===48?' · Complete':'');
   $('entryUndo').disabled=!entryUndo;
+  renderCopies();
   renderEntryRating();
   const streak=loggingStreaks(completeDates,localToday());
   $('loggingStreak').textContent='Logging streak: '+streak.current+' '+(streak.current===1?'day':'days')+' · Best: '+streak.longest;
@@ -1965,11 +1996,15 @@ slotRoot.addEventListener('contextmenu',e=>{if(entryTouch)e.preventDefault();});
 // A finger that moves a little, or that lands while the page still scrolls, gives no click. Lifting it from the button counts too.
 function onPress(node,act){
   let lifted=null;
+  const near=touch=>{   // a thumb often ends just beside the button it pressed
+    const box=node.getBoundingClientRect(),other=document.elementFromPoint(touch.clientX,touch.clientY)?.closest('button');
+    return (!other||other===node)&&touch.clientX>box.left-24&&touch.clientX<box.right+24&&touch.clientY>box.top-24&&touch.clientY<box.bottom+24;
+  };
   node.addEventListener('click',()=>{clearTimeout(lifted);act();});
   node.addEventListener('touchend',e=>{
     const touch=e.changedTouches[0];
     clearTimeout(lifted);
-    if(!e.touches.length&&node.contains(document.elementFromPoint(touch.clientX,touch.clientY)))lifted=setTimeout(act,80);
+    if(!e.touches.length&&near(touch))lifted=setTimeout(act,80);
   },{passive:true});
 }
 onPress($('chooseActivity'),openActivityPicker);

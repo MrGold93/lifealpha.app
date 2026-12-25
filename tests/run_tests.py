@@ -1478,6 +1478,9 @@ async def test_touch_input(browser):
     await send("touchStart", (x, y)); await send("touchMove", (x - 22, y + 18)); await send("touchEnd"); await p.wait_for_timeout(150)
     check("touch: a finger that slides on the button still opens the list", await is_open()); await p.evaluate("document.getElementById('activityDialog').close()")
     await send("touchStart", (x, y)); await send("touchMove", (x, y - 200)); await send("touchEnd"); await p.wait_for_timeout(150)
+    await send("touchStart", (x, box["y"] + box["height"] - 4)); await send("touchMove", (x, box["y"] + box["height"] + 6)); await send("touchEnd"); await p.wait_for_timeout(150)
+    check("touch: lifting the finger just beside the button counts", await is_open()); await p.evaluate("document.getElementById('activityDialog').close()")
+    check("touch: Choose activity is as wide as the bar", box["width"] > 290 and box["height"] >= 54, str(box))
     check("touch: sliding off the button opens nothing", not await is_open())
     check("touch: Cancel keeps the selection", await picked() == [2, 3, 7])
     await p.tap("#chooseActivity"); await p.tap("#activityOptions button >> nth=0"); await p.wait_for_timeout(300)
@@ -1577,6 +1580,29 @@ async def test_closest_activity(browser):
     await p.fill("#activitySearch", "slep"); await p.click("#activityOptions button"); await p.wait_for_timeout(300)
     check("closest: the suggestion can be chosen", "Sleep" in await p.get_attribute(".slot[data-slot='4']", "title"))
     check("no page errors (closest)", not errors, "; ".join(errors))
+
+async def test_copy_day(browser):
+    """Open times can be filled from the day before or the same weekday, and logged times never change."""
+    errors = []; p = await new_page(browser, errors); await p.clock.install(time=datetime.datetime(2026, 12, 18, 14, 40)); await sign_up(p, "copy@example.com"); await p.clock.run_for(3000)   # a Friday
+    today = (datetime.date(2026, 12, 18) - datetime.date(1970, 1, 1)).days
+    async def begin(slots):
+        await p.evaluate("""slots=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}');s.slots=slots;s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", slots)
+        await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
+    day = lambda n: p.evaluate("d=>JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).slots[d]", str(n))
+    yesterday, week_ago = "N" * 16 + "C" * 20 + "K" * 12, "N" * 14 + "F" * 34
+    await begin({str(today - 1): yesterday, str(today - 7): week_ago, str(today): "D" * 4 + "-" * 44})
+    copies = p.locator(".entry-copy button")
+    check("copy: offers the day before and the same weekday", await copies.all_inner_texts() == ["Yesterday", "Last Friday"], str(await copies.all_inner_texts()))
+    await copies.nth(0).click(); await p.wait_for_timeout(200); got = await day(today)
+    check("copy: fills only open times, and today only until now", got == "D" * 4 + "N" * 12 + "C" * 13 + "-" * 19, got)
+    check("copy: says how much was filled", "Filled 12 h 30 min from 17 Dec 2026" in await p.inner_text("#entryStatus"), await p.inner_text("#entryStatus"))
+    check("copy: with nothing left to fill the buttons rest", await copies.nth(0).is_disabled() and await copies.nth(1).is_disabled())
+    await p.click("#entryUndo"); await p.wait_for_timeout(200)
+    check("copy: can be undone", await day(today) == "D" * 4 + "-" * 44 and await copies.nth(1).is_enabled())
+    await begin({str(today - 8): week_ago, str(today - 1): "C" * 47 + "-"}); await p.click("#entryPrev")
+    await copies.nth(1).click(); await p.wait_for_timeout(500)
+    check("copy: a day that is now complete is celebrated", await day(today - 1) == "C" * 47 + "F" and await p.locator("dialog[open]").count() == 1)
+    check("no page errors (copy)", not errors, "; ".join(errors))
 
 async def test_demo(browser):
     """The demo opens without an account, shows every part of the app, and leaves nothing behind."""
@@ -1714,7 +1740,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
