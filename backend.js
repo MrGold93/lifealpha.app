@@ -13,7 +13,8 @@ if (environment === 'staging' && typeof document !== 'undefined') {
     bar.textContent = 'STAGING · test version with test data · the live site is lifealpha.app';
     bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:6px 12px;background:#b4462a;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;letter-spacing:.02em;pointer-events:none';
     document.body.append(bar);
-    if (!document.title.startsWith('[Staging]')) document.title = '[Staging] ' + document.title;
+    const title = window.lifeLanguage?.source(document.querySelector('title')) ?? document.title;
+    if (!title.startsWith('[Staging]')) document.title = '[Staging] ' + title;
   };
   if (document.body) addBanner(); else document.addEventListener('DOMContentLoaded', addBanner);
 }

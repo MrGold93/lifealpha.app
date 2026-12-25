@@ -299,6 +299,8 @@ const covers = {
 }
 // The first field that matches wins, so "marketing manager" is marketing and "yoga teacher" is fitness.
 const matchOrder = ['fitness', 'health', 'data', 'design', 'software', 'marketing', 'finance', 'law', 'founder', 'teaching', 'creative', 'leader']
+// Professions in the chosen language: each language lists the beginnings of its words after "role words".
+const roleWords = key => { const list = window.lifeLanguage.translate('role words ' + key); return list === 'role words ' + key ? [] : list.split(' ') }
 const goalBooks = {
   wake: ['The Miracle Morning', 'Hal Elrod', 'Give the early hour a purpose.'],
   '1.01': ['Meditations', 'Marcus Aurelius', 'Short notes on staying calm and fair.'],
@@ -342,6 +344,8 @@ function readItems(saved) {
   }
   return [...items.values()]
 }
+// Titles, and what a person wrote, are the same in every language.
+const original = node => { node.translate = false; return node }
 const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n }
 // Shows and changes the list. `library` is { items, share }: share is null until the person has chosen.
 function myList(library, fieldName, save) {
@@ -392,7 +396,9 @@ function myList(library, fieldName, save) {
     for (const [key, { row, update }] of shown) if (!library.items.some(item => itemKey(item) === key)) { row.remove(); updates.delete(update); shown.delete(key) }
     for (const item of library.items) if (!shown.has(itemKey(item))) {
       const row = el('div', '', 'my-list-row'), words = el('div'), { root, update } = controls(item)
-      words.append(el('b', item.name), el('small', [kinds[item.kind].name, item.by].filter(Boolean).join(' · ')))
+      const name = el('b', item.name)
+      if (item.kind !== 'product' || !recommended.has(itemKey(item))) original(name)
+      words.append(name, el('small', [kinds[item.kind].name, item.by].filter(Boolean).join(' · ')))
       row.append(words, root); rows.append(row); shown.set(itemKey(item), { row, update })
     }
     const n = status => library.items.filter(item => item.status === status).length
@@ -451,7 +457,7 @@ window.lifeAlphaResources = {
     if (!role?.title) return null
     if (Object.hasOwn(resourceFields, role.field)) return role.field
     const title = role.title.toLowerCase()
-    return matchOrder.find(key => resourceFields[key].match.test(title)) ?? 'general'
+    return matchOrder.find(key => resourceFields[key].match.test(title)) ?? matchOrder.find(key => roleWords(key).some(word => title.includes(word))) ?? 'general'
   },
   render(root, { role, goals, names, library = this.readLibrary(), save = () => {} }) {
     const key = this.fieldFor(role), mine = myList(library, key ? resourceFields[key].name : 'not set yet', save)
@@ -469,8 +475,8 @@ window.lifeAlphaResources = {
       link.href = target.href; link.target = '_blank'; link.rel = 'noopener' + (target.paid ? ' sponsored' : '')
       link.setAttribute('aria-label', action + ': ' + title)
       // "Every year" and the like say when, not who: then the title is the name on the picture.
-      if (kind !== 'book') { box.classList.add('pictured'); box.append(window.resourcePicture({ kind, title, name: /^every |, every |^conferences /i.test(by) ? title : by || title, address: href })) }
-      box.append(el('h3', title))
+      if (kind !== 'book') { box.classList.add('pictured'); box.append(original(window.resourcePicture({ kind, title, name: /^every |, every |^conferences /i.test(by) ? title : by || title, address: href }))) }
+      box.append(kind === 'product' ? el('h3', title) : original(el('h3', title)))
       // A provider that is written on the picture is not repeated below it.
       if (by) box.append(el('p', by, box.querySelector('.item-picture b')?.textContent === by ? 'sr' : 'small'))
       box.append(el('p', why), mine.controls({ kind, name: title, by }), link)
@@ -478,7 +484,7 @@ window.lifeAlphaResources = {
     }
     const cover = (title, author) => {
       const frame = el('div', '', 'book-cover'), plain = el('div', '', 'book-plain')
-      plain.setAttribute('aria-hidden', 'true'); plain.append(el('b', title), el('span', author)); frame.append(plain)
+      original(plain).setAttribute('aria-hidden', 'true'); plain.append(el('b', title), el('span', author)); frame.append(plain)
       if (covers[title]) {
         const picture = el('img')
         picture.alt = 'Front cover of ' + title; picture.loading = 'lazy'; picture.referrerPolicy = 'no-referrer'
@@ -490,7 +496,7 @@ window.lifeAlphaResources = {
     }
     // A click on a book shows it larger, with the people who recommend it.
     const openBook = ([title, author, why], link) => {
-      const dialog = el('dialog'), inner = el('div', '', 'dialog-inner book-details'), foot = el('div', '', 'dialog-footer'), close = el('button', 'Close', 'btn'), head = el('h2', title), by = recommendedBy(title), shopLink = link.cloneNode(true)
+      const dialog = el('dialog'), inner = el('div', '', 'dialog-inner book-details'), foot = el('div', '', 'dialog-footer'), close = el('button', 'Close', 'btn'), head = original(el('h2', title)), by = recommendedBy(title), shopLink = link.cloneNode(true)
       dialog.id = 'bookDetails'; head.id = 'bookDetailsTitle'; dialog.setAttribute('aria-labelledby', head.id)
       inner.append(cover(title, author), head, el('p', author, 'small'), el('p', why))
       if (by.length) {
@@ -519,7 +525,7 @@ window.lifeAlphaResources = {
     root.replaceChildren()
     const intro = el('section', '', 'card resource-role'), words = el('div'), change = el('a', key ? 'Change goal' : 'Set my goal', key ? 'btn' : 'btn primary')
     change.href = '#goals'
-    words.append(el('p', key ? 'My goal' : 'No goal set yet', 'small'), el('h2', key ? role.title : 'What do I want to be or do?'),
+    words.append(el('p', key ? 'My goal' : 'No goal set yet', 'small'), key ? original(el('h2', role.title)) : el('h2', 'What do I want to be or do?'),
       el('p', !key ? 'Set a profession or role in Goals, and this page will match it. Until then, these fit any profession.'
         : key === 'general' && !role.field ? 'There is no list for this role yet, so these fit any profession. You can choose the closest field in Goals.'
           : 'Matched to: ' + resourceFields[key].name))
@@ -550,10 +556,10 @@ window.lifeAlphaResources = {
     const tabs = el('div', '', 'seg resource-tabs')
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Type')
     const show = chosen => {
-      for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.textContent === chosen))
+      for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.dataset.type === chosen))
       for (const [name, box] of sections) box.hidden = chosen !== 'All' && name !== chosen
     }
-    for (const name of ['All', ...sections.map(([name]) => name)]) { const button = el('button', name); button.type = 'button'; button.onclick = () => show(name); tabs.append(button) }
+    for (const name of ['All', ...sections.map(([name]) => name)]) { const button = el('button', name); button.type = 'button'; button.dataset.type = name; button.onclick = () => show(name); tabs.append(button) }
     show('All'); root.append(tabs, ...sections.map(([, box]) => box))
     const credit = el('p', 'Book covers: ', 'small'), source = el('a', 'Open Library')
     source.href = 'https://openlibrary.org'; source.target = '_blank'; source.rel = 'noopener'
