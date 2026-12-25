@@ -1889,9 +1889,9 @@ async def test_reliability(browser):
     plus, minus = ("Mindset", "Learning / research", "Work", "Sport", "Reading", "Creation", "Family", "Music", "Errands", "Preparation"), ("Gaming", "Screen activity", "Socialising", "Sleep")
     points = [(a["name"] in plus) - (a["name"] in minus) for a in activities]
     rnd, today = random.Random(7), (datetime.date.today() - datetime.date(1970, 1, 1)).days
-    days = {today - n: "".join(rnd.choice("ABCDEFGHIJKLMNOPQR") for _ in range(48)) for n in range(1, 3651)}
+    days = {str(today - n): "".join(rnd.choice("ABCDEFGHIJKLMNOPQR") for _ in range(48)) for n in range(1, 3651)}
     focus = {d: [rnd.randrange(150), None, rnd.randrange(150)] for d in days}
-    expected = {str(d): round(100 + 100 * sum(points[ord(c) - 65] for c in s) / 48, 6) for d, s in days.items()}
+    expected = {d: round(100 + 100 * sum(points[ord(c) - 65] for c in s) / 48, 6) for d, s in days.items()}
     await p.evaluate("""([slots,focusEdits])=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}');Object.assign(s,{slots,focusEdits,savedAt:Date.now()+5000});localStorage.setItem(k,JSON.stringify(s))}""", [days, focus])
     began = asyncio.get_event_loop().time(); await p.reload(); await p.wait_for_selector("#pgProfile", timeout=30000); took = asyncio.get_event_loop().time() - began
     check("ten years: opens within 8 seconds", took < 8, f"{took:.1f} s")
