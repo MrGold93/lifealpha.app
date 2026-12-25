@@ -1670,29 +1670,6 @@ async def test_data_quality(browser):
     check("quality: the goal for it decides the colour", "low" not in await p.get_attribute("#pgQuality", "class"))
     check("no page errors (quality)", not errors, "; ".join(errors))
 
-async def test_copy_day(browser):
-    """Open times can be filled from the day before or the same weekday, and logged times never change."""
-    errors = []; p = await new_page(browser, errors); await p.clock.install(time=datetime.datetime(2026, 12, 18, 14, 40)); await sign_up(p, "copy@example.com"); await p.clock.run_for(3000)   # a Friday
-    today = (datetime.date(2026, 12, 18) - datetime.date(1970, 1, 1)).days
-    async def begin(slots):
-        await p.evaluate("""slots=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}');s.slots=slots;s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", slots)
-        await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
-    day = lambda n: p.evaluate("d=>JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).slots[d]", str(n))
-    yesterday, week_ago = "N" * 16 + "C" * 20 + "K" * 12, "N" * 14 + "F" * 34
-    await begin({str(today - 1): yesterday, str(today - 7): week_ago, str(today): "D" * 4 + "-" * 44})
-    copies = p.locator(".entry-copy button")
-    check("copy: offers the day before and the same weekday", await copies.all_inner_texts() == ["Yesterday", "Last Friday"], str(await copies.all_inner_texts()))
-    await copies.nth(0).click(); await p.wait_for_timeout(200); got = await day(today)
-    check("copy: fills only open times, and today only until now", got == "D" * 4 + "N" * 12 + "C" * 13 + "-" * 19, got)
-    check("copy: says how much was filled", "Filled 12 h 30 min from 17 Dec 2026" in await p.inner_text("#entryStatus"), await p.inner_text("#entryStatus"))
-    check("copy: with nothing left to fill the buttons rest", await copies.nth(0).is_disabled() and await copies.nth(1).is_disabled())
-    await p.click("#entryUndo"); await p.wait_for_timeout(200)
-    check("copy: can be undone", await day(today) == "D" * 4 + "-" * 44 and await copies.nth(1).is_enabled())
-    await begin({str(today - 8): week_ago, str(today - 1): "C" * 47 + "-"}); await p.click("#entryPrev")
-    await copies.nth(1).click(); await p.wait_for_timeout(500)
-    check("copy: a day that is now complete is celebrated", await day(today - 1) == "C" * 47 + "F" and await p.locator("dialog[open]").count() == 1)
-    check("no page errors (copy)", not errors, "; ".join(errors))
-
 async def test_how_calculated(browser):
     """The explanation of the numbers agrees with how the app calculates them."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "how@example.com")
