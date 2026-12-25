@@ -57,7 +57,10 @@ export function exampleState(now = new Date()) {
   slots[today] = slots[today].slice(0, passed) + '-'.repeat(48 - passed)
   focusEdits[today][2] = null
   if (!passed) delete slots[today]
-  return JSON.stringify({ slots, focusEdits, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  // Three priorities a day for the last weeks. More of them get done over time.
+  const tasks = ['Finish the project plan', 'Prepare the client meeting', 'Write the monthly report', 'Run 5 km', 'Read 20 pages', 'Call the family', 'Plan the week', 'Clear the inbox', 'Course: one chapter'], priorities = {}
+  for (let back = 55; back >= 0; back--) priorities[today - back] = [0, 1, 2].map(i => [Number(back > 0 && random() < .8 - back / 180 - i / 10), tasks[(back + i * 4) % tasks.length]])
+  return JSON.stringify({ slots, focusEdits, priorities, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {
