@@ -217,6 +217,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
+@media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
 /* Without an account there is nothing to log out of, back up or import into. */
 body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
@@ -1934,11 +1935,15 @@ slotRoot.addEventListener('contextmenu',e=>{if(entryTouch)e.preventDefault();});
 // A finger that moves a little, or that lands while the page still scrolls, gives no click. Lifting it from the button counts too.
 function onPress(node,act){
   let lifted=null;
+  const near=touch=>{   // a thumb often ends just beside the button it pressed
+    const box=node.getBoundingClientRect(),other=document.elementFromPoint(touch.clientX,touch.clientY)?.closest('button');
+    return (!other||other===node)&&touch.clientX>box.left-24&&touch.clientX<box.right+24&&touch.clientY>box.top-24&&touch.clientY<box.bottom+24;
+  };
   node.addEventListener('click',()=>{clearTimeout(lifted);act();});
   node.addEventListener('touchend',e=>{
     const touch=e.changedTouches[0];
     clearTimeout(lifted);
-    if(!e.touches.length&&node.contains(document.elementFromPoint(touch.clientX,touch.clientY)))lifted=setTimeout(act,80);
+    if(!e.touches.length&&near(touch))lifted=setTimeout(act,80);
   },{passive:true});
 }
 onPress($('chooseActivity'),openActivityPicker);
