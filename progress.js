@@ -233,6 +233,11 @@ const shortDay = day => ledger.fmt(day).replace(/ \d{4}$/, '')
 // The Daily input pop-up: every step is one button, except that discipline is typed in here. N.R. is finished just before bed,
 // so it is the one of the day before. The Data page has the values of each day.  and the big button leads to the first open one.
 let shownScore = 0
+// One tap each. The evening is entered the next day, like N.R.
+function energyForm() {
+  const days = [[selected, 0, selected === today ? 'This morning' : 'Morning'], [selected - 1, 1, selected === today ? 'Yesterday evening' : 'Evening before']]
+  return `<div class="energy-form"><h3>Energy</h3>${days.map(([day, i, name]) => `<fieldset class="energy-row"><legend>${name}</legend><span>${[1, 2, 3, 4, 5].map(value => `<button type="button" data-energy="${day},${i},${value}" aria-label="${value} of 5" aria-pressed="${ledger.energy(day)[i] === value}">${value}</button>`).join('')}</span></fieldset>`).join('')}</div>`
+}
 function daily(row) {
   const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null], night = focus.get(selected - 1)?.values[2] ?? null
   const values = [morning !== null, focused !== null, nightDone(focus, selected)].filter(Boolean).length
@@ -254,6 +259,7 @@ function daily(row) {
     <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
     <label>N.R. ${selected === today ? 'yesterday' : shortDay(selected - 1)}<input id="checkinNR" type="number" step="any" inputmode="decimal" value="${night ?? ''}"></label><button class="btn">Save</button></span></span><em>${done ? '+' : ''}${xp} XP</em></form>` : `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
+  ${energyForm()}
   ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
 }
 // name, icon, activity or 'discipline' (undefined: the time log itself)
@@ -819,6 +825,12 @@ el('checkinDialog').addEventListener('submit', event => {
   refresh()
   render()
   el('checkinDialog').focus()
+})
+el('checkinDialog').addEventListener('click', event => {
+  if (!event.target.dataset.energy) return
+  const [day, i, value] = event.target.dataset.energy.split(',').map(Number), same = ledger.energy(day)[i] === value
+  ledger.setEnergy(day, i, same ? null : value)   // the same number again takes it back
+  for (const button of event.target.parentElement.children) button.setAttribute('aria-pressed', button === event.target && !same)
 })
 function pick(day) { selected = day; render() }
 for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {

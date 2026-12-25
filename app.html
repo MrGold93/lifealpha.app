@@ -256,6 +256,10 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
+.energy-graph{--morning:#d18a1a;--evening:#5b6bbf}.energy-graph svg{display:block;width:100%;height:auto;min-height:130px}.energy-graph line{stroke:var(--line)}.energy-graph text{fill:var(--muted);font-size:12px}.energy-graph path{fill:none;stroke-width:2.5;stroke-linejoin:round}.energy-graph path.energy-morning{stroke:var(--morning)}.energy-graph path.energy-evening{stroke:var(--evening)}.energy-graph circle.energy-morning{fill:var(--morning)}.energy-graph circle.energy-evening{fill:var(--evening)}
+.energy-key{display:flex;gap:18px;margin:0 0 6px;font-size:13px}.energy-key span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--morning)}.energy-key .energy-evening:before{background:var(--evening)}body[data-theme=dark] .energy-graph{--morning:#f0b04c;--evening:#9ba8f0}
+.energy-form{margin-top:16px}.energy-form h3{margin:0 0 8px;font-size:14.5px}
+.energy-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 8px;border:0;padding:0;font-size:13px}.energy-row legend{float:left;min-width:128px;padding:0;font-weight:600}.energy-row span{display:flex;gap:6px}.energy-row button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);font:inherit;font-weight:650;cursor:pointer}.energy-row button:hover{border-color:#2f7d59}.energy-row button[aria-pressed=true]{background:#2f7d59;border-color:#2f7d59;color:#fff}
 .driver-columns .goal-plot{padding-bottom:2px}.driver-columns .goal-plot>i{bottom:1px}.driver-columns [data-sign]{--bar:#479979}.driver-columns [data-sign=less]{--bar:#c0703c}
 @media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
 .exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
@@ -610,6 +614,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
       <p class="small" id="driverNote"></p>
     </section>
+    <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
+      <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
+    </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
@@ -834,6 +841,7 @@ let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
+const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
 const catalogueEdits=Object.create(null);
@@ -904,6 +912,11 @@ try{
     const name=stored?.groupNames?.[group.key];
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
+  for(const [key,values] of Object.entries(stored?.energy??{})){
+    const day=Number(key);
+    if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===2&&
+      values.every(value=>value===null||(Number.isInteger(value)&&value>=1&&value<=5)))energy[key]=values;
+  }
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===3&&
@@ -946,7 +959,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -2998,6 +3011,30 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+// Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
+function renderEnergy(end){
+  const start=end-29,known=Object.entries(energy).map(([day,values])=>[Number(day),...values]).filter(([day])=>day<=end),shown=known.filter(([day])=>day>=start);
+  $('energyDetail').hidden=!shown.length;
+  if(!shown.length)return;
+  const average=(rows,i)=>{const list=rows.map(row=>row[i]).filter(Number.isFinite);return list.length?list.reduce((a,b)=>a+b)/list.length:null;};
+  const text=value=>value===null?'–':focusAverageFormat.format(value);
+  const morning=average(shown,1),evening=average(shown,2);
+  $('energyScope').textContent='last 30 days · 1 is empty, 5 is full';
+  const x=day=>30+(day-start)/29*660,y=value=>130-(value-1)*28;
+  const line=(i,name)=>{
+    let path='',previous=null;
+    for(const row of shown.filter(row=>row[i]!==null).sort((a,b)=>a[0]-b[0])){path+=(previous!==null&&row[0]-previous<=3?'L':'M')+x(row[0]).toFixed(1)+' '+y(row[i]);previous=row[0];}
+    return `<path class="energy-${name}" d="${path}"/>`+shown.filter(row=>row[i]!==null).map(row=>`<circle class="energy-${name}" cx="${x(row[0]).toFixed(1)}" cy="${y(row[i])}" r="3.5"><title>${fmt(row[0])}, ${name}: ${row[i]} of 5</title></circle>`).join('');
+  };
+  $('energyGraph').innerHTML=`<p class="energy-key"><span class="energy-morning">Morning <b>${text(morning)}</b></span><span class="energy-evening">Evening <b>${text(evening)}</b></span></p>
+  <svg viewBox="0 0 700 160" role="img" aria-label="Energy in the last 30 days. Morning ${text(morning)} of 5, evening ${text(evening)} of 5 on average.">${[1,2,3,4,5].map(v=>`<line x1="30" x2="690" y1="${y(v)}" y2="${y(v)}"/><text x="14" y="${y(v)+4}">${v}</text>`).join('')}
+  ${[start,start+15,end].map((day,i)=>`<text x="${x(day)}" y="154" text-anchor="${['start','middle','end'][i]}">${fmt(day).replace(/ \d{4}$/,'')}</text>`).join('')}${line(1,'morning')}${line(2,'evening')}</svg>`;
+  // The sleep of the logged day itself, against the energy of that morning.
+  const goal=progress.sleepGoal(),nights=known.filter(([day,value])=>value!==null&&datedRecords.get(day)).map(([day,value])=>[[...daySlots(day)].filter(slot=>activities[slot.charCodeAt(0)-65]?.id==='3.01').length/2>=goal,value]);
+  const mean=list=>list.reduce((sum,[,value])=>sum+value,0)/list.length,enough=nights.filter(([ok])=>ok),short=nights.filter(([ok])=>!ok);
+  $('energySleep').textContent=Math.min(enough.length,short.length)<10?'':
+    `Morning energy on days with ${focusAverageFormat.format(goal)} h of sleep or more: ${text(mean(enough))} (${enough.length} days). With less: ${text(mean(short))} (${short.length} days).`;
+}
 // ---------- how it is calculated ----------
 // The lists of activities come from the catalogue, and the example is rated by the same function as every day.
 function showCalculation(){
@@ -3033,6 +3070,7 @@ function renderInsights(){
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
+  renderEnergy(asOf);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
@@ -3886,6 +3924,12 @@ const progress=window.createProgress({
     if(values[i]===cleanFocusValue(value))return;
     values[i]=cleanFocusValue(value);focusEdits[day]=values;focusFormDay=null;persistLedger();
   },
+  energy:day=>energy[day]??[null,null],
+  setEnergy(day,i,value){
+    const values=[...(energy[day]??[null,null])];values[i]=value;
+    if(values.some(v=>v!==null))energy[day]=values;else delete energy[day];
+    persistLedger();
+  },
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
 window.currentRank=()=>progress.rank();
@@ -4507,7 +4551,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
