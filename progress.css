@@ -152,3 +152,6 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
 .card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
 .week-numbers .table-scroll{margin-top:14px}.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}
+form.checkin-step{align-items:flex-start;cursor:default}form.checkin-step>i{margin-top:2px}
+.checkin-values{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:8px}.checkin-values label{flex:1;min-width:84px;color:var(--muted);font-size:12px;font-weight:600}
+.checkin-values input{display:block;width:100%;height:38px;margin-top:3px;padding:0 10px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}.checkin-values .btn{height:38px}

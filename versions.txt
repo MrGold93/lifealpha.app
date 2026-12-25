@@ -59,7 +59,6 @@
 60 | 2026-12-25 | One goal everywhere | Every goal is set once in Goals, for a week. The Dashboard, Daily input, Insights and the PDF all show that same number. Needs version 59.
 61 | 2026-12-25 | Goals card | Goal balance is now called Goals, without the line under its name.
 62 | 2026-12-25 | Quarters per day | In Year in review the bars of quarters and years show the average hours a day.
-63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character, from bald to long, ponytail, bun and braids. Choose one in Profile.
-64 | 2026-12-25 | Day complete | The celebration of a fully logged day shows your 48 half hours as a ring that fills and bursts, then your streak, XP and level.
-65 | 2026-12-25 | N.R. of yesterday | Discipline asks for the N.R. of the day before and saves it to that day, because it is finished just before bed.
 63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character. Hair and uniform are lists with pictures in Profile, and the uniform is no longer chosen on the Dashboard.
+64 | 2026-12-25 | Day complete | The celebration of a fully logged day shows your 48 half hours as a ring that fills and bursts, then your streak, XP and level.
+65 | 2026-12-25 | N.R. of yesterday | The Daily input pop-up asks for today's J.R. and yesterday's N.R. and saves each to its own day. Data has the values of every day.

@@ -227,16 +227,17 @@ function levelCard(xp, count, end) {
 // ---------- the explorer ----------
 // ---------- overview ----------
 const checkinScore = row => (row ? 50 : 0) + (discipline(selected) ? 20 : 0) + bonus(selected)
-// The Daily input pop-up: every step is one button, and the big button leads to the first open one.
+const shortDay = day => ledger.fmt(day).replace(/ \d{4}$/, '')
+// The Daily input pop-up: every step is one button, except that discipline is typed in here. N.R. is finished just before bed,
+// so it is the one of the day before. The Data page has the values of each day.  and the big button leads to the first open one.
 let shownScore = 0
 function daily(row) {
-  const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null]
-  const night = selected === today ? 'yesterday’s N.R.' : 'N.R. of ' + ledger.fmt(selected - 1).replace(/ \d{4}$/, '')
-  const open = [morning === null && 'J.R.', focused === null && 'Focus, from your time log', !nightDone(focus, selected) && night].filter(Boolean)
+  const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null], night = focus.get(selected - 1)?.values[2] ?? null
+  const values = [morning !== null, focused !== null, nightDone(focus, selected)].filter(Boolean).length
   const points = disciplinePoints(ledger.focus(), selected), score = checkinScore(row), after = 'After the day is fully logged'
   const steps = [
     ['entry', 'Log time', 'Time log', `${count} of 48 half hours`, 50, !!row, true, count / 48],
-    ['discipline', 'Enter discipline', 'Discipline', (open.length ? 'Still open: ' + open.join(', ') : 'All 3 values') + (points ? ` · ${points} points = +${points} XP` : ''), 20, discipline(selected), true, (3 - open.length) / 3],
+    ['discipline', 'Enter discipline', 'Discipline', `${values} of 3 values` + (points ? ` · ${points} points = +${points} XP` : ''), 20, discipline(selected), true, values / 3],
     ['review', '', 'Daily review', row ? 'See how the day went' : after, 20, !!row, !!row],
     ['goals', 'Check goals', 'Check goals', row ? 'Compare the day with your goals' : after, 10, !!row && checked(selected), !!row]
   ]
@@ -246,7 +247,10 @@ function daily(row) {
   shownScore = score
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
   <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)} · ${score} of 100 XP</p><p>${left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
-  <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
+  <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
+    <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
+    <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
+    <label>N.R. ${selected === today ? 'yesterday' : shortDay(selected - 1)}<input id="checkinNR" type="number" step="any" inputmode="decimal" value="${night ?? ''}"></label><button class="btn">Save</button></span></span><em>${done ? '+' : ''}${xp} XP</em></form>` : `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
   ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
 }
@@ -797,22 +801,38 @@ el('openCheckin').addEventListener('click', () => openCheckin(false))
 el('closeCheckin').addEventListener('click', () => el('checkinDialog').close())
 el('checkinDialog').addEventListener('click', event => { if (event.target === el('checkinDialog')) el('checkinDialog').close() })   // beside the pop-up
 el('muteCheckin').addEventListener('click', () => { settings.muteCheckin = !settings.muteCheckin; save(); renderMute() })
+function saveDiscipline() {
+  for (const [id, day, i] of [['checkinJR', selected, 0], ['checkinNR', selected - 1, 2]]) {
+    const input = el(id)
+    if (input && !input.validity.badInput) ledger.setDiscipline(day, i, input.value === '' ? null : input.valueAsNumber)
+  }
+}
+el('checkinDialog').addEventListener('submit', event => {
+  if (event.target.id !== 'checkinDiscipline') return
+  event.preventDefault()
+  saveDiscipline()
+  refresh()
+  render()
+  el('checkinDialog').focus()
+})
 function pick(day) { selected = day; render() }
 for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {
   const target = event.target.closest('[data-act]')
   if (!target) return
   const { act } = target.dataset
+  if (act === 'none') return
+  if (el('checkinDialog').contains(target)) {
+    if (act === 'discipline') { [el('checkinJR'), el('checkinNR')].find(input => input.value === '')?.focus(); return }
+    saveDiscipline()   // what was typed stays when another step is opened
+  }
   const row = rows.find(r => r.day === selected)
   if (act === 'quarters') {
     const open = target.getAttribute('aria-expanded') !== 'true'
     target.setAttribute('aria-expanded', String(open))
     for (let line = target.closest('tr').nextElementSibling; line?.classList.contains('pg-quarter'); line = line.nextElementSibling) line.hidden = !open
   }
-  if (act === 'entry' || act === 'discipline') {
+  if (act === 'entry') {
     el('checkinDialog').close()
-    const show = () => { if (act === 'discipline') el('focusForm').scrollIntoView({ block: 'center' }) }
-    if (location.hash === '#entry') show()
-    else window.addEventListener('hashchange', () => requestAnimationFrame(show), { once: true })
     ledger.openDay(selected)
   }
   if (act === 'review' && row) showReview(row)
