@@ -76,6 +76,8 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 #weekDetail>h2{margin-bottom:4px}#weekDetail>h3{margin:16px 0 4px}#weekDetail>p{font-size:13px}
 .pg-week-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:12px}.pg-week-key span{display:flex;align-items:center;gap:6px}.pg-week-key i{width:12px;height:12px;border-radius:3px}
 .pg-clusters{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}.pg-cluster>:is(b,small){display:block;text-align:center;font-size:10.5px;white-space:nowrap}.pg-cluster{flex:1 0 76px}.pg-cluster:last-child{flex-basis:112px;border-left:1px solid var(--line);padding-left:8px}
+@media(max-width:740px){.pg-cluster{flex-basis:94px}.pg-cluster:last-child{flex-basis:126px}.pg-cluster>:is(b,small){font-size:11.5px}}
+#weekDetail,.exec-block{min-width:0}   /* a wide graph scrolls inside its card */
 .pg-week-columns{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:130px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .pg-week-columns>div{flex:0 1 28px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.pg-week-columns>div:hover i{outline:2px solid var(--ink)}
 .pg-week-columns span{flex:none;height:16px;margin-bottom:2px;font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}.pg-week-columns>div:last-child span{color:var(--ink);font-weight:700}.pg-week-columns i{flex:none;height:calc((100% - 18px)*var(--share));width:100%;border-radius:4px 4px 0 0}
@@ -152,5 +154,3 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
 .card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
 .week-numbers .table-scroll{margin-top:14px}.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}
-@media(max-width:740px){.pg-cluster{flex-basis:94px}.pg-cluster:last-child{flex-basis:126px}.pg-cluster>:is(b,small){font-size:11.5px}}
-#weekDetail,.exec-block{min-width:0}   /* a wide graph scrolls inside its card */
