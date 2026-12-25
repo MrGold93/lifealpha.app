@@ -402,7 +402,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div class="entry-top">
           <label>J.R. <input id="focusJR" type="number" step="any"></label>
           <label title="5 points for every half-hour block of Work or Creation on this day">Focus <output id="focusScore" class="focus-score"></output></label>
-          <label>N.R. <input id="focusNR" type="number" step="any"></label>
+          <label><span id="focusNRLabel">N.R.</span> <input id="focusNR" type="number" step="any"></label>
           <button class="btn" type="submit">Save discipline values</button>
         </div>
         <p class="tip" id="focusStatus" role="status"></p>
@@ -1403,17 +1403,22 @@ function renderFocusEntry(){
   $('focusScore').textContent=points===undefined?'—':focusNumber.format(points);
   if(focusFormDay===entryDay)return;
   focusFormDay=entryDay;
-  const values=focusEdits[entryDay]??focusBase[entryDay]??[null,null,null];
-  focusInputs.forEach((input,i)=>{input.value=cleanFocusValue(values[i*2])??'';});
-  $('focusEntryDate').textContent=fmt(entryDay)+' · Focus is calculated from your time log: 5 points for every half-hour block of Work or Creation. Leave J.R. or N.R. blank to clear it.';
+  // N.R. is finished just before bed, so every day asks for the one of the day before.
+  const values=day=>focusEdits[day]??focusBase[day]??[null,null,null];
+  [values(entryDay)[0],values(entryDay-1)[2]].forEach((value,i)=>{focusInputs[i].value=cleanFocusValue(value)??'';});
+  $('focusNRLabel').textContent='N.R. of '+(entryDay===localToday()?'yesterday':fmt(entryDay-1).replace(/ \d{4}$/,''));
+  $('focusEntryDate').textContent=fmt(entryDay)+' · Focus is calculated from your time log: 5 points for every half-hour block of Work or Creation. N.R. is saved to the day before, '+fmt(entryDay-1)+', because you finish it just before bed.';
   $('focusStatus').textContent='';
 }
 $('focusForm').addEventListener('submit',event=>{
   event.preventDefault();
   const values=focusInputs.map(input=>input.value===''?null:input.valueAsNumber);
   if(values.some(value=>value!==null&&!Number.isFinite(value)))return;
-  const stored=(focusEdits[entryDay]??focusBase[entryDay])?.[1]??null;
-  focusEdits[entryDay]=[values[0],stored,values[1]].map(cleanFocusValue);
+  const put=(day,i,value)=>{
+    const old=(focusEdits[day]??focusBase[day]??[null,null,null]).map(cleanFocusValue);
+    if(old[i]!==cleanFocusValue(value))focusEdits[day]=old.map((v,j)=>j===i?cleanFocusValue(value):v);
+  };
+  put(entryDay,0,values[0]);put(entryDay-1,2,values[1]);
   focusFormDay=null;
   renderFocusEntry();
   $('focusStatus').textContent=persistLedger()?'Discipline values saved.':'Could not save this change.';
@@ -3548,7 +3553,7 @@ $('applyConnectionImport').addEventListener('click',()=>{
   for(const [day,slots] of p.changes)savedSlots[day]=slots;
   for(const [day,values] of p.disciplineChanges)focusEdits[day]=values;
   for(const [day,values] of p.weightChanges)importedExcelWeights[day]=values;
-  if(p.disciplineChanges.has(entryDay))focusFormDay=null;
+  if(p.disciplineChanges.has(entryDay)||p.disciplineChanges.has(entryDay-1))focusFormDay=null;
   const saved=persistLedger();
   rebuildCatalogue();rebuildLedger();updateDateControls();renderEntry();render();
   $('connectionPreview').textContent='Filled '+p.added+' slots'+(p.replaced?' and replaced '+p.replaced+' browser entries':'')+' across '+p.changes.size+' days. Fully logged days: '+integers.format(completedBefore)+' to '+integers.format(complete.length)+'.'+(p.disciplineChanges.size?' Updated discipline for '+p.disciplineChanges.size+' days.':'')+(p.weightChanges.size?' Updated Excel weights for '+p.weightChanges.size+' dates.':'')+(saved?'':'');

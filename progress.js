@@ -19,7 +19,7 @@ const FULL_DAY = 48
 
 // ---------- settings ----------
 const { messages, badgeIcons, showRank, showItems } = window.lifeCelebrations
-const { challenges, badgeRules, disciplineDone, readRules } = window.progressRules
+const { challenges, badgeRules, nightDone, disciplineDone, readRules } = window.progressRules
 const { uniforms, characters, tones, hairstyles, hairOf, starGraph } = window.figures
 const settings = {
   rules: readRules(saved),
@@ -231,11 +231,13 @@ const checkinScore = row => (row ? 50 : 0) + (discipline(selected) ? 20 : 0) + b
 // The Daily input pop-up: every step is one button, and the big button leads to the first open one.
 let shownScore = 0
 function daily(row) {
-  const count = logged(selected), values = ledger.focus().get(selected)?.values.filter(v => v !== null).length || 0
+  const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null]
+  const night = selected === today ? 'yesterday’s N.R.' : 'N.R. of ' + ledger.fmt(selected - 1).replace(/ \d{4}$/, '')
+  const open = [morning === null && 'J.R.', focused === null && 'Focus, from your time log', !nightDone(focus, selected) && night].filter(Boolean)
   const points = disciplinePoints(ledger.focus(), selected), score = checkinScore(row), after = 'After the day is fully logged'
   const steps = [
     ['entry', 'Log time', 'Time log', `${count} of 48 half hours`, 50, !!row, true, count / 48],
-    ['discipline', 'Enter discipline', 'Discipline', `${values} of 3 values` + (points ? ` · ${points} points = +${points} XP` : ''), 20, discipline(selected), true, values / 3],
+    ['discipline', 'Enter discipline', 'Discipline', (open.length ? 'Still open: ' + open.join(', ') : 'All 3 values') + (points ? ` · ${points} points = +${points} XP` : ''), 20, discipline(selected), true, (3 - open.length) / 3],
     ['review', '', 'Daily review', row ? 'See how the day went' : after, 20, !!row, !!row],
     ['goals', 'Check goals', 'Check goals', row ? 'Compare the day with your goals' : after, 10, !!row && checked(selected), !!row]
   ]
@@ -271,7 +273,10 @@ const shownStreaks = () => settings.streaks
 function streakOf(key, end) {
   const goal = key?.startsWith('goal:') && ledger.goals.find(g => goalStreakKey(g) === key)
   if (!goal) {
-    const days = (key ? activityDays.get(key) || [] : rows.map(r => r.day)).filter(day => day <= end), result = ledger.loggingStreaks(days, end)
+    const days = (key ? activityDays.get(key) || [] : rows.map(r => r.day)).filter(day => day <= end)
+    let result = ledger.loggingStreaks(days, end)
+    // Yesterday's N.R. is entered today. Until then a day that has no points yet does not break the discipline streak.
+    if (key === 'discipline' && end === today && !result.current && (ledger.focus().get(end - 1)?.values[2] ?? null) === null) result = { ...result, current: ledger.loggingStreaks(days, end - 1).current }
     return { ...result, days, start: result.longestEnd - result.longest + 1 }
   }
   const { sleep, codes } = slotCodes(), due = []
