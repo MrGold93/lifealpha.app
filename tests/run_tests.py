@@ -1685,13 +1685,57 @@ async def test_how_calculated(browser):
     check("how: opens from Insights too", await p.is_visible("#howTitle"))
     check("no page errors (how)", not errors, "; ".join(errors))
 
+async def test_two_devices(browser):
+    """Two open copies of one account keep each other's changes, also when one of them was closed or offline."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "two@example.com")
+    # The second device: the same account and the same server, but its own browser storage for everything the app itself keeps.
+    q = await p.context.new_page(); q.on("pageerror", lambda e: errors.append(str(e)[:200])); q.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    await q.add_init_script("""(()=>{const own={},L=Storage.prototype,[get,set,del]=[L.getItem,L.setItem,L.removeItem],mine=k=>k.startsWith('time-ledger')&&'device2:'+k;
+      L.getItem=function(k){return get.call(this,mine(k)||k)};L.setItem=function(k,v){return set.call(this,mine(k)||k,v)};L.removeItem=function(k){return del.call(this,mine(k)||k)}})()""")
+    async def ready(page):
+        await page.wait_for_timeout(1500); await page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#entry'"); await page.wait_for_timeout(300)
+    await q.goto(BASE + "app.html"); await ready(q); await ready(p)
+    async def log(page, slot, name):
+        await page.bring_to_front(); await page.click(f".slot[data-slot='{slot}']"); await page.fill("#activitySearch", name); await page.click("#activityOptions button"); await page.wait_for_timeout(200)
+    async def account():
+        return await p.evaluate("(JSON.parse(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid].state))")
+    async def slots():
+        return next(iter((await account())["slots"].values()), "")
+    await log(p, 4, "Work"); await p.wait_for_timeout(3000); await log(q, 8, "Sport"); await q.wait_for_timeout(3000)
+    check("two devices: both entries of one day are kept", [(await slots())[i] for i in (4, 8)] == ["C", "D"], await slots())
+    check("two devices: says that there is something new", await q.is_visible("#otherDevice"))
+    await log(q, 9, "Sport"); await q.wait_for_timeout(3000); await log(p, 5, "Work"); await p.wait_for_timeout(3000)
+    check("two devices: later entries keep them too", (await slots())[4:10] == "CC--DD", await slots())
+    await q.bring_to_front(); await q.click("#showOther"); await ready(q)
+    check("two devices: one tap shows them", "Work" in await q.get_attribute(".slot[data-slot='4']", "title") and not await q.is_visible("#otherDevice"))
+    # Clearing on one device is a change as well, and the other device must not bring the time back.
+    await log(q, 8, "Family"); await q.click(".slot[data-slot='9']"); await q.click("#clearSlots"); await q.wait_for_timeout(3000)
+    await log(p, 20, "Music"); await p.wait_for_timeout(3000)
+    check("two devices: changed and cleared times stay so", (await slots())[4:10] == "CC--G-" and (await slots())[20] == "M", await slots())
+    # Offline: q cannot reach the account, is closed, and opens again after p saved something else.
+    await q.evaluate("window.__ledgerFakeBackend.loadLedger=window.__ledgerFakeBackend.saveLedger=async()=>{throw Object.assign(new Error('unavailable'),{code:'unavailable'})};0")
+    await log(q, 30, "Reading"); await q.wait_for_timeout(3000)
+    check("two devices: offline says that it is not saved", "Not saved" in await q.inner_text("#sidebarSync"), await q.inner_text("#sidebarSync"))
+    await log(p, 31, "Work"); await p.wait_for_timeout(3000)
+    await q.goto(BASE + "app.html"); await ready(q); await q.wait_for_timeout(3000)
+    check("two devices: what was entered offline is merged on the next visit", [(await slots())[i] for i in (4, 30, 31)] == ["C", "E", "C"], await slots())
+    # The rules of the merge itself.
+    merged = await p.evaluate("""()=>{const o={activities:[{code:'1.01'},{code:'2.01'}],slots:{5:'A'.repeat(48)}},day=(c,i)=>'-'.repeat(i)+c+'-'.repeat(47-i),m=(b,x,y)=>mergeLedgers.merge(b,x,y,o);
+      const base={slots:{},focusEdits:{7:[1,null,null]},goals:[{a:1},{a:2}],progress:{checked:[1,2],rules:{xp:[0,5]}},groupNames:{}};
+      const mine={...base,additions:[{code:'1.02',name:'Chess'}],slots:{9:day('C',1),5:'B'+'A'.repeat(47)},focusEdits:{7:[1,null,8]},goals:[{a:1},{a:2},{a:3}],progress:{checked:[1,2,3],rules:{xp:[0,5]}},groupNames:{x:'X'}};
+      const theirs={...base,additions:[{code:'1.02',name:'Roses'}],slots:{9:day('C',2),5:'A'.repeat(47)+'B'},focusEdits:{7:[4,null,null]},goals:[{a:2}],progress:{checked:[1,2,4],rules:{xp:[0,9]}},groupNames:{y:'Y'}};
+      const r=m(base,mine,theirs);return {add:r.additions.map(a=>a.code+a.name),nine:r.slots[9].slice(0,4),five:r.slots[5][0]+r.slots[5][47]+r.slots[5][20],focus:r.focusEdits[7],goals:r.goals.map(g=>g.a),checked:r.progress.checked,xp:r.progress.rules.xp,names:r.groupNames}}""")
+    check("two devices: new activities of both get their own place", merged["add"] == ["1.02Chess", "1.03Roses"] and merged["nine"] == "-CD-", str(merged))
+    check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
+    check("no page errors (two devices)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated):
+        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
