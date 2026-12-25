@@ -216,6 +216,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.other-device{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13px}
 body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}body.loading #loadScreen{display:grid;min-height:100vh;place-items:center;background:var(--side);color:#d4e3d8;font-size:14px}
 #loadScreen .box{display:grid;justify-items:center;gap:14px}#loadScreen .brandmark{width:42px;height:42px}
 
@@ -344,6 +345,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
 </aside>
 <main id="main">
+<div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
 <div id="dashboardView">
   <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
@@ -717,6 +719,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
 <script src="drivers.js"></script>
+<script src="merge.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -4384,6 +4387,18 @@ async function start(user) {
   }
   await be.saveProfile(user.uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, createdAt: user.created });
 
+  // Two devices: `common` is the last state this page shared with the account, `account` what the account holds now.
+  // While changes wait to be saved, this browser also keeps `common`, so that they can still be merged after the page was closed.
+  const ledgerKey = 'time-ledger-state-v2:' + user.uid, commonKey = 'time-ledger-common-v1:' + user.uid;
+  const merged = (common, mine, theirs) => JSON.stringify({ ...window.mergeLedgers.merge(JSON.parse(common || '{}'), JSON.parse(mine), JSON.parse(theirs), JSON.parse(record.ledgerData)), savedAt: Date.now() });
+  let common = record.state, account = record.state;
+  try {
+    const mine = localStorage.getItem(ledgerKey), before = localStorage.getItem(commonKey);
+    if (mine && before && before !== record.state) localStorage.setItem(ledgerKey, merged(before, mine, record.state));
+  } catch (error) { console.warn('Could not merge the changes kept in this browser', error); }
+  const showOther = () => { $('otherDevice').hidden = false; };
+  $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
+
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Saved';
   const show = () => { const el = $('sidebarSync'); if (el) el.textContent = status(); };
@@ -4412,21 +4427,37 @@ async function start(user) {
     if (!pending) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
-      const state = getter();
+      const mine = getter(), saved = await be.loadLedger(user.uid), theirs = saved?.state || common;
+      const state = theirs === common ? mine : merged(common, mine, theirs);
       if (state.length > 900000) throw new Error('Your ledger is too large to save. Download a backup.');
       await be.saveLedger(user.uid, { state });
+      if (theirs !== account) showOther();
+      common = mine; account = state;
+      try { if (!pending) localStorage.removeItem(commonKey); } catch {}
       await be.saveProfile(user.uid, { stats: stats() });
       lastSaved = new Date(); if (!pendingLayout) failed = '';
     })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); clearTimeout(timer); timer = setTimeout(flush, 10000); }).finally(() => { saving = null; show(); });
     return saving;
   }
   addEventListener('beforeunload', event => { if (pending || saving || pendingLayout) { flush(); pushLayout(); event.preventDefault(); event.returnValue = ''; } });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  // Back on this page: show what another device added meanwhile. At most once a minute, and never while something is open or being typed.
+  let checkedAt = Date.now();
+  async function catchUp() {
+    const busy = () => pending || saving || document.querySelector('dialog[open]') || document.activeElement?.matches('input,textarea,select');
+    if (busy() || Date.now() - checkedAt < 60000) return;
+    checkedAt = Date.now();
+    try {
+      const saved = await be.loadLedger(user.uid);
+      if (!saved?.state || saved.state === account) return;
+      if (busy()) showOther(); else location.reload();
+    } catch { /* offline: the next save or visit tries again */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else catchUp(); });
 
   const localLayout = () => { try { return localStorage.getItem('time-ledger-layout-v1:' + user.uid) || record.layout; } catch { return record.layout; } };
   window.ledgerCloud = Object.freeze({
     uid: user.uid, user, isAdmin, status,
-    queue(getter) { pending = getter; clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
+    queue(getter) { pending = getter; try { localStorage.setItem(commonKey, common || '{}'); } catch {} clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
     flush,
     saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
     backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state, layout: localLayout() }, null, 1); },
@@ -4435,7 +4466,7 @@ async function start(user) {
       const saved = await be.loadLedger(user.uid);
       const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));
       await be.saveLedger(user.uid, next);
-      try { localStorage.removeItem('time-ledger-state-v2:' + user.uid); if (next.layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
+      try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (next.layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
     }
   });
 
@@ -4447,7 +4478,7 @@ async function start(user) {
       let changed = false;
       for (const key of ['groupColours', 'groupNames', 'extraCategories', 'moves', 'additions', 'edits', 'deleted', 'goals'])
         if (blank(state[key]) && !blank(legacy[key])) { state[key] = legacy[key]; changed = true; }
-      if (changed) { state.savedAt = Date.now(); record.state = JSON.stringify(state); await be.saveLedger(user.uid, { state: record.state }); }
+      if (changed) { state.savedAt = Date.now(); record.state = common = account = JSON.stringify(state); await be.saveLedger(user.uid, { state: record.state }); }
       localStorage.removeItem('time-ledger-state-v2');
     }
   } catch (error) { console.warn('Could not bring over old catalogue settings', error); }
