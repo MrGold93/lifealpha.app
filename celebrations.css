@@ -1,7 +1,28 @@
 /* The pop-ups of celebrations.js, for the app and for their samples in Admin. */
 /* a fully logged day */
-.logging-reward{text-align:center}.logging-reward p{margin:8px 0 12px}.reward-mark{width:42px;height:42px;display:grid;place-items:center;margin:0 auto 8px;border-radius:50%;background:#286d4b;color:#fff;font-size:23px}
-.reward-xp{display:inline-block;padding:5px 12px;border-radius:20px;background:#286d4b;color:#fff;font-weight:650}
+@property --slots{syntax:'<integer>';inherits:false;initial-value:48}
+.logging-reward{width:400px;border:0;border-radius:24px;overflow:hidden auto;text-align:center}.logging-reward[open]{animation:day-open .4s cubic-bezier(.2,.9,.3,1.15)}
+.logging-reward .dialog-inner{padding:16px 22px 22px}.logging-reward p{margin:0}.logging-reward h2{margin:2px 0 8px;font-size:28px;line-height:1.15}
+.day-stage{position:relative;display:grid;grid-template:100%/100%;place-items:center;height:232px;background:radial-gradient(circle,#2f7a5a,#0d231a 74%);overflow:hidden}.special .day-stage{background:radial-gradient(circle,#a8762a,#2a1a08 74%)}
+.day-stage>*{grid-area:1/1}.day-stage>svg{width:204px;transform:rotate(-90deg);animation:day-pulse .5s 1.4s}.day-stage>svg circle{fill:none;stroke-width:17;stroke-dasharray:.8 47.2;animation:day-slot .22s calc(var(--i)*27ms) backwards}
+.day-stage::before{content:"";grid-area:1/1;width:560px;height:560px;border-radius:50%;background:repeating-conic-gradient(#fff3c42b 0 9deg,#0000 9deg 24deg);-webkit-mask:radial-gradient(circle,#000,#0000 62%);mask:radial-gradient(circle,#000,#0000 62%);animation:rank-rays 26s linear infinite,rank-fade .5s 1.45s backwards}
+.day-stage::after{content:"";grid-area:1/1;width:130px;height:130px;border-radius:50%;border:5px solid #fff3c4;opacity:0;animation:rank-ring .7s 1.42s ease-out}
+.day-count{color:#fff;font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;opacity:0;animation:day-count 1.42s linear}.day-count::after{counter-reset:slots var(--slots);content:counter(slots);animation:day-slots 1.32s linear}
+.day-check{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:#f3cf6b;box-shadow:0 8px 22px #0007;animation:day-land .5s 1.42s cubic-bezier(.2,.9,.3,1.3) backwards}.day-check svg{width:62px}.day-check path{fill:none;stroke:#173a2b;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:day-draw .35s 1.65s backwards}
+.day-stage i{width:8px;height:14px;border-radius:2px;opacity:0;animation:day-confetti 1.5s 1.42s cubic-bezier(.15,.7,.4,1)}
+.day-date{color:var(--muted);font-size:13px}.day-streak{display:inline-block;padding:6px 14px;border-radius:99px;background:#f3cf6b;color:#3d2a05;font-size:15px}
+.day-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.day-stats div{padding:10px 4px;border:1px solid var(--line);border-radius:14px}.day-stats strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}.day-stats small{color:var(--muted);font-size:12px}.day-stats em{display:block;margin-top:2px;color:var(--rank-up,#24664e);font-size:11px;font-style:normal;font-weight:650;line-height:1.25}body[data-theme=dark] .logging-reward{--rank-up:#a5dfbb}
+.day-level>div:first-child{display:flex;align-items:center;justify-content:space-between}.day-level small{display:block;color:var(--muted);font-size:12px;text-align:left}
+.reward-xp{padding:4px 12px;border-radius:99px;background:#286d4b;color:#fff;font-size:17px}
+.day-bar{height:11px;margin:8px 0 5px;border-radius:99px;background:var(--line);overflow:hidden}.day-bar i{display:block;width:var(--to);height:100%;border-radius:99px;background:linear-gradient(90deg,#286d4b,#e3b84a);animation:day-fill .9s 2.3s cubic-bezier(.3,.7,.3,1) backwards}
+.logging-reward .btn{display:flex;justify-content:center;width:100%;box-sizing:border-box;margin-top:14px;min-height:46px;align-items:center}.logging-reward a.btn{margin-top:4px;border-color:#0000;background:none}
+.logging-reward h2,.day-streak,.day-stats div,.day-level{animation:day-rise .45s 1.6s cubic-bezier(.2,.9,.3,1.2) backwards}.day-streak{animation-delay:1.75s}.day-stats div{animation-delay:1.9s}.day-stats div:nth-child(2){animation-delay:2s}.day-stats div:nth-child(3){animation-delay:2.1s}.day-level{animation-delay:2.2s}.reward-xp{animation:day-land .5s 2.35s cubic-bezier(.2,.9,.3,1.3) backwards}
+@media(max-height:660px){.day-stage{height:170px}.day-stage>svg{width:158px}.day-check{width:72px;height:72px}.day-check svg{width:48px}}
+@keyframes day-open{from{opacity:0;transform:translateY(40px) scale(.94)}}@keyframes day-slot{from{opacity:0;stroke-width:34}}@keyframes day-pulse{40%{transform:rotate(-90deg) scale(1.09);filter:brightness(1.7)}}
+@keyframes day-slots{from{--slots:0}}@keyframes day-count{0%,94%{opacity:1}100%{opacity:0;transform:scale(1.5)}}@keyframes day-land{from{opacity:0;transform:scale(0)}}@keyframes day-draw{from{stroke-dashoffset:1}}
+@keyframes day-confetti{0%{opacity:1;transform:rotate(var(--turn)) translateY(-40px)}55%{opacity:1}100%{opacity:0;transform:translateY(70px) rotate(var(--turn)) translateY(calc(-1*var(--far))) rotate(var(--spin))}}
+@keyframes day-rise{from{opacity:0;transform:translateY(16px)}}@keyframes day-fill{from{width:var(--from)}}
+@media(prefers-reduced-motion:reduce){.logging-reward,.logging-reward *,.day-stage::before,.day-stage::after,.day-count::after{animation:none!important}}
 /* The old badge turns into the new one: it charges up and bursts on the way up, and falls off its place on the way down. */
 #rankChange{text-align:center;overflow-x:hidden}#rankChange p{margin:6px 0}#rankChangeName{font-size:20px}#rankChange .btn{margin-top:12px}
 #rankChange.up #rankChangeTitle{color:var(--rank-up,#24664e)}body[data-theme=dark] #rankChange{--rank-up:#a5dfbb}

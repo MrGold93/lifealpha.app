@@ -289,6 +289,9 @@ function showLibrary(users) {
 // One sample of every pop-up. They use the app's own texts and styles, so what shows here is what people see.
 function setUpCelebrations() {
   const { messages, badgeIcons, showDay, showRank, showItems } = window.lifeCelebrations, date = '23 Dec 2026';
+  const slots = (n, colour) => Array(n).fill(colour);
+  const sampleDay = { date, colours: [...slots(15, '#5b6fb5'), ...slots(2, '#c9964f'), ...slots(9, '#2f8f63'), ...slots(2, '#c9964f'), ...slots(8, '#4fb286'), ...slots(4, '#d2708a'), ...slots(5, '#b5653f'), ...slots(3, '#5b6fb5')],
+    past: false, xp: 95, rating: 78, usual: 66, productive: 8.5, sleep: 7.5, level: 11, from: .8, to: .84, xpLeft: 7760, daysLeft: 0 };
   const rules = window.progressRules.badgeRules(), badge = (name, level) => {
     const i = rules.findIndex(rule => rule[0] === name), [, target, description, , weekly] = rules[i];
     return messages.badge({ name, icon: badgeIcons[i], level, target, description, weekly });
@@ -299,7 +302,8 @@ function setUpCelebrations() {
   const advice = [['Work', '6 h a day, 1.5 h less than in the 14 days before', '−6.3'], ['Gaming', '2 h a day, 1 h more than in the 14 days before', '−4.2'], ['Reading', '0.5 h a day. Try half an hour more', '+2.1']];
   const groups = [
     ['Days and ranks', [
-      ['Day fully logged', 'When all 48 slots of a day are filled', () => showDay({ date, run: '12 days in a row', xp: 95, rating: '78%', productive: 8.5, sleep: 7.5, level: 11, xpLeft: 7760, daysLeft: 0 })],
+      ['Day fully logged', 'When all 48 slots of a day are filled', () => showDay({ ...sampleDay, run: 12 })],
+      ['Day fully logged, 7 days in a row', 'In gold: every full week in a row, 30, 50, 100 and 365 days', () => showDay({ ...sampleDay, run: 7 })],
       ['First rank', 'After the first 14 fully logged days', () => showRank({ from: 0, to: 9, average: 74.2, missing: 3.1 })],
       ['Rank up', 'When the 14-day average reaches a higher rank', () => showRank({ from: 12, to: 13, average: 98.4, missing: 5.2 })],
       ['Highest rank', 'When someone reaches the last rank', () => showRank({ from: 23, to: 24, average: 171, missing: null })],

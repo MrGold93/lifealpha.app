@@ -60,3 +60,4 @@
 61 | 2026-12-25 | Goals card | Goal balance is now called Goals, without the line under its name.
 62 | 2026-12-25 | Quarters per day | In Year in review the bars of quarters and years show the average hours a day.
 63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character, from bald to long, ponytail, bun and braids. Choose one in Profile.
+64 | 2026-12-25 | Day complete | The celebration of a fully logged day shows your 48 half hours as a ring that fills and bursts, then your streak, XP and level.

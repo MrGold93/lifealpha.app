@@ -1350,10 +1350,8 @@ function showLoggingReward(day){
   const throughDay=new Set(completeDates.filter(d=>d<=day));
   let run=0;
   for(let d=day;throughDay.has(d);d--)run++;
-  const n=run+(run===1?' day':' days');
-  const result=progress.day(day);
-  window.lifeCelebrations.showDay({date:fmt(day),run:n+(day>=today-1?' in a row':' in a row through this date'),xp:result.xp,rating:wholeRating(result.rating),
-    productive:result.productive,sleep:result.sleep,level:result.level,xpLeft:result.xpLeft,daysLeft:result.daysLeft});
+  const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
+  window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
 }
 const focusInputs=['focusJR','focusNR'].map($);
 let focusFormDay=null;
