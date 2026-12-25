@@ -1734,13 +1734,30 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_delete_account(browser):
+    """A person can delete the account with everything in it, and nothing brings the data back."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "leaving@example.com")
+    uid = await p.evaluate("ledgerCloud.uid"); left = lambda: p.evaluate("u=>Object.keys(localStorage).filter(k=>k.includes(u)).concat(Object.keys(JSON.parse(localStorage.getItem('fake:db'))).filter(k=>k.includes(u)))", uid)
+    other = await p.context.new_page(); await other.goto(BASE + "app.html"); await other.wait_for_timeout(1500)
+    await p.bring_to_front(); await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300); await p.click("#openDelete")
+    await p.fill("#deletePassword", "wrong-pass"); await p.click("#confirmDelete"); await p.wait_for_timeout(300)
+    check("delete: a wrong password deletes nothing", "Wrong" in await p.inner_text("#deleteStatus") and len(await left()) >= 2)
+    await p.evaluate("ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))")   # a change that waits to be saved
+    await p.fill("#deletePassword", "pass-12345678"); await p.click("#confirmDelete"); await p.wait_for_timeout(1500)
+    check("delete: leads to the home page, and nothing is left", "app.html" not in p.url and await p.is_visible("#navOut") and await left() == [], f"{p.url} {await left()}")
+    await other.evaluate("window.ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))"); await other.wait_for_timeout(3200)
+    check("delete: another open window does not bring the data back", not [k for k in await left() if "/" in k], str(await left()))
+    await p.click("#navOut [data-tab=signin]"); await p.fill("#emailInput", "leaving@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_timeout(300)
+    check("delete: the sign-in is gone too", "Wrong email" in await p.inner_text("#authMsg"))
+    check("no page errors (delete)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_delete_account, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
