@@ -1734,13 +1734,102 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+def language_files():
+    """Every language file is complete in itself: each part of a text is used, and each choice of words has all its forms."""
+    source = (ROOT / "languages.js").read_text(encoding="utf-8")
+    listed = dict(re.findall(r"^  (\w\w): \{ name: '[^']+', plurals: \[(.*?)\]", source, re.M))
+    check("every language has a file", {f.stem[-2:] for f in ROOT.glob("language-*.js")} == set(listed) and listed, str(listed))
+    for code, plurals in listed.items():
+        forms, wrong, seen = plurals.count(",") + 1, [], set()
+        for line in (ROOT / f"language-{code}.js").read_text(encoding="utf-8").splitlines():
+            if line.startswith("//") or not line.strip() or " => " not in line: continue
+            english, translation = line.split(" => ", 1)
+            parts = len(re.findall(r"#|\{\}|(?<!@)@(?!@)", english.split(" @@ ")[0]))
+            used = re.findall(r"\{(\d*)=?((?:\|[^|}]*)*)\}", translation)
+            named = {int(i) for i, _ in used if i}
+            if (named != set(range(1, parts + 1)) if named else len(used) != parts) or any(f and f.count("|") != forms for _, f in used) or english in seen or not translation.strip():
+                wrong.append(english[:60])
+            seen.add(english)
+        check(f"language file {code} has no broken lines", not wrong, " / ".join(wrong[:8]))
+
+async def test_languages(browser):
+    language_files()
+    errors = []; p = await new_page(browser, errors)
+    await p.goto(BASE); await p.wait_for_timeout(500)
+    english = await p.inner_text("main")
+    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Find out what makes your best days." in english)
+    await p.select_option(".language", "sl"); await p.wait_for_timeout(500)
+    check("home page changes to Slovenian", "Odkrij, kaj naredi tvoje najboljše dni." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
+    await p.fill("#emailInput", "nobody"); await p.fill("#passwordInput", "x"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
+    check("messages are in Slovenian too", await p.inner_text("#authMsg") == "Vnesi veljaven e-poštni naslov.", await p.inner_text("#authMsg"))
+    await p.set_viewport_size({"width": 390, "height": 844})
+    for name in ("", "privacy.html"):
+        await p.goto(BASE + name); await p.wait_for_timeout(500)
+        wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        check(f"phone: {name or 'home page'} in Slovenian fits the screen", wide <= 1, f"{wide}px too wide")
+    await p.set_viewport_size({"width": 1300, "height": 860})
+    await p.goto(BASE); await p.wait_for_timeout(500)
+    check("the language stays after a reload", "Štiri vprašanja" in await p.inner_text("main"))
+    await p.select_option(".language", "en"); await p.wait_for_timeout(300)
+    check("English comes back exactly as it was", await p.inner_text("main") == english)
+    await p.select_option(".language", "sl")
+
+    # The account: what was chosen on the home page is saved in it, and another device follows.
+    await sign_up(p, "maja@example.com", name="Reading Work")
+    uid = await p.evaluate("ledgerCloud.uid")
+    saved = "(async()=>(await __ledgerFakeBackend.loadLedger(ledgerCloud.uid)).language)()"
+    check("the language is saved in the account", await p.evaluate(saved) == "sl", str(await p.evaluate(saved)))
+    await profile_days(p); await p.set_input_files("#importFile", str(TMP / "sample.html")); await p.click("#importSubmit"); await p.wait_for_timeout(2500)
+    check("an import keeps the language", await p.evaluate(saved) == "sl" and await p.evaluate("lifeLanguage.code") == "sl")
+    await p.evaluate("localStorage.removeItem('lifealpha-language')"); await p.reload(); await p.wait_for_timeout(1500)
+    check("another device opens in the language of the account", await p.inner_text('#layoutNav a[href="#goals"]') == "Cilji")
+    check("days are counted the same in Slovenian", await profile_days(p) == str(SAMPLE_DAYS), await profile_days(p))
+    check("a person's own name is not translated", await p.inner_text("#profileName") == "Reading Work")
+    stats = await p.evaluate(f"JSON.parse(localStorage.getItem('fake:db'))['user/{uid}'].stats")
+    check("the account summary stays in English", stats["through"] == LAST_DAY and stats["fullDays"] == SAMPLE_DAYS, str(stats)[:120])
+
+    # Every page: nothing stays in English, except names.
+    names = {"LifeAlpha", "akorsic", "Excel", "JSON API", "Open Library", "Coursera", "Udemy", "edX", "Harvard University"}
+    for tab in ("breakdown", "catalogue", "insights", "ratings", "connections", "focus", "goals", "entry", "profile"):
+        await p.evaluate(f"location.hash='#{tab}'"); await p.wait_for_timeout(500)
+    for tab in ("achievements", "year", "overview"):
+        await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(200); await p.click(f'#progressTabs [data-tab="{tab}"]'); await p.wait_for_timeout(300)
+    left = [t for t in await p.evaluate("[...lifeLanguage.missing]") if t not in names and not t.startswith("— ") and "@" not in t and "Reading Work" not in t and not re.fullmatch(r"\d+\. \w+\.?", t)]
+    check("no text of the app is left in English", not left, " / ".join(left[:12]))
+    check("dates are written the Slovenian way", re.search(r"\d{1,2}\. \w+\. \d{4}", await p.inner_text("#sourceChip")), await p.inner_text("#sourceChip"))
+    check("activity codes keep their point", await p.evaluate("location.hash='#catalogue',new Promise(r=>setTimeout(()=>r(document.querySelector('.activity-code').textContent),400))") == "1.01")
+
+    # Finding an activity by its Slovenian name, by a related Slovenian word, and still in English.
+    async def search(word):
+        await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
+        return await p.evaluate("""word=>{const s=document.getElementById('activitySearch');s.value=word;s.dispatchEvent(new Event('input',{bubbles:true}));
+            return new Promise(r=>setTimeout(()=>r([...document.querySelectorAll('.picker-option')].map(o=>o.textContent).join()),50))}""", word)
+    found = [await search(word) for word in ("Spanje", "zobozdravnik", "sleep")]
+    check("activities are found in both languages", "Spanje" in found[0] and "Opravki" in found[1] and "Spanje" in found[2], str(found))
+    await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300)
+    await p.fill("#roleTitle", "Medicinska sestra"); await p.click('#roleForm [type="submit"]'); await p.wait_for_timeout(200)
+    check("a Slovenian profession finds its field", "Zdravstvo" in await p.inner_text("#roleStatus"), await p.inner_text("#roleStatus"))
+
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
+    await p.select_option("#profileLanguage", "en"); await p.wait_for_timeout(400)
+    check("Profile changes the language back", await p.inner_text("#profileView h1") == "Profile" and await p.evaluate(saved) == "en")
+    menu = await p.evaluate("[...document.querySelectorAll('#layoutNav .nav-label')].map(n=>n.textContent).join()")
+    check("the menu is in English again", menu == "Dashboard,Catalogue,Insights,Daily ratings,Connections,Discipline,Goals,Resources,Data,Profile", menu)
+    check("no script errors with languages", not errors, "; ".join(errors))
+    await p.context.close()
+
+    ctx = await browser.new_context(locale="sl-SI"); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
+    q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(600)
+    check("a Slovenian browser starts in Slovenian", "Odkrij" in await q.inner_text("h1"))
+    await ctx.close()
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

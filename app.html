@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My ledger · LifeAlpha</title>
+<script src="languages.js"></script>
 <style>
 :root{color-scheme:light;--ink:#172820;--muted:#56675e;--paper:#f5f6f0;--card:#fff;--line:#dce4da;--green:#24664e;--side:#12271f;--radius:18px;--shadow:0 2px 3px #1e3e2207;--period1:#167452;--period2:#a55423;--period3:#6251a6;--period4:#1c6489;--period5:#a1366f;--period6:#846011}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45}h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(36px,5vw,63px);font-weight:400;letter-spacing:-.06em;line-height:1.03}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:14px}button,input,select{font:inherit}button,select,input{color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #218d65;outline-offset:3px}a{color:inherit}.skip{position:fixed;left:12px;top:-150px;background:white;padding:10px;z-index:10}.skip:focus{top:8px}
@@ -352,7 +353,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
   <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
-  <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
+  <div class="side-note"><strong id="sidebarOwner" translate="no">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
 </aside>
 <main id="main">
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><a class="btn primary entry-link" href="./#signup">Create your free account</a></aside>
@@ -503,12 +504,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <header class="hero"><div><h1>Profile</h1><p>Your account and the data in it.</p></div></header>
   <div class="profile-grid">
     <section class="card">
-      <div class="profile-head"><span class="profile-avatar" id="profileAvatar" aria-hidden="true"></span><div><h2 id="profileName"></h2><p class="small" id="profileEmail"></p></div></div>
+      <div class="profile-head"><span class="profile-avatar" id="profileAvatar" aria-hidden="true"></span><div><h2 id="profileName" translate="no"></h2><p class="small" id="profileEmail" translate="no"></p></div></div>
       <dl class="profile-facts">
         <div><dt>Sign-in</dt><dd id="profileProvider"></dd></div>
         <div><dt>Member since</dt><dd id="profileSince"></dd></div>
         <div id="profileVersion" hidden><dt>Version</dt><dd><button type="button" class="version-button"></button></dd></div>
         <div><dt>Role</dt><dd id="profileRole"></dd></div>
+        <div><dt><label for="profileLanguage">Language</label></dt><dd><select id="profileLanguage" data-language></select></dd></div>
         <div><dt>Privacy</dt><dd>Your time log opens only with your sign-in. Your list in Resources is shared only if you agree there. <a href="privacy.html">More</a></dd></div>
       </dl>
       <div class="buttons"><button class="btn primary" type="button" id="profileLogout">Log out</button><a class="btn" id="profileAdmin" href="admin.html" hidden>Admin page</a></div>
@@ -1853,12 +1855,12 @@ function closestActivity(term){
   let best=null,least=.5;
   for(const a of activities){
     if(a.deleted)continue;
-    const name=words(a.name);
+    const translated=window.lifeLanguage.translate(a.name),name=words(a.name),shown=translated===a.name?[]:words(translated);
     if(!name.length)continue;
-    const each=typed.map(word=>Math.min(...name.map(part=>apart(word,part))));
+    const each=typed.map(word=>Math.min(...[...name,...shown].map(part=>apart(word,part))));
     // Another word counts when any typed word is that word, its beginning, or it with one small slip. The name itself comes first.
-    const others=words(otherWords[a.name]??'').map(word=>Math.min(...typed.map(part=>part.length<3?1:apart(part,word)))).map(value=>value>.26?1:value+.02);
-    const score=Math.min(apart(typed.join(''),name.join('')),each.reduce((sum,value)=>sum+value,0)/each.length,...others);
+    const others=words((otherWords[a.name]??'')+' '+window.lifeLanguage.translate(otherWords[a.name]??'')).map(word=>Math.min(...typed.map(part=>part.length<3?1:apart(part,word)))).map(value=>value>.26?1:value+.02);
+    const score=Math.min(apart(typed.join(''),name.join('')),shown.length?apart(typed.join(''),shown.join('')):1,each.reduce((sum,value)=>sum+value,0)/each.length,...others);
     if(score<least){best=a;least=score;}
   }
   return best;
@@ -1876,7 +1878,7 @@ function renderActivityOptions(){
     }
   };
   for(const group of groups){
-    const matches=activities.filter(a=>!a.deleted&&a.group===group&&(a.code+' '+a.name).toLowerCase().includes(term));
+    const matches=activities.filter(a=>!a.deleted&&a.group===group&&(a.code+' '+a.name+' '+window.lifeLanguage.translate(a.name)).toLowerCase().includes(term));
     if(matches.length)add(group.name,matches);
   }
   if(root.children.length)return;
@@ -2102,7 +2104,7 @@ function renderWeekdayRatings(){
   const years=[...new Set(currentDays.map(day=>date(day[0]).getUTCFullYear()))].sort((a,b)=>b-a);
   const options=[...years.map(year=>[String(year),String(year)]),['all','All history']];
   if(!options.some(([value])=>value===weekdayScope))weekdayScope=options[0][0];
-  if(scope.options.length!==options.length||options.some(([value,label],i)=>scope.options[i].value!==value||scope.options[i].textContent!==label)){
+  if(scope.options.length!==options.length||options.some(([value,label],i)=>scope.options[i].value!==value||window.lifeLanguage.source(scope.options[i])!==label)){
     scope.replaceChildren(...options.map(([value,label])=>{
       const item=element('option',label);item.value=value;return item;
     }));
@@ -4123,7 +4125,7 @@ const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','rati
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
 const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
-const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,link.textContent.trim()]),...Object.entries(dashboardLabels)]);
+const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,window.lifeLanguage.source(link).trim()]),...Object.entries(dashboardLabels)]);
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
 const isDashboard=id=>Object.hasOwn(dashboardLabels,id);   // the menu link #breakdown opens the Dashboard itself
 const supportedWidths=['full','centered','half'];
@@ -4402,11 +4404,11 @@ function renderProfile(){
   $('profileAvatar').style.backgroundImage=u.photo?'url("'+u.photo+'")':'';
   $('profileName').textContent=name;$('profileEmail').textContent=u.email;
   $('profileProvider').textContent=u.provider;
-  $('profileSince').textContent=u.created?new Date(u.created).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'}):'—';
+  $('profileSince').textContent=u.created?new Date(u.created).toLocaleDateString(window.lifeLanguage.locale, {day:'numeric',month:'short',year:'numeric'}):'—';
   $('profileRole').textContent=cloud.isAdmin?'Admin':'User';
   $('profileAdmin').hidden=!cloud.isAdmin;
-  $('profileThrough').textContent=$('sourceChip').textContent.replace(/^Data through /,'');
-  $('profileDays').textContent=$('sidebarCoverage').textContent.replace(/ fully logged days$/,'');
+  $('profileThrough').textContent=window.lifeLanguage.source($('sourceChip')).replace(/^Data through /,'');
+  $('profileDays').textContent=window.lifeLanguage.source($('sidebarCoverage')).replace(/ fully logged days$/,'');
   $('profileActivities').textContent=integers.format(activities.length);
   $('profileSaved').textContent=cloud.status();
 }
@@ -4493,7 +4495,8 @@ async function showVersions() {
     } catch {}
     $('versionsNote').textContent = live ? 'Live: on lifealpha.app. Waiting: only on the test site.' : 'Updates in this copy of the site, newest first.';
     $('versionList').replaceChildren(...versions.map(v => {
-      const row = document.createElement('li'), add = (tag, text, style) => { const n = document.createElement(tag); n.textContent = text; if (style) n.className = style; row.append(n); };
+      const row = document.createElement('li'), add = (tag, text, style) => { const n = document.createElement(tag); n.textContent = text; n.translate = tag === 'span'; if (style) n.className = style; row.append(n);   // names and descriptions of versions are in English
+        };
       add('b', codes.get(v.number)); add('strong', v.name);
       add('span', live ? live.has(v.number) ? 'Live' : 'Waiting' : new Date(v.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), live ? 'version-state' + (live.has(v.number) ? ' live' : '') : 'small');
       add('p', v.about.replace(/version (\d+)/g, (text, n) => 'version ' + (codes.get(Number(n)) ?? n))); return row;
@@ -4539,6 +4542,9 @@ async function start(user) {
   }
   await be.saveProfile(user.uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, createdAt: user.created });
 
+  // The language chosen in this account, on any device.
+  window.lifeLanguage.useAccount(record.language, language => be.saveLedger(user.uid, { language }));
+
   // Two devices: `common` is the last state this page shared with the account, `account` what the account holds now.
   // While changes wait to be saved, this browser also keeps `common`, so that they can still be merged after the page was closed.
   const ledgerKey = 'time-ledger-state-v2:' + user.uid, commonKey = 'time-ledger-common-v1:' + user.uid;
@@ -4552,11 +4558,11 @@ async function start(user) {
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
-  const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Saved';
+  const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
   const show = () => { const el = $('sidebarSync'); if (el) el.textContent = status(); };
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
-    through: ($('sourceChip')?.textContent || '').replace(/^Data through /, ''),
+    through: ($('sourceChip') ? window.lifeLanguage.source($('sourceChip')) : '').replace(/^Data through /, ''),
     rank: window.currentRank?.() ?? 0,
     library: window.sharedLibrary?.() ?? { field: '', items: [] }
   });

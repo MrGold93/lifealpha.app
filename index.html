@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeAlpha · Find out what makes your best days</title>
 <meta name="description" content="Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less.">
+<script src="languages.js"></script>
 <style>
 :root{--ink:#172820;--muted:#56675e;--paper:#f5f6f0;--card:#fff;--line:#dce4da;--green:#24664e;--deep:#12271f;--mint:#cce7b3}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
@@ -15,6 +16,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper)
 .brand{display:flex;align-items:center;gap:10px;font:22px Georgia,serif;letter-spacing:-.03em;text-decoration:none}
 .mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--mint);color:#183626}.mark svg{width:20px}
 .nav{display:flex;align-items:center;gap:8px}
+.language{margin-left:auto;min-height:36px;max-width:9.5em;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid #ccd8ce;background:#fff;color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer}
 .btn:hover{background:#eef5ee}.btn.primary{background:#215c46;border-color:#215c46;color:#fff}.btn.primary:hover{background:#164332}
 .btn.ghost{background:transparent;border-color:transparent}.btn.ghost:hover{background:#e9efe6}.btn:disabled{opacity:.5;cursor:default}
@@ -89,13 +91,14 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 [hidden]{display:none!important}
 body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hidden}
 @media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features,.showcase-grid{grid-template-columns:1fr}.questions{grid-template-columns:1fr 1fr}.hero{padding-top:40px}}
-@media(max-width:520px){.questions{grid-template-columns:1fr}.ratings-plot{height:190px}.scene{padding:22px 20px 0}.scene-text{width:100%}.scene-art{opacity:.45}#homeCharacter{position:static;display:block;width:100%;height:260px;margin-top:6px}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}.wrap{width:min(100% - 28px,1120px)}}
+@media(max-width:520px){.questions{grid-template-columns:1fr}.ratings-plot{height:190px}.scene{padding:22px 20px 0}.scene-text{width:100%}.scene-art{opacity:.45}#homeCharacter{position:static;display:block;width:100%;height:260px;margin-top:6px}.balance{padding:20px 16px}.nav .hide-sm{display:none}.language{width:36px;padding:0;color:transparent;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356675e' stroke-width='1.6'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18'/%3E%3C/svg%3E") center/21px no-repeat,var(--card)}.language option{color:var(--ink)}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}.wrap{width:min(100% - 28px,1120px)}.bar{gap:6px}}
 </style>
 </head>
 <body class="checking">
 <header>
   <div class="wrap bar">
     <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a>
+    <select class="language" data-language aria-label="Language"></select>
     <nav class="nav" id="navOut">
       <a class="btn ghost hide-sm" href="#features">How it works</a>
       <a class="btn ghost" href="#account" data-tab="signin">Sign in</a>
@@ -205,8 +208,8 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
           </form>
         </div>
         <div class="signed-in" id="signedIn" hidden>
-          <span class="avatar" id="meAvatar"></span>
-          <div><strong id="meName"></strong><p class="small" id="meEmail" style="color:var(--muted);font-size:13px"></p></div>
+          <span class="avatar" id="meAvatar" translate="no"></span>
+          <div><strong id="meName" translate="no"></strong><p class="small" id="meEmail" translate="no" style="color:var(--muted);font-size:13px"></p></div>
           <a class="btn primary" href="app.html">Open my ledger</a>
           <button class="btn" type="button" id="logoutBtn">Log out</button>
         </div>
