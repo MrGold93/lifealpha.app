@@ -14,6 +14,7 @@ document.currentScript.insertAdjacentHTML('beforebegin', `<dialog id="loggingRew
 <div id="celebration" role="status" hidden><ul id="celebrationList"></ul><button type="button" id="closeCelebration" aria-label="Close">×</button></div>`)
 const el = id => document.getElementById(id)
 const number = n => n.toLocaleString('en-GB', { maximumFractionDigits: 1 })
+const oneDecimal = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const escapeText = value => String(value).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
 const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭']
 
@@ -47,14 +48,14 @@ el('loggingReward').addEventListener('click', event => { if (event.target === el
 // advice: [name, text, points], shown on the way down
 function showRank({ from, to, average, missing, advice = [] }) {
   const { ranks, badge } = window.lifeRanks, up = to > from
-  const points = missing === null ? '' : number(Math.max(.1, Math.ceil(missing * 10 - 1e-6) / 10)) + ' percentage points'
+  const points = missing === null ? '' : oneDecimal(Math.max(.1, Math.ceil(missing * 10 - 1e-6) / 10)) + ' percentage points'
   const next = !up ? `${points} to get back to ${ranks[from - 1].name}` : points ? `${points} to ${ranks[to].name}` : 'This is the highest rank.'
   el('rankChange').className = up ? 'up' : 'down'
   el('rankChangeTitle').textContent = up ? 'Congratulations!' : 'Rank down'
   el('rankChangeBadges').innerHTML = (from ? `<div class="old">${badge(from)}</div>` : '') + `<div class="new">${badge(to)}</div>` +
     (up ? Array.from({ length: 14 }, (_, i) => `<i style="--turn:${i * 360 / 14}deg;--far:${i % 2 ? 118 : 150}px"></i>`).join('') : '')
   el('rankChangeName').textContent = ranks[to - 1].name
-  el('rankChangeDetails').textContent = `${from ? '' : 'Your first rank · '}14-day average ${number(average)}% · ${next}`
+  el('rankChangeDetails').textContent = `${from ? '' : 'Your first rank · '}14-day average ${oneDecimal(average)}% · ${next}`
   el('rankAdvice').hidden = !advice.length
   el('rankAdvice').querySelector('ul').innerHTML = advice.map(([name, text, points]) => `<li><span><b>${escapeText(name)}</b><small>${escapeText(text)}</small></span><strong>${points}<small>rating</small></strong></li>`).join('')
   el('rankChange').showModal()
@@ -65,12 +66,12 @@ el('rankChange').addEventListener('click', event => { if (event.target === el('r
 // People are compared only with their own past, and the text names what they did.
 const messages = {
   level: (level, days, xpLeft) => ({ icon: '⭐', title: 'Level ' + level, text: `${number(days)} complete days brought you here. ${number(xpLeft)} XP to the next level.` }),
-  record: (name, value, more, unit, date) => ({ icon: '🏅', title: 'New record · ' + name, text: `${number(value)}${unit} on ${date}, ${number(more)}${unit === '%' ? ' percentage points' : unit} more than your best so far.` }),
+  record: (name, value, more, unit, date) => ({ icon: '🏅', title: 'New record · ' + name, text: `${(unit === ' min' ? number : oneDecimal)(value)}${unit} on ${date}, ${(unit === ' min' ? number : oneDecimal)(more)}${unit === '%' ? ' percentage points' : unit} more than your best so far.` }),
   // before: the best streak until now, or 0 when this one is the same streak that keeps growing
   streak: (name, icon, days, before) => ({ icon, title: 'Record streak · ' + name, text: `${number(days)} days in a row. ` + (before ? `Your best before was ${number(before)}. You came back and went further.` : 'Showing up every day is what built it.') }),
   period: (one, many, count) => ({ icon: '📅', title: `Full ${one} logged`, text: `${number(count)} ${count === 1 ? one : many} completed, one day at a time.` }),
   badge: ({ name, icon, level, target, description, weekly }) => ({ icon, title: `${name} · Level ${number(level)}`, text: `You reached ${weekly ? 'the weekly target of ' : 'another '}${number(target)} ${description}.` }),
-  week: (before, now) => ({ icon: '📈', title: 'Better than last week', text: `Your average rating went from ${number(before)}% to ${number(now)}%. What helped? Keep that for next week.` })
+  week: (before, now) => ({ icon: '📈', title: 'Better than last week', text: `Your average rating went from ${oneDecimal(before)}% to ${oneDecimal(now)}%. What helped? Keep that for next week.` })
 }
 let timer = null
 function showItems(items) {

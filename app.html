@@ -1233,7 +1233,7 @@ $('trend').addEventListener('pointermove',e=>{
   const {bins,series,center,width}=chartState;
   const x=e.clientX-$('trend').getBoundingClientRect().left;
   const b=bins.reduce((best,next)=>Math.abs(center(next)-x)<Math.abs(center(best)-x)?next:best,bins[0]);
-  const parts=series.map((m,i)=>m.name+' '+(b.values[i]===null?'—':decimal.format(b.values[i])+' h/day'));
+  const parts=series.map((m,i)=>m.name+' '+(b.values[i]===null?'—':focusAverageFormat.format(b.values[i])+' h/day'));
   const tip=$('chartTip');
   tooltip(tip,'',x,width);
   tip.append(element('strong',dateRange(b.start,b.end)));
@@ -1472,6 +1472,7 @@ function renderFocusHistory(){
   $('focusHistoryCount').textContent=rows.size+' '+(rows.size===1?'day':'days')+' with recorded values';
   const body=$('focusHistory').tBodies[0];
   body.replaceChildren();
+  const fractions=days.some(day=>rows.get(day).values.some(value=>value%1));   // one entry with a decimal gives all of them one
   for(const record of recordWeekRows(days,$('focusWeeks').checked,openFocusWeeks)){
     const {day}=record;
     const {values,total}=rows.get(day),row=body.insertRow(),heading=element('th');
@@ -1483,7 +1484,7 @@ function renderFocusHistory(){
     row.append(heading);
     decorateRecordDate(row,heading,record,openFocusWeeks,renderFocusHistory);
     for(const [column,value] of [averages.get(day),total,...values].entries()){
-      const label=(column===0?focusAverageFormat:focusNumber).format(value??0);
+      const label=(column===0||fractions?focusAverageFormat:focusNumber).format(value??0);
       const cell=element('td',undefined,'num');
       if(column<2)cell.append(heatBadge(label,value,scales[column]));
       else cell.textContent=label;
@@ -2570,7 +2571,7 @@ function reportLateShare(rows){
 function reportShortSleep(rows){const goal=progress.sleepGoal();return rows.length?rows.filter(row=>reportHours([row],['3.01'])<goal).length/rows.length:null;}
 function reportFmtH(v,unit='day'){if(v===null||!Number.isFinite(v))return '—';const n=unit==='week'?v*7:v;return (Math.round(n*10)/10).toFixed(1)+' h'+(unit==='week'?'/wk':'/day');}
 // Goals are for a week, so everything next to a goal is shown per week: the average day times seven.
-const reportWeek=unit=>v=>v===null||!Number.isFinite(v)?'—':(Math.round(v*70)/10).toLocaleString('en-GB')+unit;
+const reportWeek=unit=>v=>v===null||!Number.isFinite(v)?'—':focusAverageFormat.format(v*7)+unit;
 const reportWeekH=reportWeek(' h/wk'),reportWeekDays=reportWeek(' days/wk');
 const productiveCodes=()=>activities.filter(a=>a.group===groups[0]).map(a=>a.id);
 // Limits nobody has set follow the 90 days before this quarter, so they stay the same for the whole quarter.
@@ -2842,7 +2843,7 @@ function renderDrivers(end){
   const more=links.filter(l=>l.difference>0).slice(0,4),less=links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,4);
   const card=({factor,side,difference},up)=>{
     const item=element('li'),head=element('div',undefined,'timing-label');
-    head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+side.high+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
+    head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
     item.append(head);
     const known=recent.filter(d=>Number.isFinite(factor.value(d))),count=known.filter(d=>factor.value(d)>=side.high).length;
     if(!known.length)return item;

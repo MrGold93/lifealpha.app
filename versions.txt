@@ -62,3 +62,4 @@
 63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character. Hair and uniform are lists with pictures in Profile, and the uniform is no longer chosen on the Dashboard.
 64 | 2026-12-25 | Day complete | The celebration of a fully logged day shows your 48 half hours as a ring that fills and bursts, then your streak, XP and level.
 65 | 2026-12-25 | N.R. of yesterday | The Daily input pop-up asks for today's J.R. and yesterday's N.R. and saves each to its own day. Data has the values of every day.
+66 | 2026-12-25 | One decimal everywhere | Hours, percentages and averages always show one decimal, also when it is 0. Counts such as days and XP stay whole.

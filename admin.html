@@ -207,7 +207,7 @@ const rankOf = user => Number.isInteger(user.stats?.rank) && window.lifeRanks.ra
 async function setUpRanks() {
   const { ranks, badge, defaults, validCurve, starts, placement, highest } = window.lifeRanks;
   let users = [];
-  const percent = value => value.toFixed(1).replace('.0', '') + '%';
+  const percent = value => value.toFixed(1) + '%';
   const read = () => ({ middle: $('curveMiddle').valueAsNumber, spread: $('curveSpread').valueAsNumber });
   const fill = curve => { $('curveMiddle').value = curve.middle; $('curveSpread').value = curve.spread; draw(); };
   const say = text => { $('curveFeedback').textContent = text; };

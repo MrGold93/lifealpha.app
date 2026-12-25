@@ -10,7 +10,9 @@
 window.createProgress = function (ledger, saved, save) {
 'use strict'
 const el = id => document.getElementById(id)
+// Counts are whole numbers. Hours, percentages and averages always have one decimal, also when it is 0, so that they line up.
 const number = n => n.toLocaleString('en-GB', { maximumFractionDigits: 1 })
+const oneDecimal = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const escapeText = value => String(value).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
 const mean = (rows, key) => rows.length ? rows.reduce((sum, row) => sum + row[key], 0) / rows.length : null
 const bar = ratio => '<div class="pg-bar"><i style="width:' + Math.max(0, Math.min(100, ratio * 100)) + '%"></i></div>'
@@ -173,14 +175,14 @@ function rankAdvice(end) {
   const now = average(end - 13, end), before = average(end - 27, end - 14)
   if (!now) return []
   const all = ledger.activities.map((a, i) => ({ a, now: now[i], change: before ? impactOf(a, now[i] - before[i]) : 0, moved: before ? Math.abs(now[i] - before[i]) / 2 : 0 })).filter(({ a }) => a.points)
-  const label = a => a.id === '3.01' ? 'Sleep above 8 hours' : a.name, hours = h => number(Math.round(h * 10) / 10) + ' h'
+  const label = a => a.id === '3.01' ? 'Sleep above 8 hours' : a.name, hours = h => oneDecimal(h) + ' h'
   const worse = all.filter(x => x.change <= -.5).sort((x, y) => x.change - y.change).slice(0, 3)
   const rest = all.filter(x => !worse.includes(x))
   const less = rest.filter(x => x.a.points < 0 && x.now >= 1).sort((x, y) => impactOf(x.a, x.now) - impactOf(y.a, y.now))
   const more = rest.filter(x => x.a.points > 0).sort((x, y) => y.now - x.now)
   return [
-    ...worse.map(x => [label(x.a), `${hours(x.now / 2)} a day, ${hours(x.moved)} ${x.a.points > 0 ? 'less' : 'more'} than in the 14 days before`, `−${number(-x.change)}`]),
-    ...[...less, ...more].map(x => [label(x.a), `${hours(x.now / 2)} a day. Try half an hour ${x.a.points > 0 ? 'more' : 'less'}`, `+${number(Math.abs(impactOf(x.a, 1)))}`])
+    ...worse.map(x => [label(x.a), `${hours(x.now / 2)} a day, ${hours(x.moved)} ${x.a.points > 0 ? 'less' : 'more'} than in the 14 days before`, `−${oneDecimal(-x.change)}`]),
+    ...[...less, ...more].map(x => [label(x.a), `${hours(x.now / 2)} a day. Try half an hour ${x.a.points > 0 ? 'more' : 'less'}`, `+${oneDecimal(Math.abs(impactOf(x.a, 1)))}`])
   ].slice(0, 3)
 }
 // The rank of today, the same as the badge on the Dashboard. After a long break there is none: the one of the latest complete day stays.
@@ -207,8 +209,8 @@ function checkRank() {
 }
 function showRanks(end) {
   const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter } = rankAt(end)
-  const status = tab === 'year' ? (rank ? `Average rating of ${quarter} · ${number(average)}% · ${days} fully logged days` : 'No quarter of this year has 14 fully logged days.') :
-    rank ? `14-day average ${number(average)}%${best === null ? '' : ` · Your highest ${number(best)}%`}` :
+  const status = tab === 'year' ? (rank ? `Average rating of ${quarter} · ${oneDecimal(average)}% · ${days} fully logged days` : 'No quarter of this year has 14 fully logged days.') :
+    rank ? `14-day average ${oneDecimal(average)}%${best === null ? '' : ` · Your highest ${oneDecimal(best)}%`}` :
     days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
@@ -342,7 +344,7 @@ function weekCard(week) {
   ${challenges.map(([name, key], i) => {
     if (!active(i)) return ''
     const goal = areaWeek(i), hours = week.reduce((sum, r) => sum + r[key], 0)
-    return `<div class="pg-row"><b>${name}</b><small></small><b class="${hours >= goal ? 'pg-good' : 'pg-gold'}">${hours >= goal ? '✓ ' : ''}${number(hours)} of ${number(goal)} h</b></div>${bar(hours / goal)}`
+    return `<div class="pg-row"><b>${name}</b><small></small><b class="${hours >= goal ? 'pg-good' : 'pg-gold'}">${hours >= goal ? '✓ ' : ''}${oneDecimal(hours)} of ${oneDecimal(goal)} h</b></div>${bar(hours / goal)}`
   }).join('')}</section>`
 }
 function slotCodes() {
@@ -360,7 +362,7 @@ function goalMetrics() {
   const dates = Array.from({ length: 14 }, (_, i) => selected - 13 + i).filter(day => day >= ledger.first)
   // The average day times the days per week, against the target for a week. All in minutes.
   function amount(name, average, week, days, count, maximum = false) {
-    const duration = m => m >= 60 ? number(m / 60) + ' h' : number(m) + ' min', actual = average * days
+    const duration = m => m >= 60 ? oneDecimal(m / 60) + ' h' : number(Math.round(m)) + ' min', actual = average * days
     const ratio = maximum ? (actual <= week ? 1 : week / actual) : actual / week
     const detail = (count ? 'Avg ' + duration(actual) + ' a week · ' : '') + (maximum ? 'Limit ' : 'Goal ') + duration(week) + ' a week'
     return [name, count ? Math.min(1, ratio) : 0, count ? 1 : 0, detail]
@@ -384,7 +386,7 @@ function goalMetrics() {
   // Every day with discipline values counts, a day with a negative total as 0. A day with nothing entered yet does not.
   const entered = day => focus.has(day) && (logged(day) > 0 || focus.get(day).values.some((value, i) => i !== 1 && value !== null))
   const pointsGoal = settings.star.disciplinePoints, points = mean(dates.filter(entered).map(day => ({ sum: Math.max(0, focus.get(day).total) })), 'sum')
-  axes.push(['Discipline', Math.min(points ?? 0, pointsGoal), points === null ? 0 : pointsGoal, (points === null ? '' : 'Avg ' + number(points) + ' points a day · ') + 'Goal ' + pointsGoal + ' points a day'], daysMet('Time log', day => logged(day) === FULL_DAY, settings.star.timeLog, 'All 48 slots'))
+  axes.push(['Discipline', Math.min(points ?? 0, pointsGoal), points === null ? 0 : pointsGoal, (points === null ? '' : 'Avg ' + number(Math.round(points)) + ' points a day · ') + 'Goal ' + pointsGoal + ' points a day'], daysMet('Time log', day => logged(day) === FULL_DAY, settings.star.timeLog, 'All 48 slots'))
   return axes
 }
 // The average daily rating of the last 90 days, shown like the overall score on a player card.
@@ -416,10 +418,9 @@ function weekColumns(history, end, weekdays, change) {
     const last = end - 7 * ago, days = history.filter(r => r.day > last - 7 && r.day <= last && weekdays.has((end - r.day) % 7))
     return { label: weekRange.formatRange(ledger.date(last - 6), ledger.date(last)), days, shade: [30, 48, 70, 100][3 - ago] }
   })
-  const short = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const cluster = (name, key, unit, max) => `<div class="pg-cluster"><div class="pg-week-columns">${weeks.map(({ label, days, shade }) => {
-    const value = mean(days, key), text = value === null ? '–' : unit === '%' || value >= 9.95 ? Math.round(value) : short(value)
-    return `<div title="${name} · ${label} · ${value === null ? 'no complete days' : number(value) + unit + ' a day on average, ' + days.length + (days.length === 1 ? ' day' : ' days')}"><span>${text}</span><i style="--share:${value > 0 ? value / max : 0};--shade:${shade}%"></i></div>`
+    const value = mean(days, key), text = value === null ? '–' : oneDecimal(value)
+    return `<div title="${name} · ${label} · ${value === null ? 'no complete days' : oneDecimal(value) + unit + ' a day on average, ' + days.length + (days.length === 1 ? ' day' : ' days')}"><span>${text}</span><i style="--share:${value > 0 ? value / max : 0};--shade:${shade}%"></i></div>`
   }).join('')}</div><b>${name}</b><small>${change(key, unit, true)}</small></div>`
   const highest = keys => Math.max(...keys.flatMap(key => weeks.map(w => mean(w.days, key) ?? 0)), .5)
   const hours = highest(weekMetrics.map(([, key]) => key)), all = weeks.flatMap(w => w.days)
@@ -434,11 +435,11 @@ function weekComparison(history, date) {
   const byDay = new Map(history.map(r => [r.day, r]))
   const pairs = week.filter(r => byDay.has(r.day - 7)), previous = pairs.map(r => byDay.get(r.day - 7))
   const diff = key => mean(pairs, key) - mean(previous, key)
-  const signed = n => (n > 0 ? '+' : '') + number(n)
+  const signed = n => (n > 0 ? '+' : '') + oneDecimal(n)
   function change(key, unit, short) {
     if (!pairs.length) return '—'
     const prior = mean(previous, key), delta = diff(key), tone = !delta ? '' : delta > 0 !== lessIsBetter.has(key) ? 'pg-good' : 'pg-gold'
-    const percent = prior > 0 ? signed(short ? Math.round(100 * delta / prior) : 100 * delta / prior) + '%' : ''
+    const percent = prior > 0 ? signed(100 * delta / prior) + '%' : ''
     const text = key === 'rating' ? signed(delta) + ' pp' : short && percent ? percent : signed(delta) + unit + (percent && ' (' + percent + ')')
     return `<span class="${tone}">${text}</span>`
   }
@@ -458,8 +459,8 @@ function weekDetail(history, date) {
   const top = week.reduce((a, b) => a.productive >= b.productive ? a : b)
   function metric(name, key, unit = ' h') {
     const prior = mean(previous, key)
-    return `<tr><th scope="row">${name}</th><td>${pairs.length ? number(prior) + unit : '—'}</td>
-      <td><b>${number(mean(pairs.length ? pairs : week, key)) + unit}</b></td><td>${change(key, unit)}</td></tr>`
+    return `<tr><th scope="row">${name}</th><td>${pairs.length ? oneDecimal(prior) + unit : '—'}</td>
+      <td><b>${oneDecimal(mean(pairs.length ? pairs : week, key)) + unit}</b></td><td>${change(key, unit)}</td></tr>`
   }
   const totals = challenges.flatMap(([name, key], i) => {
     if (!active(i)) return []
@@ -471,12 +472,12 @@ function weekDetail(history, date) {
   let action = 'Keep the most productive part of your week free for focused work.'
   if (miss) {
     const suggestion = { productive: 'Schedule a focus block before optional screen time.', family: 'Reserve uninterrupted family time.', sleep: 'Protect your bedtime by ending work earlier.', learning: 'Schedule a learning session.', reading: 'Set aside a reading block.', sport: 'Plan a session around recovery.' }
-    action = miss.name + ' reached ' + number(miss.hours) + ' of ' + number(miss.goal) + ' h. ' + suggestion[miss.key]
+    action = miss.name + ' reached ' + oneDecimal(miss.hours) + ' of ' + oneDecimal(miss.goal) + ' h. ' + suggestion[miss.key]
   } else if (week.length < 7) action = 'Complete the ' + (7 - week.length) + ' missing daily logs to assess all goals.'
   let moved = 'No common weekdays to compare.'
   if (pairs.length) moved = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([label, amount]) => label + ' ' + signed(amount) + ' h/day').join(' · ') + '.'
-  const words = [['Changed', moved], ['Best day', `${ledger.fmt(top.day)}, ${top.productive} productive hours`], ['Next 7 days', action],
+  const words = [['Changed', moved], ['Best day', `${ledger.fmt(top.day)}, ${oneDecimal(top.productive)} productive hours`], ['Next 7 days', action],
     ['Goals met', wins.map(t => t.name).join(', ') || (totals.length ? 'None yet' : 'Choose weekly challenges in Goals.')]]
   return `${heading}${week.length < 7 ? `<p>${week.length} of 7 days complete</p>` : ''}${weekGraph(history, comparison)}
   <details class="week-numbers"><summary>More stats and insights</summary><dl class="week-words">${words.map(([name, text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('')}</dl>
@@ -548,13 +549,13 @@ function badgeStats(history, end, since = -Infinity) {
 }
 function awards(badges) {
   const group = (title, id, list) => `<section class="card" id="${id}"><h2>${title} · ${list.length}</h2><div class="pg-tiles">${list.map(({ name, description, target, total, last, level, icon, weekly, days }) => {
-    const hours = description.startsWith('hours'), unit = hours ? ' h' : ' days'
-    const status = weekly === 'average' && days < 7 ? days + '/7 days logged' : total >= target ? 'Achieved' : number(target - total) + (target - total === 1 ? unit.replace('days', 'day') : unit) + ' left'
+    const hours = description.startsWith('hours'), unit = hours ? ' h' : ' days', amount = hours ? oneDecimal : number
+    const status = weekly === 'average' && days < 7 ? days + '/7 days logged' : total >= target ? 'Achieved' : amount(target - total) + (target - total === 1 ? unit.replace('days', 'day') : unit) + ' left'
     const progress = weekly ? Math.min(total, target) : total % target
     return `<article><div class="pg-row"><div class="pg-medal ${level ? 'earned' : ''}">${icon}</div><b class="${level ? 'pg-good' : ''}">${level ? '✓ Level ' + number(level) : 'In progress'}</b></div>
     <h3>${name}</h3><p>${weekly ? 'Badge for ' : 'Every '}${number(target)} ${description}${weekly && weekly !== 'average' ? ' in a week' : ''}</p>
     ${level ? '<p>' + number(level) + ' earned · Latest ' + ledger.fmt(last) + '</p>' : ''}
-    ${bar(progress / target)}<small>${weekly ? 'This week · ' + (weekly === 'average' && !days ? '—' : number(total) + unit + (weekly === 'average' ? ' avg' : '')) + ' · ' + status : 'Level ' + (level + 1) + ' · ' + number(progress) + ' of ' + number(target) + (hours ? ' hours' : ' days')}</small></article>`
+    ${bar(progress / target)}<small>${weekly ? 'This week · ' + (weekly === 'average' && !days ? '—' : amount(total) + unit + (weekly === 'average' ? ' avg' : '')) + ' · ' + status : 'Level ' + (level + 1) + ' · ' + amount(progress) + ' of ' + amount(target) + (hours ? ' hours' : ' days')}</small></article>`
   }).join('')}</div></section>`
   return group('Earned', 'pgEarned', badges.filter(b => b.level)) + group('In progress', 'pgRemaining', badges.filter(b => !b.level))
 }
@@ -587,7 +588,7 @@ function annualReport(year, earned) {
   const total = period.length * 24, screen = times.filter(a => a.screen).reduce((sum, a) => sum + a.hours, 0)
   const best = period.reduce((a, b) => a.rating > b.rating ? a : b), productive = mean(period, 'productive')
   // `all` is the time logged in the same period: 24 hours for every complete day.
-  const line = (name, hours, all, attributes = '') => `<tr${attributes}><th scope="row">${name}</th><td>${number(hours / all * 24)}</td><td>${number(hours)}</td><td>${number(hours / all * 100)}%</td></tr>`
+  const line = (name, hours, all, attributes = '') => `<tr${attributes}><th scope="row">${name}</th><td>${oneDecimal(hours / all * 24)}</td><td>${oneDecimal(hours)}</td><td>${oneDecimal(hours / all * 100)}%</td></tr>`
   // The quarters of a year, the newest first, stay closed until its name is clicked.
   const opener = name => `<button type="button" class="pg-open" data-act="quarters" aria-expanded="false" title="Show the quarters">${name}</button>`
   const byQuarter = (a, year, scale, shade) => [...quarters.keys()].filter(key => key.startsWith(year + ' ')).sort().reverse().map(key => {
@@ -607,12 +608,12 @@ function annualReport(year, earned) {
     : line(opener(escapeText(a.name)) + `<span class="pg-year-bar">Year${bar(a.hours / total)}</span>`, a.hours, total) + byQuarter(a, [...logged.keys()][0], 24, '')).join('')
   return `<section class="card" id="pgYear"><div class="heading"><h2>${year === 'all' ? 'All history' : year + ' in review'}</h2><p>${period.length} complete days · ${ledger.fmt(period[0].day)} – ${ledger.fmt(period.at(-1).day)}</p></div>
   <div class="pg-summary"><article><h3>Daily averages</h3><div class="pg-stats">
-  ${stat('Productive', number(productive) + ' h')}${stat('Rating', number(mean(period, 'rating')) + '%')}${stat('Sleep', number(mean(period, 'sleep')) + ' h')}${stat('Family', number(mean(period, 'family')) + ' h')}</div></article>
-  <article><h3>Period totals</h3><div class="pg-stats">${stat('Productive', number(productive * period.length) + ' h')}${stat('Gaming', number(mean(period, 'gaming') * period.length) + ' h')}${stat('Screen on', number(screen) + ' h')}</div></article></div>
-  <p>Screen on includes all activities marked Screen on (${number(screen / total * 100)}% of logged time). Highest rating: ${number(best.rating)}% on ${ledger.fmt(best.day)}.</p>
+  ${stat('Productive', oneDecimal(productive) + ' h')}${stat('Rating', oneDecimal(mean(period, 'rating')) + '%')}${stat('Sleep', oneDecimal(mean(period, 'sleep')) + ' h')}${stat('Family', oneDecimal(mean(period, 'family')) + ' h')}</div></article>
+  <article><h3>Period totals</h3><div class="pg-stats">${stat('Productive', oneDecimal(productive * period.length) + ' h')}${stat('Gaming', oneDecimal(mean(period, 'gaming') * period.length) + ' h')}${stat('Screen on', oneDecimal(screen) + ' h')}</div></article></div>
+  <p>Screen on includes all activities marked Screen on (${oneDecimal(screen / total * 100)}% of logged time). Highest rating: ${oneDecimal(best.rating)}% on ${ledger.fmt(best.day)}.</p>
   <p class="small">Click ${years.length ? 'a year' : 'an activity'} to see its quarters.</p>
   ${years.length ? '<p class="small">Every bar shows the average hours a day, counting only the logged days.</p>' : ''}
-  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Activity</th><th>Hours a day</th><th>Total hours</th><th>Share</th></tr></thead>${years.length ? activityRows : `<tbody>${activityRows}</tbody>`}<tfoot><tr><th>Total</th><td>24</td><td>${number(total)}</td><td>100%</td></tr></tfoot></table></div></section>${records(period, earned)}`
+  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Activity</th><th>Hours a day</th><th>Total hours</th><th>Share</th></tr></thead>${years.length ? activityRows : `<tbody>${activityRows}</tbody>`}<tfoot><tr><th>Total</th><td>24.0</td><td>${oneDecimal(total)}</td><td>100.0%</td></tr></tfoot></table></div></section>${records(period, earned)}`
 }
 function records(period, earned) {
   const fields = [['Productive hours','productive',' h'],['Day rating','rating','%'],['Focus block','longest',' min'],['Work / Creation','workCreation',' h'],['Learning','learning',' h']]
@@ -620,7 +621,7 @@ function records(period, earned) {
   <div class="pg-tiles">${fields.filter(([, key]) => period.some(r => r[key] > 0)).map(([name, key, unit]) => {
     const best = period.reduce((a, b) => a[key] >= b[key] ? a : b)
     const record = !rows.some(r => r.day < best.day && r[key] >= best[key])
-    return `<article class="pg-stats">${stat(name, number(best[key]) + unit)}<p>${ledger.fmt(best.day)} · <b class="pg-good">${record ? 'New record' : 'Period best'}</b></p></article>`
+    return `<article class="pg-stats">${stat(name, (unit === ' min' ? number : oneDecimal)(best[key]) + unit)}<p>${ledger.fmt(best.day)} · <b class="pg-good">${record ? 'New record' : 'Period best'}</b></p></article>`
   }).join('')}</div></section>
   <section class="card"><h2>Badges earned · ${earned.length}</h2><p>Awards count in the period when you reached the requirement.</p>
   <div class="pg-tiles">${earned.map(b => `<article><b class="pg-good">${b.icon} &nbsp;${b.name}${b.tier ? ' · ' + b.tier : ''}</b><p>× ${number(b.level)} · Latest ${ledger.fmt(b.last)}</p></article>`).join('')}</div></section>`
@@ -694,7 +695,7 @@ function show(title, body) {
   if (!el('progressDialog').open) el('progressDialog').showModal()
 }
 function showReview(row) {
-  show('Daily review', `<p>${ledger.fmt(row.day)}</p><div class="pg-stats">${stat('Rating', number(row.rating) + '%')}${stat('Productive', row.productive + ' h')}${stat('Sleep', row.sleep + ' h')}${stat('Family', row.family + ' h')}</div>
+  show('Daily review', `<p>${ledger.fmt(row.day)}</p><div class="pg-stats">${stat('Rating', oneDecimal(row.rating) + '%')}${stat('Productive', oneDecimal(row.productive) + ' h')}${stat('Sleep', oneDecimal(row.sleep) + ' h')}${stat('Family', oneDecimal(row.family) + ' h')}</div>
   <p>Work / Creation · ${row.workCreation} h<br>Learning · ${row.learning} h<br>Longest productive block · ${row.longest} min</p>`)
 }
 function showGoals(row) {
@@ -704,7 +705,7 @@ function showGoals(row) {
     const time = n => goal.type === 'wake' ? ledger.goalClock(n) : n + ' min'
     return '<p>' + escapeText(goalName(goal)) + ' · ' + (goal.type === 'wake' ? 'by ' : goal.direction === 'min' ? 'at least ' : 'at most ') + time(goal.target) + ' · ' + (result.actual === null ? '' : time(result.actual) + ' · ') + '<b>' + result.status + '</b></p>'
   }).join('')
-  const fallback = challenges.map(([name, key], i) => active(i) ? '<p>' + name + ' · ' + number(row[key]) + ' h this day · Goal ' + number(areaWeek(i)) + ' h a week</p>' : '').join('')
+  const fallback = challenges.map(([name, key], i) => active(i) ? '<p>' + name + ' · ' + oneDecimal(row[key]) + ' h this day · Goal ' + oneDecimal(areaWeek(i)) + ' h a week</p>' : '').join('')
   let earned = ''
   if (!checked(row.day)) {
     settings.checked = [...settings.checked, row.day].sort((a, b) => a - b)
@@ -861,7 +862,7 @@ el('closeProgressDialog').addEventListener('click', () => el('progressDialog').c
 function renderStarGoals() {
   const field = (id, name, value, unit, max, step, min = step) => `<label><input type="number" required id="${id}" aria-label="${escapeText(name)}, ${unit}" min="${min}" max="${max}" step="${step}" value="${value}"> ${unit}</label>`
   const row = (name, about, control) => `<div class="pg-row"><div><b>${escapeText(name)}</b><small>${escapeText(about)}</small></div><div class="pg-actions">${control}</div></div>`
-  const perDay = week => number(week / 7) + ' h a day on average'
+  const perDay = week => oneDecimal(week / 7) + ' h a day on average'
   const own = ledger.goals.map((goal, i) => {
     const name = goalName(goal), days = goalDays[goal.schedule], edit = `<button class="btn" type="button" data-goal="${i}" aria-label="Edit ${escapeText(name)}">Edit</button>`
     if (goal.type === 'wake') return row(name, 'By ' + ledger.goalClock(goal.target) + ' on ' + days + ' days a week', edit)
@@ -906,7 +907,7 @@ el('starForm').addEventListener('submit', event => {
 
 // ---------- weekly challenges, edited on the Goals page ----------
 function renderChallenges() {
-  el('challengeRows').innerHTML = challenges.map(([name], i) => `<div class="pg-row"><label class="weekday-option"><input id="challenge${i}" type="checkbox" ${active(i) ? 'checked' : ''}> <b>${name}</b></label><small>Goal ${number(areaWeek(i))} h a week</small></div>`).join('')
+  el('challengeRows').innerHTML = challenges.map(([name], i) => `<div class="pg-row"><label class="weekday-option"><input id="challenge${i}" type="checkbox" ${active(i) ? 'checked' : ''}> <b>${name}</b></label><small>Goal ${oneDecimal(areaWeek(i))} h a week</small></div>`).join('')
   el('challengeStatus').textContent = ''
 }
 el('challengeForm').addEventListener('submit', event => {
