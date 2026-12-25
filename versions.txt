@@ -76,3 +76,4 @@
 100 | 2026-12-26 | Delete my account | In Profile you can delete your account with everything in it. It asks for your password or Google account once more, and the privacy page says how long data is kept.
 101 | 2026-12-26 | Storage and reliability | Profile shows how much of the storage of your account is used, with a warning from 80%. New tests check ten years of days, the rating formula, backups and the change of the clocks.
 102 | 2026-12-26 | Days off | Mark a day as rest, travel or sick, in Daily input or on the Data page. Your streaks wait on such a day, and nothing reminds you. Your ratings stay as they are.
+103 | 2026-12-26 | Top 3 of the day | In Daily input you write down the three things that matter most and tick them off. Insights shows how many you finish each week. What you leave open can move to the next day.
