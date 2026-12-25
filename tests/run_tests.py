@@ -2046,13 +2046,38 @@ async def test_menu_groups(browser):
     check("phone: the menu fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (menu)", not errors, "; ".join(errors))
 
+
+async def test_plain_mode(browser):
+    """One switch hides everything that belongs to the game, and brings it back."""
+    errors = []; p = await new_page(browser, errors, rank_popup=True); await sign_up(p, "plain-mode@example.com")
+    await p.evaluate("""()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots=Object.fromEntries([...Array(40)].map((_,i)=>[t-i-1,'N'.repeat(16)+'C'.repeat(i?16:15)+'K'.repeat(16)+(i?'':'-')]));s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""")
+    async def go(page): await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(500)
+    await p.reload(); await p.wait_for_timeout(1500); await go("#breakdown")
+    check("plain: the level is there at first", await p.is_visible("#pgProfile"))
+    await go("#profile"); await p.click("#showGame"); await go("#breakdown")
+    game = "#pgProfile, #progressTabs [data-tab=achievements], .pg-rank, #characterHair"
+    count = lambda: p.evaluate("q=>[...document.querySelectorAll(q)].filter(n=>n.offsetHeight).length", game)
+    check("plain: the Dashboard starts with the numbers", await count() == 0 and await p.is_visible("#pgStreaks"))
+    await p.click("#openCheckin"); check("plain: Daily input without XP", "XP" not in await p.inner_text("#checkinDialog"), await p.inner_text("#checkinDialog"))
+    await go("#insights"); check("plain: Insights without the character", await count() == 0 and await p.is_visible("#execKpis"))
+    # Completing a day would bring a message, and perhaps a rank. Now it stays quiet.
+    await go("#entry"); await p.click("#entryPrev"); await p.click(".slot[data-slot='47']"); await p.fill("#activitySearch", "Work"); await p.click("#activityOptions button"); await p.wait_for_timeout(900)
+    check("plain: a completed day brings no message", "Complete" in await p.inner_text("#entryProgressLabel") and await p.locator("dialog[open]").count() == 0)
+    await p.wait_for_timeout(2500); await p.reload(); await p.wait_for_timeout(1500); await go("#breakdown")
+    check("plain: is kept in the account", await count() == 0)
+    await go("#profile"); await p.click("#showGame"); await p.wait_for_timeout(300)
+    drawn = await p.evaluate("(c=>c.offsetHeight>100&&[...c.getContext('2d').getImageData(0,0,c.width,c.height).data].some(Boolean))(document.querySelector('#profileCharacter'))")
+    await go("#breakdown"); check("plain: everything comes back", drawn and await p.is_visible("#pgProfile") and await p.is_visible(".pg-rank"))
+    check("no page errors (plain)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_priorities, test_energy, test_day_before, test_menu_groups, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages):
+        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_priorities, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

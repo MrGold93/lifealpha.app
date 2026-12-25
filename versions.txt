@@ -80,3 +80,4 @@
 104 | 2026-12-26 | Energy | Two taps in Daily input say how much energy you had this morning and yesterday evening. Insights shows both over 30 days, and how your mornings differ after enough sleep.
 105 | 2026-12-26 | What comes before a good day | Insights compares each day with the day after: what goes with more productive hours, a better morning and, once you enter them, more energy and finished priorities. It shows how many days each link rests on.
 106 | 2026-12-26 | Shorter menu | Six main pages instead of ten. Daily ratings and Discipline open below Insights, Activities (before: Catalogue) and Connections below Profile. Names and pages you chose in Customize layout stay.
+107 | 2026-12-26 | Without the game | One switch in Profile hides levels, XP, medals, ranks, the character and their messages, for anyone who prefers plain numbers. Nothing is lost: switch it on again and everything is there.
