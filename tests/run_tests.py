@@ -451,7 +451,7 @@ async def test_popup_for_rank(browser):
     check("rank pop-up: none without a rank", not await popup())
     check("rank pop-up: opening the app without a rank saves nothing", await p.evaluate("localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)") is None)
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
-    await p.select_option("#pgUniform", "1"); await p.wait_for_timeout(600)   # any change of the person's own
+    await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(500); await p.click("#characterUniform button >> nth=1"); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(600)   # any change of the person's own
     await load(days(14, neutral))
     check("rank pop-up: the first rank", await popup() and "Your first rank" in await p.inner_text("#rankChangeDetails") and await p.inner_text("#rankChangeName") == "Gold 4")
     await close(); await p.reload(); await p.wait_for_timeout(2000)
@@ -1197,7 +1197,8 @@ async def test_progress(browser):
     await p.reload(); await p.wait_for_timeout(1800); await go("goals")
     check("challenge: older saved choices are kept", await p.input_value("#starChallenge0") == "24.5" and not await p.is_checked("#challenge3") and await p.locator("#challenge6").count() == 0)
     await go("breakdown"); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
-    await p.select_option("#pgUniform", "2")
+    check("character: the uniform is not chosen on the Dashboard", await p.locator("#pgProfile select").count() == 0)
+    await go("profile"); await p.click("#characterUniform button >> nth=2"); await go("breakdown")
     await tab("achievements")
     check("progress: lists earned and open badges", await p.is_visible("#pgEarned article") and await p.is_visible("#pgRemaining article"))
     await tab("year")
@@ -1205,7 +1206,8 @@ async def test_progress(browser):
     await p.wait_for_timeout(3500)
     await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
     await p.reload(); await p.wait_for_timeout(2000); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
-    check("progress: choices come back from the account", await p.evaluate("document.getElementById('pgUniform').value") == "2" and "of 24.5 h" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
+    await go("profile"); uniform = await p.evaluate("[...document.querySelectorAll('#characterUniform button')].findIndex(b=>b.ariaPressed==='true')"); await go("breakdown")
+    check("progress: choices come back from the account", uniform == 2 and "of 24.5 h" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
 
     # Discipline points count as XP, next to the 20 XP for recording all three values.
     async def discipline(*values):
@@ -1367,6 +1369,10 @@ async def test_character(browser):
     check("hair: a chosen style stays with another sex", await hair() == "Ponytail")
     await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800); await go("profile")
     check("hair: the choice comes back from the account", await hair() == "Ponytail")
+    before = await picture("profileCharacter"); await p.click("#characterUniform button:text-is('Forest')"); await p.wait_for_timeout(200)
+    check("uniform: chosen from a list in Profile", await p.locator("#characterUniform button").count() == 6 and await picture("profileCharacter") != before)
+    small = await p.evaluate("[...document.querySelectorAll('.character-list canvas')].map(c=>c.toDataURL())")
+    check("lists: every hairstyle and uniform has its own small picture", len(small) == 18 and len(set(small)) == 18)
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: the character card fits the screen", await p.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
     check("no page errors (character)", not errors, "; ".join(errors))

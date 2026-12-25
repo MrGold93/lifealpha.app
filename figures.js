@@ -213,7 +213,10 @@ function mountCharacter(canvas,look,pins,arriving){
         }
       }
     }else if(style==='buzz'){
-      solid(0,head-23,-3,wide+1.2,31,body.face[2]+1.5,hair,0,body.power)
+      // Shorter at the sides, where the skin shows through.
+      const mix='#'+[1,3,5].map(i=>Math.round(parseInt(hair.slice(i,i+2),16)*.6+parseInt(skin.slice(i,i+2),16)*.4).toString(16).padStart(2,'0')).join('')
+      solid(0,head-20,-4,wide+.8,30,body.face[2]+1,mix,0,body.power)
+      solid(0,head-28,-3,wide,27,body.face[2]+1.6,hair,0,body.power)
     }else if(style==='spiky'){
       solid(0,head-29,-5,wide+1,25,38,hair)
       for(const [x,y,z,tilt,size] of [[-34,-37,4,-.75,14],[-22,-48,8,-.42,16],[-7,-52,12,-.12,17],[9,-52,12,.16,17],[23,-47,8,.46,16],[34,-36,4,.8,14],[-14,-44,24,-.3,14],[2,-46,27,.05,15],[17,-43,23,.34,14]])
@@ -228,10 +231,14 @@ function mountCharacter(canvas,look,pins,arriving){
       for(const side of [-1,1])solid(41*side,head+17,-7,9,50,17,side<0?hairLight:hair,-side*.06)
     }else if(style==='bob'){
       // A fringe, and straight sides to the chin.
-      solid(0,head+2,-16,wide+7,50,30,hair,0,.72)
-      solid(0,head-27,-4,wide+4,29,39,hair)
-      solid(0,head-29,9,wide-3,12,29,hairLight,0,.75)
-      for(const side of [-1,1])solid((wide+1)*side,head+8,3,9,40,19,side<0?hairLight:hair,side*.05,.7)
+      solid(0,head+4,-15,wide+6,49,30,hair,0,.75)
+      solid(0,head-26,-4,wide+4.5,31,40,hair)
+      for(const [i,x] of [-30,-18,-6,6,18,30].entries())solid(x,head-27+Math.abs(x)*.12,28-Math.abs(x)*.42,8.5,15,9,i%2?hairLight:hair,x*.006,.9)
+      solid(-9,head-46,8,26,11,24,hairLight,-.12)
+      for(const side of [-1,1]){
+        solid((wide+1)*side,head+7,2,9,42,21,hair,side*.04,.7)
+        solid((wide-1)*side,head+5,13,7.5,42,11,side<0?hairLight:hair,side*.07,.75)
+      }
     }else if(style==='long'){
       // A middle parting, and hair over the shoulders down to the chest.
       solid(0,head+42,-26,51,92,20,hair,0,.7)
@@ -239,8 +246,11 @@ function mountCharacter(canvas,look,pins,arriving){
       for(const side of [-1,1]){
         solid(19*side,head-33,17,24,14,18,side<0?hairLight:hair,side*.58)
         solid((wide+1)*side,head+20,-2,9.5,54,17,side<0?hairLight:hair,-side*.05)
-        solid(43*side,head+91,24,12,44,11,side<0?hairLight:hair,side*.1,.8)
-        solid(37*side,head+88,30,5,36,8,hairTop,side*.08,.8)
+        // Over the shoulder in overlapping locks, so the hair runs on from the head to the chest.
+        solid((wide+1)*side,head+44,8,10,40,15,hair,-side*.03,.9)
+        solid(42*side,head+76,22,12,40,13,side<0?hairLight:hair,side*.06,.9)
+        solid(40*side,head+100,32,10,34,9,hair,side*.12,.9)
+        solid(35*side,head+82,33,4.5,38,7,hairTop,side*.1,.9)
       }
     }else if(style==='ponytail'){
       combed()

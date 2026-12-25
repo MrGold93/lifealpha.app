@@ -219,8 +219,7 @@ function levelCard(xp, count, end) {
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
   ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
-  <div class="pg-actions"><select id="pgUniform" aria-label="Uniform">${uniforms.map(([name], i) => `<option value="${i}" ${settings.uniform === i ? 'selected' : ''}>${name}</option>`).join('')}</select>
-  <small>Click to salute · Drag to turn</small></div></div>
+  <div class="pg-actions"><small>Click to salute · Drag to turn</small></div></div>
   ${rankBadge(end)}
   <canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></section>`
 }
@@ -758,12 +757,7 @@ function render() {
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
-  const redraw = figures.mountCharacter(el('pgExplorer'), settings, pins, !arrived)
-  el('pgUniform').onchange = event => {
-    settings.uniform = Number(event.target.value)
-    save()
-    redraw()
-  }
+  figures.mountCharacter(el('pgExplorer'), settings, pins, !arrived)
   renderCheckin()
   arrived = true
 }
@@ -907,27 +901,47 @@ el('challengeForm').addEventListener('submit', event => {
 function renderCharacter() {
   refresh()
   const redraw = figures.mountCharacter(el('profileCharacter'), settings, medals(rows.filter(r => r.day <= limit), limit).pins)
+  // The small pictures in the lists of hair and uniforms: the character with that option, cut out of the full picture.
+  const big = document.createElement('canvas')
+  const thumbnails = () => {
+    for (const [setting, id, x, y, size] of [['hair', 'characterHair', 215, 0, 290], ['uniform', 'characterUniform', 170, 215, 380]]) {
+      for (const button of el(id).children) {
+        figures.mountCharacter(big, { ...settings, [setting]: button.value }, [], false)
+        const scale = big.width / 720, small = button.firstChild
+        small.getContext('2d').clearRect(0, 0, small.width, small.height)
+        small.getContext('2d').drawImage(big, x * scale, y * scale, size * scale, Math.min(size, 580 - y) * scale, 0, 0, small.width, small.height * Math.min(1, (580 - y) / size))
+      }
+    }
+  }
+  const withPicture = (button, name, value) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 112
+    button.value = value
+    button.append(canvas, name)
+  }
   // One button for each option of a setting. A choice shows at once and is saved.
   const showHair = () => { for (const [i, key] of Object.keys(hairstyles).entries()) el('characterHair').children[i]?.setAttribute('aria-pressed', key === hairOf(settings)) }
   const choose = (setting, options, dress) => {
     const buttons = Object.entries(options).map(([key, option]) => {
       const button = document.createElement('button')
       button.type = 'button'
-      dress(button, option)
-      button.setAttribute('aria-pressed', settings[setting] === key)
+      dress(button, option, key)
+      button.setAttribute('aria-pressed', String(settings[setting]) === key)
       button.onclick = () => {
-        settings[setting] = key
+        settings[setting] = setting === 'uniform' ? Number(key) : key
         for (const other of buttons) other.setAttribute('aria-pressed', other === button)
         showHair()
         save()
         redraw()
+        thumbnails()
       }
       return button
     })
     return buttons
   }
   el('characterSex').replaceChildren(...choose('sex', characters, (button, { name }) => { button.textContent = name }))
-  el('characterHair').replaceChildren(...choose('hair', hairstyles, (button, { name }) => { button.textContent = name }))
+  el('characterHair').replaceChildren(...choose('hair', hairstyles, (button, { name }, key) => withPicture(button, name, key)))
+  el('characterUniform').replaceChildren(...choose('uniform', uniforms, (button, [name], key) => withPicture(button, name, key)))
   showHair()
   el('characterTone').replaceChildren(...choose('tone', tones, (button, { name, skin, hair }) => {
     button.style.setProperty('--tone', skin)
@@ -935,6 +949,12 @@ function renderCharacter() {
     button.title = name
     button.setAttribute('aria-label', name)
   }))
+  thumbnails()
+  // The chosen one is in view, without moving the page.
+  for (const id of ['characterHair', 'characterUniform']) {
+    const chosen = el(id).querySelector('[aria-pressed=true]')
+    el(id).scrollTop = chosen ? chosen.offsetTop - el(id).offsetTop - 60 : 0
+  }
 }
 
 return {

@@ -62,3 +62,4 @@
 63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character, from bald to long, ponytail, bun and braids. Choose one in Profile.
 64 | 2026-12-25 | Day complete | The celebration of a fully logged day shows your 48 half hours as a ring that fills and bursts, then your streak, XP and level.
 65 | 2026-12-25 | N.R. of yesterday | Discipline asks for the N.R. of the day before and saves it to that day, because it is finished just before bed.
+63 | 2026-12-25 | Hairstyles | Twelve hairstyles for the character. Hair and uniform are lists with pictures in Profile, and the uniform is no longer chosen on the Dashboard.
