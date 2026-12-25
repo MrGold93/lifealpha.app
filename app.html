@@ -216,6 +216,17 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.sidebar .side-log{justify-content:center;background:#cce7b3;border-color:#cce7b3;color:#183626;text-decoration:none;font-weight:700}.sidebar .side-log:hover{background:#dbf0c8}.view-choice{display:grid;gap:5px;margin:0 0 14px;font-weight:600}.view-choice select{max-width:100%}
+.opens-page:focus-visible,canvas:focus-visible{outline:3px solid #218d65;outline-offset:2px}.phone-bar{display:none}
+body[data-view=essentials] :is(#challenges,#weekReview,#disciplineCard,#ratingTrendCard,#weekdayRatings,#rangeCompare,#weekDetail,#insightRatingDetail,#insightTrend,#outlook,#dayBefore,#layoutNav a[href="#ratings"]:not(.current),#layoutNav a[href="#focus"]:not(.current),#layoutNav a[href="#connections"]:not(.current),#layoutNav a[href="#catalogue"]:not(.current)){display:none!important}
+body[data-view=essentials] #execReport>:is(section:has(#execOkrTitle),section:has(#execMatrixTitle),section:has(#bestTitle)){display:none}
+body[data-view=standard] :is(#insightRatingDetail,#insightTrend,#dayBefore){display:none!important}
+@media(max-width:740px){.sidebar .side-log{display:none}
+  .phone-bar{position:fixed;left:0;right:0;bottom:0;z-index:19;display:grid;grid-template-columns:repeat(5,1fr);padding:5px 4px max(5px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  .phone-bar a{display:grid;justify-items:center;gap:2px;padding:5px 2px;border-radius:10px;color:var(--muted);font-size:11px;font-weight:600;text-decoration:none}.phone-bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.phone-bar [aria-current]{color:var(--ink);background:color-mix(in srgb,var(--green) 13%,transparent)}
+  .phone-bar .phone-log svg{padding:3px;border-radius:50%;background:#215c46;color:#fff;stroke-width:2.4}
+  main{padding-bottom:96px!important}.ledger-chat{bottom:calc(72px + env(safe-area-inset-bottom))!important}body:has(#envBanner) .phone-bar{bottom:46px}body:has(#envBanner) .ledger-chat{bottom:120px!important}body:has(#envBanner) main{padding-bottom:140px!important}body:is(.chat-window,.loading) .phone-bar{display:none}}
+@media print{.phone-bar{display:none!important}}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
@@ -337,6 +348,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <div class="layout">
 <aside class="sidebar">
   <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</div>
+  <a class="btn side-log" href="#entry">+ Log time</a>
   <nav id="layoutNav" aria-label="Dashboard sections">
     <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Dashboard</span></a>
     <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Catalogue</span></a>
@@ -354,6 +366,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
   <div class="side-note"><strong id="sidebarOwner">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
 </aside>
+<nav class="phone-bar" id="phoneBar" aria-label="Quick menu">
+  <a href="#breakdown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Dashboard</a>
+  <a href="#insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg>Insights</a>
+  <a href="#entry" class="phone-log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Log time</a>
+  <a href="#goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg>Goals</a>
+  <a href="#profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Profile</a>
+</nav>
 <main id="main">
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><a class="btn primary entry-link" href="./#signup">Create your free account</a></aside>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
@@ -717,6 +736,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="dialog-inner">
     <h2 id="layoutTitle">Customize layout</h2>
     <p class="picker-range">Drag a handle to reorder sections. Resize or hide them here, and rename menu items. The sidebar updates as you make changes.</p>
+    <label class="view-choice">How much to show <select id="layoutView"><option value="essentials">Essentials: level, streaks, goals and ratings</option><option value="standard">Standard: also reports and comparisons</option><option value="everything">Everything: also correlations and trends</option></select></label>
     <div class="layout-settings">
       <label>Theme <select id="layoutTheme"><option value="original">Original</option><option value="slate">Slate</option><option value="warm">Warm</option><option value="dark">Dark</option></select></label>
       <label>Spacing <select id="layoutDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
@@ -3915,6 +3935,9 @@ function showCardData(id){
 for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
+  // With the keyboard: Tab to the card, then Enter.
+  card.tabIndex=0;card.setAttribute('aria-description','Press Enter to open '+name);
+  card.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target===card){event.preventDefault();card.dispatchEvent(new MouseEvent('dblclick'));}});
   card.addEventListener('dblclick',event=>{
     if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
     getSelection().removeAllRanges();   // a double click also selects a word
@@ -3922,6 +3945,20 @@ for(const [id,[page,name,target]] of Object.entries(cardPages)){
     location.hash='#'+page;
   });
 }
+// The graphs that show values under the pointer do so with a tap and with the arrow keys as well.
+for(const id of ['trend','ratingDailyTrend']){
+  const canvas=$(id);let at=null;
+  const show=x=>{const box=canvas.getBoundingClientRect();canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+x*box.width,clientY:box.top+20}));};
+  canvas.tabIndex=0;canvas.setAttribute('aria-description','Left and right arrow keys show the values');
+  canvas.addEventListener('pointerdown',event=>{const box=canvas.getBoundingClientRect();at=(event.clientX-box.left)/box.width;show(at);});
+  canvas.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){canvas.dispatchEvent(new PointerEvent('pointerleave'));return;}
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();at=clamp((at??1)+(event.key==='ArrowRight'?.02:-.02),0,1);show(at);
+  });
+  canvas.addEventListener('blur',()=>canvas.dispatchEvent(new PointerEvent('pointerleave')));
+}
+$('chartTip').setAttribute('role','status');$('ratingTrendHint').setAttribute('role','status');
 window.useRankCurve=curve=>progress.useRankCurve(curve);
 window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
 function showSharedChatSummary(){
@@ -4127,9 +4164,10 @@ const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,link.text
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
 const isDashboard=id=>Object.hasOwn(dashboardLabels,id);   // the menu link #breakdown opens the Dashboard itself
 const supportedWidths=['full','centered','half'];
+const views=['essentials','standard','everything'];
 const themes=['original','slate','warm','dark'],densities=['comfortable','compact'];
 function defaultLayout(){
-  return {theme:chatOnLocalServer?'dark':'original',density:'comfortable',locked:true,sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
+  return {view:'everything',theme:chatOnLocalServer?'dark':'original',density:'comfortable',locked:true,sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
 }
 // Older layouts moved the four charts together. Each is its own section now.
 function splitSections(rows){
@@ -4187,6 +4225,7 @@ function readLayout(from){
     const goalsAt=sections.findIndex(row=>row.id==='goals');
     if(goalsAt>=0&&pending.has('resources')){sections.splice(goalsAt+1,0,pending.get('resources'));pending.delete('resources');}
     return {
+      view:views.includes(saved.view)?saved.view:defaults.view,
       theme:themes.includes(saved.theme)?saved.theme:defaults.theme,
       density:densities.includes(saved.density)?saved.density:defaults.density,
       locked:saved.locked!==false,
@@ -4205,6 +4244,7 @@ function layoutDestination(){
 function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
   document.body.dataset.density=dashboardLayout.density;
+  document.body.dataset.view=dashboardLayout.view;
   const grid=$('dashboardSections');
   grid.classList.toggle('unlocked',!dashboardLayout.locked);
   const lock=$('layoutLock');
@@ -4351,13 +4391,13 @@ function mountDashboardGrips(){
     grip.classList.add('dashboard-grip');
     node.prepend(grip);
     dragToMove(node,id,'dashboard',event=>!dashboardLayout.locked&&event.pointerType==='mouse'&&
-      !event.target.closest('button,a,input,select,textarea,label,summary,canvas,[tabindex],[role=button]'));
+      !event.target.closest('button,a,input,select,textarea,label,summary,canvas,[tabindex]:not(.opens-page),[role=button]'));
   }
 }
 
 function renderLayoutForm(){
   $('layoutLocked').checked=dashboardLayout.locked;
-  $('layoutTheme').value=dashboardLayout.theme;$('layoutDensity').value=dashboardLayout.density;
+  $('layoutTheme').value=dashboardLayout.theme;$('layoutDensity').value=dashboardLayout.density;$('layoutView').value=dashboardLayout.view;
   const root=$('layoutItems');root.replaceChildren();
   for(const s of dashboardLayout.sections){
     const row=element('div',undefined,'layout-row');
@@ -4392,6 +4432,7 @@ $('layoutLock').addEventListener('click',()=>setLocked(!dashboardLayout.locked))
 $('layoutLocked').addEventListener('change',()=>setLocked($('layoutLocked').checked));
 $('emptyCustomize').addEventListener('click',openLayout);
 $('layoutTheme').addEventListener('change',()=>{dashboardLayout.theme=$('layoutTheme').value;saveLayout();});
+$('layoutView').addEventListener('change',()=>{dashboardLayout.view=$('layoutView').value;saveLayout();});
 $('layoutDensity').addEventListener('change',()=>{dashboardLayout.density=$('layoutDensity').value;saveLayout();});
 $('layoutReset').addEventListener('click',()=>{dashboardLayout=window.startingLayout?readLayout(window.startingLayout):defaultLayout();saveLayout();renderLayoutForm();});
 $('layoutDone').addEventListener('click',()=>$('layoutDialog').close());
@@ -4434,6 +4475,10 @@ function routeView(scroll=true){
     link.classList.toggle('current',activeLink);
     if(activeLink)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
+  }
+  for(const link of $('phoneBar').children){
+    const here=link.hash==='#'+(isDashboard(current)?'breakdown':current);
+    if(here)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
   if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
   else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}

@@ -1494,6 +1494,7 @@ async def test_touch_input(browser):
     await send("touchEnd"); await p.wait_for_timeout(150)
     check("touch: hold and drag selects a longer time", await picked() == [1, 2, 3, 4, 5, 6], str(await picked()))
     await p.tap("#clearPicked"); check("touch: Deselect empties the selection", await picked() == [])
+    await show(6); await p.wait_for_timeout(200)
     a, top = await middle(6), await p.evaluate("scrollY")
     await send("touchStart", a)
     for n in range(1, 9): await send("touchMove", (a[0], a[1] - 25 * n)); await p.wait_for_timeout(16)
@@ -1734,13 +1735,39 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_easier(browser):
+    """The phone menu, the three views, and cards and graphs without a mouse."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
+    async def go(page): await p.evaluate("h=>location.hash=h", page); await p.wait_for_timeout(400)
+    bar = "a=>document.querySelector('#phoneBar [aria-current]')?.textContent.trim()"
+    check("phone: the menu is at the bottom", await p.is_visible("#phoneBar") and await p.evaluate(bar) == "Dashboard" and await p.evaluate("innerHeight-document.querySelector('#phoneBar').getBoundingClientRect().bottom") < 60)
+    await p.click("#phoneBar .phone-log"); await p.wait_for_timeout(300); check("phone: one tap opens the log", await p.is_visible("#entrySlots") and await p.evaluate(bar) == "Log time")
+    await go("#insights"); await p.evaluate("scrollTo(0,document.body.scrollHeight)"); await p.wait_for_timeout(200)
+    check("phone: the menu covers no content", await p.evaluate("(()=>{const m=document.querySelector('#insightsView').getBoundingClientRect(),b=document.querySelector('#phoneBar').getBoundingClientRect();return m.bottom<=b.top+1&&document.documentElement.scrollWidth<=innerWidth+1})()"))
+    await p.set_viewport_size({"width": 1300, "height": 860}); await p.wait_for_timeout(200)
+    check("easier: no phone menu on a computer, but Log time on every page", not await p.is_visible("#phoneBar") and await p.is_visible(".side-log"))
+    count = lambda: p.evaluate("[...document.querySelectorAll('#execReport>section')].filter(s=>s.offsetHeight).length"); full = await count(); await p.click("#openLayout"); seen = []
+    for view in ("standard", "essentials", "everything"): await p.select_option("#layoutView", view); await p.wait_for_timeout(200); seen.append(await count())
+    check("easier: three views show more or less", full == seen[2] > seen[0] > seen[1] >= 3, str((full, seen)))
+    await p.click("#layoutDone")
+    await p.focus("#trend"); await p.keyboard.press("ArrowLeft"); one = await p.inner_text("#chartTip")
+    for _ in range(6): await p.keyboard.press("ArrowLeft")
+    two = await p.inner_text("#chartTip"); check("keyboard: arrow keys read the graph", one and two and one != two, one + " / " + two)
+    await p.keyboard.press("Escape"); check("keyboard: Escape closes the values", not await p.is_visible("#chartTip"))
+    await go("#breakdown"); await p.focus("#streaks"); await p.keyboard.press("Enter"); await p.wait_for_timeout(500)
+    check("keyboard: Enter opens the page of a card", await p.is_visible("#goalsView"))
+    # An account keeps its view.
+    q = await new_page(browser, errors); await sign_up(q, "view@example.com"); await q.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await q.click("#openLayout"); await q.select_option("#layoutView", "essentials"); await q.click("#layoutDone"); await q.wait_for_timeout(500); await q.reload(); await q.wait_for_timeout(1500)
+    check("easier: the view is kept", await q.evaluate("document.body.dataset.view") == "essentials" and not await q.is_visible("#layoutNav a[href='#ratings']"))
+    check("no page errors (easier)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_easier, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
