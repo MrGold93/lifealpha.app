@@ -1734,13 +1734,40 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_days_off(browser):
+    """A rest, travel or sick day does not break a streak, and changes no rating."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "rest@example.com")
+    await p.evaluate("""()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots=Object.fromEntries([1,2,5,6,7].map(i=>[t-i,'N'.repeat(16)+'C'.repeat(32)]));s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""")
+    await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    streak = lambda: p.locator("#pgStreaks .pg-streak", has_text="Logging").inner_text()
+    async def show(page): await p.evaluate("h=>location.hash=h", page); await p.wait_for_timeout(400)
+    await show("#breakdown"); before = await streak(); ratings = await p.inner_text("#ratingTable")
+    check("days off: two missing days break the streak", re.search(r"2\s*days", before) and "Best 3" in before, before)
+    await show("#entry")
+    for _ in range(3): await p.click("#entryPrev")
+    await p.select_option("#dayType", "travel"); await p.click("#entryPrev"); await p.select_option("#dayType", "sick")
+    check("days off: the log says that streaks wait", await p.is_visible("#dayTypeNote") and "Logging streak: 5 days" in await p.inner_text("#loggingStreak"), await p.inner_text("#loggingStreak"))
+    await show("#breakdown"); after = await streak()
+    check("days off: marked days keep the streak, and add nothing", re.search(r"5\s*days", after) and "Best 5" in after, after)
+    check("days off: ratings stay the same", await p.inner_text("#ratingTable") == ratings)
+    await p.wait_for_timeout(2800); await p.reload(); await p.wait_for_timeout(1500)
+    check("days off: Daily input opens on an ordinary day", await p.is_visible("#checkinKind"))
+    await p.select_option("#checkinKind", "rest"); await p.wait_for_timeout(200)
+    check("days off: Daily input shows a rest day", "Your streaks wait" in await p.inner_text("#checkinBody"))
+    await p.wait_for_timeout(2800); await p.reload(); await p.wait_for_timeout(1500)
+    check("days off: no reminder on a rest day, and the choices are kept", not await p.is_visible("#checkinDialog") and re.search(r"5\s*days", await streak()))
+    await show("#entry"); await p.select_option("#dayType", ""); await p.wait_for_timeout(200)
+    check("days off: can be taken back", not await p.is_visible("#dayTypeNote"))
+    check("no page errors (days off)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_days_off, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

@@ -216,6 +216,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .entry-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;color:var(--muted);font-size:12px}.entry-copy .btn{min-height:34px}
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
@@ -429,6 +430,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       </div>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
       <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button></div>
+      <div class="entry-copy"><label for="dayType">Kind of day</label><select id="dayType"></select><span id="dayTypeNote" hidden>Your streaks wait for you.</span></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
@@ -834,6 +836,7 @@ let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
+const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
 const catalogueEdits=Object.create(null);
@@ -904,6 +907,10 @@ try{
     const name=stored?.groupNames?.[group.key];
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
+  for(const [key,type] of Object.entries(stored?.dayTypes??{})){
+    const day=Number(key);
+    if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
+  }
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===3&&
@@ -946,7 +953,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,dayTypes,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -1378,24 +1385,35 @@ function renderEntrySelection(){
   $('entryPicked').hidden=!entryPicked.size;
   $('entryPickedText').textContent=entryPicked.size?slotLength(entryPicked.size)+' selected':'';
 }
-function loggingStreaks(days,today){
+const dayOff=day=>Object.hasOwn(dayTypes,day);
+function setDayType(day,type){
+  if(Object.hasOwn(dayTypeNames,type))dayTypes[day]=type;else delete dayTypes[day];
+  persistLedger();
+}
+const dayTypeOptions=day=>[['','Ordinary day'],...Object.entries(dayTypeNames)].map(([type,name])=>{
+  const option=element('option',name);option.value=type;option.selected=(dayTypes[day]??'')===type;return option;
+});
+// `off` says which days a streak may skip. They do not end it, and count only when the thing was done anyway.
+function loggingStreaks(days,today,off=()=>false){
+  const joined=(from,to)=>{while(++from<to)if(!off(from))return false;return true;};
   let longest=0,longestEnd=null,run=0,previous=null;
   for(const d of days){
     if(d>today)break;
-    run=d===previous+1?run+1:1;
+    run=previous!==null&&joined(previous,d)?run+1:1;
     if(run>longest){longest=run;longestEnd=d;}
     previous=d;
   }
-  return {current:previous===today||previous===today-1?run:0,longest,longestEnd,last:previous};
+  return {current:previous!==null&&joined(previous,today)?run:0,longest,longestEnd,last:previous};
 }
 function showLoggingReward(day){
   const today=localToday();
   const throughDay=new Set(completeDates.filter(d=>d<=day));
   let run=0;
-  for(let d=day;throughDay.has(d);d--)run++;
+  for(let d=day;throughDay.has(d)||dayOff(d);d--)run+=Number(throughDay.has(d));
   const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
   window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
 }
+$('dayType').addEventListener('change',()=>{setDayType(entryDay,$('dayType').value);renderEntry();});
 const focusInputs=['focusJR','focusNR'].map($);
 let focusFormDay=null;
 function cleanFocusValue(value){
@@ -1767,7 +1785,8 @@ function renderEntry(){
   $('entryUndo').disabled=!entryUndo;
   renderCopies();
   renderEntryRating();
-  const streak=loggingStreaks(completeDates,localToday());
+  $('dayType').replaceChildren(...dayTypeOptions(entryDay));$('dayTypeNote').hidden=!dayOff(entryDay);
+  const streak=loggingStreaks(completeDates,localToday(),dayOff);
   $('loggingStreak').textContent='Logging streak: '+streak.current+' '+(streak.current===1?'day':'days')+' · Best: '+streak.longest;
   for(const [i,slot] of slotButtons.entries()){
     const activity=activities[values.charCodeAt(i)-65];
@@ -3878,7 +3897,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,fmt,iso,date,parse,
+  goals,renderGoals,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
@@ -4507,7 +4526,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTypes']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }

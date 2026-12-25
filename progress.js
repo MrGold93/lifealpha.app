@@ -248,7 +248,8 @@ function daily(row) {
   const from = shownScore
   shownScore = score
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
-  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)} · ${score} of 100 XP</p><p>${left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
+  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)} · ${score} of 100 XP</p><p>${ledger.dayOff(selected) ? 'Your streaks wait for you' : left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
+  <label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
     <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
@@ -279,14 +280,14 @@ function streakOf(key, end) {
   const goal = key?.startsWith('goal:') && ledger.goals.find(g => goalStreakKey(g) === key)
   if (!goal) {
     const days = (key ? activityDays.get(key) || [] : rows.map(r => r.day)).filter(day => day <= end)
-    let result = ledger.loggingStreaks(days, end)
+    let result = ledger.loggingStreaks(days, end, ledger.dayOff)
     // Yesterday's N.R. is entered today. Until then a day that has no points yet does not break the discipline streak.
-    if (key === 'discipline' && end === today && !result.current && (ledger.focus().get(end - 1)?.values[2] ?? null) === null) result = { ...result, current: ledger.loggingStreaks(days, end - 1).current }
+    if (key === 'discipline' && end === today && !result.current && (ledger.focus().get(end - 1)?.values[2] ?? null) === null) result = { ...result, current: ledger.loggingStreaks(days, end - 1, ledger.dayOff).current }
     return { ...result, days, start: result.longestEnd - result.longest + 1 }
   }
   const { sleep, codes } = slotCodes(), due = []
-  for (let day = ledger.first; day <= end; day++) if (ledger.goalApplies(goal, day)) due.push(day)
   const met = new Set(rows.filter(r => r.day <= end && ledger.goalApplies(goal, r.day) && ledger.goalOutcome(goal, r.day, sleep, codes.get(goal.activityId)).status === 'Met').map(r => r.day))
+  for (let day = ledger.first; day <= end; day++) if (ledger.goalApplies(goal, day) && (met.has(day) || !ledger.dayOff(day))) due.push(day)
   const { current, longest, longestEnd, last } = ledger.loggingStreaks(due.flatMap((day, i) => met.has(day) ? [i] : []), due.length - 1)
   return { current, longest, longestEnd: due[longestEnd] ?? null, last: due[last] ?? null, start: due[longestEnd - longest + 1], days: [...met] }
 }
@@ -297,7 +298,7 @@ function streakDetail([name, icon, key]) {
   return { name: icon + ' ' + escapeText(name), current, longest, longestEnd, tone: done ? 'pg-good' : current ? 'pg-gold' : '',
     weeks: ledger.loggingStreaks([...new Set(days.map(weekIndex))], weekIndex(selected)).current,
     recent: new Set(days.filter(day => day > selected - 30)),
-    status: done ? '✓ Done ' + when : current ? (selected === today ? 'Not yet today. Log it to keep the streak.' : 'Not ' + when) : last === null ? 'Not logged yet' : 'Last on ' + ledger.fmt(last) }
+    status: done ? '✓ Done ' + when : current && ledger.dayOff(selected) ? 'A day off. The streak waits.' : current ? (selected === today ? 'Not yet today. Log it to keep the streak.' : 'Not ' + when) : last === null ? 'Not logged yet' : 'Last on ' + ledger.fmt(last) }
 }
 // One line per streak on the Dashboard: the last 30 days, the current streak and the best one. Everything else is in Goals.
 function streaks() {
@@ -505,7 +506,7 @@ function bounds(day, index) {
 // The longest calendar period filled without a gap: a full week, month, quarter and so on.
 function inputTrack(history, end, since = -Infinity) {
   const days = history.map(r => r.day)
-  const track = { name: 'Daily inputs', icon: '📅', days, streak: ledger.loggingStreaks(days, end), level: 0 }
+  const track = { name: 'Daily inputs', icon: '📅', days, streak: ledger.loggingStreaks(days, end, ledger.dayOff), level: 0 }
   // How many of each calendar period have been filled completely.
   track.totals = periods.map(() => 0)
   for (let i = 0; i < periods.length; i++) {
@@ -779,7 +780,7 @@ function renderCheckin() {
 }
 // On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.
 function welcome() {
-  if (settings.muteCheckin || location.hash === '#entry') return
+  if (settings.muteCheckin || location.hash === '#entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
   // One message at a time: a new rank comes first.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }
@@ -819,6 +820,14 @@ el('checkinDialog').addEventListener('submit', event => {
   refresh()
   render()
   el('checkinDialog').focus()
+})
+el('checkinDialog').addEventListener('change', event => {
+  if (event.target.id !== 'checkinKind') return
+  saveDiscipline()
+  ledger.setDayType(selected, event.target.value)
+  refresh()
+  render()
+  el('checkinKind').focus()
 })
 function pick(day) { selected = day; render() }
 for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {
