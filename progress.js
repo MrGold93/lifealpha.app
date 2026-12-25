@@ -1005,8 +1005,7 @@ return {
     refresh()
     const box = el('summaryCharacter'), history = rows.filter(r => r.day <= date), { total } = experience(history, date)
     box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
-    const redraw = figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
-    box.querySelector('select').onchange = event => { settings.uniform = Number(event.target.value); save(); redraw() }
+    figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
     box.querySelector('[data-act=rank]').onclick = () => showRanks(date)
     box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
   },
