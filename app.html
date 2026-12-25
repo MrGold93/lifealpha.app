@@ -533,6 +533,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div><dt>Fully logged days</dt><dd id="profileDays"></dd></div>
         <div><dt>Activities</dt><dd id="profileActivities"></dd></div>
         <div><dt>Last saved</dt><dd id="profileSaved"></dd></div>
+        <div><dt>Storage used</dt><dd id="profileStorage"></dd></div>
       </dl>
       <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button></div>
     </section>
@@ -4422,6 +4423,7 @@ function renderProfile(){
   $('profileDays').textContent=window.lifeLanguage.source($('sidebarCoverage')).replace(/ fully logged days$/,'');
   $('profileActivities').textContent=integers.format(activities.length);
   $('profileSaved').textContent=cloud.status();
+  const full=cloud.used();$('profileStorage').textContent=Math.max(1,Math.round(full*100))+'%'+(full>=.8?'. Download a backup soon.':'');
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
@@ -4579,13 +4581,16 @@ async function start(user) {
     const mine = localStorage.getItem(ledgerKey), before = localStorage.getItem(commonKey);
     if (mine && before && before !== record.state) localStorage.setItem(ledgerKey, merged(before, mine, record.state));
   } catch (error) { console.warn('Could not merge the changes kept in this browser', error); }
+  // An account holds one document of at most 1 MiB: the imported data, the layout and everything entered since. This is how full it is (1 = full).
+  const LIMIT = 1000000, bytes = text => new TextEncoder().encode(text || '').length;
+  const used = state => (bytes(record.ledgerData) + bytes(record.focusData) + bytes(record.layout) + bytes(state)) / LIMIT;
   const showOther = () => { $('otherDevice').hidden = false; };
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
   let deleted = false;   // nothing may be saved any more, or the data would come back
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
-  const show = () => { const el = $('sidebarSync'); if (el) el.textContent = status(); };
+  const show = () => { const el = $('sidebarSync'), full = used(account); if (el) el.textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : ''); };
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
     through: ($('sourceChip') ? window.lifeLanguage.source($('sourceChip')) : '').replace(/^Data through /, ''),
@@ -4614,7 +4619,7 @@ async function start(user) {
       const mine = getter(), saved = await be.loadLedger(user.uid), theirs = saved?.state || common;
       if (!saved && !be.demo) throw new Error('this account was deleted');
       const state = theirs === common ? mine : merged(common, mine, theirs);
-      if (state.length > 900000) throw new Error('Your ledger is too large to save. Download a backup.');
+      if (used(state) >= 1) throw new Error('Your account is full. Download a backup in Profile.');
       await be.saveLedger(user.uid, { state });
       if (theirs !== account) showOther();
       common = mine; account = state;
@@ -4642,6 +4647,7 @@ async function start(user) {
   const localLayout = () => { try { return localStorage.getItem('time-ledger-layout-v1:' + user.uid) || record.layout; } catch { return record.layout; } };
   window.ledgerCloud = Object.freeze({
     uid: user.uid, user, isAdmin, status,
+    used: () => used(account),
     queue(getter) { pending = getter; try { localStorage.setItem(commonKey, common || '{}'); } catch {} clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
     flush,
     saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
