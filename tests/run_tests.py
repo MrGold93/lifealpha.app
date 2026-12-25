@@ -1075,7 +1075,7 @@ async def test_catalogue_and_layout(browser):
     text = await p.inner_text("#catalogueView")
     check("old category names and categories carry over", "Productive Work" in text and "Unproductive Leisure" in text)
     nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
-    check("menu follows the saved order", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
+    check("menu follows the saved order", nav[:4] == ["insights", "ratings", "focus", "breakdown"] and nav[-3:] == ["profile", "catalogue", "connections"], str(nav))
     check("saved theme is applied", await p.evaluate("document.body.dataset.theme") == "dark")
     await p.evaluate("""(()=>{const i=document.querySelector('#catalogueView input[type=color]');i.value='#123456';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));})()""")
     await p.wait_for_timeout(3500)
@@ -1083,7 +1083,7 @@ async def test_catalogue_and_layout(browser):
     await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(500)
     check("colour change comes back from the account", await p.evaluate("document.querySelector('#catalogueView input[type=color]').value") == "#123456")
     nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
-    check("layout comes back from the account", nav[:3] == ["catalogue", "insights", "breakdown"], str(nav))
+    check("layout comes back from the account", nav[:4] == ["insights", "ratings", "focus", "breakdown"] and nav[-3:] == ["profile", "catalogue", "connections"], str(nav))
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     order = await p.evaluate(DASHBOARD)
     check("older layout: grouped cards keep their place as separate sections", order[5:] == ["dailyRatingsCard", "disciplineCard", "ratingTrendCard", "weekdayRatings"], str(order))
@@ -2023,13 +2023,36 @@ async def test_day_before(browser):
     check("day before: claims nothing without a link", "Nothing in your 399 pairs" in text, text)
     check("no page errors (day before)", not errors, "; ".join(errors))
 
+
+async def test_menu_groups(browser):
+    """The menu has six main pages. The pages that belong to one of them show when it is open."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "menu@example.com"); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    seen = lambda: p.evaluate("[...document.querySelectorAll('#layoutNav a')].filter(a=>a.offsetHeight).map(a=>a.textContent.trim())")
+    main = ["Dashboard", "Insights", "Goals", "Resources", "Data", "Profile"]
+    check("menu: six main pages", await seen() == main, str(await seen()))
+    await p.click("#layoutNav a[href='#insights']"); await p.wait_for_timeout(300)
+    check("menu: Insights opens its pages below it", await seen() == main[:2] + ["Daily ratings", "Discipline"] + main[2:], str(await seen()))
+    await p.click("#layoutNav a[href='#focus']"); await p.wait_for_timeout(300)
+    check("menu: they stay while one of them is open", "Daily ratings" in await seen() and await p.get_attribute("#layoutNav a[href='#focus']", "aria-current") == "page" and await p.is_visible("#focusView"))
+    await p.click("#layoutNav a[href='#profile']"); await p.wait_for_timeout(300); await p.click("#layoutNav a[href='#catalogue']"); await p.wait_for_timeout(300)
+    check("menu: Activities and Connections are below Profile", await seen() == main + ["Activities", "Connections"] and await p.is_visible("#catalogueView"), str(await seen()))
+    # A hidden parent does not take its pages along, and an own name stays.
+    await p.evaluate("""()=>{const k='time-ledger-layout-v1:'+ledgerCloud.uid,ids=['breakdown','catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
+      localStorage.setItem(k,JSON.stringify({savedAt:Date.now()+5000,sections:[{id:'streaks',show:true},...ids.slice(1).map(id=>({id,show:id!=='insights',label:{catalogue:'Catalogue',focus:'My discipline'}[id]}))]}))}""")
+    await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#profile'"); await p.wait_for_timeout(300)
+    got = await seen()
+    check("menu: pages of a hidden parent stand on their own, with their own names", "Insights" not in got and {"Daily ratings", "My discipline", "Activities"} <= set(got), str(got))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the menu fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (menu)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_priorities, test_energy, test_day_before, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages):
+        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_priorities, test_energy, test_day_before, test_menu_groups, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
