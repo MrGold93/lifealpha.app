@@ -100,6 +100,15 @@ async def profile_days(p):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
     return await p.inner_text("#profileDays")
 
+async def fill_days(p, js, wait=1500):
+    """Fills the account with days: js is a function that gets how many days ago and returns the 48 letters, or more of the state to save."""
+    await p.evaluate("""([body])=>{const make=eval('('+body+')'),k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots={};for(let i=500;i>=0;i--){const day=make(i,t-i);if(typeof day==='string')s.slots[t-i]=day;}Object.assign(s,make.state?.(t)??{});s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", [js])
+    await p.reload(); await p.wait_for_timeout(wait); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+async def go_to(p, page):
+    await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(500)
+
 # ---------- tests ----------
 async def test_accounts(browser):
     errors = []; p = await new_page(browser, errors)
@@ -1734,13 +1743,37 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_review(browser):
+    """The weekly and monthly review: figures against the period before, answers that stay, patterns and milestones."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "review@example.com"); await go_to(p, "#insights")
+    check("review: hidden without a logged day", not await p.is_visible("#reviewBlock"))
+    await fill_days(p, """(()=>{const f=(i,t)=>{if(!i||i>84)return null;const m=t-(new Date(t*864e5).getUTCDay()+6)%7;return m>=f.now-7?'N'.repeat(16)+'C'.repeat(20)+'H'.repeat(12):'N'.repeat(16)+'C'.repeat(16)+'H'.repeat(16)};
+      const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;f.now=t-(new Date(t*864e5).getUTCDay()+6)%7-(new Date(t*864e5).getUTCDay()?0:7);
+      f.state=()=>({reviews:Object.fromEntries([9,8,7,6,5,4,3,2].map(w=>['w'+(f.now-7*w),{barriers:w>5?{phone:true}:w<4?{tired:true}:{plan:w===4},rest:2}]))});return f})()""")
+    await go_to(p, "#insights")
+    figures = await p.inner_text("#reviewFigures")
+    check("review: the week against the week before", "10 h" in figures and "+2 h" in figures.replace("\u202f", " ") and "7 fully logged days" in await p.inner_text("#reviewDays"), figures)
+    text = await p.inner_text("#reviewPatterns"); check("review: names what comes back, and what is behind you", "Too little sleep got in the way in 2 of the last 8" in text and "Phone and screens is behind you" in text, text)
+    check("review: the next milestone", "84 days logged · 6 to the 90-day" in await p.inner_text("#milestoneText"), await p.inner_text("#milestoneText"))
+    rating = await p.evaluate("document.querySelector('#reviewFigures b').textContent")
+    await p.fill("[name=proud]", "Finished <b>the</b> plan"); await p.fill("[name=change]", "Phone away <i>at nine</i>"); await p.check("[name=family][value='3']", force=True); await p.check("[value=work][name=barrier]", force=True); await p.select_option("#reviewFocus", "sleep"); await p.click("#reviewForm .primary")
+    check("review: saved, and the rating is the same", "Saved" in await p.inner_text("#reviewStatus") and await p.evaluate("document.querySelector('#reviewFigures b').textContent") == rating)
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#insights")
+    check("review: is kept", await p.input_value("[name=proud]") == "Finished <b>the</b> plan" and await p.is_checked("[name=family][value='3']") and await p.is_checked("[value=work][name=barrier]"))
+    await p.click("#reviewEarlier"); check("review: earlier weeks have their own answers", await p.input_value("[name=proud]") == "" and not await p.is_checked("[value=work][name=barrier]") and await p.is_checked("[value=tired][name=barrier]"))
+    await p.click("#reviewMonth"); check("review: a month as well", "month before" in await p.inner_text("#reviewDays") or "No fully logged" in await p.inner_text("#reviewFigures"))
+    await go_to(p, "#breakdown"); text = await check_in(p); check("review: the goal put first stands in the daily input", "First this week: Sleep · Phone away <i>at nine</i>" in text, text[:200]); await p.click("#closeCheckin")
+    await p.set_viewport_size({"width": 390, "height": 844}); await go_to(p, "#insights"); await p.wait_for_timeout(300)
+    check("phone: the review fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (review)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
+        for test in (test_accounts, test_review, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
