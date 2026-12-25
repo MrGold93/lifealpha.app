@@ -505,7 +505,9 @@ async def test_samples(browser):
         found[name] = await p.inner_text(box) if box else ""
         if box == "#celebration": await p.click("#closeCelebration")
         elif box: await p.keyboard.press("Escape")
-    check("samples: every button shows its pop-up, in full", len(found) == 20 and all(len(t) > 40 and "undefined" not in t and "NaN" not in t for t in found.values()), str(found))
+    check("samples: every button shows its pop-up, in full", len(found) == 21 and all(len(t) > 40 and "undefined" not in t and "NaN" not in t for t in found.values()), str(found))
+    day, week = found["Day fully logged"], found["Day fully logged, 7 days in a row"]
+    check("samples: a full day, and a full week in a row", all(t in day for t in ("Day complete!", "12 days in a row", "+95 XP", "▲ 12 on your last 7 days", "7,760 XP to Level 12")) and "7 days in a row!" in week, day + week)
     check("samples: ranks up, down, first and highest", "Congratulations" in found["Rank up"] and "3 things to work on" in found["Rank down"] and "Your first rank" in found["First rank"] and "highest rank" in found["Highest rank"], str(found))
     check("samples: several at once are summed up", "And 2 more" in found["Several at once"], found["Several at once"])
     check("samples: nothing is saved", await p.evaluate("JSON.stringify(localStorage)") == before)
@@ -1163,7 +1165,7 @@ async def test_progress(browser):
     for _ in range(47): await p.keyboard.press("ArrowRight")
     await p.keyboard.up("Shift"); await p.keyboard.press("Enter"); await p.wait_for_timeout(200)
     await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(400)
-    check("progress: completing a day shows its XP", await p.is_visible("#loggingReward") and await p.inner_text("#loggingRewardXp") == "+70 XP")
+    check("progress: completing a day shows its XP", await p.is_visible("#loggingReward") and await p.inner_text("#loggingRewardXp") == "+70 XP" and await p.locator("#dayStage circle").count() == 48 and "undefined" not in await p.inner_html("#loggingReward") and "NaN" not in await p.inner_html("#loggingReward"), await p.inner_text("#loggingReward"))
     await p.click("#loggingReward a[href='#level']"); await p.wait_for_timeout(400)
     check("progress: the message leads to Progress", await p.is_visible("#pgProfile") and not await p.is_visible("#loggingReward") and "70 of 100 XP" in await check_in(p)); await p.click("#closeCheckin")
     await p.set_viewport_size({"width": 390, "height": 844})

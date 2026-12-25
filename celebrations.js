@@ -3,7 +3,12 @@
 window.lifeCelebrations = (() => {
 'use strict'
 document.currentScript.insertAdjacentHTML('beforebegin', `<dialog id="loggingReward" class="logging-reward" aria-labelledby="loggingRewardTitle" aria-describedby="loggingRewardDetails">
-  <div class="dialog-inner"><div class="reward-mark" aria-hidden="true">✓</div><h2 id="loggingRewardTitle">Day fully logged</h2><p id="loggingRewardDetails"></p><p><span class="reward-xp" id="loggingRewardXp"></span></p><p id="loggingRewardSummary"></p><button class="btn primary" type="button" id="closeLoggingReward">Continue</button> <a class="btn entry-link" href="#level">See progress</a><p class="small">Click anywhere or press Esc to dismiss.</p></div>
+  <div class="day-stage" id="dayStage" aria-hidden="true"></div>
+  <div class="dialog-inner"><p class="day-date" id="loggingRewardDetails"></p><h2 id="loggingRewardTitle"></h2>
+  <p class="day-streak"><span aria-hidden="true">🔥</span> <b id="loggingRewardRun"></b></p>
+  <div class="day-stats" id="loggingRewardStats"></div>
+  <div class="day-level"><div><b>Level <span id="loggingRewardLevel"></span></b><strong class="reward-xp" id="loggingRewardXp"></strong></div><div class="day-bar"><i></i></div><small id="loggingRewardLeft"></small></div>
+  <button class="btn primary" type="button" id="closeLoggingReward">Continue</button><a class="btn entry-link" href="#level">See progress</a></div>
 </dialog>
 <dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><div class="rank-text"><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><div id="rankAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div><button class="btn primary" type="button">Continue</button></div></dialog>
 <div id="celebration" role="status" hidden><ul id="celebrationList"></ul><button type="button" id="closeCelebration" aria-label="Close">×</button></div>`)
@@ -13,13 +18,29 @@ const escapeText = value => String(value).replace(/[&<>"']/g, c => '&#' + c.char
 const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭']
 
 // ---------- a fully logged day ----------
-function showDay({ date, run, xp, rating, productive, sleep, level, xpLeft, daysLeft }) {
-  el('loggingRewardDetails').textContent = `${date} · 48/48 slots. ${run}.`
+// The day itself is the picture: its 48 half hours, each in the colour of its activity, fill a ring that then bursts.
+// colours: one per half hour, from midnight · run: days in a row · usual: the average rating of the seven days before, or null
+// from, to: how full the bar to the next level was before and is now, 0 to 1
+function showDay({ date, colours, run, past, xp, rating, usual, productive, sleep, level, from, to, xpLeft, daysLeft }) {
+  const better = usual === null ? 0 : Math.round(rating) - Math.round(usual), special = run >= 7 && (run % 7 === 0 || run % 50 === 0 || run === 30 || run === 365)
+  const stat = (value, name, note = '') => `<div><strong>${value}</strong><small>${name}</small>${note && `<em>${note}</em>`}</div>`
+  el('dayStage').innerHTML = `<svg viewBox="0 0 200 200">${colours.map((colour, i) => `<circle cx="100" cy="100" r="80" pathLength="48" stroke="${escapeText(colour)}" stroke-dashoffset="${-i}" style="--i:${i}"/>`).join('')}</svg>
+    <span class="day-count"></span><span class="day-check"><svg viewBox="0 0 40 40"><path d="M9 21l8 8 15-17" pathLength="1"/></svg></span>` +
+    Array.from({ length: 28 }, (_, i) => `<i style="--turn:${i * 360 / 28}deg;--far:${[118, 165, 140, 190][i % 4]}px;--spin:${i % 2 ? 300 : -240}deg;background:${escapeText(colours[i * 12 % 48])}"></i>`).join('')
+  el('loggingRewardTitle').textContent = special ? `${run} days in a row!` : 'Day complete!'
+  el('loggingRewardDetails').textContent = `${date} · all 48 half hours logged`
+  el('loggingRewardRun').textContent = special ? (run % 7 ? 'Not one day missed' : run === 7 ? 'A full week without a gap' : `${run / 7} full weeks without a gap`) : run === 1 ? 'Day 1 of a new streak' : `${run} days in a row${past ? ' through this date' : ''}`
+  el('loggingRewardStats').innerHTML = stat(Math.round(rating) + '%', 'Rating', better > 0 ? `▲ ${better} on your last 7 days` : '') + stat(number(productive) + ' h', 'Productive') + stat(number(sleep) + ' h', 'Sleep')
   el('loggingRewardXp').textContent = `+${xp} XP`
-  el('loggingRewardSummary').textContent = `Rating ${rating} · ${productive} h productive · ${sleep} h sleep. Level ${level}, ${xpLeft.toLocaleString('en-GB')} XP${daysLeft ? ` and ${daysLeft} days` : ''} to the next.`
+  el('loggingRewardLevel').textContent = level
+  el('loggingRewardLeft').textContent = `${number(xpLeft)} XP${daysLeft ? ` and ${daysLeft} days` : ''} to Level ${level + 1}`
+  el('loggingReward').style.setProperty('--from', 100 * from + '%')
+  el('loggingReward').style.setProperty('--to', 100 * to + '%')
+  el('loggingReward').classList.toggle('special', special)
   el('loggingReward').showModal()
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { if (el('loggingReward').open) navigator.vibrate?.([35, 50, 90]) }, 1450)   // a phone feels the burst
 }
-el('loggingReward').addEventListener('click', () => el('loggingReward').close())
+el('loggingReward').addEventListener('click', event => { if (event.target === el('loggingReward') || event.target.closest('button,a')) el('loggingReward').close() })
 
 // ---------- a changed rank ----------
 // from: 0 for the first rank · missing: percentage points to the next rank, or back to the old one; null at the top

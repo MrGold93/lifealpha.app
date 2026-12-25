@@ -933,8 +933,9 @@ return {
     selected = day
     tab = 'overview'
     const row = rows.find(r => r.day === day), history = rows.filter(r => r.day <= limit)
-    const level = levelFor(experience(history, limit).total, history.length)
-    return { ...row, xp: 50 + bonus(day) + (discipline(day) ? 20 : 0) + disciplinePoints(ledger.focus(), day), level: level.level, xpLeft: level.xpLeft, daysLeft: level.daysLeft }
+    const { total } = experience(history, limit), { level, base, next, xpLeft, daysLeft } = levelFor(total, history.length)
+    const xp = 50 + bonus(day) + (discipline(day) ? 20 : 0) + disciplinePoints(ledger.focus(), day), full = xp => Math.max(0, Math.min(1, (xp - base) / (next - base)))
+    return { ...row, xp, usual: mean(rows.filter(r => r.day >= day - 7 && r.day < day), 'rating'), level, from: full(total - xp), to: full(total), xpLeft, daysLeft }
   }
 }
 }
