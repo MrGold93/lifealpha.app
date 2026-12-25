@@ -49,12 +49,12 @@ function link(days, factor, outcome, side, clear) {
   if (!xx || !yy) return null
   const r = xy / Math.sqrt(xx * yy), difference = mean(high) - mean(low)
   const t = Math.abs(r) * Math.sqrt((pairs.length - 2) / Math.max(1e-9, 1 - r * r))
-  return t >= clear && Math.sign(r) === Math.sign(difference) ? { difference, much: high.length, little: low.length } : null
+  return t >= clear && Math.sign(r) === Math.sign(difference) ? { difference, highMean: mean(high), lowMean: mean(low), much: high.length, little: low.length } : null
 }
 
 // days: [{ day, period, ... }] · factors: [{ name, value(day) }] · outcome(day): a number
 // Returns the clear links, the most helpful first: the factor, where "a lot" begins, the difference in the outcome,
-// and the number of days with much and with little of it. Whoever asks many questions at once sets `clear` higher.
+// the average results of both sides (against the usual), and the number of days with much and with little of it. Whoever asks many questions at once sets `clear` higher.
 function find(days, factors, outcome, clear = CLEAR) {
   const results = centred(days, outcome)
   return factors.flatMap(factor => {

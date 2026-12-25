@@ -267,8 +267,11 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .energy-key{display:flex;gap:18px;margin:0 0 6px;font-size:13px}.energy-key span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--morning)}.energy-key .energy-evening:before{background:var(--evening)}body[data-theme=dark] .energy-graph{--morning:#f0b04c;--evening:#9ba8f0}
 .energy-form{margin-top:16px}.energy-form h3{margin:0 0 8px;font-size:14.5px}
 .energy-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 8px;border:0;padding:0;font-size:13px}.energy-row legend{float:left;min-width:128px;padding:0;font-weight:600}.energy-row span{display:flex;gap:6px}.energy-row button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);font:inherit;font-weight:650;cursor:pointer}.energy-row button:hover{border-color:#2f7d59}.energy-row button[aria-pressed=true]{background:#2f7d59;border-color:#2f7d59;color:#fff}
-.before-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 26px;margin-bottom:12px}.before-columns h3{font-size:15px;margin:0 0 8px}.before-columns ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.before-columns small{color:var(--muted);font-size:12px}
-.before-bar{display:block;height:8px;margin:4px 0;border-radius:8px;background:var(--line);overflow:hidden}.before-bar i{display:block;height:100%;border-radius:8px;background:#479979}.before-bar[data-sign=less] i{background:#c0703c}
+.before-best{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 16px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#479979 14%,transparent)}.before-best>div{min-width:0}.before-best small{display:block;color:var(--muted);font-size:12px}.before-best b{font-size:16px}.before-best>span{font-size:22px;color:#479979}
+.before-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 34px;margin-bottom:12px}.before-columns h3{font-size:15px;margin:0 0 10px}.before-columns h3 small{font-weight:400;color:var(--muted)}.before-columns ul{list-style:none;margin:0;padding:0;display:grid;gap:16px}.before-columns small{font-size:12px}
+.before-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}.before-row strong{white-space:nowrap;font-size:16px;color:#2c7a5b}.before-row strong[data-sign=less]{color:#a9521f}body[data-theme=dark] .before-row strong{color:#7fd0ab}body[data-theme=dark] .before-row strong[data-sign=less]{color:#f0a27a}
+.before-bar{display:flex;gap:2px;height:16px;margin:6px 0 4px}.before-bar i{display:block;height:100%;background:color-mix(in srgb,var(--muted) 38%,transparent)}.before-bar i+i{border-radius:0 4px 4px 0;background:#479979}.before-bar[data-sign=less] i+i{background:repeating-linear-gradient(135deg,#c0703c 0 4px,transparent 4px 8px);box-shadow:inset 0 0 0 1px #c0703c}
+.before-ends{display:flex;justify-content:space-between;gap:12px;color:var(--muted)}.before-ends b{color:var(--ink,inherit)}
 .driver-columns .goal-plot{padding-bottom:2px}.driver-columns .goal-plot>i{bottom:1px}.driver-columns [data-sign]{--bar:#479979}.driver-columns [data-sign=less]{--bar:#c0703c}
 @media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
 .exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
@@ -635,7 +638,8 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
     </section>
     <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
-      <h2 id="dayBeforeTitle">What comes before a good day <span class="small">the day before, against the day after</span></h2>
+      <h2 id="dayBeforeTitle">What helps the next day <span class="small">what you do today, and what it goes with tomorrow</span></h2>
+      <div class="before-best" id="dayBeforeBest"></div>
       <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
@@ -3089,7 +3093,6 @@ function dayBeforeResults(){
     ['J.R. of the morning','points',d=>discipline.get(d.day)?.values[0]??NaN]
   ];
   if(typeof energy!=='undefined')results.push(['Morning energy','of 5',d=>energy[d.day]?.[0]??NaN]);
-  if(typeof priorities!=='undefined')results.push(['Priorities done','%',d=>{const list=(priorities[d.day]??[]).filter(Boolean);return list.length?100*list.filter(([done])=>done).length/list.length:NaN;}]);
   return results;
 }
 function renderDayBefore(end){
@@ -3099,22 +3102,38 @@ function renderDayBefore(end){
   const factors=[...driverFactors().filter(f=>f.name!=='In bed before midnight').map(f=>({...f,value:d=>f.value(d.before)})),{name:'In bed before midnight',value:d=>d.bed}];
   // Four results times all factors are many questions, so a link must stand out more than usual (t 3.5) to be shown.
   const found=dayBeforeResults().map(([name,unit,value])=>{
-    const links=window.lifeDrivers.find(pairs,factors,value,3.5);
-    return {name,unit,links:[...links.filter(l=>l.difference>0).slice(0,3),...links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,2)]};
+    const links=window.lifeDrivers.find(pairs,factors,value,3.5),known=pairs.map(value).filter(Number.isFinite),usual=known.reduce((sum,v)=>sum+v,0)/known.length;
+    // The two averages are cleared of season and weekend, and set on the usual level again, so they read as real hours or points.
+    const digits=unit==='points'?0:1,round=v=>Number(v.toFixed(digits)),shown=links.map(l=>{
+      const without=round(Math.max(0,usual+l.lowMean)),much=round(Math.max(0,usual+l.highMean));return {...l,without,with:much,change:round(much-without)};
+    }).filter(l=>l.change);
+    return {name,unit,usual:round(usual),digits,links:[...shown.filter(l=>l.change>0).slice(0,3),...shown.filter(l=>l.change<0&&!l.factor.keep).reverse().slice(0,2)]};
   }).filter(result=>result.links.length);
+  const factorName=({factor,side})=>factor.name+(factor.hours?' · '+focusAverageFormat.format(side.high)+' h or more':'');
+  const amount=(v,{unit,digits},signed)=>(signed?signedHours(v,digits):v.toFixed(digits))+' '+unit;
   $('dayBefore').hidden=pairs.length<60;
-  $('dayBeforeLinks').replaceChildren(...found.map(({name,unit,links})=>{
-    const column=element('div'),list=element('ul'),most=Math.max(...links.map(l=>Math.abs(l.difference)));
-    for(const {factor,side,difference,much,little} of links){
-      const item=element('li'),head=element('div',undefined,'timing-label'),track=element('span',undefined,'before-bar'),fill=element('i');
-      const value=signedHours(difference,unit==='h'||unit==='of 5'?1:0);
-      head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'')),element('strong',unit==='of 5'?value:value+(unit==='%'?'%':' '+unit)));
-      fill.style.width=100*Math.abs(difference)/most+'%';track.dataset.sign=difference>0?'more':'less';track.append(fill);
-      item.append(head,track,element('small',much+' days with, '+little+' without'));list.append(item);
+  const best=found.find(result=>result.links[0].change>0);
+  $('dayBeforeBest').hidden=!best;
+  if(best){
+    const l=best.links[0],step=(label,text)=>{const box=element('div');box.append(element('small',label),element('b',text));return box;};
+    $('dayBeforeBest').replaceChildren(step('Do today',factorName(l)),element('span','→'),step('Tomorrow · '+best.name,amount(l.with,best)+' instead of '+amount(l.without,best)));
+  }
+  $('dayBeforeLinks').replaceChildren(...found.map(result=>{
+    const {name,links}=result,column=element('div'),list=element('ul'),title=element('h3',name+' tomorrow '),most=Math.max(...links.flatMap(l=>[l.with,l.without]));
+    title.append(element('small','usually '+amount(result.usual,result)));
+    for(const l of links){
+      const item=element('li'),head=element('div',undefined,'before-row'),bar=element('div',undefined,'before-bar'),ends=element('small',undefined,'before-ends'),sign=l.change>0?'more':'less';
+      const change=element('strong',(l.change>0?'▲ ':'▼ ')+amount(l.change,result,true));change.dataset.sign=bar.dataset.sign=sign;
+      head.append(element('span',factorName(l)),change);
+      const base=element('i'),part=element('i');base.style.width=100*Math.min(l.with,l.without)/most+'%';part.style.width=100*Math.abs(l.change)/most+'%';bar.append(base,part);
+      bar.setAttribute('role','img');bar.setAttribute('aria-label',amount(l.without,result)+' without, '+amount(l.with,result)+' with');
+      const withIt=element('b',amount(l.with,result)+' with');ends.append(element('span',amount(l.without,result)+' without'),withIt);
+      item.title=integers.format(l.much)+' days with, '+integers.format(l.little)+' without';
+      item.append(head,bar,ends);list.append(item);
     }
-    column.append(element('h3',name+' the next day'),list);return column;
+    column.append(title,list);return column;
   }));
-  $('dayBeforeNote').textContent=found.length?'Compared within the same season and part of the week, over '+integers.format(pairs.length)+' pairs of days. Try one for two weeks and see if it holds: a link is not proof of a cause.':
+  $('dayBeforeNote').textContent=found.length?'Green is what the next day gains, orange what it loses. From '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
     'Nothing in your '+integers.format(pairs.length)+' pairs of days stands out clearly yet.';
 }
 // ---------- how it is calculated ----------
