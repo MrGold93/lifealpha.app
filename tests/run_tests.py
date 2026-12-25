@@ -1737,8 +1737,9 @@ async def test_two_devices(browser):
 def language_files():
     """Every language file is complete in itself: each part of a text is used, and each choice of words has all its forms."""
     source = (ROOT / "languages.js").read_text(encoding="utf-8")
-    listed = dict(re.findall(r"^  (\w\w): \{ name: '[^']+', plurals: \[(.*?)\]", source, re.M))
+    listed = dict(re.findall(r"^  (\w\w): \{ name: '[^']+', plurals: \[(.*?)\], flag: '<", source, re.M))
     check("every language has a file", {f.stem[-2:] for f in ROOT.glob("language-*.js")} == set(listed) and listed, str(listed))
+    texts = {}
     for code, plurals in listed.items():
         forms, wrong, seen = plurals.count(",") + 1, [], set()
         for line in (ROOT / f"language-{code}.js").read_text(encoding="utf-8").splitlines():
@@ -1751,6 +1752,12 @@ def language_files():
                 wrong.append(english[:60])
             seen.add(english)
         check(f"language file {code} has no broken lines", not wrong, " / ".join(wrong[:8]))
+        texts[code] = seen
+    for code, seen in texts.items():
+        check(f"language file {code} has the same texts as the others", seen == texts["sl"], " / ".join(sorted(seen ^ texts["sl"])[:8]))
+
+async def pick_language(p, picker, code):
+    await p.click(picker); await p.click(f".language-menu [value={code}]")
 
 async def test_languages(browser):
     language_files()
@@ -1758,7 +1765,7 @@ async def test_languages(browser):
     await p.goto(BASE); await p.wait_for_timeout(500)
     english = await p.inner_text("main")
     check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Find out what makes your best days." in english)
-    await p.select_option(".language", "sl"); await p.wait_for_timeout(500)
+    await pick_language(p, ".language", "sl"); await p.wait_for_timeout(500)
     check("home page changes to Slovenian", "Odkrij, kaj naredi tvoje najboljše dni." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
     await p.fill("#emailInput", "nobody"); await p.fill("#passwordInput", "x"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
     check("messages are in Slovenian too", await p.inner_text("#authMsg") == "Vnesi veljaven e-poštni naslov.", await p.inner_text("#authMsg"))
@@ -1770,9 +1777,9 @@ async def test_languages(browser):
     await p.set_viewport_size({"width": 1300, "height": 860})
     await p.goto(BASE); await p.wait_for_timeout(500)
     check("the language stays after a reload", "Štiri vprašanja" in await p.inner_text("main"))
-    await p.select_option(".language", "en"); await p.wait_for_timeout(300)
+    await pick_language(p, ".language", "en"); await p.wait_for_timeout(300)
     check("English comes back exactly as it was", await p.inner_text("main") == english)
-    await p.select_option(".language", "sl")
+    await pick_language(p, ".language", "sl")
 
     # The account: what was chosen on the home page is saved in it, and another device follows.
     await sign_up(p, "maja@example.com", name="Reading Work")
@@ -1811,12 +1818,35 @@ async def test_languages(browser):
     check("a Slovenian profession finds its field", "Zdravstvo" in await p.inner_text("#roleStatus"), await p.inner_text("#roleStatus"))
 
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
-    await p.select_option("#profileLanguage", "en"); await p.wait_for_timeout(400)
+    await pick_language(p, "#profileLanguage", "en"); await p.wait_for_timeout(400)
     check("Profile changes the language back", await p.inner_text("#profileView h1") == "Profile" and await p.evaluate(saved) == "en")
     menu = await p.evaluate("[...document.querySelectorAll('#layoutNav .nav-label')].map(n=>n.textContent).join()")
     check("the menu is in English again", menu == "Dashboard,Catalogue,Insights,Daily ratings,Connections,Discipline,Goals,Resources,Data,Profile", menu)
     check("no script errors with languages", not errors, "; ".join(errors))
     await p.context.close()
+
+    # The list of languages: a flag for each, the arrow keys, and Escape.
+    ctx = await browser.new_context(viewport={"width": 390, "height": 844}); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
+    q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(500)
+    await q.click(".language")
+    drawn = await q.evaluate("Promise.all([...document.querySelectorAll('.language-menu img')].map(i=>i.decode().then(()=>i.naturalWidth>0,()=>false)))")
+    check("every language has a flag", len(drawn) == 5 and all(drawn), str(drawn))
+    box = await q.evaluate("(()=>{const b=document.querySelector('.language-menu').getBoundingClientRect();return [b.left>=0,b.right<=innerWidth,b.bottom<=innerHeight]})()")
+    check("phone: the list of languages fits the screen", all(box), str(box))
+    await q.keyboard.press("ArrowUp")
+    check("the arrow keys go through the languages", await q.evaluate("document.activeElement.value") == "fr")
+    await q.keyboard.press("Escape")
+    check("Escape closes the list", await q.locator(".language-menu").count() == 0 and await q.evaluate("document.activeElement.matches('.language')"))
+    for code, words, date in (("de", "Finde heraus", "24. Dez. 2026"), ("es", "Descubre", "24 dic 2026"), ("fr", "Découvre", "24 déc. 2026")):
+        await q.goto(BASE); await q.wait_for_timeout(300)
+        await pick_language(q, ".language", code); await q.wait_for_timeout(400)
+        check(f"home page changes to {code}", words in await q.inner_text("h1"), await q.inner_text("h1"))
+        check(f"dates in {code}", await q.evaluate("lifeLanguage.translate('24 Dec 2026')") == date, await q.evaluate("lifeLanguage.translate('24 Dec 2026')"))
+        for name in ("", "privacy.html"):
+            await q.goto(BASE + name); await q.wait_for_timeout(400)
+            wide = await q.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            check(f"phone: {name or 'home page'} in {code} fits the screen", wide <= 1, f"{wide}px too wide")
+    await ctx.close()
 
     ctx = await browser.new_context(locale="sl-SI"); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
     q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(600)
