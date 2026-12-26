@@ -1981,6 +1981,37 @@ async def test_public_pages(browser):
     check("no page errors (public pages)", not errors, "; ".join(errors))
 
 
+
+async def test_help_improve(browser):
+    """Sharing is off until switched on, holds no entries, and can be taken back. The Admin page adds it up."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "helper@example.com")
+    profile = lambda: p.evaluate("(d=>d['user/'+ledgerCloud.uid])(JSON.parse(localStorage.getItem('fake:db')))")
+    check("help: no question before the first week", not await p.is_visible("#helpAsk"))
+    await fill_days(p, "i=>i>0&&i<9?'N'.repeat(16)+'C'.repeat(32):i===0?'-'+'C'.repeat(47):null")
+    check("help: asked after the first week", await p.is_visible("#helpAsk")); await go_to(p, "#profile")
+    check("help: off by default, nothing shared", not await p.is_checked("#helpShare") and not (await profile()).get("usage"))
+    log = "()=>{for(const [t,s] of [[0,'-'.repeat(9)+'C'.repeat(39)],[40,'-'+'C'.repeat(47)],[65,'C'.repeat(48)]]){Date.now=()=>1.9e12+t*1000;lifeHelp.logging(7,s)}}"
+    real = await p.evaluate("(()=>{window.realNow=Date.now})()"); await p.evaluate(log); await p.evaluate("Date.now=window.realNow")
+    check("help: the time is kept here while sharing is off", (await p.evaluate("lifeHelp.state.times"))[-1] == 65 and not (await profile()).get("usage"))
+    await p.check("#helpShare"); await p.wait_for_timeout(300); d = await profile()
+    check("help: shares the seconds after switching it on", d["usage"]["logSeconds"] == 65 and d["errors"] == [], str(d.get("usage")))
+    await p.evaluate("dispatchEvent(new ErrorEvent('error',{message:'secret text',filename:'https://x.test/progress.js?a=secret',lineno:12,error:Object.assign(new TypeError('secret text'),{stack:'TypeError: secret text\\n    at f (https://x.test/progress.js?a=secret:12:3)'})}))"); await p.wait_for_timeout(300)
+    d = await profile(); check("help: an error is only its place", d["errors"] == ["TypeError in progress.js:12"] and "secret" not in str(d), str(d["errors"]))
+    await p.click("#helpForm .primary"); check("help: empty feedback is not sent", "first" in await p.inner_text("#helpStatus") and not (await profile()).get("feedback"))
+    await p.check("[name=helped][value=yes]", force=True); await p.check("[name=hard][value=forget]", force=True); await p.fill("#helpForm textarea", "<img src=x onerror=boom()> fine"); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
+    check("help: feedback is sent once", "Thank you" in await p.inner_text("#helpStatus") and (await profile())["feedback"]["hard"] == "forget" and not await p.is_visible("#helpAsk"))
+    await p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('fake:db')),day=n=>new Date(Date.now()-n*864e5).toISOString();
+      s['user/a']={createdAt:day(40),lastActive:day(2),stats:{fullDays:20}};s['user/b']={createdAt:day(40),lastActive:day(39),stats:{fullDays:0}};s['user/c']={createdAt:day(10),lastActive:day(9),stats:{fullDays:1}};localStorage.setItem('fake:db',JSON.stringify(s))}""")
+    await p.uncheck("#helpShare"); await p.wait_for_timeout(300); d = await profile(); check("help: switching off deletes what was shared", d["usage"] is None and d["errors"] == [])
+    await p.check("#helpShare"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); check("help: the choice is kept", await p.is_checked("#helpShare") and not await p.is_visible("#helpAsk"))
+    await p.evaluate("()=>{const a=JSON.parse(localStorage.getItem('fake:accounts'));a[window.__TEST_ADMIN__]={uid:'boss',email:window.__TEST_ADMIN__,name:'Boss',verified:true,created:new Date().toISOString(),pw:'x',provider:'Google'};localStorage.setItem('fake:accounts',JSON.stringify(a));localStorage.setItem('fake:session','boss')}")
+    await p.goto(BASE + "admin.html#use"); await p.wait_for_timeout(700); text = await p.inner_text("#useTab")
+    check("admin: from account to habit", "Logged 7 full days\n1 of 3 (33%)" in text and "after 30 days or later\n1 of 2 (50%)" in text, text[:700])
+    check("admin: feedback as plain text, without a name", "<img src=x" in text and "helper@" not in text and "65 s" in text and await p.locator("#useTab img").count() == 0, text[-500:])
+    await p.goto(BASE + "privacy.html"); check("privacy: says what sharing covers", "Only if you switch it on" in await p.inner_text("table"))
+    check("no page errors (help)", not errors, "; ".join(errors))
+
+
 def language_files():
     """Every language file is complete in itself: each part of a text is used, and each choice of words has all its forms."""
     source = (ROOT / "languages.js").read_text(encoding="utf-8")
@@ -2328,7 +2359,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
