@@ -708,14 +708,22 @@ $('importForm').addEventListener('submit',async event=>{
   try{await window.ledgerCloud.importFile(file,$('importPassword').value);status.textContent='Imported. Reloading…';setTimeout(()=>location.reload(),600);}
   catch(error){status.textContent=error.message||'Could not import this file.';$('importSubmit').disabled=false;}
 });
-// The pictures in Resources are a large file, so it is fetched the first time that page opens.
-let picturesLoading=null;
-function loadPictures(){
-  return picturesLoading??=new Promise((done,failed)=>{
-    const code=element('script');code.src='resource-pictures.js';code.onload=done;
-    code.onerror=()=>{picturesLoading=null;code.remove();failed(new Error('No connection'));};
+// The lists and pictures in Resources are large files, so they are fetched the first time that page opens.
+let resourcesLoading=null,resourcesReady=false;
+function loadScript(address){
+  return new Promise((done,failed)=>{
+    const code=element('script');code.src=address;code.onload=done;
+    code.onerror=()=>{code.remove();failed(new Error('No connection'));};
     document.head.append(code);
   });
+}
+function loadResources(){
+  return resourcesLoading??=Promise.all([window.resourceLibrary||loadScript('resource-library.js'),window.resourcePicture||loadScript('resource-pictures.js')]).then(()=>{
+    window.lifeAlphaResources.addLibrary(window.resourceLibrary);
+    resourcesReady=true;
+    // Items typed in before get the spelling of the lists.
+    library=window.lifeAlphaResources.readLibrary(library);
+  }).catch(error=>{resourcesLoading=null;throw error;});
 }
 // The area of the last 30 full days that is furthest from its goal, with the activity that has a book in Resources. null when all is close to its goal.
 function weakestArea(){
@@ -730,9 +738,9 @@ function weakestArea(){
   return lowest&&lowest.share<.9?lowest:null;
 }
 function renderResources(){
-  if(window.resourcePicture)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
+  if(resourcesReady)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
   $('resourcesContent').textContent='Loading…';
-  loadPictures().then(renderResources,()=>{$('resourcesContent').textContent='Resources need a connection. Open this page again when you are online.';});
+  loadResources().then(renderResources,()=>{$('resourcesContent').textContent='Resources need a connection. Open this page again when you are online.';});
 }
 function routeView(scroll=true){
   const current=layoutDestination(),page=viewPages[current];
