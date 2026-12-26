@@ -2472,4 +2472,8 @@ Thank you. => Danke.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Nur die Zahl der Sekunden, die Zeit von deinem neuen Konto bis zum ersten vollen Tag und Datei und Zeile eines Fehlers. Nie deine Einträge.
 A short film of the app: log a day, see the result, learn what helps the next day => Ein kurzer Film der App: einen Tag eintragen, das Ergebnis sehen, lernen, was dem nächsten Tag hilft
 See it in 17 seconds. Filmed in the demo, without sound. => In 17 Sekunden gezeigt. In der Demo gefilmt, ohne Ton.
+The day before your best mornings => Der Tag vor deinen besten Morgen
+# of # mornings. After that you see which days are followed by a good morning. => {1} von {2} Morgen. Danach siehst du, auf welche Tage ein guter Morgen folgt.
+Morning energy from 1 to 5, from # mornings. A link is not proof of a cause. => Morgenenergie von 1 bis 5, aus {1} Morgen. Ein Zusammenhang ist kein Beweis für eine Ursache.
+Nothing in your # mornings stands out clearly yet. => In deinen {1} Morgen sticht noch nichts klar hervor.
 `)

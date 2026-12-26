@@ -2472,4 +2472,8 @@ Thank you. => Hvala.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Samo število sekund, čas od novega računa do prvega polnega dne ter datoteka in vrstica napake. Nikoli tvoji vnosi.
 A short film of the app: log a day, see the result, learn what helps the next day => Kratek film o aplikaciji: zabeleži dan, poglej rezultat, spoznaj, kaj pomaga naslednjemu dnevu
 See it in 17 seconds. Filmed in the demo, without sound. => Oglej si v 17 sekundah. Posneto v demu, brez zvoka.
+The day before your best mornings => Dan pred tvojimi najboljšimi jutri
+# of # mornings. After that you see which days are followed by a good morning. => {1} od {2} {2|jutra|juter|juter|juter}. Potem vidiš, katerim dnem sledi dobro jutro.
+Morning energy from 1 to 5, from # mornings. A link is not proof of a cause. => Jutranja energija od 1 do 5, iz {1} {1|jutra|juter|juter|juter}. Povezava ni dokaz za vzrok.
+Nothing in your # mornings stands out clearly yet. => V tvojih {1} jutrih še nič jasno ne izstopa.
 `)
