@@ -47,7 +47,7 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .questions{grid-template-columns:repeat(4,1fr)}.feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
 #features,#report{padding-top:8px}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
-.shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
+.shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.tour{max-width:900px;margin:34px auto 0}.tour video{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:18px;background:#151d1a;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
 .report-grid{display:grid;grid-template-columns:1.6fr 1fr;align-items:start;gap:26px 16px;margin-top:28px}.report-grid figcaption{color:var(--ink);font-weight:600;font-size:15px}
 .report-links{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.report-links a{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;font-size:14px;text-decoration:none}.report-links a:hover{background:#eef5ee}.report-links .ico{display:flex;color:var(--green)}.report-links svg{width:22px}
 @media(max-width:900px){.report-grid{grid-template-columns:1fr}.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-links{grid-template-columns:1fr}}
@@ -153,6 +153,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><h3>What should I change?</h3><p><b>Do more, do less.</b> A short list, with how many points higher or lower your days were.</p></div>
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg></span><h3>Is it working?</h3><p><b>Now and before.</b> Every goal shows this period next to the last one.</p></div>
       </div>
+      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/tour-en.webp" src="pictures/tour-en.mp4" aria-label="A short film of the app: log a day, see the result, learn what helps the next day"></video><figcaption>See it in 17 seconds. Filmed in the demo, without sound.</figcaption></figure>
       <p class="features-note">You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p>
     </div>
   </section>
@@ -277,7 +278,8 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 <script>
 // The pictures of the app are there in every language. scripts/home_pictures.py takes them from the demo.
 (function(){
-  const show=()=>{for(const node of document.querySelectorAll('.shot img,.shot source')){const name=node.tagName==='IMG'?'src':'srcset';node.setAttribute(name,node.getAttribute(name).replace(/-\w\w\.webp$/,'-'+window.lifeLanguage.code+'.webp'));}};
+  const show=()=>{for(const node of document.querySelectorAll('.shot img,.shot source')){const name=node.tagName==='IMG'?'src':'srcset';node.setAttribute(name,node.getAttribute(name).replace(/-\w\w\.webp$/,'-'+window.lifeLanguage.code+'.webp'));}
+    const film=document.getElementById('tour'),name='pictures/tour-'+window.lifeLanguage.code;if(film.getAttribute('src')!==name+'.mp4'){film.poster=name+'.webp';film.src=name+'.mp4';}};
   show();new MutationObserver(show).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
 </script>

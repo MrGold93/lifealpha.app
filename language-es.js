@@ -2355,4 +2355,6 @@ What to do today, and what it does to the next day => Qué hacer hoy y qué camb
 After a drop => Tras un bajón
 So long until your rating is back to usual. => Lo que tarda tu puntuación en volver a lo habitual.
 So long until your rating is back to usual. Now: day #. => Lo que tarda tu puntuación en volver a lo habitual. Ahora: día {1}.
+A short film of the app: log a day, see the result, learn what helps the next day => Un vídeo corto de la app: registra un día, mira el resultado, aprende qué ayuda al día siguiente
+See it in 17 seconds. Filmed in the demo, without sound. => Míralo en 17 segundos. Grabado en la demo, sin sonido.
 `)

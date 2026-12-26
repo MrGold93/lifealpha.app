@@ -2355,4 +2355,6 @@ What to do today, and what it does to the next day => Que faire aujourd’hui, e
 After a drop => Après un creux
 So long until your rating is back to usual. => Le temps que ta note revienne à la normale.
 So long until your rating is back to usual. Now: day #. => Le temps que ta note revienne à la normale. Maintenant : jour {1}.
+A short film of the app: log a day, see the result, learn what helps the next day => Un court film de l’app : note une journée, vois le résultat, apprends ce qui aide le lendemain
+See it in 17 seconds. Filmed in the demo, without sound. => À voir en 17 secondes. Filmé dans la démo, sans son.
 `)

@@ -2355,4 +2355,6 @@ What to do today, and what it does to the next day => Kaj narediti danes in kaj 
 After a drop => Po padcu
 So long until your rating is back to usual. => Toliko traja, da je tvoja ocena spet običajna.
 So long until your rating is back to usual. Now: day #. => Toliko traja, da je tvoja ocena spet običajna. Zdaj: {1}. dan.
+A short film of the app: log a day, see the result, learn what helps the next day => Kratek film o aplikaciji: zabeleži dan, poglej rezultat, spoznaj, kaj pomaga naslednjemu dnevu
+See it in 17 seconds. Filmed in the demo, without sound. => Oglej si v 17 sekundah. Posneto v demu, brez zvoka.
 `)
