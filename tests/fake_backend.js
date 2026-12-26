@@ -29,6 +29,12 @@
     },
     async resetPassword() {},
     async signOut() { L.removeItem('fake:session'); listeners.forEach(f => f(null)); },
+    async deleteAccount(password) {
+      const u = me(), accounts = get('fake:accounts', {}), d = db();
+      if (u.pw && u.pw !== password) throw err('auth/invalid-credential');
+      delete d['ledger/' + u.uid]; delete d['user/' + u.uid]; delete accounts[u.email];
+      save(d); put('fake:accounts', accounts); L.removeItem('fake:session');
+    },
     async loadLedger(uid) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); return db()['ledger/' + uid] || null; },
     async saveLedger(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['ledger/' + uid] = { ...(d['ledger/' + uid] || {}), ...data }; save(d); },
     async saveProfile(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['user/' + uid] = { ...(d['user/' + uid] || {}), ...data, lastActive: new Date().toISOString() }; save(d); },
