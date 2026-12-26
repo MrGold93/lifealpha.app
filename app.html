@@ -221,6 +221,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
 body[data-theme=dark] .slot time{color:var(--ink)}
+#stepKey{display:block;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:600 16px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}#stepCode{letter-spacing:.25em}
 .balance-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 30px;align-items:center;margin-bottom:16px}.balance-number{display:grid;justify-items:center;gap:4px}.balance-ring{position:relative;display:grid;place-items:center;width:128px;height:128px;text-align:center}.balance-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.balance-ring circle{fill:none;stroke:var(--line);stroke-width:3}.balance-ring circle+circle{stroke:#479979}.balance-number strong{font:400 44px/1 Georgia,serif;letter-spacing:-.04em}.balance-number small{display:block;color:var(--muted)}.balance-number b{color:#1d6a40}.balance-number b[data-up=false]{color:#a84f22}body[data-theme=dark] .balance-number b{color:#8fe3b2}body[data-theme=dark] .balance-number b[data-up=false]{color:#ffb48a}
 .balance-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 26px}.balance-parts div{display:grid;grid-template-columns:92px 1fr 40px;gap:10px;align-items:center;font-size:13px}.balance-parts i{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.balance-parts u{display:block;height:100%;border-radius:9px;background:#479979}.balance-parts b{text-align:right}
 .week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
@@ -662,6 +663,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <button class="btn primary" type="submit" id="importSubmit">Import into my account</button>
         <p class="small" id="importStatus" role="status"></p>
       </form>
+    </section>
+    <section class="card" id="stepCard" hidden>
+      <h2>Second step at sign-in</h2><p class="small">After your password, LifeAlpha also asks for a code from an authenticator app on your phone. A stolen password is then not enough.</p>
+      <div class="buttons"><button class="btn" type="button" id="stepStart">Set it up</button><button class="btn" type="button" id="stepStop" hidden>Switch it off</button></div>
+      <form id="stepForm" class="profile-form" hidden><p>Add this key to your authenticator app, or <a id="stepLink">open the app on this phone</a>. Keep the key somewhere safe: you need it when you change phones.</p><code id="stepKey" translate="no"></code><label>Code from your authenticator app<input id="stepCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn primary">Switch it on</button></form>
+      <p class="small" id="stepStatus" role="status"></p>
     </section>
     <section class="card" id="deleteCard">
       <h2>Delete my account</h2><p class="small">Removes your account and everything in it: time log, goals, settings and profile. This can't be undone, so download a backup first if you want to keep your data.</p>
@@ -5075,6 +5082,19 @@ $('shareCard').addEventListener('click',()=>{
   });
 });
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
+// The second step at sign-in. The card is there only where the project offers it.
+{
+  const step=window.ledgerCloud.secondStep,say=text=>{$('stepStatus').textContent=text;};let setup=null;
+  const show=()=>{const on=step.on();$('stepStart').hidden=on||!!setup;$('stepStop').hidden=!on;$('stepForm').hidden=!setup;};
+  const run=async work=>{say('');try{await work();}catch(error){say(window.ledgerCloud.errorText(error)||'Nothing was changed.');}show();};
+  $('stepCard').hidden=!step;
+  if(step){
+    show();
+    $('stepStart').onclick=()=>run(async()=>{setup=await step.start();$('stepKey').textContent=setup.key.replace(/(.{4})(?=.)/g,'$1 ');$('stepLink').href=setup.link;$('stepCode').value='';});
+    $('stepForm').onsubmit=event=>{event.preventDefault();run(async()=>{await setup.finish($('stepCode').value);setup=null;say('On. From now on, signing in also asks for a code.');});};
+    $('stepStop').onclick=()=>run(async()=>{await step.stop();say('Off. Your password alone is enough again.');});
+  }
+}
 $('deleteCard').hidden=!window.ledgerCloud.deleteAccount;
 $('openDelete').addEventListener('click',()=>{
   const google=window.ledgerCloud.user.provider==='Google';
@@ -5356,6 +5376,7 @@ async function start(user) {
     saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
     backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state, layout: localLayout() }, null, 1); },
     async logout() { try { await flush(); } catch {} await be.signOut(); location.assign('./'); },
+    secondStep: be.secondStep ?? null, errorText,
     deleteAccount: be.deleteAccount && (async password => {
       deleted = true;
       try { await saving; await be.deleteAccount(password); }
