@@ -2070,9 +2070,9 @@ async def test_help_improve(browser):
     await p.evaluate("dispatchEvent(new ErrorEvent('error',{message:'secret text',filename:'https://x.test/progress.js?a=secret',lineno:12,error:Object.assign(new TypeError('secret text'),{stack:'TypeError: secret text\\n    at f (https://x.test/progress.js?a=secret:12:3)'})}))"); await p.wait_for_timeout(300)
     d = await profile(); check("help: an error is only its place", d["errors"] == ["TypeError in progress.js:12"] and "secret" not in str(d), str(d["errors"]))
     await p.click("#helpForm .primary"); check("help: empty feedback is not sent", "first" in await p.inner_text("#helpStatus") and not (await profile()).get("feedback"))
-    await p.check("[name=helped][value=yes]", force=True); await p.check("[name=hard][value=forget]", force=True); await p.fill("#helpForm textarea", "<img src=x onerror=boom()> fine"); await p.check("#helpForm [name=quote]"); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
+    await p.check("[name=helped][value=yes]", force=True); await p.check("[name=part-log][value=easy]", force=True); await p.check("[name=part-insights][value=confusing]", force=True); await p.fill("#helpForm textarea", "<img src=x onerror=boom()> fine"); await p.check("#helpForm [name=quote]"); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
     check("quotes: permission is sent with the words, and asked again next time", (await profile())["feedback"]["quote"] is True and not await p.is_checked("#helpForm [name=quote]"))
-    check("help: feedback is sent once", "Thank you" in await p.inner_text("#helpStatus") and (await profile())["feedback"]["hard"] == "forget" and not await p.is_visible("#helpAsk"))
+    check("help: feedback is sent once", "Thank you" in await p.inner_text("#helpStatus") and (await profile())["feedback"]["parts"] == {"log": "easy", "insights": "confusing"} and not await p.is_visible("#helpAsk"))
     await p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('fake:db')),day=n=>new Date(Date.now()-n*864e5).toISOString();
       s['user/a']={createdAt:day(40),lastActive:day(2),stats:{fullDays:20}};s['user/b']={createdAt:day(40),lastActive:day(39),stats:{fullDays:0}};s['user/c']={createdAt:day(10),lastActive:day(9),stats:{fullDays:1}};localStorage.setItem('fake:db',JSON.stringify(s))}""")
     await p.uncheck("#helpShare"); await p.wait_for_timeout(300); d = await profile(); check("help: switching off deletes what was shared", d["usage"] is None and d["errors"] == [])
@@ -2081,6 +2081,7 @@ async def test_help_improve(browser):
     await p.goto(BASE + "admin.html#use"); await p.wait_for_timeout(700); text = await p.inner_text("#useTab")
     check("admin: from account to habit", "Logged 7 full days\n1 of 3 (33%)" in text and "after 30 days or later\n1 of 2 (50%)" in text, text[:700])
     check("admin: feedback as plain text, without a name", "<img src=x" in text and "may be quoted" in text and "helper@" not in text and "65 s" in text and await p.locator("#useTab img").count() == 0, text[-500:])
+    check("admin: every part of the site with what people say of it", "Logging the day\n1 easy" in text and "Insights\n1 confusing" in text and "Goals\nno answer yet" in text, await p.inner_text("#useParts"))
     await p.goto(BASE + "privacy.html"); check("privacy: says what sharing covers", "Only if you switch it on" in await p.inner_text("table"))
     await p.goto(BASE + "?home"); await p.wait_for_timeout(400); check("quotes: no place for them without quotes", not await p.is_visible("#quotes"))
     await p.evaluate("showHomeQuotes([{text:'one'},{text:'two'}])"); two = await p.is_visible("#quotes")
@@ -2118,9 +2119,9 @@ async def test_languages(browser):
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE); await p.wait_for_timeout(500)
     english = await p.inner_text("main")
-    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Understand your time. Improve your life." in english.replace("\n", " "))
+    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Write down your day. See what makes it better." in english.replace("\n", " "))
     await pick_language(p, ".language", "sl"); await p.wait_for_timeout(500)
-    check("home page changes to Slovenian", "Razumi svoj čas. Izboljšaj svoje življenje." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
+    check("home page changes to Slovenian", "Zapiši svoj dan. Poglej, kaj ga izboljša." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
     await p.fill("#emailInput", "nobody"); await p.fill("#passwordInput", "x"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
     check("messages are in Slovenian too", await p.inner_text("#authMsg") == "Vnesi veljaven e-poštni naslov.", await p.inner_text("#authMsg"))
     await p.set_viewport_size({"width": 390, "height": 844})
@@ -2191,7 +2192,7 @@ async def test_languages(browser):
     check("the arrow keys go through the languages", await q.evaluate("document.activeElement.value") == "fr")
     await q.keyboard.press("Escape")
     check("Escape closes the list", await q.locator(".language-menu").count() == 0 and await q.evaluate("document.activeElement.matches('.language')"))
-    for code, words, date in (("de", "Verstehe deine Zeit", "24. Dez. 2026"), ("es", "Entiende tu tiempo", "24 dic 2026"), ("fr", "Comprends ton temps", "24 déc. 2026")):
+    for code, words, date in (("de", "Schreib deinen Tag auf", "24. Dez. 2026"), ("es", "Anota tu día", "24 dic 2026"), ("fr", "Note ta journée", "24 déc. 2026")):
         await q.goto(BASE); await q.wait_for_timeout(300)
         await pick_language(q, ".language", code); await q.wait_for_timeout(400)
         check(f"home page changes to {code}", words in await q.inner_text("h1"), await q.inner_text("h1"))
@@ -2204,7 +2205,7 @@ async def test_languages(browser):
 
     ctx = await browser.new_context(locale="sl-SI"); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
     q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(600)
-    check("a Slovenian browser starts in Slovenian", "Razumi" in await q.inner_text("h1"))
+    check("a Slovenian browser starts in Slovenian", "Zapiši" in await q.inner_text("h1"))
     await ctx.close()
 
 
@@ -2721,7 +2722,7 @@ async def test_better_medals(browser):
     check("medals: less screen time than before counts", "weeks" in broken and ("earned" in broken or "0 of 3" not in broken), broken)
     await p.evaluate("(()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid;const s=JSON.parse(localStorage.getItem(k));s.progress={...s.progress,rules:{badges:Array(20).fill(5)}};s.savedAt=Date.now()+9000;localStorage.setItem(k,JSON.stringify(s))})()")
     saved = await p.evaluate("progressRules.readRules({rules:{badges:Array(20).fill(5)}}).badges")
-    check("medals: requirements saved before keep their values", saved[:12] == [5] * 12 and saved[12] == 5 and saved[20:] == [7, 4, 3, 5, 5, 7, 7], str(saved))
+    check("medals: requirements saved before keep their values", saved[:12] == [5] * 12 and saved[12] == 5 and saved[20:] == [7, 4, 3, 5, 5, 7, 7, 3], str(saved))
     check("no page errors (better medals)", not errors, "; ".join(errors))
 
 async def test_more_medals(browser):
@@ -3003,13 +3004,25 @@ async def test_calculations(browser):
     size = (ROOT / "app.html").stat().st_size; check("files: app.html holds the page, not the program", size < 120_000 and "function render" not in (ROOT / "app.html").read_text(encoding="utf-8"), str(size))
     await context.close()
 
+async def test_experimenter(browser):
+    """Three experiments seen through earn the medal, whatever came out. Running ones and those without enough days don't."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "tries@example.com")
+    state = "(()=>{const f=i=>i>0&&i<=70?'N'.repeat(16)+'C'.repeat(32):null;f.state=t=>({experiments:%s.map(([start,days],k)=>({id:'e'+k,name:'Try '+k,start:t-start,days,measure:'sleep'}))});return f})()"
+    async def medal():
+        await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="achievements"]'); await p.wait_for_timeout(400)
+        return await p.locator(".pg-tiles article").filter(has=p.locator("h3:text-is('Experimenter')")).first.inner_text()
+    await fill_days(p, state % "[[50,7],[40,14],[3,7],[69,28]]"); text = await medal()
+    check("experimenter: a running one, and one without days before it, do not count", "2 of 3 experiments" in text and "earned" not in text, text)
+    await fill_days(p, state % "[[50,7],[40,14],[20,7]]"); text = await medal(); check("experimenter: the third one earns it", "1 earned" in text, text)
+    check("no page errors (experimenter)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_routines, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_experimenter, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
