@@ -2103,13 +2103,39 @@ async def test_search(browser):
     image = (ROOT / "social.png").read_bytes()
     check("search: the data is readable and the picture has the size it names", data["name"] == "LifeAlpha" and [int.from_bytes(image[i:i + 4], "big") for i in (16, 20)] == [1200, 630] and len(image) < 300000)
 
+async def test_every_screen(browser):
+    """Every page on four screen sizes: nothing runs out of the screen, every control has a name, and the first visit stays small."""
+    errors, loaded = [], {}; p = await new_page(browser, errors)
+    async def note(response):
+        if response.url.startswith(BASE):
+            try: loaded[response.url.split("/")[-1].split("?")[0]] = len(await response.body())
+            except Exception: pass
+    p.on("response", note); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
+    code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
+    check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
+    check("speed: the pictures of Resources wait until they are needed", "resource-pictures.js" not in loaded)
+    wide, nameless = [], []
+    for width in (360, 768, 1024, 1440):
+        await p.set_viewport_size({"width": width, "height": 900})
+        for page in ("breakdown", "insights", "ratings", "focus", "goals", "resources", "entry", "profile", "catalogue", "connections"):
+            await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(350)
+            if await p.evaluate("document.documentElement.scrollWidth>innerWidth+1"): wide.append(f"{page} at {width}")
+            if width == 1440: nameless += [page + ": " + x for x in await p.evaluate("""()=>[...document.querySelectorAll('button,a[href],input,select,textarea,[role=button]')].filter(e=>e.offsetWidth&&e.type!=='hidden'&&
+              !(e.getAttribute('aria-label')||e.getAttribute('aria-labelledby')||e.title||e.labels?.length||e.textContent.trim()||e.placeholder)).map(e=>e.outerHTML.slice(0,90))""")]
+    check("screens: nothing runs out of the screen", not wide, str(wide)); check("screens: every control has a name for screen readers", not nameless, str(nameless[:5]))
+    check("speed: Resources has its pictures", "resource-pictures.js" in loaded)
+    q = await new_page(browser, errors); await sign_up(q, "version@example.com"); await q.evaluate("(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelector('#muteCheckin').click()})()"); await q.wait_for_timeout(500)
+    saved = await q.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)||'{}').version") == 1
+    check("data: the saved state carries its version", saved)
+    check("no page errors (every screen)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_every_screen, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
