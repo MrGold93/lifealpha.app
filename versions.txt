@@ -77,7 +77,7 @@
 78 | 2026-12-26 | Storage and reliability | Profile shows how much of the storage of your account is used, with a warning from 80%. New tests check ten years of days, the rating formula, backups and the change of the clocks.
 79 | 2026-12-26 | Days off | Mark a day as rest, travel or sick, in Daily input or on the Data page. Your streaks wait on such a day, and nothing reminds you. Your ratings stay as they are.
 81 | 2026-12-26 | Energy | Two taps in Daily input say how much energy you had this morning and yesterday evening. Insights shows both over 30 days, and how your mornings differ after enough sleep.
-82 | 2026-12-26 | What helps the next day | Insights shows what you can do today for a better tomorrow: how many productive hours, J.R. points or how much energy the next day has with it and without it.
+82 | 2026-12-26 | Do this today for a better tomorrow | Insights shows the best step for today: how much higher your average daily rating is on the day after it, compared with the day after a day without it.
 83 | 2026-12-26 | Shorter menu | Six main pages instead of ten. Daily ratings and Discipline open below Insights, Activities (before: Catalogue) and Connections below Profile. Names and pages you chose in Customize layout stay.
 84 | 2026-12-26 | Without the game | One switch in Profile hides levels, XP, medals, ranks, the character and their messages, for anyone who prefers plain numbers. Nothing is lost: switch it on again and everything is there.
 85 | 2026-12-26 | Search and shared links | A shared link to LifeAlpha shows a picture and a description. Search engines get a list of the public pages and leave out the app and the Admin page.
