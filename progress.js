@@ -923,6 +923,7 @@ function renderStarGoals() {
 }
 // Hours of sleep a night.
 function sleepGoal() { const own = ledger.goals.find(g => g.activityId === areaIds.sleep && g.direction === 'min'); return own ? own.target / 60 : areaWeek(1) / 7 }
+const weekColours = ['#2f9a62', '#4f7fd1', '#d99a36', '#1d9aa3', '#9b72cf', '#e07a5f', '#8a9a2f', '#c25b92']
 let goalWeekBack = 0   // 0: this week, -1: the one before
 // The bars of the goals: what was spent in that week, against the numbers in the fields, also while typing.
 function drawGoalWeek() {
@@ -954,10 +955,11 @@ function drawGoalWeek() {
   const goals = parts.filter(part => !part.limit).sort((a, b) => !!a.wide - !!b.wide), of = list => list.map(part => ({ codes: part.codes, hours: value(part.id) }))
   const { planned, plan } = week(of(goals), of(parts.filter(part => part.limit)), usual ?? {}), left = WEEK - planned, pieces = []
   let before = 0
-  for (const part of goals) { const hours = part.wide ? planned - before : value(part.id); if (part.wide ? hours > 0 : hours) pieces.push([part.wide ? 'Other productive time' : part.name, hours, ledger.activities.find(a => a.id === part.codes[0]).color]); if (!part.wide) before += hours }
+  for (const part of goals) { const hours = part.wide ? planned - before : value(part.id); if (part.wide ? hours > 0 : hours) pieces.push([part.wide ? 'Other productive time' : part.name, hours, weekColours[pieces.length % weekColours.length]]); if (!part.wide) before += hours }
   if (left > 0) pieces.push(['Everything else', left, ''])
   const rates = usual && plan ? [['With these goals', rating(facts, plan)], ['Your last four weeks', rating(facts, usual)]] : [], top = Math.max(1, ...rates.map(([, rate]) => rate))
-  el('goalBudget').innerHTML = `<div class="goal-week">${pieces.map(([name, hours, color]) => `<div style="flex:${hours} 1 0;--part:${color || 'transparent'}"${color ? '' : ' class="rest"'} title="${escapeText(name)}: ${oneDecimal(hours)} h"><span>${escapeText(name)}</span><b>${oneDecimal(hours)} h</b></div>`).join('')}</div>
+  el('goalBudget').innerHTML = `<div class="goal-week">${pieces.map(([name, hours, color]) => `<div style="flex:${hours} 1 0;--part:${color || 'transparent'}"${color ? '' : ' class="rest"'} title="${escapeText(name)}: ${oneDecimal(hours)} h"></div>`).join('')}</div>
+    <div class="goal-parts">${pieces.map(([name, hours, color]) => `<span style="--part:${color || 'var(--line)'}">${escapeText(name)} <b>${oneDecimal(hours)} h</b></span>`).join('')}</div>
     ${left < 0 ? `<p class="goal-over" role="alert">${oneDecimal(-left)} h more than the 168 h of a week</p>` : rates.length ? `<div class="goal-rates"><strong>Daily rating</strong>${rates.map(([name, rate]) => `<span>${name}</span><i><u style="width:${100 * Math.max(0, rate) / top}%"></u></i><b>${number(Math.round(rate))}%</b>`).join('')}</div>` : ''}`
 }
 el('starForm').addEventListener('input', drawGoalWeek)
