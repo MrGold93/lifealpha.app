@@ -2369,4 +2369,6 @@ Furthest over your limit => Am weitesten über deinem Limit
 # h a week · limit # h => {1} h pro Woche · Limit {2} h
 # h a week, goal # h => {1} h pro Woche, Ziel {2} h
 # h a week, limit # h => {1} h pro Woche, Limit {2} h
+Name, email, how you sign in, when you joined and were last active => Name, E-Mail, Art der Anmeldung, Beitritt und letzte Aktivität
+Your rank and how many days you logged in full => Dein Rang und wie viele Tage du vollständig erfasst hast
 `)

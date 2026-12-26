@@ -2369,4 +2369,6 @@ Furthest over your limit => Najbolj čez tvojo mejo
 # h a week · limit # h => {1} h na teden · meja {2} h
 # h a week, goal # h => {1} h na teden, cilj {2} h
 # h a week, limit # h => {1} h na teden, meja {2} h
+Name, email, how you sign in, when you joined and were last active => Ime, e-pošta, način prijave, datum pridružitve in zadnje dejavnosti
+Your rank and how many days you logged in full => Tvoj rang in število v celoti vnesenih dni
 `)
