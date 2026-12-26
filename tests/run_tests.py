@@ -863,7 +863,7 @@ async def test_drivers(browser):
     await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#driverNote")]
-    check("drivers: suggests more work and less gaming, with the last 30 days", more.startswith("Work") and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
+    check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
     check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
     check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
@@ -2380,13 +2380,33 @@ async def test_every_screen(browser):
     check("data: the saved state carries its version", saved)
     check("no page errors (every screen)", not errors, "; ".join(errors))
 
+
+async def test_fair(browser):
+    """An activity that only raises the rating by being in it is no advice. One that makes the rest of the day better is."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "fair@example.com"); await p.wait_for_timeout(500)
+    activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))
+    letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; rnd, today, slots, focus = random.Random(5), (datetime.date.today() - datetime.date(1970, 1, 1)).days, {}, {}
+    for n in range(1, 301):
+        # Work comes and goes by chance and changes nothing else. After sport, half of the screen time becomes meals.
+        work, sport = rnd.choice([2, 8]), rnd.random() < .5; rest = 32 - work - 2 * sport; screens = round(rest * (.25 if sport else .5))
+        slots[str(today - n)] = letter["3.01"] * 16 + letter["1.04"] * 2 * sport + letter["1.03"] * work + letter["2.05"] * screens + letter["4.01"] * (rest - screens); focus[str(today - n)] = [10, None, 10]
+    assert all(len(s) == 48 for s in slots.values())
+    await p.evaluate("([slots,focusEdits])=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}');Object.assign(s,{slots,focusEdits,savedAt:Date.now()+5000});localStorage.setItem(k,JSON.stringify(s))}", [slots, focus])
+    await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
+    more, less = await p.inner_text("#driversMore"), await p.inner_text("#driversLess")
+    check("fair: sport, which makes the rest of the day better, is advice", "Sport" in more, more)
+    check("fair: work, which only counts itself, is not", "Work" not in more and "Productive work" not in more, more)
+    check("fair: the page says what is compared", "without the hours of the activity itself" in await p.inner_text("#driverNote") and "without its sleep" in await p.text_content("#ratingScatterCharts"))
+    note = await p.text_content("#disciplineCorrelationNote"); r = re.search(r"r = (-?[\d.]+)", note); check("fair: discipline has no built-in link with the rating", "Work and Creation" in note and r and abs(float(r.group(1))) < .25, note)
+    check("no page errors (fair)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_every_screen, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_every_screen, test_fair, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

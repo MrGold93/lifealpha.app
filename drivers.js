@@ -1,5 +1,5 @@
 // What goes with better and worse days, from the whole time log. Insights shows it as "do more" and "do less".
-// Every factor (hours of an activity, or a habit) is compared with the result of the same day.
+// Every factor (hours of an activity, or a habit) is compared with a result it is not part of itself.
 window.lifeDrivers = (() => {
 'use strict'
 const GROUP = 30        // a comparison needs this many days on both sides
@@ -52,15 +52,15 @@ function link(days, factor, outcome, side, clear) {
   return t >= clear && Math.sign(r) === Math.sign(difference) ? { difference, highMean: mean(high), lowMean: mean(low), much: high.length, little: low.length } : null
 }
 
-// days: [{ day, period, ... }] · factors: [{ name, value(day) }] · outcome(day): a number
+// days: [{ day, period, ... }] · factors: [{ name, value(day) }] · outcome(day, factor): a number
 // Returns the clear links, the most helpful first: the factor, where "a lot" begins, the difference in the outcome,
 // the average results of both sides (against the usual), and the number of days with much and with little of it. Whoever asks many questions at once sets `clear` higher.
 function find(days, factors, outcome, clear = CLEAR) {
-  const results = centred(days, outcome)
+  const same = outcome.length < 2 ? centred(days, outcome) : null   // one result for all factors, or one for each
   return factors.flatMap(factor => {
     const values = days.map(factor.value).filter(Number.isFinite)
     if (!values.length) return []
-    const side = sides(values), found = link(days, factor, results, side, clear)
+    const side = sides(values), found = link(days, factor, same ?? centred(days, day => outcome(day, factor)), side, clear)
     return found ? [{ factor, side, ...found }] : []
   }).sort((a, b) => b.difference - a.difference)
 }

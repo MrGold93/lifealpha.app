@@ -885,7 +885,8 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
   <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
   <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
-  <div><dt>Sleep and rating</dt><dd>30 days for each hour of sleep shown.</dd></div>
+  <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
+  <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>
   <div><dt>Your data now</dt><dd id="howDays"></dd></div></dl>
   <h3>What it can't tell you</h3>
   <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
@@ -1897,9 +1898,12 @@ function disciplineFit(pairs){
 function drawDisciplineCorrelation(){
   const canvas=$('disciplineCorrelation');
   if(!canvas.clientWidth||!dailyRatings)return;
+  // Work and Creation earn discipline points and rating points at once, so they are left out of the rating here.
+  ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
+  const focused=withoutActivities('1.03','1.06');
   const matched=[...focusRows()].flatMap(([day,{total}])=>{
-    const rating=dailyRatings.get(day);
-    return rating?.logged===48&&Number.isFinite(rating.score)?[{day,total,score:rating.score}]:[];
+    const score=dailyRatings.get(day)?.logged===48?ratingWithout(day,focused):null;
+    return score===null?[]:[{day,total,score}];
   });
   const pairs=matched.map(({total,score})=>[total,score]);
   const dates=matched.map(({day})=>day);
@@ -1909,7 +1913,7 @@ function drawDisciplineCorrelation(){
   const scope=dates.length?'All history · '+dateRange(Math.min(...dates),Math.max(...dates)):'All history';
   const fit=disciplineFit(pairs);
   const direction=fit?(Math.abs(fit.r)<.1?'little linear association':(Math.abs(fit.r)<.4?'weak ':Math.abs(fit.r)<.7?'moderate ':'strong ')+(fit.r>0?'positive':'negative')+' association'):'';
-  $('disciplineCorrelationNote').textContent=scope+' · '+integers.format(pairs.length)+' days with both a Discipline entry and a complete daily rating'+(fit?' · '+direction+' (Pearson r = '+fit.r.toFixed(2)+')':'')+'. Each dot is one day.';
+  $('disciplineCorrelationNote').textContent=scope+' · '+integers.format(pairs.length)+' days with both a Discipline entry and a complete daily rating. Rated without Work and Creation, which earn points on both sides'+(fit?' · '+direction+' (Pearson r = '+fit.r.toFixed(2)+')':'')+'. Each dot is one day.';
   const yMin=pairs.length?Math.min(...pairs.map(([,y])=>y))-3:0;
   const yMax=pairs.length?Math.max(...pairs.map(([,y])=>y))+3:100;
   const xAxis=disciplineAxis(Math.min(0,...pairs.map(([x])=>x)),Math.max(200,...pairs.map(([x])=>x)));
@@ -2733,7 +2737,7 @@ function latestComparable(asOf,unit){
 
 
 function behaviourDay(day){
-  let productive=0,sleep=0,gaming=0,firstSlot=-1,firstWork=-1,firstGaming=-1,run=0,longest=0;
+  let productive=0,sleep=0,gaming=0,firstSlot=-1,firstWork=-1,firstGaming=-1,run=0,longest=0,longestEnd=0;
   for(const [index,slot] of [...daySlots(day)].entries()){
     const activity=activities[slot.charCodeAt(0)-65],group=activity?.group;
     if(activity?.id==='1.03'&&firstWork<0)firstWork=index;
@@ -2745,10 +2749,10 @@ function behaviourDay(day){
     if(group===groups[0]){
       if(firstSlot<0)firstSlot=index;
       productive++;
-      longest=Math.max(longest,++run);
+      if(++run>longest){longest=run;longestEnd=index+1;}
     }else run=0;
   }
-  return {day,productive:productive/2,sleep:sleep/2,gaming:gaming/2,firstSlot,firstWork,firstGaming,longest:longest*30};
+  return {day,productive:productive/2,sleep:sleep/2,gaming:gaming/2,firstSlot,firstWork,firstGaming,longest:longest*30,longestEnd};
 }
 function analysisRange(){
   return {a:first,b:performanceSpan?.end??latest};   // Insights graphs cover all data through the report's date
@@ -2917,7 +2921,9 @@ function renderRatingScatters(){
   const ceiling=Math.max(100,Math.ceil(Math.max(...rated.map(row=>row.rating))/20)*20);
   const workFirst=ordered.filter(row=>row.firstWork<row.firstGaming);
   const gamingFirst=ordered.filter(row=>row.firstGaming<row.firstWork);
-  const sleepPairs=rated.map(row=>[row.sleep,row.rating]);
+  // Sleep is part of the daily rating, so it is compared with the rating of the hours awake.
+  ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
+  const asleep=withoutActivities('3.01'),sleepPairs=rated.map(row=>[row.sleep,ratingWithout(row.day,asleep)]).filter(([,rating])=>rating!==null);
   const bedtimePairs=consecutiveBehaviourDays(rows).flatMap(([prior,next])=>{
     const bedtime=overnightBedtime(prior.day,next.day);
     return bedtime===null?[]:[[bedtime,next.productive]];
@@ -2925,7 +2931,7 @@ function renderRatingScatters(){
   const productiveCeiling=Math.max(4,Math.ceil(Math.max(...bedtimePairs.map(([,hours])=>hours))/4)*4);
   const cards=[
     ratingOrderCard(workFirst,gamingFirst,ceiling),
-    correlationCard('Sleep and daily rating','Sleep logged on the same day','Sleep (h)',sleepPairs,ceiling,{bands:sleepRatingBands(sleepPairs)}),
+    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,Math.max(ceiling,Math.ceil(Math.max(0,...sleepPairs.map(([,rating])=>rating))/20)*20),{bands:sleepRatingBands(sleepPairs)}),
     correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,productiveCeiling,{
       yLabel:'Next-day productive hours',yTick:String,xTicks:[0,3,6,9,12],
       xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs'
@@ -3251,14 +3257,30 @@ function renderRangeCompare(range){
 // ---------- what to do more and less ----------
 // Time that is never suggested to cut, whatever the numbers say.
 const protectedTime=new Set(['1.04','2.01','2.02','2.03','2.06','4.01']);
+// The rating of a day without some of its half hours, by the same points. An activity is part of the rating, so comparing
+// it with the whole rating would partly compare it with itself. null when less than 4 hours are left.
+function ratingWithout(day,leaveOut){
+  let sum=0,n=0;
+  const slots=daySlots(day);
+  for(let i=0;i<48;i++){
+    const activity=slots.charCodeAt(i)-65;
+    if(activity<0||leaveOut(i,activity))continue;
+    sum+=ratingPoints[activity];n++;
+  }
+  return n<8?null:100+100*sum/n;
+}
+let ratingPoints=[];
+const withoutActivities=(...ids)=>{const out=new Set(ids.map(id=>activities.findIndex(a=>a.id===id)));return (i,activity)=>out.has(activity);};
 function driverDays(end){
+  ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
   const letters=new Map(activities.map((a,i)=>[a.id,String.fromCharCode(65+i)]));
   const onScreen=reportLetters(['2.04','2.05']),game=letters.get('2.04');
   return complete.filter(([day])=>day<=end).map(row=>{
-    const day=row[0],d=date(day),slots=daySlots(day),{firstSlot,firstGaming,longest}=behaviourDay(day);
+    const day=row[0],d=date(day),slots=daySlots(day),{firstSlot,firstGaming,longest,longestEnd}=behaviourDay(day);
     const bed=completeDates[indexAt(day-1)]===day-1?overnightBedtime(day-1,day):null;
     return {
       day,period:d.getUTCFullYear()+'-'+Math.floor(d.getUTCMonth()/3)+([0,6].includes(d.getUTCDay())?'w':''),row,
+      begun:Math.max(firstSlot,firstGaming),blockEnd:longestEnd,blockStart:longestEnd-longest/30,
       early:firstSlot<0?null:Number(firstSlot<24),order:firstSlot<0||firstGaming<0?null:Number(firstSlot<firstGaming),
       block:Number(longest>=90),late:Number([46,47].some(i=>onScreen.has(slots[i]))),morningGame:Number([...slots.slice(12,24)].includes(game)),
       bed:bed===null?null:Number(bed<6)
@@ -3267,20 +3289,22 @@ function driverDays(end){
 }
 // Sleep is left out: advice to sleep less would not be healthy.
 function driverFactors(){
+  const asleep=withoutActivities('3.01');
+  // `own` says which half hours of a day the factor itself takes up.
   return [
-    ...activities.flatMap((a,i)=>deletedActivities.has(a.id)||a.group===groups[2]?[]:[{name:a.name,hours:true,value:d=>(d.row[i+2]??0)/2,keep:protectedTime.has(a.id)}]),
-    {name:'Productive work before noon',value:d=>d.early},
-    {name:'Productive work before gaming',value:d=>d.order},
-    {name:'A productive block of 90 min',value:d=>d.block},
-    {name:'Screens after 23:00',value:d=>d.late},
-    {name:'Gaming before noon',value:d=>d.morningGame},
-    {name:'In bed before midnight',value:d=>d.bed}
+    ...activities.flatMap((a,i)=>deletedActivities.has(a.id)||a.group===groups[2]?[]:[{name:a.name,hours:true,value:d=>(d.row[i+2]??0)/2,keep:protectedTime.has(a.id),own:()=>(slot,activity)=>activity===i}]),
+    {name:'Productive work before noon',value:d=>d.early,own:()=>slot=>slot<24},
+    {name:'Productive work before gaming',value:d=>d.order,own:d=>slot=>slot<=d.begun},
+    {name:'A productive block of 90 min',value:d=>d.block,own:d=>slot=>slot>=d.blockStart&&slot<d.blockEnd},
+    {name:'Screens after 23:00',value:d=>d.late,own:()=>slot=>slot>=46},
+    {name:'Gaming before noon',value:d=>d.morningGame,own:()=>slot=>slot<24},
+    {name:'In bed before midnight',value:d=>d.bed,own:()=>asleep}
   ];
 }
 function renderDrivers(end){
   const days=driverDays(end),recent=days.slice(-30);
   // Only a difference of at least one rating point becomes advice.
-  const links=window.lifeDrivers.find(days,driverFactors(),d=>dailyRatings.get(d.day)?.score).filter(l=>Math.abs(l.difference)>=1);
+  const links=window.lifeDrivers.find(days,driverFactors(),(d,factor)=>ratingWithout(d.day,factor.own(d))).filter(l=>Math.abs(l.difference)>=1);
   const more=links.filter(l=>l.difference>0).slice(0,4),less=links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,4);
   const card=({factor,side,difference},up)=>{
     const item=element('li'),head=element('div',undefined,'timing-label');
@@ -3298,7 +3322,7 @@ function renderDrivers(end){
   const none=()=>[element('li','No clear link yet.','small')];
   $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none()));
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
-  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
+  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
 function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
