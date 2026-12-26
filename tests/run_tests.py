@@ -2617,12 +2617,9 @@ async def test_share_profile(browser):
     # The score alone decides the colour, and nothing in the window changes it.
     tiers = await p.evaluate("""(async()=>{const r=progressRules.readRules().overall,open=lifeShare.open,seen=[];let s;lifeShare.open=d=>{s=d};document.querySelector('#shareCard').click();await new Promise(r=>setTimeout(r));lifeShare.open=open;return [s.score,s.tier,s.silver,s.gold,r]})()""")
     check("share: the colour follows the score", tiers[1] == ("gold" if tiers[0] >= tiers[3] else "silver" if tiers[0] >= tiers[2] else "bronze") and tiers[2:4] == tiers[4] and f"silver from {tiers[2]}, gold from {tiers[3]}" in await p.inner_text("#shareColour"), str(tiers))
-    check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape||b.dataset.look).join()") == "metal,black,post,story,wide,shareName,closeShare,shareSave,shareSend")
-    # The trial of two looks goes once one of them is chosen, and this part with it.
-    pictures = []
-    for look in ("metal", "black"): await p.click(f"[data-look={look}]"); await ready(); pictures.append(await p.evaluate("(async()=>(await(await fetch(document.getElementById('sharePicture').src)).blob()).size)()"))
-    check("share: two looks to choose from, in the typefaces of the picture", pictures[0] != pictures[1] and await p.evaluate("[...document.fonts].filter(f=>f.family.includes('LifeAlpha')&&f.status==='loaded').length") == 4, str(pictures))
-    await p.evaluate("document.querySelector('#shareTrial').hidden=true"); await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
+    check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape).join()") == "post,story,wide,shareName,closeShare,shareSave,shareSend")
+    check("share: in the typefaces of the picture", await p.evaluate("[...document.fonts].filter(f=>f.family.includes('LifeAlpha')&&f.status==='loaded').length") == 4)
+    await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
     check("phone: the picture and its buttons fit", await p.evaluate("(d=>{const b=d.getBoundingClientRect(),s=document.querySelector('#shareSend').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&d.scrollWidth<=d.clientWidth+1&&s.bottom<=innerHeight})(document.querySelector('#shareDialog'))"))
     await p.evaluate("lifeLanguage.choose('sl')"); await p.wait_for_timeout(500); await p.evaluate("drawn.length=0;lifeLanguage.missing.clear()"); await p.fill("#shareName", "Reading"); await ready()
     left = await p.evaluate("[...lifeLanguage.missing].filter(t=>!['LifeAlpha','lifealpha.app'].includes(t))"); check("share: the picture is translated, the name is not", not left and "Reading" not in left, str(left))
