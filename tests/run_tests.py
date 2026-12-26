@@ -2334,7 +2334,7 @@ async def test_search(browser):
     """Search engines and shared links get the public pages, and only those."""
     head = lambda name: (ROOT / name).read_text(encoding="utf-8").split("<style>")[0]
     listed = re.findall(r"<loc>https://lifealpha\.app/([^<]*)</loc>", (ROOT / "sitemap.xml").read_text())
-    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html"] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
+    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html"] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
     for name in listed:
         text = head(name or "index.html")
         check(f"search: {name or 'index.html'} has its address, a description and a preview", f'rel="canonical" href="https://lifealpha.app/{name}"' in text and 'property="og:image"' in text and "noindex" not in text)
