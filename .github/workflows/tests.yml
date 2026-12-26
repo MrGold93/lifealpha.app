@@ -6,6 +6,10 @@ on:
   push:
   pull_request:
 
+# The tests only read the code.
+permissions:
+  contents: read
+
 jobs:
   rules:
     name: Access rules
