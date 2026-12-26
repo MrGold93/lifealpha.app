@@ -127,3 +127,4 @@
 128 | 2026-12-26 | Feedback on the whole site | People say of every part of the site whether it is easy, hard or confusing, from sign-up to settings. Whoever sends feedback can allow LifeAlpha to quote it without their name. The home page shows quotes only when there are at least three.
 139 | 2026-12-26 | Experimenter medal | For every three experiments seen through to the end with enough logged days, whether or not they worked
 130 | 2026-12-26 | Public pages in five languages | The free calculators, the guide and the pages for professionals and entrepreneurs can be read in Slovenian, German, Spanish and French
+131 | 2026-12-26 | Your guess and your real week | Guess your 168 hours in the free calculator, and Insights shows after seven logged days how close you were

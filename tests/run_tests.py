@@ -3062,13 +3062,31 @@ async def test_public_languages(browser):
     check("public pages: the chosen language stays on the next page", await p.evaluate("document.documentElement.lang") == "sl" and "Kam gre tvoj čas?" in await p.inner_text("h1"))
     check("no page errors (public languages)", not errors, "; ".join(errors))
 
+
+async def test_guess(browser):
+    """A guess from the calculator reaches the account, is compared with seven full days, and goes when asked."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "guess@example.com"); await go_to(p, "#insights")
+    check("guess: nothing without a guess", not await p.is_visible("#guessBlock"))
+    await fill_days(p, "i=>i>0&&i<4?'N'.repeat(16)+'C'.repeat(20)+'K'.repeat(8)+'G'.repeat(4):null")
+    await p.goto(BASE + "tools.html"); await p.fill("#weekForm [name=screens]", "2"); await p.fill("#weekForm [name=sleep]", "8"); await p.fill("#weekForm [name=work]", "70"); await p.fill("#weekForm [name=people]", "14"); await p.click("#keepGuess"); await p.wait_for_timeout(2500)
+    await go_to(p, "#insights"); check("guess: waits for seven full days", "3 of 7 full days" in await p.inner_text("#guessBlock") and await p.evaluate("localStorage.getItem('lifealpha-guess')") is None, await p.inner_text("#guessBlock"))
+    await p.wait_for_timeout(2900); await fill_days(p, "i=>i>0&&i<9?'N'.repeat(16)+'C'.repeat(20)+'K'.repeat(8)+'G'.repeat(4):null"); await go_to(p, "#insights"); text = await p.inner_text("#guessBlock")
+    check("guess: names what was furthest off", re.search(r"Screens \+ gaming\s+\+14 h\s+more than you thought", text), text)
+    rows = await p.evaluate("Object.fromEntries([...document.querySelectorAll('.guess-rows>div')].map(n=>[n.querySelector('b').textContent,[...n.querySelectorAll('small')].map(s=>s.textContent).join()]))")
+    check("guess: hours of a week on both sides", rows["Sleep"] == "56 h,56 h" and rows["Work"] == "70 h,70 h" and rows["Family + friends"] == "14 h,14 h" and rows["Screens + gaming"] == "14 h,28 h", str(rows))
+    await p.set_viewport_size({"width": 390, "height": 844}); check("phone: the guess fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    await p.click("#guessForget"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); check("guess: removed for good", not await p.is_visible("#guessBlock"))
+    # Without an account the way leads to the sign-up, and the guess waits.
+    q = await new_page(browser, errors); await q.goto(BASE + "tools.html"); await q.click("#keepGuess"); await q.wait_for_timeout(1200); check("guess: a visitor comes to the sign-up", "app.html" not in q.url and await q.evaluate("!!localStorage.getItem('lifealpha-guess')"), q.url)
+    check("no page errors (guess)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_experimenter, test_smaller_saves, test_public_languages, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_experimenter, test_smaller_saves, test_public_languages, test_guess, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

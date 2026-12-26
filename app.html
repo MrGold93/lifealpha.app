@@ -385,6 +385,11 @@
       <h2 id="outlookTitle">Early warnings <span id="outlookState" role="img"></span></h2>
       <ul class="warnings" id="warnings"></ul>
     </section>
+    <section class="exec-block" id="guessBlock" aria-labelledby="guessTitle" hidden>
+      <h2 id="guessTitle">Your guess and your real week <span class="small" id="guessDates"></span></h2>
+      <div id="guessBody"></div>
+      <div class="buttons"><a class="btn" href="tools.html#week">Guess again</a><button class="btn quiet" type="button" id="guessForget">Remove</button></div>
+    </section>
     <section class="exec-block" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
       <div class="review-head"><h2 id="reviewTitle">Review <span class="small" id="reviewDone"></span></h2><div class="seg"><button type="button" id="reviewWeek">Week</button><button type="button" id="reviewMonth">Month</button></div>
         <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
@@ -561,6 +566,7 @@
 <script src="drivers.js"></script>
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
+<script src="guess.js"></script>
 <script src="balance.js"></script>
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
@@ -636,7 +642,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'weekGuess', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }

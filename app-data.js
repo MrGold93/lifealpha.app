@@ -77,6 +77,7 @@ let reviews={};   // the weekly and monthly review: period -> answers
 let helping=null;   // what this account shares to improve LifeAlpha
 let firstWeekDone=false;   // the first steps are closed for good
 const results={};   // day -> 0 to 4: how much got done of what mattered that day
+let weekGuess=null;   // a week as the person guessed it, from the 168-hour calculator
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 let routines=window.lifeRoutines.read();   // what belongs to the morning and the night routine, with points
 let routineDone={};   // day -> what was ticked
@@ -186,6 +187,7 @@ try{
   }
   routines=window.lifeRoutines.read(stored?.routines);
   routineDone=window.lifeRoutines.readDone(stored?.routineDone,minEntryDay,maxEntryDay);
+  weekGuess=window.lifeGuess.read(stored?.weekGuess);
   firstWeekDone=stored?.firstWeekDone===true;
   for(const [key,value] of Object.entries(stored?.results??{})){
     const day=Number(key);
@@ -233,7 +235,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {version:stateVersion,slots:savedSlots,balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,energy,routines,routineDone,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {version:stateVersion,slots:savedSlots,balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,weekGuess,energy,routines,routineDone,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){

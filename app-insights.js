@@ -832,6 +832,7 @@ function renderInsights(){
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf);
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
+  window.lifeGuess.render(lifeFacts,weekGuess,()=>{weekGuess=null;persistLedger();renderInsights();});
   renderEnergy(asOf);
   renderDayBefore(asOf);
   renderResults(asOf);

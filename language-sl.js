@@ -2636,4 +2636,16 @@ What is left of my 168 hours => Kaj ostane od mojih 168 ur
 My learning hours => Moje ure učenja
 © 2026 LifeAlpha · => © 2026 LifeAlpha ·
 · Created by => · Avtor:
+Your guess and your real week => Tvoja ocena in tvoj pravi teden
+Guess again => Oceni znova
+# of # full days. After that you see how close your guess was. => {1} od {2} polnih dni. Potem vidiš, kako blizu je bila tvoja ocena.
+You know your week: nothing is an hour off. => Svoj teden poznaš: nič ne odstopa za uro.
+more than you thought => več, kot si predstavljaš
+less than you thought => manj, kot si predstavljaš
+Your guess for a week => Tvoja ocena za en teden
+Your last 7 full days => Tvojih zadnjih 7 polnih dni
+Commute => Pot na delo
+Family + friends => Družina + prijatelji
+Compare it with my real week => Primerjaj z mojim pravim tednom
+This keeps your guess in this browser and opens LifeAlpha. After seven logged days you see how close you were. => Tvoja ocena se shrani v tem brskalniku in odpre se LifeAlpha. Po sedmih zabeleženih dneh vidiš, kako blizu je bila.
 `)

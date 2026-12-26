@@ -2636,4 +2636,16 @@ What is left of my 168 hours => Was von meinen 168 Stunden bleibt
 My learning hours => Meine Lernstunden
 © 2026 LifeAlpha · => © 2026 LifeAlpha ·
 · Created by => · Erstellt von
+Your guess and your real week => Deine Schätzung und deine echte Woche
+Guess again => Neu schätzen
+# of # full days. After that you see how close your guess was. => {1} von {2} vollen Tagen. Danach siehst du, wie nah deine Schätzung war.
+You know your week: nothing is an hour off. => Du kennst deine Woche: Nichts weicht um eine Stunde ab.
+more than you thought => mehr, als du dachtest
+less than you thought => weniger, als du dachtest
+Your guess for a week => Deine Schätzung für eine Woche
+Your last 7 full days => Deine letzten 7 vollen Tage
+Commute => Arbeitsweg
+Family + friends => Familie + Freunde
+Compare it with my real week => Mit meiner echten Woche vergleichen
+This keeps your guess in this browser and opens LifeAlpha. After seven logged days you see how close you were. => Deine Schätzung bleibt in diesem Browser und LifeAlpha öffnet sich. Nach sieben eingetragenen Tagen siehst du, wie nah sie war.
 `)
