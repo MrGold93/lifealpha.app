@@ -588,12 +588,16 @@ function ownProgress(history) {
     // Less than an hour a day is no habit to break.
     if (two.length >= 28 && average(two, screens) >= 1 && average(week, screens) <= .75 * average(two, screens)) lessScreen.add(day)
   }
-  // Something finished on My list counts on the first full log from that day on.
-  const finished = new Map(); let next = 0
-  for (const day of ledger.finishedDays()) {
-    while (next < history.length && history[next].day < day) next++
-    if (next < history.length) finished.set(history[next].day, (finished.get(history[next].day) ?? 0) + 1)
+  // Something finished on My list, or an experiment, counts on the first full log from that day on.
+  function onFullLogs(days) {
+    const counts = new Map(); let next = 0
+    for (const day of days) {
+      while (next < history.length && history[next].day < day) next++
+      if (next < history.length) counts.set(history[next].day, (counts.get(history[next].day) ?? 0) + 1)
+    }
+    return counts
   }
+  const finished = onFullLogs(ledger.finishedDays()), experiments = onFullLogs(ledger.experimentDays())
   // How many nights in a row, up to this one, began within the same hour. And how many full days in a row since a break.
   const steady = new Map(), comeback = new Map(); let nights = [], run = 0, returned = false
   history.forEach(({ day }, i) => {
@@ -604,7 +608,7 @@ function ownProgress(history) {
     if (gap) { run = 0; returned = gap >= 3 }
     comeback.set(day, returned ? ++run : 0)
   })
-  return { sleepGoal: sleepGoal(), better, lessScreen, finished, steady, comeback, allDone: day => ledger.result(day) === resultNames.length - 1 }
+  return { sleepGoal: sleepGoal(), better, lessScreen, finished, experiments, steady, comeback, allDone: day => ledger.result(day) === resultNames.length - 1 }
 }
 function badgeStats(history, end, since = -Infinity) {
   const focus = ledger.focus(), own = ownProgress(history)
@@ -639,7 +643,7 @@ function badgeStats(history, end, since = -Infinity) {
 function awards(badges) {
   const group = (title, id, list) => `<section class="card" id="${id}"><h2>${title} · ${list.length}</h2><div class="pg-tiles">${list.map(({ name, description, target, total, last, level, icon, weekly, days }) => {
     const hours = description.startsWith('hours'), inARow = weekly === 'run' || weekly === 'once'
-    const unit = hours ? ' h' : ' ' + (description.match(/^(weeks|things|nights)/)?.[0] ?? 'days'), amount = hours ? oneDecimal : number
+    const unit = hours ? ' h' : ' ' + (description.match(/^(weeks|things|nights|experiments)/)?.[0] ?? 'days'), amount = hours ? oneDecimal : number
     const status = weekly === 'average' && days < 7 ? days + '/7 days logged' : total >= target ? 'Achieved' : amount(target - total) + (target - total === 1 ? unit.replace(/s$/, '') : unit) + ' left'
     const progress = weekly ? Math.min(total, target) : total % target
     return `<article><div class="pg-row"><div class="pg-medal ${level ? 'earned' : ''}">${icon}</div><b class="${level ? 'pg-good' : ''}">${level ? '✓ Level ' + number(level) : 'In progress'}</b></div>
