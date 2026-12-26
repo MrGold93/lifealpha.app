@@ -1059,16 +1059,27 @@ const pointWeights=[
   {name:'Entertainment',points:-1,ids:new Set(['2.04','2.05','2.06'])},
   {name:'Sleep',points:-1,ids:new Set(['3.01'])}
 ];
+// Activities that are part of another one: what is logged as the first counts as the second, on past days too. Saved days
+// stay as they were. It ends for someone who gave the first a name of their own, or who deleted the second.
+const partOf={'2.03':['Nature','1.04']};
+const joinedSlots=new Map();   // letter -> the letter it counts as
+const countedId=id=>activities.some(a=>a.id===id&&a.joined)?partOf[id][1]:id;
+const countedSlots=slots=>joinedSlots.size?[...slots].map(slot=>joinedSlots.get(slot)??slot).join(''):slots;
 function excelWeight({id}){return pointWeights.find(w=>w.ids.has(id));}
 function rebuildCatalogue(){
   for(const group of groups)group.color=(group.key==='sleep'?null:groupColours[group.key])??originalGroupColours.get(group.key);
-  activities.length=0;
+  activities.length=0;joinedSlots.clear();
   for(const original of [...dataset.activities,...additions]){
     const id=original.code,code=catalogueMoves[id]??id;
     const details=catalogueEdits[id]??original;
     const group=groupForCode(code),color=defaultColour(code);
     const points=originalRatingPoints({id});
     activities.push({id,code,name:details.name,points,group,color,pale:tint(color),deleted:deletedActivities.has(id),screen:screens.find(s=>s.name===details.screen)??screens[3]});
+  }
+  for(const [i,a] of activities.entries()){
+    const [name,whole]=partOf[a.id]??[],into=activities.findIndex(b=>b.id===whole&&!b.deleted);
+    if(into<0||a.name!==name)continue;
+    a.joined=a.deleted=true;joinedSlots.set(String.fromCharCode(65+i),String.fromCharCode(65+into));
   }
   for(const m of [...groups,...highlighted,...screens])metricIndices.set(m.key,activities.flatMap((a,i)=>a.group===m||a.screen===m||m.codes?.includes(a.id)?[i]:[]));
 }
@@ -1172,15 +1183,20 @@ function persistLedger(){
   return true;
 }
 rebuildCatalogue();
+for(const goal of goals)if(goal.type==='activity')goal.activityId=countedId(goal.activityId);
 
 let dailyRatings,performanceSpan=null;
 let currentDays,first,last,complete,latest,completeDates,datedRecords,prefix;
 function rebuildLedger(){
-  const records=new Map(dataset.days.map(row=>[row[0],row]));
+  const joined=[...joinedSlots].map(pair=>pair.map(slot=>slot.charCodeAt(0)-63));   // places in a row, which starts with the day and whether it is complete
+  const records=new Map(dataset.days.map(row=>{
+    if(joined.some(([from])=>row[from])){row=[...row];for(const [from,to] of joined){row[to]=(row[to]??0)+(row[from]??0);row[from]=0;}}
+    return [row[0],row];
+  }));
   for(const [key,slots] of Object.entries(savedSlots)){
     const day=Number(key);
     const counts=Array(activities.length).fill(0);
-    for(const slot of slots)if(slot!=='-')counts[slot.charCodeAt(0)-65]++;
+    for(const slot of countedSlots(slots))if(slot!=='-')counts[slot.charCodeAt(0)-65]++;
     const used=counts.reduce((sum,n)=>sum+n,0);
     if(used)records.set(day,[day,Number(used===48),...counts]);
     else records.delete(day);
@@ -1494,7 +1510,7 @@ $('trend').addEventListener('pointermove',e=>{
 $('trend').addEventListener('pointerleave',()=>{$('chartTip').hidden=true;});
 
 function trendSeries(){
-  return [...groups,...activities.map((a,i)=>({key:'activity:'+a.id,name:a.name+(a.deleted?' (deleted)':''),color:a.color,group:a.group,index:i}))];
+  return [...groups,...activities.map((a,i)=>({key:'activity:'+a.id,name:a.name+(a.deleted?' (deleted)':''),color:a.color,group:a.group,index:i})).filter(line=>!activities[line.index].joined)];
 }
 function trendToggle(metric,label=metric.name){
   const b=button(undefined,'metric',()=>{
@@ -1559,7 +1575,7 @@ let entryDay=localToday(),entryCursor=0,entrySelection=null,entryDrag=null,entry
 // The times tapped on a touch screen. They need not be next to each other, unlike a range in entrySelection.
 const entryPicked=new Set();
 const slotButtons=[];
-function daySlots(day){return savedSlots[day]??dataset.slots[day]??'-'.repeat(48);}
+function daySlots(day){return countedSlots(savedSlots[day]??dataset.slots[day]??'-'.repeat(48));}
 function clock(index){
   return String(Math.floor(index/2)).padStart(2,'0')+':'+(index%2?'30':'00');
 }
@@ -1998,7 +2014,7 @@ for(const copy of copyButtons)copy.addEventListener('click',()=>{
 // ---------- faster logging ----------
 const quickLog=window.lifeQuickLog,usableSlot=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
 const passedSlots=day=>{const now=new Date(),today=localToday();return day<today?48:day>today?0:now.getHours()*2+Math.floor(now.getMinutes()/30);};
-const templateSlots=codes=>codes.map(code=>{const i=activities.findIndex(a=>a.id===code);return i<0?'-':String.fromCharCode(65+i);}).join('');
+const templateSlots=codes=>codes.map(code=>{const i=activities.findIndex(a=>a.id===countedId(code));return i<0?'-':String.fromCharCode(65+i);}).join('');
 function fillFrom(source,name){
   const before=daySlots(entryDay),after=quickLog.fill(before,source,passedSlots(entryDay),usableSlot);
   if(after===before){$('entryStatus').textContent='Nothing to fill in: no open time matches.';return false;}
@@ -2111,7 +2127,7 @@ function setEntryDay(day){
 function saveDay(day,value){
   const base=dataset.slots[day]??'-'.repeat(48),was=daySlots(day);
   window.lifeHelp.know(day,!was.includes('-'));window.lifeHelp.logging(day,value);
-  if(value===base)delete savedSlots[day];else savedSlots[day]=value;
+  if(value===countedSlots(base))delete savedSlots[day];else savedSlots[day]=value;
   return persistLedger();
 }
 function updateDateControls(){
@@ -2148,7 +2164,7 @@ const otherWords={
   Mindset:'meditation meditate journal journaling diary gratitude breathing breathwork prayer praying affirmations visualisation reflection therapy mindfulness goals stretching yoga',
   "Learning / research":'study studying teaching teacher tutoring tutor course school class lecture lesson university college exam homework education training workshop seminar webinar language duolingo science podcast practice',
   Work:'job office meeting meetings email emails client customer business shift call calls project admin career interview report invoice',
-  Sport:'gym workout exercise running run jogging fitness football soccer basketball tennis padel volleyball swimming swim cycling bike biking climbing skiing boxing weights lifting pilates cardio crossfit',
+  Sport:'gym workout exercise running run jogging fitness football soccer basketball tennis padel volleyball swimming swim cycling bike biking climbing skiing boxing weights lifting pilates cardio crossfit nature walk walking hiking hike park garden gardening forest beach outdoors outside mountain dog fishing camping',
   Reading:'book books novel article magazine newspaper kindle audiobook',
   Creation:'writing write blog design designing building coding programming drawing painting art craft crafts photography video editing content woodworking knitting diy side',
   Family:'kids kid children child baby parents mum mom dad mother father brother sister grandma grandpa son daughter relatives home',
@@ -2692,7 +2708,7 @@ $('catalogueForm').addEventListener('submit',e=>{
 
 
 function renderDeletedActivities(){
-  const deleted=activities.filter(a=>a.deleted);
+  const deleted=activities.filter(a=>a.deleted&&!a.joined);
   const section=$('deletedActivities');
   section.hidden=!deleted.length;
   const root=$('deletedList');
@@ -3387,7 +3403,7 @@ function driverFactors(){
   const asleep=withoutActivities('3.01');
   // `own` says which half hours of a day the factor itself takes up.
   return [
-    ...activities.flatMap((a,i)=>deletedActivities.has(a.id)||a.group===groups[2]?[]:[{name:a.name,hours:true,value:d=>(d.row[i+2]??0)/2,keep:protectedTime.has(a.id),own:()=>(slot,activity)=>activity===i}]),
+    ...activities.flatMap((a,i)=>a.deleted||a.group===groups[2]?[]:[{name:a.name,hours:true,value:d=>(d.row[i+2]??0)/2,keep:protectedTime.has(a.id),own:()=>(slot,activity)=>activity===i}]),
     {name:'Productive work before noon',value:d=>d.early,own:()=>slot=>slot<24},
     {name:'Productive work before gaming',value:d=>d.order,own:d=>slot=>slot<=d.begun},
     {name:'A productive block of 90 min',value:d=>d.block,own:d=>slot=>slot>=d.blockStart&&slot<d.blockEnd},
@@ -3765,7 +3781,7 @@ function exportWorkbook(){
     log.push([r.day+25569,r.logged/2,r.score===null?null:r.score/100,r.rank??null,r.rank?'Complete':'Partial',...assignments]);
   }
   const catalogue=[['Code','Activity','Category','Screen use','Activity colour','Status','Points per 30 minutes']];
-  for(const a of [...activities].sort((a,b)=>a.code.localeCompare(b.code))){
+  for(const a of activities.filter(a=>!a.joined).sort((a,b)=>a.code.localeCompare(b.code))){
     catalogue.push([a.code,a.name,a.group.name,a.screen.key==='unknown'?'':a.screen.name,a.color,a.deleted?'Deleted':'Active',a.points]);
   }
   const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
@@ -3982,10 +3998,10 @@ function planLedgerImport(data,replaceBrowserEntries=false){
       incoming.set(code,activity<0?'Unrecognized':available[activity].name);
       details.slots.set(i,incoming);
       if(activity<0){unknown++;continue;}
-      const slot=String.fromCharCode(65+activity);
+      const slot=countedSlots(String.fromCharCode(65+activity));
       if(current[i]===slot)continue;
       if(current[i]==='-')added++;
-      else if(replaceBrowserEntries && details.before[i]!== (dataset.slots[day]?.[i]??'-') && current[i]===details.before[i])replaced++;
+      else if(replaceBrowserEntries && details.before[i]!== countedSlots(dataset.slots[day]?.[i]??'-') && current[i]===details.before[i])replaced++;
       else{incoming.set(code,available[activity].name+' (conflict)');conflicts++;continue;}
       current[i]=slot;used.add(activity);dirty=true;
     }
@@ -4404,7 +4420,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){

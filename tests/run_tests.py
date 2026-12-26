@@ -855,9 +855,9 @@ async def test_drivers(browser):
     letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; codes = [chr(65 + i) for i in range(len(activities))]
     rnd = random.Random(3); slots = {}
     for d in range(19000, 19200):
-        game, nature = rnd.random() < .5, rnd.random() < .5   # both take time from work, but only gaming may be suggested to cut
-        work = 20 - 10 * game - 8 * nature + rnd.randint(0, 2)
-        slots[str(d)] = (letter["3.01"] * 16 + letter["1.03"] * work + letter["2.04"] * 8 * game + letter["2.03"] * 6 * nature).ljust(48, letter["2.05"])
+        game, love = rnd.random() < .5, rnd.random() < .5   # both take time from work, but only gaming may be suggested to cut
+        work = 20 - 10 * game - 8 * love + rnd.randint(0, 2)
+        slots[str(d)] = (letter["3.01"] * 16 + letter["1.03"] * work + letter["2.04"] * 8 * game + letter["2.02"] * 6 * love).ljust(48, letter["2.05"])
     ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
     (TMP / "drivers.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
@@ -866,7 +866,7 @@ async def test_drivers(browser):
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess")] + [await p.text_content("#driverNote")]
     check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
     check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
-    check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
+    check("drivers: never suggests to cut love or sleep, and stays short", "Love" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
     check("insights: another period changes the summary", "Week over week" in (await p.inner_text("#insightReportDate")) and await p.get_attribute("#insightPeriods button >> nth=1", "aria-pressed") == "true")
@@ -1619,8 +1619,6 @@ def language_files():
         texts[code] = seen
     for code, seen in texts.items():
         check(f"language file {code} has the same texts as the others", seen == texts["sl"], " / ".join(sorted(seen ^ texts["sl"])[:8]))
-
-
 async def test_starting_setup(browser):
     """New accounts start with the look and settings of the admin, and a copied setup works on another site."""
     errors = []; p = await new_page(browser, errors)
@@ -1724,7 +1722,7 @@ async def test_closest_activity(browser):
     wanted = {"slep": "Sleep", "wrok": "Work", "Gamming": "Gaming", "lerning": "Learning / research", "socializing": "Socialising", "familly": "Family", "drivng": "Driving", "screan": "Screen activity", "reserch": "Learning / research",
         "gym": "Sport", "lunch": "Meals", "yutube": "Screen activity", "Shoping": "Errands", "creatoin": "Creation", "m\u00fasik": "Music",
         "teaching": "Learning / research", "teachng": "Learning / research", "teach": "Learning / research", "teaching kids": "Learning / research", "breathing": "Mindset", "coding": "Creation", "netflix": "Screen activity", "groceries": "Errands", "doctor": "Errands",
-        "walk the dog": "Nature", "instagram": "Screen activity", "coffee with friends": "Socialising", "train": "Driving", "football": "Sport", "dinner": "Meals", "wife": "Love", "shower": "Preparation"}
+        "walk the dog": "Sport", "instagram": "Screen activity", "coffee with friends": "Socialising", "train": "Driving", "football": "Sport", "dinner": "Meals", "wife": "Love", "shower": "Preparation"}
     wrong = {text: got for text, name in wanted.items() if (got := await shown(text)) != [["Did you mean"], [name]]}
     check("closest: a typo or another word suggests one activity", not wrong, str(wrong))
     exact = await shown("read"); check("closest: a match is shown as before", "Did you mean" not in exact[0] and "Reading" in exact[1], str(exact))
@@ -1732,6 +1730,26 @@ async def test_closest_activity(browser):
     await p.fill("#activitySearch", "slep"); await p.click("#activityOptions button"); await p.wait_for_timeout(300)
     check("closest: the suggestion can be chosen", "Sleep" in await p.get_attribute(".slot[data-slot='4']", "title"))
     check("no page errors (closest)", not errors, "; ".join(errors))
+
+async def test_nature_is_sport(browser):
+    """Time in nature counts as sport, on past days too, and what was saved stays as it was."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "nature@example.com")
+    # 8 h of sleep, 2 h in nature, 1 h of sport and 13 h of meals; every other day with sport in its place
+    goal = "Object.assign(i=>i&&i<40?'N'.repeat(16)+(i%2?'I':'D').repeat(4)+'DD'+'O'.repeat(26):null,{state:()=>({goals:[{type:'activity',activityId:'2.03',direction:'min',schedule:'daily',target:90}],dayTemplates:[{name:'Walk',codes:Array(48).fill('2.03')}]})})"
+    await fill_days(p, goal)
+    await go_to(p, "#ratings"); rated = re.findall(r"\t([\d.]+%)\t12.5%\t0.0%\t", await p.inner_text("#ratingTable")); check("nature: days with a walk are rated like days with sport", len(rated) >= 7 and set(rated) == {"79.2%"}, str(rated))
+    saved = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots"); check("nature: the saved days are untouched", sum("I" in day for day in saved.values()) == 20, str(len(saved)))
+    await go_to(p, "#goals"); text = await p.inner_text("#goalResults"); check("nature: a goal for nature is a goal for sport, and a walk meets it", "Sport" in text and "Nature" not in text and "180 min" in text and "Met" in text, text[:300])
+    await go_to(p, "#catalogue"); check("nature: gone from the list, also from the deleted ones", "Nature" not in await p.inner_text("#catalogueView") and await p.is_hidden("#deletedActivities"))
+    await go_to(p, "#entry"); await p.click(".slot[data-slot='4']"); await p.wait_for_timeout(300)
+    for word in ("nature", "walk", "hiking"):
+        await p.fill("#activitySearch", word); check(f"nature: typing {word} finds sport", (await p.inner_text("#activityOptions")).strip().endswith("Sport"), await p.inner_text("#activityOptions"))
+    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await p.click("#entryPrev"); await p.wait_for_timeout(300)
+    check("nature: a past walk shows as sport", "Sport" in await p.get_attribute(".slot[data-slot='17']", "title"), await p.get_attribute(".slot[data-slot='17']", "title"))
+    # Someone who gave Nature a name of their own keeps it.
+    await fill_days(p, "Object.assign(i=>i&&i<5?'N'.repeat(16)+'I'.repeat(32):null,{state:()=>({goals:[],edits:{'2.03':{name:'Garden shop',screen:'Screen off',points:0}}})})")
+    await go_to(p, "#catalogue"); check("nature: an activity with a name of its own stays apart", "Garden shop" in await p.inner_text("#catalogueView"))
+    check("no page errors (nature)", not errors, "; ".join(errors))
 
 async def test_copy_day(browser):
     """Open times can be filled from the day before or the same weekday, and logged times never change."""
@@ -2630,7 +2648,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_same_rank, test_insight_graphics, test_rating_in_card, test_built_in_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_share_profile, test_public_pages, test_early_warnings, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_same_rank, test_insight_graphics, test_rating_in_card, test_built_in_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_share_profile, test_public_pages, test_early_warnings, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
