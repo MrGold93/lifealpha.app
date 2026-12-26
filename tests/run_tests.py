@@ -1585,6 +1585,8 @@ async def test_quotes(browser):
         return await p.evaluate("[...document.querySelectorAll('.insight-quote')].map(q=>[q.querySelector('blockquote').textContent,q.closest('[data-finding]').dataset.finding,q.closest('article')?.querySelector('h3').textContent??''])")
     found = await log(True)
     check("quotes: early to bed stands below the bedtime graph", ["In bed before midnight +", "Bedtime and next-day productivity"] in [q[1:] for q in found if q[0].startswith("Early to bed")], str(found))
+    cards = await p.evaluate("(()=>{const all=[...document.querySelectorAll('article,section')];return [...document.querySelectorAll('.insight-quote')].map(q=>all.indexOf(q.closest('article,section')))})()")
+    check("quotes: one at most in each card", len(set(cards)) == len(cards), str(cards))
     check("quotes: none stands there twice", len({q[0] for q in found}) == len(found), str(found))
     await p.evaluate("window.dispatchEvent(new Event('beforeprint'));window.dispatchEvent(new Event('afterprint'))")
     check("quotes: drawing the graphs again adds none", await p.locator(".insight-quote").count() == len(found))
@@ -1593,7 +1595,7 @@ async def test_quotes(browser):
     found = await log(False)
     check("quotes: nothing about bedtime when the days do not show it", not any(q[0].startswith("Early to bed") for q in found), str(found))
     app = (ROOT / "app.html").read_text(encoding="utf-8")
-    names = {"Discipline", *re.findall(r"\{name:'([^']+)',value:d=>", app), *re.findall(r'"name": "([^"]+)"', app[app.index("const DEFAULT_ACTIVITIES"):].split("\n")[0])}
+    names = {"Discipline", "Today", *re.findall(r"\{name:'([^']+)',value:d=>", app), *re.findall(r'"name": "([^"]+)"', app[app.index("const DEFAULT_ACTIVITIES"):].split("\n")[0])}
     keys = await p.evaluate("Object.entries(lifeQuotes.quotes).map(([key,[text,author,source]])=>[key.slice(0,-2),key.slice(-2),text&&author&&source.startsWith('https://')])")
     check("quotes: every one belongs to a finding that exists, with author and source", keys and all(name in names and sign in (" +", " -") and ok for name, sign, ok in keys), str([k for k in keys if k[0] not in names]))
     check("no page errors (quotes)", not errors, "; ".join(errors))
@@ -2028,12 +2030,13 @@ async def test_day_before(browser):
           for(let i=400;i>=1;i--){const work=Math.round(12+r()*4+(linked&&sport?5:0));sport=r()<.5;s.slots[t-i]='N'.repeat(16)+'C'.repeat(work)+(sport?'DD':'OO')+'O'.repeat(30-work)}s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", linked)
         await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#insights'"); await p.wait_for_timeout(900)
         return await p.inner_text("#dayBefore")
-    text = await log(True); hours = re.search(r"Sport.*?\+([\d.]+) h", text, re.S); row = p.locator("#dayBeforeLinks li").first
+    text = await log(True); best = p.locator("#dayBeforeBest"); hours = re.search(r"Sport.*?\+([\d.]+) h", await best.inner_text(), re.S)
     check("day before: finds that sport comes before a better day", hours and 2 <= float(hours.group(1)) <= 3, text)
-    check("day before: says how many days it rests on", re.search(r"\d+ days with, \d+ without", await row.get_attribute("title")) and "399 pairs" in text, text)
-    said = [float(n) for n in re.search(r"([\d.]+) h without\s+([\d.]+) h with", await row.inner_text()).groups()]
-    check("day before: the two averages differ by exactly the change shown", hours and abs(said[1] - said[0] - float(hours.group(1))) < .01, str(said))
-    check("day before: the best step for today stands on top", re.search(r"Do today\s+Sport.*instead of", await p.inner_text("#dayBeforeBest"), re.S), text)
+    check("day before: says how many days it rests on", re.search(r"\d+ days with, \d+ without", await best.get_attribute("title")) and "399 pairs" in text, text)
+    said = [float(n) for n in re.search(r"with it\s+([\d.]+) h\s+After a day without it\s+([\d.]+) h", await best.inner_text()).groups()]
+    check("day before: the two averages differ by exactly the change shown", hours and abs(said[0] - said[1] - float(hours.group(1))) < .01, str(said))
+    check("day before: the best step for today stands on top", re.search(r"Best step for today\s+Sport.*More productive hours tomorrow", await best.inner_text(), re.S), text)
+    check("day before: the best step is not repeated below", "Sport" not in await p.inner_text("#dayBeforeLinks"))
     text = await log(False)
     check("day before: claims nothing without a link", "Nothing in your 399 pairs" in text, text)
     check("no page errors (day before)", not errors, "; ".join(errors))

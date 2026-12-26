@@ -81,5 +81,5 @@
 83 | 2026-12-26 | Shorter menu | Six main pages instead of ten. Daily ratings and Discipline open below Insights, Activities (before: Catalogue) and Connections below Profile. Names and pages you chose in Customize layout stay.
 84 | 2026-12-26 | Without the game | One switch in Profile hides levels, XP, medals, ranks, the character and their messages, for anyone who prefers plain numbers. Nothing is lost: switch it on again and everything is there.
 85 | 2026-12-26 | Search and shared links | A shared link to LifeAlpha shows a picture and a description. Search engines get a list of the public pages and leave out the app and the Admin page.
-86 | 2026-12-26 | Fitting quotes | Insights shows a well-known quote below a finding when your own days show it, such as "Early to bed, and early to rise" where late nights go with less productive days. Each quote links to its source.
+86 | 2026-12-26 | Fitting quotes | Each result in Insights has at most one well-known quote, and only when your own days show what it says: "Early to bed, and early to rise" where late nights go with less productive days. Each quote links to its source.
 87 | 2026-12-26 | Type the activity right away | After choosing the time, the search for an activity is ready for typing at once, on a computer and on a phone. On a phone the keyboard opens by itself and the list fits above it.
