@@ -2209,14 +2209,7 @@ Only the number of seconds, and the file and line of an error. Never your entrie
 Has LifeAlpha helped you decide something differently? => Hat dir LifeAlpha geholfen, etwas anders zu entscheiden?
 A little => Ein wenig
 Not yet => Noch nicht
-What makes logging hard? => Was macht das Eintragen schwer?
 It takes too long => Es dauert zu lange
-I forget => Ich vergesse es
-Too many pages => Zu viele Seiten
-I don’t understand the numbers => Ich verstehe die Zahlen nicht
-I don’t see the use => Ich sehe den Nutzen nicht
-Nothing, it works for me => Nichts, für mich passt es
-What confuses you, or what would you miss? => Was verwirrt dich, oder was würdest du vermissen?
 Send feedback => Feedback senden
 What you send can be read on the Admin page, without your name beside it. => Was du sendest, ist auf der Admin-Seite zu lesen, ohne deinen Namen daneben.
 How long logging a day takes, how long a new account took to its first full day, and the file and line of errors in the app => Wie lange das Eintragen eines Tages dauert, wie lange ein neues Konto bis zum ersten vollen Tag brauchte, und Datei und Zeile von Fehlern in der App
@@ -2502,4 +2495,12 @@ Each item with its points. What you tick adds up to {} => Jeder Punkt mit seinem
 M.R. · Morning routine => M.R. · Morgenroutine
 N.R. · Night routine => N.R. · Abendroutine
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Fokus + N.R. M.R. ist deine Morgenroutine und N.R. deine Abendroutine: Hake ab, was du getan hast, oder trage die Punkte ein. Fokus sind 5 Punkte für jede halbe Stunde Arbeit oder Gestalten.
+What is easy, hard or confusing? Tap only what you have used. => Was ist einfach, schwer oder verwirrend? Tippe nur an, was du schon benutzt hast.
+What exactly is hard or confusing, and what do you like? => Was genau ist schwer oder verwirrend, und was gefällt dir?
+Home page and sign-up => Startseite und Anmeldung
+Logging the day => Den Tag eintragen
+Profile and settings => Profil und Einstellungen
+Easy => Einfach
+Hard => Schwer
+Confusing => Verwirrend
 `)

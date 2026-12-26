@@ -2209,14 +2209,7 @@ Only the number of seconds, and the file and line of an error. Never your entrie
 Has LifeAlpha helped you decide something differently? => Ti je LifeAlpha pomagala kaj odločiti drugače?
 A little => Malo
 Not yet => Še ne
-What makes logging hard? => Kaj otežuje beleženje?
 It takes too long => Traja predolgo
-I forget => Pozabim
-Too many pages => Preveč strani
-I don’t understand the numbers => Ne razumem številk
-I don’t see the use => Ne vidim koristi
-Nothing, it works for me => Nič, meni ustreza
-What confuses you, or what would you miss? => Kaj te zmede oziroma kaj bi ti manjkalo?
 Send feedback => Pošlji mnenje
 What you send can be read on the Admin page, without your name beside it. => Kar pošlješ, je mogoče prebrati na skrbniški strani, brez tvojega imena zraven.
 How long logging a day takes, how long a new account took to its first full day, and the file and line of errors in the app => Kako dolgo traja vnos dneva, koliko časa je minilo od novega računa do prvega polnega dne ter datoteka in vrstica napak v aplikaciji
@@ -2502,4 +2495,12 @@ Each item with its points. What you tick adds up to {} => Vsaka stvar s svojimi 
 M.R. · Morning routine => M.R. · Jutranja rutina
 N.R. · Night routine => N.R. · Večerna rutina
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Fokus + N.R. M.R. je tvoja jutranja rutina, N.R. pa večerna: označi, kar je opravljeno, ali vpiši točke. Fokus je 5 točk za vsake pol ure Dela ali Ustvarjanja.
+What is easy, hard or confusing? Tap only what you have used. => Kaj je preprosto, težko ali zmedeno? Tapni samo, kar že poznaš.
+What exactly is hard or confusing, and what do you like? => Kaj točno je težko ali zmedeno in kaj ti je všeč?
+Home page and sign-up => Domača stran in prijava
+Logging the day => Beleženje dneva
+Profile and settings => Profil in nastavitve
+Easy => Preprosto
+Hard => Težko
+Confusing => Zmedeno
 `)
