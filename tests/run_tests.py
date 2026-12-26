@@ -2443,7 +2443,7 @@ async def test_every_screen(browser):
     p.on("response", note); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
     code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
     check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
-    check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js"} & set(loaded))
+    check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js", "resource-page.js"} & set(loaded))
     check("speed: the picture to share waits too", "share.js" not in loaded and "share-fonts.js" not in loaded)
     wide, nameless = [], []
     for width in (360, 768, 1024, 1440):
@@ -3016,13 +3016,39 @@ async def test_experimenter(browser):
     await fill_days(p, state % "[[50,7],[40,14],[20,7]]"); text = await medal(); check("experimenter: the third one earns it", "1 earned" in text, text)
     check("no page errors (experimenter)", not errors, "; ".join(errors))
 
+
+async def test_smaller_saves(browser):
+    """Nothing is sent when nothing changed, and days kept year by year are read, merged, copied and backed up like the others."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "saves@example.com")
+    await fill_days(p, "i=>i>0?'N'.repeat(16)+'C'.repeat(i%9+1)+'H'.repeat(31-i%9):null"); await p.wait_for_timeout(3200)
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=0;b.saveLedger=function(u,d){if('state' in d)sent++;return save.call(this,u,d)}})()")
+    async def pick(name): await p.click(".slot[data-slot='4']"); await p.fill("#activitySearch", name); await p.click("#activityOptions button"); await p.wait_for_timeout(150)
+    await go_to(p, "#entry"); start = await p.evaluate("sent")
+    await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
+    check("saves: changed and changed back sends nothing", await p.evaluate("sent") == start and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
+    await pick("Work"); await p.wait_for_timeout(3000); check("saves: a change is sent once", await p.evaluate("sent") == start + 1, str(await p.evaluate("sent")))
+    key = "'ledger/'+ledgerCloud.uid"
+    # The same account, kept year by year, in a browser that has no copy of its own.
+    before = await p.evaluate("""()=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db[%s],s=JSON.parse(r.state),days=s.slots,years={};delete s.slots;
+      for(const [day,slots] of Object.entries(days)){const y=new Date(day*864e5).getUTCFullYear();(years[y]??={})[day]=slots}
+      r.years=Object.fromEntries(Object.entries(years).map(([y,d])=>[y,JSON.stringify(d)]));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db));localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid);return days}""" % key)
+    await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check("saves: days kept year by year are all there", await profile_days(p) == str(sum(1 for s in before.values() if "-" not in s)) and len(before) > 400, await profile_days(p))
+    await go_to(p, "#entry"); await pick("Sport"); await p.wait_for_timeout(3200)
+    after = await p.evaluate("JSON.parse(JSON.parse(localStorage.getItem('fake:db'))[%s].state).slots" % key)
+    changed = [day for day in before if after.get(day) != before[day]]
+    check("saves: the next save has every day, and one change", set(before) <= set(after) and len(changed) <= 1 and len([d for d in after if after[d] != before.get(d)]) == 1, str(changed))
+    await p.reload(); await p.wait_for_timeout(1800); again = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots")
+    check("saves: a complete state wins over older years", again == after)
+    check("no page errors (saves)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_experimenter, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_experimenter, test_smaller_saves, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
