@@ -1822,7 +1822,7 @@ async def test_home_message(browser):
     check("privacy: says what is stored, who sees it and what the limits are", all(word in text for word in ("Your time log", "The Admin page", "Google Firebase", "not end-to-end encrypted", "Open Library")), text[:200])
     # What the page promises about the time log is what the access rules say.
     rules = (ROOT / "firestore.rules").read_text()
-    check("privacy: only the owner reads the time log", re.search(r"match /private/\{docId\} \{\s*allow read, write: if isOwner\(uid\);\s*\}", rules))
+    check("privacy: only the owner reads the time log", re.search(r"match /private/\{docId\} \{\s*allow read, delete: if isOwner\(uid\);\s*allow create, update: if isOwner\(uid\) && docId in \[[^\]]*\];\s*\}", rules))
     await p.set_viewport_size({"width": 390, "height": 860})
     check("phone: the privacy page fits", await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1)
     await p.click("header a"); await p.wait_for_timeout(500)
