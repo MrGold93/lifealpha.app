@@ -100,6 +100,15 @@ async def profile_days(p):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
     return await p.inner_text("#profileDays")
 
+async def fill_days(p, js, wait=1500):
+    """Fills the account with days: js is a function that gets how many days ago and returns the 48 letters, or more of the state to save."""
+    await p.evaluate("""([body])=>{const make=eval('('+body+')'),k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots={};for(let i=500;i>=0;i--){const day=make(i,t-i);if(typeof day==='string')s.slots[t-i]=day;}Object.assign(s,make.state?.(t)??{});s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", [js])
+    await p.reload(); await p.wait_for_timeout(wait); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+async def go_to(p, page):
+    await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(500)
+
 # ---------- tests ----------
 async def test_accounts(browser):
     errors = []; p = await new_page(browser, errors)
@@ -2103,13 +2112,26 @@ async def test_search(browser):
     image = (ROOT / "social.png").read_bytes()
     check("search: the data is readable and the picture has the size it names", data["name"] == "LifeAlpha" and [int.from_bytes(image[i:i + 4], "big") for i in (16, 20)] == [1200, 630] and len(image) < 300000)
 
+async def test_provisional_rank(browser):
+    # A rank from too few recent days says so, and a new account sees where its rank would start.
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "provisional@example.com"); badge = lambda: p.get_attribute("#pgProfile .pg-rank", "title")
+    day = "'N'.repeat(16)+'C'.repeat(24)+'H'.repeat(8)"
+    await fill_days(p, f"i=>i>0&&i<4?{day}:null"); await go_to(p, "#breakdown"); early = await badge()
+    check("provisional: after three days the badge shows where the rank would start", early.startswith("Provisional · ") and "No rank" not in early and await p.is_visible(".pg-rank-note"), early)
+    check("provisional: it is not a rank yet", await p.evaluate("window.currentRank()") == 0 and not await p.evaluate("document.querySelector('#rankChange').open"))
+    await p.click(".pg-rank"); check("provisional: the list says how many days are missing", "3 of 14 fully logged days until your first rank" in await p.inner_text("#progressMessage") and "provisional" in await p.inner_text("#progressMessage"))
+    await fill_days(p, f"i=>i>0&&i<40?{day}:null"); await go_to(p, "#breakdown"); check("provisional: a rank from full weeks is certain", "Provisional" not in await badge() and await badge() == early.replace("Provisional · ", ""), await badge())
+    await fill_days(p, f"i=>i>9&&i<40?{day}:null"); await go_to(p, "#breakdown"); await p.click(".pg-rank"); text = await p.inner_text("#progressMessage")
+    check("provisional: too few recent days", "Provisional" in await badge() and "only 4 of the last 14 days are fully logged" in text, text[:300])
+    check("no page errors (provisional)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_provisional_rank, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

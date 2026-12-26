@@ -95,6 +95,7 @@ window.lifeRanks = (() => {
 
   const span = 14        // days in the average
   const placement = 14   // fully logged days before the first rank
+  const settled = 7      // of the last 14 days, so many must be fully logged. With fewer, a rank is provisional.
   // ratings: day -> { logged, score }. Only fully logged days count, and a record needs 14 of them in a row.
   function measure(ratings, end, curve) {
     const score = day => { const r = ratings.get(day); return r?.logged === 48 && Number.isFinite(r.score) ? r.score : null }
@@ -112,7 +113,9 @@ window.lifeRanks = (() => {
       const reached = rankFor(average, curve)
       if (reached > rank || average < keptFrom(rank, curve) - 1e-9) rank = reached
     }
-    return { rank, days, placement, best, average }
+    // `shown` is the rank to show. Before the first real one it already says where the days so far would lead.
+    const recent = latest(end).length, early = days < placement && average !== null
+    return { rank, days, placement, best, average, recent, shown: early ? rankFor(average, curve) : rank, provisional: early || (rank > 0 && recent < settled) }
   }
   // The rank of a year: the average rating of its last quarter, up to the day `end`.
   // A quarter needs 14 fully logged days. Without them, the quarter before it in the same year counts.
