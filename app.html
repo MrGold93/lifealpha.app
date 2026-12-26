@@ -224,6 +224,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 body[data-theme=dark] .slot time{color:var(--ink)}
 #stepKey{display:block;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:600 16px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}#stepCode{letter-spacing:.25em}
 .calendar-row span{flex:1 1 120px;min-width:0;overflow-wrap:anywhere;order:-1}.calendar-row small{color:var(--muted)}#calendarFile{max-width:100%;margin-top:8px}#calendarStatus{margin:8px 0 0}
+.away-ask{flex:1 1 100%;display:grid;gap:7px;padding-top:9px;border-top:1px solid var(--line)}.away-ask .btn{min-height:34px;padding:5px 11px;font-size:13px}
 .balance-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 30px;align-items:center;margin-bottom:16px}.balance-number{display:grid;justify-items:center;gap:4px}.balance-ring{position:relative;display:grid;place-items:center;width:128px;height:128px;text-align:center}.balance-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.balance-ring circle{fill:none;stroke:var(--line);stroke-width:3}.balance-ring circle+circle{stroke:#479979}.balance-number strong{font:400 44px/1 Georgia,serif;letter-spacing:-.04em}.balance-number small{display:block;color:var(--muted)}.balance-number b{color:#1d6a40}.balance-number b[data-up=false]{color:#a84f22}body[data-theme=dark] .balance-number b{color:#8fe3b2}body[data-theme=dark] .balance-number b[data-up=false]{color:#ffb48a}
 .balance-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 26px}.balance-parts div{display:grid;grid-template-columns:92px 1fr 40px;gap:10px;align-items:center;font-size:13px}.balance-parts i{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.balance-parts u{display:block;height:100%;border-radius:9px;background:#479979}.balance-parts b{text-align:right}
 .week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
@@ -451,7 +452,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div class="heading"><h2 id="firstWeekTitle">Your first week</h2><button type="button" class="btn quiet" id="firstWeekDone">Close</button></div><ol id="firstSteps"></ol>
   </section>
   <div id="progressContent"></div>
-  <aside class="other-device" id="welcomeBack" hidden><span id="welcomeBackText"></span><button type="button" class="btn primary" id="backToday">Log today</button><button type="button" class="btn" id="backFill">Fill open days like usual</button><button type="button" class="btn" id="backUndo" hidden>Undo</button></aside>
+  <aside class="other-device" id="welcomeBack" hidden><span id="welcomeBackText"></span><button type="button" class="btn primary" id="backToday">Log today</button><button type="button" class="btn" id="backFill">Fill open days like usual</button><button type="button" class="btn" id="backUndo" hidden>Undo</button><div class="away-ask" id="awayAsk"><small>What kept you away? One tap helps to improve LifeAlpha.</small><span class="buttons" id="awayReasons"></span><small id="awayStatus" role="status"></small></div></aside>
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
   <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
@@ -643,10 +644,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <section class="card" id="helpCard">
       <h2>Help improve LifeAlpha</h2>
       <label class="help-share"><input type="checkbox" id="helpShare"> Share how long logging takes and where the app fails</label>
-      <p class="small">Only the number of seconds, and the file and line of an error. Never your entries. <span id="helpShareNote" role="status"></span></p>
+      <p class="small">Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. <span id="helpShareNote" role="status"></span></p>
       <form id="helpForm">
         <fieldset id="helpHelped"><legend>Has LifeAlpha helped you decide something differently?</legend></fieldset>
         <fieldset id="helpHard"><legend>What makes logging hard?</legend></fieldset>
+        <fieldset id="helpWorth"><legend>What would LifeAlpha be worth to you a month? It is free, this is only a question.</legend></fieldset>
         <label>What confuses you, or what would you miss?<textarea name="text" rows="3" maxlength="500"></textarea></label>
         <div class="buttons"><button class="btn primary" type="submit">Send feedback</button><span class="small" id="helpStatus" role="status"></span></div>
         <p class="small">What you send can be read on the Admin page, without your name beside it.</p>
@@ -5537,7 +5539,7 @@ async function start(user) {
     if (window.lifeRanks.validCurve(curve)) window.useRankCurve(curve);
   } catch (error) { console.warn('Default rank curve in use', error); }
   window.watchRank();
-  window.startHelp({ demo: be.demo === true, send: data => be.saveProfile(user.uid, data) });
+  window.startHelp({ created: user.created, demo: be.demo === true, send: data => be.saveProfile(user.uid, data) });
   window.welcome();
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
 }
