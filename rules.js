@@ -36,7 +36,7 @@ window.progressRules = (() => {
   }
   const defaults = {
     xp: thresholds, days: thresholds.map(() => 0), badges: badgeRules().map(rule => rule[1]),
-    overall: [60, 75],   // the overall rating at which the card in Goals on the Dashboard turns silver and gold; bronze below
+    overall: [60, 75],   // the overall rating at which the daily rating in the character card turns silver and gold; bronze below
     hours: challenges.map(c => c[2]), frequency: challenges.map(c => c[3])
   }
   function validRules(candidate) {
@@ -84,5 +84,20 @@ window.startingSetup = (() => {
       layout: { ...setup.layout, savedAt: now }
     }
   }
-  return { valid, from, apply }
+  // What every new account starts with, until an admin saves another setup in Admin: [section, width, hidden].
+  const section = ([id, width = 'full', show = true]) => ({ id, show, width })
+  const usual = {
+    format: 'lifealpha-setup',
+    layout: {
+      theme: 'dark', density: 'comfortable', locked: true,
+      sections: [['profile'], ['level'], ['goalBalance', 'centered'], ['weekReview'], ['dailyRatingsCard', 'half'], ['disciplineCard', 'half'], ['ratingTrendCard', 'half'], ['weekdayRatings', 'half'],
+        ['streaks'], ['challenges', 'half', false], ['ratings', 'centered'], ['focus', 'centered'], ['insights'], ['resources'], ['goals'], ['entry'], ['catalogue'], ['connections']].map(section)
+    },
+    state: {
+      groupColours: { productive: '#00d624', leisure: '#eeff00', other: '#e69100', 'category-5': '#ff0000' },
+      groupNames: { productive: 'Productive Work', leisure: 'Productive Leisure' }, extraCategories: ['Unproductive Leisure'],
+      moves: { '2.04': '5.02', '2.05': '5.01', '4.02': '1.08', '4.04': '1.07' }
+    }
+  }
+  return { valid, from, apply, usual }
 })()

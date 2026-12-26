@@ -1,0 +1,47 @@
+// Checks firestore.rules in Google's own emulator: who can read and write what. Nothing here reaches a real account.
+// cd tests/rules && npm install && cp ../../firestore.rules . && npm test
+import { readFileSync } from 'node:fs'
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore'
+
+const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
+const admin = rules.match(/token\.email in \['([^']+)'/)[1]
+const env = await initializeTestEnvironment({ projectId: 'demo-lifealpha', firestore: { rules, host: '127.0.0.1', port: 8181 } })
+const as = (uid, email, verified = true) => env.authenticatedContext(uid, { email, email_verified: verified }).firestore()
+const ana = as('ana', 'ana@example.com'), ben = as('ben', 'ben@example.com'), boss = as('boss', admin), pretender = as('x', admin, false), nobody = env.unauthenticatedContext().firestore()
+const ledger = (db, uid) => doc(db, 'users', uid, 'private', 'ledger'), profile = (db, uid) => doc(db, 'users', uid), setting = db => doc(db, 'settings', 'ranks')
+
+await env.withSecurityRulesDisabled(async context => {
+  const db = context.firestore()
+  await setDoc(ledger(db, 'ana'), { state: 'x' }); await setDoc(profile(db, 'ana'), { name: 'Ana' }); await setDoc(setting(db), { middle: 90 })
+})
+const checks = [
+  ['the owner reads the own time log', assertSucceeds, () => getDoc(ledger(ana, 'ana'))],
+  ['the owner writes the own time log', assertSucceeds, () => setDoc(ledger(ana, 'ana'), { state: 'y' })],
+  ['another account cannot read it', assertFails, () => getDoc(ledger(ben, 'ana'))],
+  ['another account cannot write it', assertFails, () => setDoc(ledger(ben, 'ana'), { state: 'z' })],
+  ['another account cannot delete it', assertFails, () => deleteDoc(ledger(ben, 'ana'))],
+  ['the admin cannot read a time log', assertFails, () => getDoc(ledger(boss, 'ana'))],
+  ['the admin cannot write a time log', assertFails, () => setDoc(ledger(boss, 'ana'), { state: 'z' })],
+  ['a visitor reads nothing', assertFails, () => getDoc(ledger(nobody, 'ana'))],
+  ['the owner reads the own profile', assertSucceeds, () => getDoc(profile(ana, 'ana'))],
+  ['the owner writes the own profile', assertSucceeds, () => setDoc(profile(ana, 'ana'), { name: 'Ana', stats: { fullDays: 3 } })],
+  ['another account cannot read a profile', assertFails, () => getDoc(profile(ben, 'ana'))],
+  ['another account cannot write a profile', assertFails, () => setDoc(profile(ben, 'ana'), { name: 'Ben' })],
+  ['another account cannot list the accounts', assertFails, () => getDocs(collection(ben, 'users'))],
+  ['the admin lists the accounts', assertSucceeds, () => getDocs(collection(boss, 'users'))],
+  ['the admin cannot change a profile', assertFails, () => setDoc(profile(boss, 'ana'), { name: 'Boss' })],
+  ['the admin address without a confirmed email gets nothing', assertFails, () => getDocs(collection(pretender, 'users'))],
+  ['every account reads the common settings', assertSucceeds, () => getDoc(setting(ben))],
+  ['a visitor does not', assertFails, () => getDoc(setting(nobody))],
+  ['only the admin changes them', assertFails, () => setDoc(setting(ben), { middle: 1 })],
+  ['the admin changes them', assertSucceeds, () => setDoc(setting(boss), { middle: 95 })],
+  ['anything else is closed', assertFails, () => setDoc(doc(ana, 'other', 'thing'), { a: 1 })],
+  ['the owner deletes the own time log', assertSucceeds, () => deleteDoc(ledger(ana, 'ana'))],
+  ['the owner deletes the own profile', assertSucceeds, () => deleteDoc(profile(ana, 'ana'))]
+]
+let failed = 0
+for (const [name, expect, act] of checks) try { await expect(act()); console.log('ok   ' + name) } catch (error) { failed++; console.log('FAIL ' + name + ': ' + error.message) }
+await env.cleanup()
+console.log(`${checks.length - failed} passed, ${failed} failed`)
+process.exit(failed ? 1 : 0)

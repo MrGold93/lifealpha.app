@@ -41,18 +41,16 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper)
 .hero p.lead{margin-top:18px;max-width:46ch;color:var(--muted);font-size:18px}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .demo-note{margin-top:12px;color:var(--muted);font-size:13px}
-.grid-card{background:var(--deep);border-radius:22px;padding:22px;box-shadow:0 30px 70px #12271f33;color:#d4e3d8}
-.grid-card .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:14px;opacity:.85}
-.days{display:grid;gap:5px}.day{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;font-size:11px}
-.slots{display:block;width:100%;height:16px}.axis{display:grid;grid-template-columns:34px 1fr;gap:8px;font-size:10px;opacity:.7;margin-top:3px}.axis div{display:flex;justify-content:space-between}.axis span{width:0;display:flex;justify-content:center;white-space:nowrap}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:11px}.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--c)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stats div{background:#1d3a2e;border-radius:10px;padding:10px}.stats strong{display:block;font-size:20px;color:#fff}.stats span{font-size:11px;opacity:.8}
 section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,serif;letter-spacing:-.04em}
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .questions{grid-template-columns:repeat(4,1fr)}.feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
-#features{padding-top:8px}
+#features,#report{padding-top:8px}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
+.shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
+.report-grid{display:grid;grid-template-columns:1.6fr 1fr;align-items:start;gap:26px 16px;margin-top:28px}.report-grid figcaption{color:var(--ink);font-weight:600;font-size:15px}
+.report-links{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.report-links a{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;font-size:14px;text-decoration:none}.report-links a:hover{background:#eef5ee}.report-links .ico{display:flex;color:var(--green)}.report-links svg{width:22px}
+@media(max-width:900px){.report-grid{grid-template-columns:1fr}.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-links{grid-template-columns:1fr}}
 /* The character, the star graph and the daily ratings, with example data. figures.js draws the first two. */
 .showcase{padding:8px 0 56px}.showcase .wrap>p{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}
 .showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
@@ -64,9 +62,10 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .scene-text{width:42%}.scene h3{margin:4px 0 12px;font:400 38px Georgia,serif}.scene p{color:#d6e8df;font-size:14px}.scene small{color:#d6e8df;font-size:12px}
 .tag{color:#ffdc91;font-size:12px;font-weight:650}.scene .xp{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .xp-bar{height:7px;margin:7px 0 12px;border-radius:7px;overflow:hidden;background:#0b1c1880}.xp-bar i{display:block;width:41%;height:100%;border-radius:7px;background:#ffdc91}
-#homeCharacter{position:absolute;right:0;bottom:0;width:62%;height:94%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
+.scene-figure{position:absolute;right:16px;top:16px;bottom:20px;width:54%;display:flex;flex-direction:column}
+#homeCharacter{flex:1;width:100%;min-height:0;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 #homeRank{position:absolute;z-index:1;top:20px;right:22px;width:112px;filter:drop-shadow(0 4px 8px #0007)}.rank-badge{display:block;width:100%;height:auto}
-/* The score card, as below the star graph on the Dashboard. */
+/* The score card, as in the character card on the Dashboard. */
 .pg-overall{display:flex;align-items:center;gap:18px;width:min(100%,370px);margin:10px auto 0;padding:14px 20px;border-radius:16px;color:#20262b;background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}
 .pg-overall.gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}
 .pg-overall.bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}
@@ -75,6 +74,7 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .pg-ovr strong{display:block;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .pg-ovr small{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .pg-ovr-stats{display:flex;gap:18px;margin-top:8px}.pg-ovr-stats strong{font-size:19px}
+.scene .pg-overall{gap:14px;width:fit-content;max-width:100%;margin:0 auto;padding:12px 16px}.scene .pg-ovr{padding-right:14px}.scene .pg-ovr strong{font-size:42px}.scene .pg-ovr-stats{gap:14px}.scene .pg-overall small{color:inherit}
 #homeCharacter:focus-visible{outline:3px solid #ffdc91;outline-offset:-4px}
 .balance{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}.balance h3{font-size:18px}.balance .tag{color:#855a10}.balance p{margin-top:4px;color:var(--muted);font-size:14px}
 #homeStar{margin:auto 0}#homeStar svg{display:block;width:100%;overflow:visible}#homeStar text{fill:var(--ink);font-size:13px}#homeStar circle{fill:#855a10}
@@ -105,7 +105,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 [hidden]{display:none!important}
 body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hidden}
 @media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features,.showcase-grid{grid-template-columns:1fr}.questions{grid-template-columns:1fr 1fr}.hero{padding-top:40px}}
-@media(max-width:520px){.questions{grid-template-columns:1fr}.ratings-plot{height:190px}.scene{padding:22px 20px 0}.scene-text{width:100%}.scene-art{opacity:.45}#homeCharacter{position:static;display:block;width:100%;height:260px;margin-top:6px}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav{min-width:0}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;line-height:1.2;text-align:center;min-width:0}.wrap{width:min(100% - 28px,1120px)}.bar{gap:6px}}
+@media(max-width:520px){.questions{grid-template-columns:1fr}.ratings-plot{height:190px}.scene{padding:22px 20px 0}.scene-text{width:100%}.scene-art{opacity:.45}.scene{padding-bottom:20px}.scene-figure{position:static;width:100%;margin-top:6px}#homeCharacter{flex:none;height:260px}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav{min-width:0}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;line-height:1.2;text-align:center;min-width:0}.wrap{width:min(100% - 28px,1120px)}.bar{gap:6px}}
 </style>
 </head>
 <body class="checking">
@@ -114,6 +114,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a>
     <button type="button" class="language" data-language title="Language"></button>
     <nav class="nav" id="navOut">
+      <a class="btn ghost hide-sm" href="tools.html">Free tools</a>
       <a class="btn ghost hide-sm" href="#features">How it works</a>
       <a class="btn ghost" href="#account" data-tab="signin">Sign in</a>
       <a class="btn primary" href="#account" data-tab="signup">Create account</a>
@@ -139,13 +140,8 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <p class="demo-note" id="demoNote">The demo is the full app with example data. No account needed.</p>
       <div class="cta" id="ctaIn" hidden><a class="btn primary" href="app.html">Open my ledger</a></div>
     </div>
-    <div class="grid-card" aria-hidden="true">
-      <div class="top"><span>This week</span><span>48 slots a day</span></div>
-      <div class="days" id="demoDays"></div>
-      <div class="axis"><span></span><div><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></div>
-      <div class="legend"><span style="--c:#3f7fd6">Sleep</span><span style="--c:#2fa36b">Productive</span><span style="--c:#1d9aa0">Leisure</span><span style="--c:#c98a2b">Other</span></div>
-      <div class="stats"><div><strong>7.4 h</strong><span>Sleep a day</span></div><div><strong>5.1 h</strong><span>Productive</span></div><div><strong>72%</strong><span>Day rating</span></div></div>
-    </div>
+    <figure class="shot"><picture><img src="pictures/do-more-en.webp" width="1192" height="780" alt="What to do more and less: how many points each adds to or takes from the daily rating"></picture>
+      <figcaption>From the demo, as the app shows it</figcaption></figure>
   </div>
 
   <section id="features">
@@ -161,19 +157,29 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     </div>
   </section>
 
+  <section id="report">
+    <div class="wrap">
+      <h2>Tracking says where your time went. This says what to do next week.</h2>
+      <div class="report-grid">
+        <figure class="shot"><picture><source media="(max-width:640px)" srcset="pictures/week-phone-en.webp"><img src="pictures/week-en.webp" width="1812" height="544" alt="Where the time went: hours a day in each of the last four weeks" loading="lazy"></picture><figcaption>Where your time went</figcaption></figure>
+        <figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="654" alt="What to do today, and what it does to the next day" loading="lazy"></picture><figcaption>What to do next</figcaption></figure>
+      </div>
+      <div class="report-links"><a href="tools.html#assessment"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="guide.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="professionals.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="entrepreneurs.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
+    </div>
+  </section>
   <section class="showcase" id="showcase">
     <div class="wrap">
       <h2>Level up your character. Keep your life in balance.</h2>
-      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The star graph shows how close you are to each goal, and the score below it sums up your daily ratings.</p>
+      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The star graph shows how close you are to each goal, and the score on your card sums up your daily ratings.</p>
       <div class="showcase-grid">
         <div class="scene"><div class="scene-art"></div>
           <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
             <div class="xp"><b>22,960 XP</b><small>30,000 XP</small></div><div class="xp-bar"><i></i></div>
             <p>Click to salute. Drag to turn.</p></div>
-          <canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas>
+          <div class="scene-figure"><canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas><div id="homeOverall"></div></div>
           <div id="homeRank"></div>
         </div>
-        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div><div id="homeOverall"></div></div>
+        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
       </div>
       <div class="balance ratings">
         <div class="head"><div><span class="tag">Example · Last 90 days</span><h3>Daily rating</h3><p>Every fully logged day gets a score from how you spent it. The line shows whether you are improving.</p></div>
@@ -232,7 +238,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="privacy.html">Privacy</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
 
 <script src="versions.js"></script>
 <script src="figures.js"></script>
@@ -245,7 +251,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   figures.mountCharacter(canvas,{uniform:0,sex:'male'},medals,false);
   // Salute once, when the visitor scrolls to the character.
   new IntersectionObserver((entries,observer)=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();canvas.click();}},{threshold:.5}).observe(canvas);
-  const goals=[['Work',82,'Goal 35 h a week'],['Sleep',94,'Goal 49 h a week'],['Family',76,'Goal 14 h a week'],['Sport',58,'Goal 3.5 h a week'],['Reading',71,'Goal 3.5 h a week'],['Learning',88,'Goal 3.5 h a week'],['Discipline',80,'Goal 200 points a day']];
+  const goals=[['Work / Creation',82,'Goal 35 h a week'],['Productivity',86,'Goal 50 h a week'],['Sleep',94,'Goal 49 h a week'],['Family',76,'Goal 14 h a week'],['Sport',58,'Goal 3.5 h a week'],['Reading',71,'Goal 3.5 h a week'],['Learning',88,'Goal 3.5 h a week'],['Discipline',80,'Goal 200 points a day']];
   document.getElementById('homeStar').innerHTML=figures.starGraph(goals.map(([name,score,detail])=>[name,score,100,detail]));
 
   // 96 made-up ratings: the first 6 only feed the 7-day average of the 90 days shown.
@@ -269,24 +275,10 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 })();
 </script>
 <script>
-// Decorative week of made-up slots for the hero card.
+// The pictures of the app are there in every language. scripts/home_pictures.py takes them from the demo.
 (function(){
-  const colours=['#3f7fd6','#2fa36b','#1d9aa0','#c98a2b'],days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],root=document.getElementById('demoDays');
-  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
-  for(const [d,name] of days.entries()){
-    const row=document.createElement('div');row.className='day';
-    const label=document.createElement('span');label.textContent=name;
-    // One SVG per day: 48 equal slots on an exact 0-48 grid, so every slot has the same width at any size.
-    const NS='http://www.w3.org/2000/svg',slots=document.createElementNS(NS,'svg');
-    slots.setAttribute('class','slots');slots.setAttribute('viewBox','0 0 48 1');slots.setAttribute('preserveAspectRatio','none');
-    for(let i=0;i<48;i++){
-      const kind=i<14||i>45?0:(d>4?(rnd()<.55?2:rnd()<.5?1:3):(i>17&&i<36?(rnd()<.8?1:3):(rnd()<.5?2:3)));
-      const r=document.createElementNS(NS,'rect');
-      r.setAttribute('x',i+0.08);r.setAttribute('y',0);r.setAttribute('width',0.84);r.setAttribute('height',1);r.setAttribute('fill',colours[kind]);
-      slots.append(r);
-    }
-    row.append(label,slots);root.append(row);
-  }
+  const show=()=>{for(const node of document.querySelectorAll('.shot img,.shot source')){const name=node.tagName==='IMG'?'src':'srcset';node.setAttribute(name,node.getAttribute(name).replace(/-\w\w\.webp$/,'-'+window.lifeLanguage.code+'.webp'));}};
+  show();new MutationObserver(show).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
 </script>
 <script type="module">

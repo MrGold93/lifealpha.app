@@ -133,7 +133,7 @@ function translate(text, inside = false) {
 }
 
 // ---------- translating the page ----------
-const ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'alt', 'label', 'aria-valuetext']
+const ATTRIBUTES = ['title', 'aria-label', 'aria-description', 'placeholder', 'alt', 'label', 'aria-valuetext']
 const SKIP = 'script,style,textarea,code,[translate=no],.activity-code'
 const shown = new WeakMap(), keep = node => { shown.get(node) ?? shown.set(node, {}); return shown.get(node) }
 function showText(node) {
