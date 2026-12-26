@@ -2496,4 +2496,16 @@ Each item with its points. What you tick adds up to {} => Vsaka stvar s svojimi 
 M.R. · Morning routine => M.R. · Jutranja rutina
 N.R. · Night routine => N.R. · Večerna rutina
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Fokus + N.R. M.R. je tvoja jutranja rutina, N.R. pa večerna: označi, kar je opravljeno, ali vpiši točke. Fokus je 5 točk za vsake pol ure Dela ali Ustvarjanja.
+Your guess and your real week => Tvoja ocena in tvoj pravi teden
+Guess again => Oceni znova
+# of # full days. After that you see how close your guess was. => {1} od {2} polnih dni. Potem vidiš, kako blizu je bila tvoja ocena.
+You know your week: nothing is an hour off. => Svoj teden poznaš: nič ne odstopa za uro.
+more than you thought => več, kot si predstavljaš
+less than you thought => manj, kot si predstavljaš
+Your guess for a week => Tvoja ocena za en teden
+Your last 7 full days => Tvojih zadnjih 7 polnih dni
+Commute => Pot na delo
+Family + friends => Družina + prijatelji
+Compare it with my real week => Primerjaj z mojim pravim tednom
+This keeps your guess in this browser and opens LifeAlpha. After seven logged days you see how close you were. => Tvoja ocena se shrani v tem brskalniku in odpre se LifeAlpha. Po sedmih zabeleženih dneh vidiš, kako blizu je bila.
 `)

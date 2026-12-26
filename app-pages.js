@@ -658,6 +658,8 @@ $('remindSave').addEventListener('click',()=>{
   if(!$('remindAt').reportValidity())return;
   window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,location.origin+'/app.html#entry')],{type:'text/calendar'}),'lifealpha-reminder.ics');
 });
+// A guess made with the calculator before the app was opened becomes part of this account.
+{const guess=window.ledgerCloud.uid==='demo'?null:window.lifeGuess.take();if(guess){weekGuess=guess;persistLedger();if(!$('insightsView').hidden)renderInsights();}}
 $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
 $('earlyStart').value=progress.early();
 $('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));

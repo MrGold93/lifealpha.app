@@ -2496,4 +2496,16 @@ Each item with its points. What you tick adds up to {} => Jeder Punkt mit seinem
 M.R. · Morning routine => M.R. · Morgenroutine
 N.R. · Night routine => N.R. · Abendroutine
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Fokus + N.R. M.R. ist deine Morgenroutine und N.R. deine Abendroutine: Hake ab, was du getan hast, oder trage die Punkte ein. Fokus sind 5 Punkte für jede halbe Stunde Arbeit oder Gestalten.
+Your guess and your real week => Deine Schätzung und deine echte Woche
+Guess again => Neu schätzen
+# of # full days. After that you see how close your guess was. => {1} von {2} vollen Tagen. Danach siehst du, wie nah deine Schätzung war.
+You know your week: nothing is an hour off. => Du kennst deine Woche: Nichts weicht um eine Stunde ab.
+more than you thought => mehr, als du dachtest
+less than you thought => weniger, als du dachtest
+Your guess for a week => Deine Schätzung für eine Woche
+Your last 7 full days => Deine letzten 7 vollen Tage
+Commute => Arbeitsweg
+Family + friends => Familie + Freunde
+Compare it with my real week => Mit meiner echten Woche vergleichen
+This keeps your guess in this browser and opens LifeAlpha. After seven logged days you see how close you were. => Deine Schätzung bleibt in diesem Browser und LifeAlpha öffnet sich. Nach sieben eingetragenen Tagen siehst du, wie nah sie war.
 `)
