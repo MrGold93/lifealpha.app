@@ -2494,4 +2494,10 @@ M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: ti
 Understand your time. Improve your life. => Comprends ton temps. Améliore ta vie.
 LifeAlpha · Understand your time. Improve your life. => LifeAlpha · Comprends ton temps. Améliore ta vie.
 [Staging] LifeAlpha · Understand your time. Improve your life. => [Staging] LifeAlpha · Comprends ton temps. Améliore ta vie.
+What people say after using it. => Ce qu’en disent ceux qui l’utilisent.
+Sent from the app and shown with permission, without names. => Envoyé depuis l’application et publié avec accord, sans noms.
+My words may be quoted on the home page, without my name => Mes mots peuvent être cités sur la page d’accueil, sans mon nom
+Feedback you send from Profile => L’avis que tu envoies depuis Profil
+Yes, without your name beside it => Oui, sans ton nom à côté
+Your words, only if you allow it, without your name => Tes mots, seulement si tu l’autorises, sans ton nom
 `)

@@ -123,3 +123,4 @@
 145 | 2026-12-26 | Four new medals | For finishing what is on My list, for days on which everything that mattered got done, for a steady bedtime and for coming back after a break. Recovery follows your own sleep goal, and Creator counts Creation instead of Work.
 146 | 2026-12-26 | Morning and night routine | J.R. is now M.R., your morning routine, and N.R. is your night routine. Each has its own place: choose what belongs to it and tick what you did, and the points add up. Typing the points still works, and all earlier values stay.
 147 | 2026-12-26 | One sentence for LifeAlpha | Understand your time. Improve your life. It stands on the home page, in search results and on the picture of a shared link, in all five languages.
+148 | 2026-12-26 | Real quotes, with permission | Whoever sends feedback can allow LifeAlpha to quote it without their name. The home page shows quotes only when there are at least three.
