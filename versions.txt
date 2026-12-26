@@ -97,3 +97,4 @@
 121 | 2026-12-26 | Provisional rank | With fewer than 7 fully logged days in the last 14, the rank is shown as provisional. New users see from their first full day where their rank would start, and get the real one after 14 days as before.
 122 | 2026-12-26 | Your first week | New users get four steps on the Dashboard: choose what to improve, log yesterday, see what that day says, and log a week. The first full day already brings a result and a next step. The card leaves after seven full days.
 123 | 2026-12-26 | Copies to go back to | LifeAlpha now keeps a copy of your data every week, for four weeks, and one from before each import. In Profile you can go back to any of them, and even undo that.
+124 | 2026-12-26 | What got done | One tap in Daily input says how much of what mattered got done: from nothing to all. Insights puts it next to the hours and shows which length of day gets the most done. It does not change the daily rating.
