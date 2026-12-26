@@ -6,6 +6,7 @@
 const affiliate = { amazonStore: 'https://www.amazon.com', amazonTag: '' }
 // That file is large, so the app fetches it when the tab opens for the first time; addResourceLibrary then adds its lists.
 let programmes = [], recommendedBy = () => []
+let covers = {}, goalBooks = {}, goalPodcasts = {}, goalFilms = {}, goalCourses = {}   // from resource-library.js, like the two above
 // Where a link goes: its affiliate address once that programme is joined, else the plain one.
 function outgoing(address) {
   const host = new URL(address).hostname
@@ -148,197 +149,14 @@ const resourceFields = {
       ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
   }
 }
-// Front covers come from Open Library (openlibrary.org/dev/docs/api/covers): book title -> cover number.
-// A book without one, or whose picture does not load, shows a plain cover with its title and author.
-const covers = {
-  'Atomic Habits': 12539702,
-  'Deep Work': 7988607,
-  'So Good They Can’t Ignore You': 9215292,
-  'Range': 10101241,
-  'The Pragmatic Programmer': 10143650,
-  'A Philosophy of Software Design': 10352230,
-  'Designing Data-Intensive Applications': 8434671,
-  'Refactoring': 8507565,
-  'Python for Data Analysis': 7548132,
-  'Storytelling with Data': 7932707,
-  'Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow': 9388208,
-  'Naked Statistics': 8425495,
-  'The Design of Everyday Things': 15385850,
-  'Don’t Make Me Think': 10329409,
-  'Universal Principles of Design': 868272,
-  'Thinking with Type': 812786,
-  'Peak Performance': 10405023,
-  'Endure': 8814451,
-  'The Champion’s Mind': 14370897,
-  'Science and Practice of Strength Training': 13174218,
-  'The Checklist Manifesto': 8231866,
-  'How Doctors Think': 395015,
-  'Being Mortal': 8477368,
-  'When Breath Becomes Air': 11463139,
-  'Influence': 431011,
-  'Made to Stick': 7004880,
-  'Building a StoryBrand': 8458703,
-  'SPIN Selling': 55114,
-  'The Psychology of Money': 10389354,
-  'Financial Intelligence': 864069,
-  'The Intelligent Investor': 36434,
-  'Investment Banking': 9233432,
-  'Getting to Yes': 96165,
-  'Thinking Like a Lawyer': 8481320,
-  'Legal Writing in Plain English': 13192604,
-  'Making Your Case': 12489943,
-  'The Mom Test': 10660557,
-  'The Lean Startup': 7104760,
-  'Zero to One': 9002334,
-  'The Hard Thing About Hard Things': 7279515,
-  'Why Don’t Students Like School?': 6431913,
-  'Make It Stick': 8188891,
-  'Teach Like a Champion': 12414964,
-  'The Courage to Teach': 548318,
-  'The War of Art': 288439,
-  'Bird by Bird': 240973,
-  'Steal Like an Artist': 7244512,
-  'On Writing': 9255939,
-  'The Making of a Manager': 8805106,
-  'High Output Management': 11427954,
-  'Radical Candor': 8088432,
-  'The Five Dysfunctions of a Team': 6872805,
-  'The Miracle Morning': 8539416,
-  'Meditations': 211529,
-  'Spark': 2379210,
-  'How to Read a Book': 405381,
-  'The Seven Principles for Making Marriage Work': 390037,
-  'The Nature Fix': 8826393,
-  'Digital Minimalism': 8507540,
-  'Why We Sleep': 8814155,
-  'Getting Things Done': 109288,
-  'Four Thousand Weeks': 11990973,
-  'Make Time': 14179816,
-  'Indistractable': 9129784,
-  'Essentialism': 7285986,
-  'Mindset': 746414,
-  'The 7 Habits of Highly Effective People': 10079937,
-  'Thinking, Fast and Slow': 13290711,
-  'Operating Systems: Design and Implementation': 7332789,
-  'Code Complete': 461500,
-  'The Mythical Man-Month': 6915361,
-  'Structure and Interpretation of Computer Programs': 149338,
-  'Introduction to Algorithms': 2341462,
-  'Site Reliability Engineering': 9196682,
-  'Deep Learning': 8086288,
-  'An Introduction to Statistical Learning': 12194788,
-  'Pattern Recognition and Machine Learning': 9413468,
-  'Designing Machine Learning Systems': 13314480,
-  'The Worlds I See': 14609022,
-  'The Signal and the Noise': 7256893,
-  'Make It Bigger': 812717,
-  'The Elements of Typographic Style': 678861,
-  'Interaction of Color': 13011097,
-  'Grid Systems in Graphic Design': 5402100,
-  'As Little Design as Possible': 7507399,
-  'Sprint': 7431269,
-  'Talking to Strangers': 8779682,
-  'The Infinite Game': 10189716,
-  'Who Moved My Cheese?': 258839,
-  'Peak': 10467082,
-  'The Sports Gene': 10675291,
-  'Starting Strength': 8722490,
-  'Notes on Nursing': 2131934,
-  'Complications': 6885902,
-  'The Emperor of All Maladies': 11320203,
-  'This Is Going to Hurt': 9355118,
-  'Oxford Handbook of Clinical Medicine': 2333694,
-  'The Man Who Mistook His Wife for a Hat': 6986188,
-  'Scientific Advertising': 15057974,
-  'Ogilvy on Advertising': 254264,
-  'Positioning': 55745,
-  'Crossing the Chasm': 684159,
-  'This Is Marketing': 10846174,
-  'Contagious': 9039370,
-  'Principles': 8315355,
-  'The Lessons of History': 7240225,
-  'Security Analysis': 60206,
-  'The Essays of Warren Buffett': 6497216,
-  'A Random Walk Down Wall Street': 246978,
-  'Barbarians at the Gate': 4095854,
-  'Just Mercy': 12001726,
-  'My Own Words': 13196208,
-  'The Rule of Law': 15772397,
-  'Never Split the Difference': 8365942,
-  'The Elements of Style': 10515358,
-  'The Everything Store': 7264584,
-  'Sam Walton: Made in America': 371974,
-  'The Innovator’s Dilemma': 9274687,
-  'Good to Great': 7431270,
-  'The Goal': 7262320,
-  'Shoe Dog': 13169683,
-  'In the Middle': 657850,
-  'The One World Schoolhouse': 10239493,
-  'How Learning Works': 12860880,
-  'Small Teaching': 12416263,
-  'The Reading Zone': 279640,
-  'Story': 38437,
-  'The Creative Act': 13316390,
-  'The Artist’s Way': 10840008,
-  'The Source of Self-Regard': 8798314,
-  'Big Magic': 7434843,
-  'Hit Refresh': 10209037,
-  'My Life in Full': 11209763,
-  'Multipliers': 9265081,
-  'The First 90 Days': 863960,
-  'Leaders Eat Last': 8246311,
-  'Turn the Ship Around!': 8142531
-}
 // The first field that matches wins, so "marketing manager" is marketing and "yoga teacher" is fitness.
 const matchOrder = ['fitness', 'health', 'data', 'design', 'software', 'marketing', 'finance', 'law', 'founder', 'teaching', 'creative', 'leader']
 // Professions in the chosen language: each language lists the beginnings of its words after "role words".
 const roleWords = key => { const list = window.lifeLanguage.translate('role words ' + key); return list === 'role words ' + key ? [] : list.split(' ') }
-const goalBooks = {
-  wake: ['The Miracle Morning', 'Hal Elrod', 'Give the early hour a purpose.'],
-  '1.01': ['Meditations', 'Marcus Aurelius', 'Short notes on staying calm and fair.'],
-  '1.02': ['Make It Stick', 'Peter Brown, Henry Roediger and Mark McDaniel', 'Remember more of what you study.'],
-  '1.03': ['Deep Work', 'Cal Newport', 'Get more from the hours you work.'],
-  '1.04': ['Spark', 'John Ratey', 'What exercise does for the brain.'],
-  '1.05': ['How to Read a Book', 'Mortimer Adler and Charles Van Doren', 'Read with a purpose and keep more of it.'],
-  '1.06': ['The War of Art', 'Steven Pressfield', 'Make creating a daily practice.'],
-  '2.02': ['The Seven Principles for Making Marriage Work', 'John Gottman and Nan Silver', 'Small habits that keep a couple close.'],
-  '2.03': ['The Nature Fix', 'Florence Williams', 'Why time outdoors helps.'],
-  '2.04': ['Digital Minimalism', 'Cal Newport', 'Decide which screen time is worth keeping.'],
-  '2.05': ['Digital Minimalism', 'Cal Newport', 'Decide which screen time is worth keeping.'],
-  '3.01': ['Why We Sleep', 'Matthew Walker', 'What sleep does for body and mind.']
-}
 
 // The same areas in other forms. Podcasts and films open a search for the exact title, so the links keep working.
 const podcast = title => 'https://podcasts.apple.com/us/search?term=' + encodeURIComponent(title)
 const film = title => 'https://www.imdb.com/find/?q=' + encodeURIComponent(title)
-const goalPodcasts = {
-  '1.03': ['Deep Questions', 'Cal Newport', 'How to do focused work and leave the rest.'],
-  '1.02': ['The Learning Scientists Podcast', 'The Learning Scientists', 'Study methods that research supports.'],
-  '1.04': ['The Strength Running Podcast', 'Jason Fitzgerald', 'Training that keeps you healthy.'],
-  '1.05': ['What Should I Read Next?', 'Anne Bogel', 'Find a book you will want to finish.'],
-  '1.06': ['Song Exploder', 'Hrishikesh Hirway', 'Musicians take one of their songs apart.'],
-  '2.02': ['Where Should We Begin?', 'Esther Perel', 'Real couples talk with a therapist.'],
-  '2.05': ['Your Undivided Attention', 'Center for Humane Technology', 'Why screens hold you, and how to take your time back.'],
-  '3.01': ['The Matt Walker Podcast', 'Matthew Walker', 'Short episodes about sleep.']
-}
-const goalFilms = {
-  '1.03': ['Jiro Dreams of Sushi', 'David Gelb', 'A lifetime of getting one craft right.'],
-  '1.02': ['Hidden Figures', 'Theodore Melfi', 'What learning opens, against the odds.'],
-  '1.04': ['Free Solo', 'Elizabeth Chai Vasarhelyi and Jimmy Chin', 'Years of training for one climb.'],
-  '1.05': ['The Booksellers', 'D.W. Young', 'People who live for books.'],
-  '1.06': ['Tim’s Vermeer', 'Teller', 'An inventor teaches himself to paint a masterpiece.'],
-  '2.03': ['My Octopus Teacher', 'Pippa Ehrlich and James Reed', 'What a year outdoors can change.'],
-  '2.05': ['The Social Dilemma', 'Jeff Orlowski', 'How apps are built to keep you looking.'],
-  '3.01': ['Sleepless in America', 'John Hoffman', 'What too little sleep does to a country.']
-}
-const goalCourses = {
-  '1.03': ['Work Smarter, Not Harder', 'Coursera', 'Plan, prioritise and protect your time.', coursera('Work Smarter, Not Harder')],
-  '1.02': ['Learning How to Learn', 'Coursera', 'Study methods that last.', coursera('Learning How to Learn')],
-  '1.04': ['Science of Exercise', 'Coursera', 'What training does in your body.', coursera('Science of Exercise')],
-  '1.05': ['Literature courses', 'Coursera', 'Read great books with a guide.', coursera('literature')],
-  '2.05': ['The Science of Well-Being', 'Coursera', 'Habits that do more for you than a screen.', coursera('The Science of Well-Being')],
-  '3.01': ['Sleep: Neurobiology, Medicine, and Society', 'Coursera', 'How sleep works and why it matters.', coursera('Sleep: Neurobiology, Medicine, and Society')]
-}
 
 // ---------- my list: status, rating and review ----------
 const kinds = {
@@ -359,6 +177,7 @@ function finished(items, end = Infinity) {
   for (const { kind, status, day = 0 } of items) if (status === 'done' && finishXp[kind] && day <= end) { count++; days.set(day, (days.get(day) ?? 0) + finishXp[kind]) }
   return { count, xp: [...days].reduce((sum, [, xp]) => sum + Math.min(finishLimit, xp), 0) }
 }
+const finishedDays = items => items.filter(({ kind, status }) => status === 'done' && finishXp[kind]).map(({ day = 0 }) => day).sort((a, b) => a - b)
 const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
 // The items recommended on this page. One that a person typed in gets the same spelling.
 const recommended = new Map()
@@ -371,7 +190,7 @@ function noteRecommended() {
 }
 // Adds the larger part of the lists, once.
 function addResourceLibrary({ fields, time: timeItems, ...library }) {
-  ({ programmes, recommendedBy } = library)
+  ({ programmes, recommendedBy, covers, goalBooks, goalPodcasts, goalFilms, goalCourses } = library)
   for (const [key, more] of Object.entries(fields)) {
     const field = Object.assign(resourceFields[key], { certs: more.certs, tools: more.tools, news: more.news })
     field.courses.push(...more.courses)
@@ -499,7 +318,7 @@ function myList(library, fieldName, save, today) {
 
 window.lifeAlphaResources = {
   addLibrary: addResourceLibrary,
-  kinds, itemKey, readItems, finished,
+  kinds, itemKey, readItems, finished, finishedDays,
   // For the Admin page: every programme, how many recommendations it covers, and if its links are set up.
   programmes() {
     const lists = Object.values(resourceFields), addresses = new Set(lists.flatMap(f => ['courses', 'certs', 'tools', 'news'].flatMap(list => f[list].map(item => item[3]))))

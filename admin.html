@@ -189,8 +189,8 @@ async function setUpRequirements(uid) {
   $('levelRules').innerHTML = defaults.xp.map((_, i) => `<div class="rule"><div><b>Level ${i + 1}</b></div><div class="fields">${field('xp', i, 'XP', 0)}${field('days', i, 'Days', 0)}</div></div>`).join('');
   $('badgeRules').innerHTML = badgeRules().map(([name, , description, , weekly], i) => {
     const hours = description.startsWith('hours');
-    const max = weekly ? (hours ? (weekly === 'average' ? 24 : 168) : 7) : undefined;
-    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : description.startsWith('weeks') ? 'Weeks' : 'Days', 1, max)}</div></div>`;
+    const max = weekly && weekly !== 'run' && weekly !== 'once' ? (hours ? (weekly === 'average' ? 24 : 168) : 7) : undefined;
+    return `<div class="rule"><div><b>${name}</b><small>${weekly === true || weekly === 'average' ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : ({ weeks: 'Weeks', things: 'Things', nights: 'Nights' })[description.split(' ')[0]] ?? 'Days', 1, max)}</div></div>`;
   }).join('');
   $('reasons').innerHTML = REASONS.map(([name, detail]) => `<li><b>${name}.</b> ${detail}</li>`).join('');
   const fill = rules => { for (const key of ['xp', 'days', 'badges', 'overall']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); showBronze(); };

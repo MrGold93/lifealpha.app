@@ -347,7 +347,7 @@ function renderImportDays(plan){
     if(discipline){
       const show=value=>value===null?'blank':focusNumber.format(value);
       // Focus is calculated from the time log, so an imported value is not shown.
-      const values=[['J.R.',0],['N.R.',2]].map(([label,i])=>{
+      const values=[['M.R.',0],['N.R.',2]].map(([label,i])=>{
         const {before,incoming,after}=discipline;
         const change=before[i]!==after[i]?' ('+show(before[i])+' → '+show(after[i])+')':
           incoming[i]!==null&&incoming[i]!==after[i]?' (kept; source '+show(incoming[i])+')':'';

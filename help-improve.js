@@ -48,7 +48,7 @@ function start(options) {
   }
   el('helpForm').onsubmit = async event => {
     event.preventDefault()
-    const form = el('helpForm'), text = form.elements.text.value.trim().slice(0, 500), feedback = { helped: form.elements.helped.value, hard: form.elements.hard.value, worth: form.elements.worth.value, text, at: new Date().toISOString().slice(0, 10) }
+    const form = el('helpForm'), text = form.elements.text.value.trim().slice(0, 500), feedback = { helped: form.elements.helped.value, hard: form.elements.hard.value, worth: form.elements.worth.value, text, quote: !!text && form.elements.quote.checked, at: new Date().toISOString().slice(0, 10) }
     if (!feedback.helped && !feedback.hard && !feedback.worth && !text) { el('helpStatus').textContent = 'Choose or write something first.'; return }
     el('helpStatus').textContent = 'Sending…'
     try { await send({ feedback }); state.answered = true; save(); form.reset(); el('helpStatus').textContent = 'Sent. Thank you!'; el('helpAsk').hidden = true }
@@ -86,7 +86,7 @@ function summary(users) {
   const places = new Map()
   for (const u of users) for (const where of Array.isArray(u.errors) ? u.errors : []) if (typeof where === 'string') places.set(where.slice(0, 100), (places.get(where.slice(0, 100)) ?? 0) + 1)
   const firsts = users.map(u => u.usage?.firstDay).filter(n => Number.isFinite(n)), times = users.map(u => u.usage?.logSeconds).filter(n => Number.isFinite(n))
-  return { helped: count(helped, 'helped'), hard: count(hard, 'hard'), worth: count(worth, 'worth'), away: Object.entries(away).map(([key, name]) => ({ name, n: users.filter(u => u.away?.reason === key).length })), firstDay: median(firsts), firsts: firsts.length, texts: users.filter(u => typeof u.feedback?.text === 'string' && u.feedback.text).map(u => ({ text: u.feedback.text.slice(0, 500), at: String(u.feedback.at ?? '').slice(0, 10) })),
+  return { helped: count(helped, 'helped'), hard: count(hard, 'hard'), worth: count(worth, 'worth'), away: Object.entries(away).map(([key, name]) => ({ name, n: users.filter(u => u.away?.reason === key).length })), firstDay: median(firsts), firsts: firsts.length, texts: users.filter(u => typeof u.feedback?.text === 'string' && u.feedback.text).map(u => ({ text: u.feedback.text.slice(0, 500), quote: u.feedback.quote === true, at: String(u.feedback.at ?? '').slice(0, 10) })),
     errors: [...places].sort((a, b) => b[1] - a[1]).slice(0, 20), seconds: median(times), sharing: times.length }
 }
 function showAdmin(users) {
@@ -98,7 +98,7 @@ function showAdmin(users) {
   rows('useTime', [['Median time to log a day', s.seconds === null ? 'no data yet' : s.seconds < 90 ? s.seconds + ' s' : Math.round(s.seconds / 60) + ' min'], ['Median time from a new account to the first full day', s.firstDay === null ? 'no data yet' : s.firstDay < 120 ? s.firstDay + ' min' : s.firstDay < 2880 ? Math.round(s.firstDay / 60) + ' h' : Math.round(s.firstDay / 1440) + ' days'], ['Accounts that share this', `${s.sharing} of ${users.length}`]])
   rows('useHelped', s.helped.map(item => [item.name, item.n])); rows('useHard', s.hard.map(item => [item.name, item.n])); rows('useWorth', s.worth.map(item => [item.name, item.n])); rows('useAway', s.away.map(item => [item.name, item.n]))
   rows('useErrors', s.errors.length ? s.errors.map(([where, n]) => [where, `${n} ${n === 1 ? 'account' : 'accounts'}`]) : [['Nothing reported', '']])
-  rows('useTexts', s.texts.length ? s.texts.map(item => [item.text, item.at]) : [['Nothing sent yet', '']])
+  rows('useTexts', s.texts.length ? s.texts.map(item => [item.text, item.quote ? item.at + ' · may be quoted' : item.at]) : [['Nothing sent yet', '']])
 }
 return { read, place, logging, start, funnel, summary, showAdmin, get state() { return state }, know: (day, full) => before.set(day, full) }
 })()
