@@ -45,7 +45,7 @@ function figures(rows, span) {
 function patterns(reviews) {
   const weeks = Object.keys(reviews).filter(key => key[0] === 'w').sort((a, b) => a.slice(1) - b.slice(1)).map(key => reviews[key])
   const recent = weeks.slice(-12), count = (list, name) => list.filter(week => week.barriers?.[name]).length
-  const often = Object.keys(barriers).map(name => [name, count(recent, name)]).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
+  const often = Object.keys(barriers).map(name => [name, count(recent, name), recent.map(week => !!week.barriers?.[name])]).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
   const behind = Object.keys(barriers).filter(name => count(weeks, name) >= 3 && weeks.length > BEHIND && !count(weeks.slice(-BEHIND), name))
   return { reviewed: recent.length, often: often.filter(([name]) => !behind.includes(name)), behind }
 }
@@ -62,14 +62,19 @@ function render(facts, reviews, change) {
   el('reviewPeriod').textContent = span.name
   el('reviewEarlier').disabled = span.before[1] < rows[0].day; el('reviewEarlier').onclick = () => again(kind, at + 1)
   el('reviewLater').disabled = at === 0; el('reviewLater').onclick = () => again(kind, at - 1)
+  // This period above the one before, on one scale.
+  const bars = ({ now, before }) => {
+    const rows = before === null ? [['Now', now]] : [['Now', now], ['Before', before]], most = Math.max(...rows.map(([, value]) => value), 0) || 1
+    return `<div class="goal-bar" aria-hidden="true">${rows.map(([name]) => `<span class="goal-name">${name}</span>`).join('')}<div class="goal-plot">${rows.map(([, value]) => `<span class="goal-track"><span style="width:${100 * Math.max(0, value) / most}%"></span></span>`).join('')}</div></div>`
+  }
   el('reviewFigures').innerHTML = days ? list.filter(item => item.now !== null).map(item => {
     const step = item.before === null ? null : Math.round(10 * item.now) / 10 - Math.round(10 * item.before) / 10
-    return `<div><span>${item.name}</span><b>${one(item.now)}${item.unit}</b><small>${step === null ? 'nothing to compare yet' : Math.abs(step) < .05 ? 'as before' : `${step > 0 ? '▲ +' : '▼ −'}${one(Math.abs(step))}${item.unit}`}</small></div>` }).join('') : '<p class="small">No fully logged day in this time.</p>'
+    return `<div><span>${item.name}</span><b>${one(item.now)}${item.unit}</b>${bars(item)}<small>${step === null ? 'nothing to compare yet' : Math.abs(step) < .05 ? 'as before' : `${step > 0 ? '▲ +' : '▼ −'}${one(Math.abs(step))}${item.unit}`}</small></div>` }).join('') : '<p class="small">No fully logged day in this time.</p>'
   el('reviewDays').textContent = `Averages per day from ${days} fully logged ${days === 1 ? 'day' : 'days'}, against the ${kind} before.`
   const { reviewed, often, behind } = patterns(reviews)
   el('reviewPatterns').innerHTML = [
-    ...often.slice(0, 2).map(([name, n]) => `<li><b>${barriers[name]}</b> got in the way in ${n} of the last ${reviewed} weeks reviewed.</li>`),
-    ...behind.map(name => `<li class="behind"><b>${barriers[name]}</b> is behind you: not once in the last ${BEHIND} weeks reviewed.</li>`)].join('')
+    ...often.slice(0, 2).map(([name, n, weeks]) => `<li><i class="review-dots" aria-hidden="true">${weeks.map(hit => `<u${hit ? ' class="hit"' : ''}></u>`).join('')}</i><span><b>${barriers[name]}</b> got in the way in ${n} of the last ${reviewed} weeks reviewed.</span></li>`),
+    ...behind.map(name => `<li class="behind"><span><b>${barriers[name]}</b> is behind you: not once in the last ${BEHIND} weeks reviewed.</span></li>`)].join('')
   const mark = milestone(rows.length)
   el('milestoneText').textContent = mark.next ? `${mark.days} days logged · ${mark.next - mark.days} to the ${mark.next}-day milestone` : `${mark.days} days logged · every milestone reached`
   el('milestoneBar').style.width = 100 * mark.share + '%'
