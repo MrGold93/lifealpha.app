@@ -228,6 +228,9 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .warnings{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}.warnings li{display:grid;gap:3px;padding:12px 14px;border:1px solid #dfb08f;border-left:4px solid #c0602c;border-radius:12px;background:#fdf3ec;color:#4a2a16}.warnings li.calm{border-color:#bcd9c6;border-left-color:#2f7d59;background:#eef7f0;color:#1c4631}.warnings small{opacity:.85}body[data-theme=dark] .warnings li{background:#3c2a20;color:#f6dccb;border-color:#7d523a;border-left-color:#e08a56}body[data-theme=dark] .warnings li.calm{background:#1d3a2a;color:#cfeeda;border-color:#3d6b52;border-left-color:#5bbd88}
 .usual-table{width:100%;border-collapse:collapse;font-size:13px}.usual-table :is(th,td){padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.usual-table th:first-child{text-align:left}.usual-table caption{caption-side:bottom;text-align:left;padding-top:8px;color:var(--muted);font-size:12px}
 .outlook-facts{display:grid;gap:8px;margin:14px 0}.outlook-facts div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:13px}.outlook-facts dt{font-weight:650}.outlook-facts dd{margin:0}@media(max-width:740px){.outlook-facts div{grid-template-columns:1fr;gap:2px}}
+.budget-row{display:grid;grid-template-columns:150px 82px minmax(0,1fr) 58px;gap:12px;align-items:center;padding:4px 0;font-size:13px}.budget-row input{min-height:34px;width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}.budget-row b{text-align:right}
+.budget-bar{position:relative;height:12px;border-radius:8px;background:var(--line)}.budget-bar i{display:block;height:100%;border-radius:8px}.budget-bar u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}.budget-sum{margin:12px 0;font-weight:600}.budget-sum[data-over=true]{color:#b4462a}
+@media(max-width:740px){.budget-row{grid-template-columns:1fr 76px 52px;gap:4px 10px;padding:7px 0}.budget-bar{grid-column:1/-1;grid-row:2}}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -508,6 +511,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p>The Dashboard, Insights and Daily input all use these numbers.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save goals</button><span class="small" id="starStatus" role="status"></span></div>
+    </form>
+    <form class="card" id="budgetForm" aria-labelledby="budgetTitle" novalidate>
+      <div class="heading"><div><h2 id="budgetTitle">Time budget for a week</h2><p id="budgetWeek"></p></div><div class="buttons"><div class="seg"><button type="button" id="budgetNow">This week</button><button type="button" id="budgetLast">Last week</button></div></div></div>
+      <p class="small">Type the hours you plan. The bar is what you spent, the line is your plan. Change the numbers to try out another week.</p>
+      <div id="budgetRows"></div>
+      <p id="budgetSum" class="budget-sum" role="status"></p>
+      <div class="buttons"><button class="btn primary" type="submit" id="budgetSave">Save budget</button><button class="btn" type="button" id="budgetUsual">Start from my last four weeks</button><span class="small" id="budgetStatus" role="status"></span></div>
     </form>
     <div id="goalStreaks"></div>
     <section class="card" aria-labelledby="goalProgressTitle">
@@ -819,6 +829,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="merge.js"></script>
 <script src="balance.js"></script>
 <script src="outlook.js"></script>
+<script src="budget.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -900,6 +911,7 @@ let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
 let balanceWeights=null;   // how much each part of the balance score counts, or null for the usual shares
+let budget={};   // activity code -> planned hours a week
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -973,6 +985,7 @@ try{
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
   balanceWeights=window.lifeBalance.readWeights(stored?.balanceWeights);
+  budget=window.lifeBudget.read(stored?.budget);
   for(const [key,type] of Object.entries(stored?.dayTypes??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
@@ -1024,7 +1037,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,balanceWeights,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,balanceWeights,budget,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -4671,7 +4684,7 @@ function routeView(scroll=true){
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
-  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();$('budgetStatus').textContent='';window.lifeBudget.render(lifeFacts,budget,next=>{budget=next;persistLedger();});}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
@@ -4743,7 +4756,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
