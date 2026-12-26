@@ -256,6 +256,9 @@ body[data-view=standard] :is(#insightRatingDetail,#insightTrend,#dayBefore){disp
 @media print{.help-ask{display:none!important}}
 .stack>*{min-width:0}@media(max-width:1020px){body #weekdayRatings{grid-template-columns:minmax(0,1fr)}#weekdayRatings>*{min-width:0}#weekdayRatings .heading{flex-wrap:wrap}}
 .pg-rank.provisional .rank-badge{opacity:.5;filter:saturate(.55)}.pg-rank-note{display:block;margin-top:3px;color:#fff;font-size:11px;font-weight:650;text-align:center;text-shadow:0 1px 3px #000a}
+.first-week{margin:14px 0 18px;border:2px solid var(--green)}.first-week ol{display:grid;gap:12px;margin:12px 0 0;padding:0;list-style:none}.first-week li>b{display:flex;align-items:center;gap:10px}.first-week li>b>span:first-child{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--line);font-size:13px}.first-week .done>b>span:first-child,.first-week .now>b>span:first-child{background:#215c46;color:#fff}.first-week li>div{display:grid;gap:8px;justify-items:start;margin:8px 0 0 36px}.first-week li:not(.now):not(.done)>b{color:var(--muted)}
+.first-week ul{margin:0;padding-left:18px;display:grid;gap:4px}.first-wishes{display:flex;flex-wrap:wrap;gap:8px}.first-wishes [aria-pressed=true]{background:#215c46;border-color:#215c46;color:#fff}.first-wishes [aria-pressed=true]:before{content:'✓ '}.first-bar{width:min(100%,320px);height:9px;border-radius:9px;background:var(--line);overflow:hidden}.first-bar i{display:block;height:100%;background:#2f7d59}
+#loggingRewardFirst{margin:10px 0 0;font-size:13.5px}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -427,6 +430,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button></div>
     <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates" hidden><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div><button type="button" class="btn" id="openCheckin"></button><button type="button" class="btn" id="openDates" aria-expanded="false" aria-controls="progressDates" aria-label="Choose the day" title="Choose the day"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg><span id="shownDay"></span></button></div>
   </div>
+  <section class="card first-week" id="firstWeek" aria-labelledby="firstWeekTitle" hidden>
+    <div class="heading"><h2 id="firstWeekTitle">Your first week</h2><button type="button" class="btn quiet" id="firstWeekDone">Close</button></div><ol id="firstSteps"></ol>
+  </section>
   <div id="progressContent"></div>
   <aside class="other-device" id="welcomeBack" hidden><span id="welcomeBackText"></span><button type="button" class="btn primary" id="backToday">Log today</button><button type="button" class="btn" id="backFill">Fill open days like usual</button><button type="button" class="btn" id="backUndo" hidden>Undo</button></aside>
   <div class="stack layout-grid" id="dashboardSections">
@@ -911,6 +917,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="quick-log.js"></script>
 <script src="review.js"></script>
 <script src="help-improve.js"></script>
+<script src="first-week.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -997,6 +1004,7 @@ let experiments=[];   // what a person tries out for a while, see experiments.js
 let dayTemplates=[];   // named days to fill in again: {name, codes}
 let reviews={};   // the weekly and monthly review: period -> answers
 let helping=null;   // what this account shares to improve LifeAlpha
+let firstWeekDone=false;   // the first steps are closed for good
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -1091,6 +1099,7 @@ try{
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===2&&
       values.every(value=>value===null||(Number.isInteger(value)&&value>=1&&value<=5)))energy[key]=values;
   }
+  firstWeekDone=stored?.firstWeekDone===true;
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===3&&
@@ -1133,7 +1142,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {version:stateVersion,slots:savedSlots,balanceWeights,budget,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {version:stateVersion,slots:savedSlots,balanceWeights,budget,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -1592,6 +1601,10 @@ function showLoggingReward(day){
   let run=0;
   for(let d=day;throughDay.has(d)||dayOff(d);d--)run+=Number(throughDay.has(d));
   const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
+  // In the first week the message also says what the day shows, before there are enough days for Insights.
+  const early=complete.length<=window.lifeFirstWeek.WEEK&&completeDates.at(-1)===day?window.lifeFirstWeek.insight(firstRows().at(-1),null,progress.sleepGoal()):null;
+  $('loggingRewardFirst').hidden=!early;
+  if(early)$('loggingRewardFirst').textContent=early.lines.slice(0,2).join(' ')+' '+early.next;
   window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
 }
 $('dayType').addEventListener('change',()=>{setDayType(entryDay,$('dayType').value);renderEntry();});
@@ -4284,7 +4297,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
@@ -4325,6 +4338,26 @@ const lifeFacts={
   dayOff:day=>typeof dayTypes!=='undefined'&&Object.hasOwn(dayTypes,day)
 };
 window.startHelp=options=>window.lifeHelp.start({...options,saved:helping,save:persistLedger,fullDays:complete.length});
+function firstRows(){
+  return complete.slice(-2).map(([day])=>{
+    const row=behaviourDay(day),slots=daySlots(day),screens=reportLetters(['2.04','2.05']);
+    let run=0,longestEnd=0;
+    for(let i=0;i<48&&row.longest;i++){run=activities[slots.charCodeAt(i)-65]?.group===groups[0]?run+1:0;if(run*30===row.longest&&!longestEnd)longestEnd=i+1;}
+    return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
+  });
+}
+function renderFirstWeek(){
+  const yesterday=localToday()-1;
+  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),
+    toggleGoal(goal){
+      const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
+      if(at>=0)goals.splice(at,1);else goals.push(goal);
+      persistLedger();renderGoals();renderFirstWeek();
+    },
+    logYesterday(){setEntryDay(yesterday);location.hash='#entry';},
+    finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
+}
+renderFirstWeek();
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
 window.welcome=()=>progress.welcome();
@@ -4923,6 +4956,7 @@ function routeView(scroll=true){
   const current=layoutDestination(),page=viewPages[current];
   for(const id of Object.values(viewPages))$(id).hidden=id!==page;
   $('dashboardView').hidden=Boolean(page);
+  if(!page)renderFirstWeek();
   for(const [id,link] of layoutLinks){
     const activeLink=id===current||(id==='breakdown'&&isDashboard(current));
     link.classList.toggle('current',activeLink);
@@ -5008,7 +5042,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'firstWeekDone']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
