@@ -861,13 +861,24 @@ $('insightDate').addEventListener('change',()=>{
 $('insightRange').addEventListener('change',()=>{insightRange=$('insightRange').value||null;renderInsights();});
 $('insightLatest').addEventListener('click',()=>{insightAsOf=null;insightRange=null;renderInsights();});
 $('exportInsightsPdf').addEventListener('click',()=>window.print());
+// Only the review, on one page: what is filled in, without the choices that were not made. The words get the height they need.
+$('reviewPrint').addEventListener('click',()=>{
+  document.body.classList.add('print-review');
+  for(const area of $('reviewForm').querySelectorAll('textarea')){area.classList.toggle('empty',!area.value.trim());area.style.height='auto';area.style.height=area.scrollHeight+4+'px';}
+  for(const group of $('reviewForm').querySelectorAll('fieldset'))group.classList.toggle('empty',!group.querySelector(':checked'));
+  window.print();
+});
+window.addEventListener('afterprint',()=>{
+  document.body.classList.remove('print-review');
+  for(const node of $('reviewForm').querySelectorAll('textarea,fieldset')){node.classList.remove('empty');node.style.height='';}
+});
 let beforePrint=null;
 // Both printed graphs are canvases, so they are drawn again in the light colours and at the width of the paper.
 window.addEventListener('beforeprint',()=>{
   if($('insightsView').hidden)return;
   beforePrint={theme:document.body.dataset.theme,title:document.title};
   document.body.dataset.theme='original';
-  document.title='LifeAlpha executive summary '+(performanceSpan.name??iso(performanceSpan.end));   // the name of the PDF
+  document.title=document.body.classList.contains('print-review')?'LifeAlpha '+$('reviewPeriod').textContent:'LifeAlpha executive summary '+(performanceSpan.name??iso(performanceSpan.end));   // the name of the PDF
   drawDisciplineCorrelation();drawChart();
 });
 window.addEventListener('afterprint',()=>{
