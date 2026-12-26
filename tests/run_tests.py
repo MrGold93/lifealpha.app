@@ -1530,8 +1530,16 @@ async def test_touch_input(browser):
 
     # With a mouse, dragging opens the list at once, as before.
     p = await new_page(browser, errors); await sign_up(p, "mouse@example.com")
-    await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
-    await p.evaluate("document.querySelector(`.slot[data-slot='4']`).scrollIntoView({block:'center'})"); await p.wait_for_timeout(200)   # with a wide font the slots start below the screen
+    await p.evaluate("location.hash='#entry'"); await p.wait_for_selector(".slot[data-slot='4']")
+    # With a wide font the slots start below the screen. The page scrolls to its own section when it opens, later on a slow machine,
+    # so the slot is brought to the middle until it stays there: a drag that starts while the page moves would miss it.
+    still, last = 0, None
+    for _ in range(100):
+        top = await p.evaluate("(()=>{const n=document.querySelector(`.slot[data-slot='4']`),top=n.getBoundingClientRect().top;n.scrollIntoView({block:'center'});return top})()")
+        still, last = still + 1 if top == last else 0, top
+        if still == 5: break
+        await p.wait_for_timeout(100)
+    check("mouse: the times stand still in the middle of the screen", still == 5, str(top))
     a, b = await p.locator(".slot[data-slot='2']").bounding_box(), await p.locator(".slot[data-slot='5']").bounding_box()
     await p.mouse.move(a["x"] + 20, a["y"] + 9); await p.mouse.down(); await p.mouse.move(b["x"] + 20, b["y"] + 9, steps=5); await p.mouse.up(); await p.wait_for_timeout(200)
     check("mouse: a drag selects a range and opens the list", await p.is_visible("#activityDialog") and "01:00–03:00 · 2 h" in await p.inner_text("#activityRange"), await p.inner_text("#activityRange"))
