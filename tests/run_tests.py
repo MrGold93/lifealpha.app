@@ -100,6 +100,15 @@ async def profile_days(p):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
     return await p.inner_text("#profileDays")
 
+async def fill_days(p, js, wait=1500):
+    """Fills the account with days: js is a function that gets how many days ago and returns the 48 letters, or more of the state to save."""
+    await p.evaluate("""([body])=>{const make=eval('('+body+')'),k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots={};for(let i=500;i>=0;i--){const day=make(i,t-i);if(typeof day==='string')s.slots[t-i]=day;}Object.assign(s,make.state?.(t)??{});s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", [js])
+    await p.reload(); await p.wait_for_timeout(wait); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+async def go_to(p, page):
+    await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(500)
+
 # ---------- tests ----------
 async def test_accounts(browser):
     errors = []; p = await new_page(browser, errors)
@@ -1773,6 +1782,28 @@ async def test_two_devices(browser):
     check("two devices: imported days, discipline, goals and settings merge", merged["five"] == "BBA" and merged["focus"] == [4, None, 8] and merged["goals"] == [2, 3] and merged["checked"] == [1, 2, 3, 4] and merged["xp"] == [0, 9] and merged["names"] == {"x": "X", "y": "Y"}, str(merged))
     check("no page errors (two devices)", not errors, "; ".join(errors))
 
+async def test_balance(browser):
+    """The balance score rewards reached goals only: sleeping less or working more never raises it, and the daily rating stays."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "balance@example.com")
+    async def score(sleep, work):
+        await fill_days(p, "i=>i&&i<30?'N'.repeat(%d)+'C'.repeat(%d)+'DBEGG'+'K'.repeat(6)+'O'.repeat(%d):null" % (2 * sleep, 2 * work, 48 - 2 * sleep - 2 * work - 11))
+        await go_to(p, "#insights"); return int(await p.inner_text(".balance-number strong")), await p.inner_text("#balanceScore")
+    normal, short, none = await score(8, 8), await score(6, 10), await score(4, 12)
+    check("balance: less sleep and more work lower it", normal[0] > short[0] > none[0], str((normal, short, none)))
+    await go_to(p, "#ratings"); check("balance: the daily rating keeps its formula", "131.3%" in await p.inner_text("#ratingTable tbody"), (await p.inner_text("#ratingTable tbody"))[:200])
+    # The numbers by hand: sleep 4 of 8 h, or as the goal says.
+    sums = await p.evaluate("""()=>{const row=day=>({day,work:4,sleep:6,learning:.5,reading:.5,family:1,sport:1,discipline:100}),facts={goal:k=>({workCreation:56,learning:7,reading:7,family:14,sport:7}[k]),sleepGoal:()=>8,disciplineGoal:()=>200,energy:()=>null,result:()=>null,dayOff:()=>false};
+      const rows=[1,2,3,4,5,6,7].map(row),w=lifeBalance.week(facts,rows,7);return [w,lifeBalance.total(w,null),lifeBalance.total(w,{execution:0,discipline:0,recovery:1,development:0,family:0,physical:0}),lifeBalance.week(facts,rows.slice(0,3),7)]}""")
+    check("balance: equals the sum by hand", sums[0] == {"execution": .5, "discipline": .5, "recovery": .75, "development": .5, "family": .5, "physical": 1} and abs(sums[1] - 60) < 1e-9 and abs(sums[2] - 75) < 1e-9 and sums[3] is None, str(sums))
+    await go_to(p, "#insights"); await p.click(".balance-more summary")
+    for key in ("execution", "discipline", "development", "family", "physical"): await p.fill(f"[data-weight={key}]", "0")
+    await p.click("#balanceForm [type=submit]"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#insights")
+    check("balance: own weights are kept", int(await p.inner_text(".balance-number strong")) < 70 and await p.input_value("[data-weight=execution]") == "0", await p.inner_text("#balanceScore"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the balance score fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (balance)", not errors, "; ".join(errors))
+
+
 def language_files():
     """Every language file is complete in itself: each part of a text is used, and each choice of words has all its forms."""
     source = (ROOT / "languages.js").read_text(encoding="utf-8")
@@ -2109,7 +2140,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
