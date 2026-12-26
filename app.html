@@ -550,7 +550,8 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn primary" type="submit">Save goal</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div>
     </form>
     <form class="card" id="starForm" aria-labelledby="starTitle">
-      <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p>The Dashboard, Insights and Daily input all use these numbers.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
+      <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p id="goalWeekDates"></p></div><div class="buttons"><div class="seg"><button type="button" data-week="0">This week</button><button type="button" data-week="-1">Last week</button></div><a class="btn" href="#goalBalance">See the graph</a></div></div>
+      <div id="goalBudget"></div>
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save goals</button><span class="small" id="starStatus" role="status"></span></div>
     </form>
@@ -904,6 +905,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
 <script src="balance.js"></script>
+<script src="budget.js"></script>
 <script src="experiments.js"></script>
 <script src="quick-log.js"></script>
 <script src="review.js"></script>
@@ -4314,7 +4316,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
