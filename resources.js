@@ -4,7 +4,8 @@
 // Every Amazon link then carries it and the page shows the disclosure that Amazon requires.
 // Other programmes, such as Coursera's, are in resource-library.js with the rest of the lists.
 const affiliate = { amazonStore: 'https://www.amazon.com', amazonTag: '' }
-const { programmes, recommendedBy, fields: moreFields, time: timeItems } = window.resourceLibrary
+// That file is large, so the app fetches it when the tab opens for the first time; addResourceLibrary then adds its lists.
+let programmes = [], recommendedBy = () => []
 // Where a link goes: its affiliate address once that programme is joined, else the plain one.
 function outgoing(address) {
   const host = new URL(address).hostname
@@ -146,15 +147,6 @@ const resourceFields = {
     courses: [['Google Project Management Certificate', 'Coursera', 'Plan, run and close projects.', coursera('Google Project Management')],
       ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
   }
-}
-for (const [key, more] of Object.entries(moreFields)) {
-  const field = Object.assign(resourceFields[key], { certs: more.certs, tools: more.tools, news: more.news })
-  field.courses.push(...more.courses)
-  field.books.push(...more.books)
-  field.products.push(...more.products)
-  for (const list of ['books', 'products', 'tools']) field[list] = [...field[list], ...timeItems[list].filter(([name]) => !field[list].some(item => item[0] === name))]
-  // Books that someone well known recommends come first.
-  field.books.sort((a, b) => !!recommendedBy(b[0]).length - !!recommendedBy(a[0]).length)
 }
 // Front covers come from Open Library (openlibrary.org/dev/docs/api/covers): book title -> cover number.
 // A book without one, or whose picture does not load, shows a plain cover with its title and author.
@@ -369,10 +361,30 @@ function finished(items, end = Infinity) {
 }
 const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
 // The items recommended on this page. One that a person typed in gets the same spelling.
-const recommended = new Map([...Object.values(resourceFields).flatMap(field => [
-  ...Object.entries({ books: 'book', courses: 'course', certs: 'cert', tools: 'tool', news: 'news' }).flatMap(([list, kind]) => field[list].map(([name, by]) => ({ kind, name, by }))),
-  ...field.products.map(([name]) => ({ kind: 'product', name, by: '' }))]),
-  ...Object.entries({ book: goalBooks, podcast: goalPodcasts, film: goalFilms, course: goalCourses }).flatMap(([kind, picks]) => Object.values(picks).map(([name, by]) => ({ kind, name, by })))].map(item => [itemKey(item), item]))
+const recommended = new Map()
+function noteRecommended() {
+  const items = [...Object.values(resourceFields).flatMap(field => [
+    ...Object.entries({ books: 'book', courses: 'course', certs: 'cert', tools: 'tool', news: 'news' }).flatMap(([list, kind]) => (field[list] ?? []).map(([name, by]) => ({ kind, name, by }))),
+    ...field.products.map(([name]) => ({ kind: 'product', name, by: '' }))]),
+    ...Object.entries({ book: goalBooks, podcast: goalPodcasts, film: goalFilms, course: goalCourses }).flatMap(([kind, picks]) => Object.values(picks).map(([name, by]) => ({ kind, name, by })))]
+  for (const item of items) recommended.set(itemKey(item), item)
+}
+// Adds the larger part of the lists, once.
+function addResourceLibrary({ fields, time: timeItems, ...library }) {
+  ({ programmes, recommendedBy } = library)
+  for (const [key, more] of Object.entries(fields)) {
+    const field = Object.assign(resourceFields[key], { certs: more.certs, tools: more.tools, news: more.news })
+    field.courses.push(...more.courses)
+    field.books.push(...more.books)
+    field.products.push(...more.products)
+    for (const list of ['books', 'products', 'tools']) field[list] = [...field[list], ...timeItems[list].filter(([name]) => !field[list].some(item => item[0] === name))]
+    // Books that someone well known recommends come first.
+    field.books.sort((a, b) => !!recommendedBy(b[0]).length - !!recommendedBy(a[0]).length)
+  }
+  noteRecommended()
+}
+if (window.resourceLibrary) addResourceLibrary(window.resourceLibrary)
+else noteRecommended()
 // Items from a saved account or from another person's account: anything unexpected is dropped.
 function readItems(saved) {
   const items = new Map()
@@ -486,6 +498,7 @@ function myList(library, fieldName, save, today) {
 }
 
 window.lifeAlphaResources = {
+  addLibrary: addResourceLibrary,
   kinds, itemKey, readItems, finished,
   // For the Admin page: every programme, how many recommendations it covers, and if its links are set up.
   programmes() {
