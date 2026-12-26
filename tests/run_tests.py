@@ -2726,7 +2726,7 @@ async def test_headers(browser):
     for page in ("breakdown", "insights", "goals", "entry", "resources", "profile"): await go_to(p, "#" + page)
     await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1500); await go_to(p, "#insights")
     # Without the headers of a server, the pages themselves carry the same policy.
-    own = [re.search(r'Content-Security-Policy" content="([^"]*)"', (ROOT / n).read_text(encoding="utf-8")).group(1) for n in ("index.html", "app.html", "admin.html", "privacy.html", "tools.html")]
+    own = [re.search(r'Content-Security-Policy" content="([^"]*)"', (ROOT / n).read_text(encoding="utf-8")).group(1) for n in sorted(x.name for x in ROOT.glob("*.html"))]
     check("headers: every page carries the policy of the server", all(o + "; frame-ancestors 'none'" == sent["Content-Security-Policy"] for o in own))
     ran = await p.evaluate("""()=>new Promise(done=>{const s=document.createElement('script');s.src='https://evil.example/x.js';s.onload=()=>done('ran');s.onerror=()=>done('blocked');document.addEventListener('securitypolicyviolation',e=>done('policy '+e.effectiveDirective),{once:true});document.head.append(s)})""")
     check("headers: code from another address is refused", ran.startswith("policy script-src"), ran); blocked[:] = [b for b in blocked if "evil.example" not in b]
