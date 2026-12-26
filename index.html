@@ -71,7 +71,7 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .xp-bar{height:7px;margin:7px 0 12px;border-radius:7px;overflow:hidden;background:#0b1c1880}.xp-bar i{display:block;width:41%;height:100%;border-radius:7px;background:#ffdc91}
 #homeCharacter{position:absolute;right:0;bottom:0;width:62%;height:94%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 #homeRank{position:absolute;z-index:1;top:20px;right:22px;width:112px;filter:drop-shadow(0 4px 8px #0007)}.rank-badge{display:block;width:100%;height:auto}
-/* The score card, as below the star graph on the Dashboard. */
+/* The score card, as in the character card on the Dashboard. */
 .pg-overall{display:flex;align-items:center;gap:18px;width:min(100%,370px);margin:10px auto 0;padding:14px 20px;border-radius:16px;color:#20262b;background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}
 .pg-overall.gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}
 .pg-overall.bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}
@@ -80,6 +80,7 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .pg-ovr strong{display:block;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .pg-ovr small{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .pg-ovr-stats{display:flex;gap:18px;margin-top:8px}.pg-ovr-stats strong{font-size:19px}
+.scene-text .pg-overall{gap:10px;padding:12px;margin:4px 0 14px}.scene-text .pg-ovr{padding-right:10px}.scene-text .pg-ovr strong{font-size:38px}.scene-text .pg-ovr-stats{gap:10px}.scene-text .pg-ovr-stats strong{font-size:16px}.scene-text .pg-overall small{font-size:10px}
 #homeCharacter:focus-visible{outline:3px solid #ffdc91;outline-offset:-4px}
 .balance{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}.balance h3{font-size:18px}.balance .tag{color:#855a10}.balance p{margin-top:4px;color:var(--muted);font-size:14px}
 #homeStar{margin:auto 0}#homeStar svg{display:block;width:100%;overflow:visible}#homeStar text{fill:var(--ink);font-size:13px}#homeStar circle{fill:#855a10}
@@ -182,16 +183,17 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   <section class="showcase" id="showcase">
     <div class="wrap">
       <h2>Level up your character. Keep your life in balance.</h2>
-      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The star graph shows how close you are to each goal, and the score below it sums up your daily ratings.</p>
+      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The star graph shows how close you are to each goal, and the score on your card sums up your daily ratings.</p>
       <div class="showcase-grid">
         <div class="scene"><div class="scene-art"></div>
           <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
             <div class="xp"><b>22,960 XP</b><small>30,000 XP</small></div><div class="xp-bar"><i></i></div>
+            <div id="homeOverall"></div>
             <p>Click to salute. Drag to turn.</p></div>
           <canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas>
           <div id="homeRank"></div>
         </div>
-        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div><div id="homeOverall"></div></div>
+        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
       </div>
       <div class="balance ratings">
         <div class="head"><div><span class="tag">Example · Last 90 days</span><h3>Daily rating</h3><p>Every fully logged day gets a score from how you spent it. The line shows whether you are improving.</p></div>
