@@ -33,7 +33,7 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-hero{position:relative;isolation:isolate;overflow:hidden;min-height:250px;padding:26px 30px;border-radius:var(--radius);background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
 :is(.pg-slot,#progressContent) .pg-hero small,.pg-hero p{color:#d6e8df}
 .pg-hero h2{margin:5px 0 12px;font:400 36px Georgia,serif}.pg-hero p{font-size:13px}
-.pg-rank{position:absolute;z-index:2;top:20px;right:22px;width:112px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 8px #0007)}.pg-rank:hover{transform:scale(1.05)}.rank-badge{display:block;width:100%;height:auto}
+.pg-rank{position:absolute;z-index:2;top:38px;right:38px;width:96px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 8px #0007)}.pg-rank:hover{transform:scale(1.05)}.rank-badge{display:block;width:100%;height:auto}
 .pg-ranks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}.pg-ranks>div{padding:4px;border-radius:8px}.pg-ranks .current{outline:3px solid var(--pg-fill)}
 .pg-share{min-height:36px;padding:6px 16px;border:1px solid #ffffff59;border-radius:9px;background:#ffffff1f;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.pg-share:hover{background:#ffffff38}
 .pg-hero-text{width:55%}.pg-hero .pg-actions{margin-top:12px}
@@ -49,15 +49,21 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-tag{color:#ffdc91;font-size:12px;font-weight:650}
 .pg-link{padding:0;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .pg-art,.pg-art::before,.pg-art::after{position:absolute;inset:0;z-index:-1;content:""}
-.pg-art{background:radial-gradient(circle at 81% 46%,#ffdf9e 0 42px,#ffe0a32b 43px,transparent 125px);mask-image:linear-gradient(to right,transparent 35%,#000 68%)}
+.pg-art{mask-image:linear-gradient(to right,transparent 35%,#000 68%)}
 .pg-art::before{background:#327165;clip-path:polygon(25% 100%,61% 40%,66% 55%,71% 21%,79% 63%,88% 40%,92% 48%,100% 12%,100% 100%)}
 .pg-art::after{background:linear-gradient(140deg,#318573,#0e302b);clip-path:polygon(36% 100%,60% 48%,68% 69%,75% 47%,83% 75%,93% 36%,100% 58%,100% 100%)}
 /* The character, and below it the plate with the daily rating. */
 .pg-figure{position:absolute;right:3%;top:0;bottom:0;width:40%;display:flex;flex-direction:column;container-type:inline-size}
-.pg-hero:has(.pg-overall){display:flex;align-items:center;min-height:400px}.pg-hero:has(.pg-overall) .pg-figure{top:12px;bottom:20px}
+.pg-hero:has(.pg-overall){display:flex;align-items:center;min-height:460px}.pg-hero .pg-figure{top:20px;bottom:20px;right:20px;gap:10px}
+/* The character in the frame of the picture to share: dark, in the metal of the 90-day score. The metals are those of share.js. */
+.portrait{--shade:#27302c;--metal:#5f6f67;--light:#a3b3ab;--shine:#eef4f1;position:relative;flex:1;min-height:0;display:flex;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--metal) 46%,#070809),color-mix(in srgb,var(--shade) 55%,#070809) 38%,#070809 82%);box-shadow:0 10px 26px #0006}
+.portrait.gold{--shade:#4a3209;--metal:#a87a22;--light:#e3bd5b;--shine:#fff2c2}.portrait.silver{--shade:#3b4249;--metal:#8b96a0;--light:#cdd5da;--shine:#fff}.portrait.bronze{--shade:#42210f;--metal:#9a5a34;--light:#d99a6c;--shine:#ffe2ca}
+.portrait::after{content:"";position:absolute;inset:8px;padding:1px;border-radius:8px;background:linear-gradient(135deg,var(--shine),var(--metal) 22%,var(--light) 45%,var(--shine) 55%,var(--metal) 76%,var(--light));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.dial{position:absolute;inset:12px 9px 9px;width:calc(100% - 18px);height:calc(100% - 21px);fill:none;stroke:var(--light);stroke-width:1.5;mask-image:linear-gradient(#000 58%,transparent 72%)}.dial g{opacity:.16}.dial path{stroke:var(--shine);stroke-width:2.6}.dial .off{stroke:var(--metal);opacity:.55}
+.portrait canvas{position:relative;margin:12px 9px 9px;width:calc(100% - 18px)!important;filter:drop-shadow(0 0 1px var(--light)) drop-shadow(0 0 12px var(--metal))!important;mask-image:linear-gradient(#000 80%,transparent)}
 /* In a narrow card the rank is above the character and not beside it. */
 .pg-slot[data-part=level],#progressContent,#summaryCharacter{container-type:inline-size}
-@media(min-width:621px){@container(max-width:790px){.pg-hero:has(.pg-overall){min-height:450px}.pg-hero:has(.pg-overall) .pg-figure{top:88px;right:2%;width:46%}.pg-hero:has(.pg-overall) .pg-hero-text{width:51%}}}
+@media(min-width:621px){@container(max-width:860px){.pg-rank{top:20px;right:20px}.pg-hero{min-height:360px}.pg-hero:has(.pg-overall){min-height:480px}.pg-hero .pg-figure{top:92px;width:44%}.pg-hero:has(.pg-overall) .pg-hero-text{width:51%}}}
 #pgExplorer,#summaryCharacter canvas{flex:1;width:100%;min-height:0;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 
 /* Streaks: one line each */
@@ -113,8 +119,8 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 @media(max-width:860px){.pg-streak{grid-template-columns:minmax(0,1fr) auto}.pg-streak-days{grid-row:2;grid-column:1/-1}.pg-streak-days i{height:10px}.pg-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
   .pg-rank{top:42px;right:18px;width:82px}.pg-hero{padding:18px 18px 0}.pg-hero-text{width:100%}.pg-art{opacity:.35}
-  .pg-hero:has(.pg-overall){display:block;padding-bottom:18px}.pg-figure,.pg-hero:has(.pg-overall) .pg-figure{position:relative;inset:auto;width:100%;margin-top:8px}
-  #pgExplorer,#summaryCharacter canvas{flex:none;height:200px}
+  .pg-hero:has(.pg-overall){display:block}.pg-hero{padding-bottom:18px}.pg-hero .pg-figure{position:relative;inset:auto;width:100%;margin-top:14px}
+  #pgExplorer,#summaryCharacter canvas{flex:none;height:260px}
   .pg-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
   #pgWeekly :is(th,td){padding:8px 4px;font-size:12px;white-space:normal}
 }
