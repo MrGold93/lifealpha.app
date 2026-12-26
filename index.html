@@ -48,9 +48,9 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 #features,#report{padding-top:8px}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
 .shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
-.report-grid{display:grid;gap:26px;margin-top:28px}.report-grid .shot:last-child{max-width:680px}.report-grid figcaption{color:var(--ink);font-weight:600;font-size:15px}
+.report-grid{display:grid;grid-template-columns:1.6fr 1fr;align-items:start;gap:26px 16px;margin-top:28px}.report-grid figcaption{color:var(--ink);font-weight:600;font-size:15px}
 .report-links{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.report-links a{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;font-size:14px;text-decoration:none}.report-links a:hover{background:#eef5ee}.report-links .ico{display:flex;color:var(--green)}.report-links svg{width:22px}
-@media(max-width:900px){.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-links{grid-template-columns:1fr}}
+@media(max-width:900px){.report-grid{grid-template-columns:1fr}.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-links{grid-template-columns:1fr}}
 /* The character, the star graph and the daily ratings, with example data. figures.js draws the first two. */
 .showcase{padding:8px 0 56px}.showcase .wrap>p{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}
 .showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
