@@ -5123,7 +5123,7 @@ async function start(user) {
     if (be.demo) record.state = (await import('./demo.js')).exampleState();
     // Whoever used the app in this browser before accounts existed keeps their own look: it is taken over below.
     const usedBefore = (() => { try { return ['time-ledger-state-v2', 'time-ledger-layout-v1'].some(key => localStorage.getItem(key)); } catch { return false; } })();
-    if (!usedBefore) {
+    if (be.demo || !usedBefore) {
       const { state, layout } = window.startingSetup.apply(JSON.parse(record.state), setup);
       record.state = JSON.stringify(state); record.layout = JSON.stringify(layout);
     }
@@ -5271,7 +5271,8 @@ async function start(user) {
   } catch (error) { console.warn('Could not bring over old catalogue settings', error); }
 
   // Layout (tab order, names, widths, theme): the newest copy wins; the older single-user copy is brought over once.
-  if (!be.demo) try {
+  if (be.demo) try { localStorage.setItem('time-ledger-layout-v1:' + user.uid, record.layout); } catch (error) { console.warn('Could not use the layout', error); }
+  else try {
     const legacyLayout = localStorage.getItem('time-ledger-layout-v1');
     if (!record.layout && legacyLayout) { record.layout = legacyLayout; await be.saveLedger(user.uid, { layout: legacyLayout }); }
     if (legacyLayout) localStorage.removeItem('time-ledger-layout-v1');
