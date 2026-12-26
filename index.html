@@ -56,15 +56,21 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
 .scene{position:relative;isolation:isolate;overflow:hidden;min-height:400px;padding:28px 30px;border-radius:22px;background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
 .scene-art,.scene-art::before,.scene-art::after{position:absolute;inset:0;z-index:-1;content:""}
-.scene-art{background:radial-gradient(circle at 81% 40%,#ffdf9e 0 42px,#ffe0a32b 43px,transparent 125px);mask-image:linear-gradient(to right,transparent 25%,#000 62%)}
+.scene-art{mask-image:linear-gradient(to right,transparent 25%,#000 62%)}
 .scene-art::before{background:#327165;clip-path:polygon(25% 100%,61% 40%,66% 55%,71% 21%,79% 63%,88% 40%,92% 48%,100% 12%,100% 100%)}
 .scene-art::after{background:linear-gradient(140deg,#318573,#0e302b);clip-path:polygon(36% 100%,60% 48%,68% 69%,75% 47%,83% 75%,93% 36%,100% 58%,100% 100%)}
 .scene-text{width:42%}.scene h3{margin:4px 0 12px;font:400 38px Georgia,serif}.scene p{color:#d6e8df;font-size:14px}.scene small{color:#d6e8df;font-size:12px}
 .tag{color:#ffdc91;font-size:12px;font-weight:650}.scene .xp{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .xp-bar{height:7px;margin:7px 0 12px;border-radius:7px;overflow:hidden;background:#0b1c1880}.xp-bar i{display:block;width:41%;height:100%;border-radius:7px;background:#ffdc91}
-.scene-figure{position:absolute;right:16px;top:16px;bottom:20px;width:54%;display:flex;flex-direction:column}
+.scene-figure{position:absolute;right:20px;top:20px;bottom:20px;width:54%;display:flex;flex-direction:column;gap:10px}
 #homeCharacter{flex:1;width:100%;min-height:0;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
-#homeRank{position:absolute;z-index:1;top:20px;right:22px;width:112px;filter:drop-shadow(0 4px 8px #0007)}.rank-badge{display:block;width:100%;height:auto}
+#homeRank{position:absolute;z-index:1;top:36px;right:36px;width:88px;filter:drop-shadow(0 4px 8px #0007)}.rank-badge{display:block;width:100%;height:auto}
+/* The character in the frame of the picture to share: dark, in the metal of the 90-day score. The metals are those of share.js. */
+.portrait{--shade:#27302c;--metal:#5f6f67;--light:#a3b3ab;--shine:#eef4f1;position:relative;flex:1;min-height:0;display:flex;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--metal) 46%,#070809),color-mix(in srgb,var(--shade) 55%,#070809) 38%,#070809 82%);box-shadow:0 10px 26px #0006}
+.portrait.gold{--shade:#4a3209;--metal:#a87a22;--light:#e3bd5b;--shine:#fff2c2}.portrait.silver{--shade:#3b4249;--metal:#8b96a0;--light:#cdd5da;--shine:#fff}.portrait.bronze{--shade:#42210f;--metal:#9a5a34;--light:#d99a6c;--shine:#ffe2ca}
+.portrait::after{content:"";position:absolute;inset:8px;padding:1px;border-radius:8px;background:linear-gradient(135deg,var(--shine),var(--metal) 22%,var(--light) 45%,var(--shine) 55%,var(--metal) 76%,var(--light));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.dial{position:absolute;inset:12px 9px 9px;width:calc(100% - 18px);height:calc(100% - 21px);fill:none;stroke:var(--light);stroke-width:1.5;mask-image:linear-gradient(#000 58%,transparent 72%)}.dial g{opacity:.16}.dial path{stroke:var(--shine);stroke-width:2.6}.dial .off{stroke:var(--metal);opacity:.55}
+.portrait canvas{position:relative;margin:12px 9px 9px;width:calc(100% - 18px)!important;filter:drop-shadow(0 0 1px var(--light)) drop-shadow(0 0 12px var(--metal))!important;mask-image:linear-gradient(#000 80%,transparent)}
 /* The score card, as in the character card on the Dashboard. */
 .pg-overall{display:flex;align-items:center;gap:18px;width:min(100%,370px);margin:10px auto 0;padding:14px 20px;border-radius:16px;color:#20262b;background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}
 .pg-overall.gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}
@@ -176,7 +182,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
           <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
             <div class="xp"><b>22,960 XP</b><small>30,000 XP</small></div><div class="xp-bar"><i></i></div>
             <p>Click to salute. Drag to turn.</p></div>
-          <div class="scene-figure"><canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas><div id="homeOverall"></div></div>
+          <div class="scene-figure"><div class="portrait" id="homePortrait"><canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas></div><div id="homeOverall"></div></div>
           <div id="homeRank"></div>
         </div>
         <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
@@ -269,8 +275,10 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   const {rank}=lifeRanks.measure(new Map(ratings.map((v,day)=>[day,{logged:48,score:v}])),ratings.length-1,lifeRanks.defaults);
   document.getElementById('homeRank').innerHTML=lifeRanks.badge(rank);
   document.getElementById('homeRank').title=lifeRanks.ranks[rank-1].name;
+  const tier=score>=75?'gold':score>=60?'silver':'bronze',frame=document.getElementById('homePortrait');
+  frame.classList.add(tier);frame.insertAdjacentHTML('afterbegin',figures.dial(.41));
   const stat=(label,value)=>`<div><strong>${value}</strong><small>${label}</small></div>`;
-  document.getElementById('homeOverall').innerHTML=`<div class="pg-overall ${score>=75?'gold':score>=60?'silver':'bronze'}"><div class="pg-ovr"><strong>${score}</strong><small>Overall</small></div>
+  document.getElementById('homeOverall').innerHTML=`<div class="pg-overall ${tier}"><div class="pg-ovr"><strong>${score}</strong><small>Overall</small></div>
     <div><b>Daily rating</b><small>90-day average</small><div class="pg-ovr-stats">${stat('Today',ratings.at(-1))}${stat('7 days',Math.round(average.at(-1)))}${stat('Best day',Math.max(...shown))}</div></div></div>`;
 })();
 </script>

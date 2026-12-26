@@ -184,7 +184,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
   body:has(#insightsView:not([hidden])) main{padding:0!important;max-width:none!important}
   #insightsView{--ink:#17231e;--muted:#41534a;--line:#cbd6cf;--card:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-size:12px}
   #insightsView :is(.summary-tools,.buttons,#resetTrend,.week-numbers){display:none!important}
-  #insightsView .pg-hero{min-height:0;padding:16px 20px;margin-bottom:10px;break-inside:avoid}#insightsView .summary-head h1{font-size:19px}#insightsView .pg-hero :is(.pg-actions,.pg-link){display:none}
+  #insightsView .portrait{display:none}#insightsView .pg-hero{min-height:0;padding:16px 20px;margin-bottom:10px;break-inside:avoid}#insightsView .summary-head h1{font-size:19px}#insightsView .pg-hero :is(.pg-actions,.pg-link){display:none}
   #insightsView .exec-report{display:block}#insightsView .exec-block{padding:10px 12px;margin-bottom:10px;border-radius:10px}
   #insightsView :is(.exec-block:not(#insightRatingDetail),.card,.exec-tile,.exec-cell,.exec-okr){break-inside:avoid}
   #insightsView h2{break-after:avoid;margin-bottom:8px}
@@ -649,7 +649,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="habit-row"><label>An early start for me is before <select id="earlyStart"></select></label></div>
       <p class="small">For the Early advantage medal. Change it when you work other hours.</p>
       <div class="habit-row"><button class="btn" type="button" id="shareCard">Share your profile</button></div>
-      <p class="small">A picture for social media with your character, rank, level, XP and 90-day score. Never what you did.</p>
+      <p class="small">A picture for social media with your character, rank, level and 90-day score. Never what you did.</p>
     </section>
     <section class="card" id="importCard">
       <h2>Import data</h2><p class="small">Bring in a LifeAlpha backup (.json) or an older LifeAlpha page (.html, locked or not). This replaces the data in your account.</p>

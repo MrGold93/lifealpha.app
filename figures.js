@@ -390,5 +390,13 @@ function starGraph(axes) {
   <polygon points="${scores.map((s, i) => point(i, s * 120).join(',')).join(' ')}" class="pg-shape"/>
   ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"><title>${escapeText(tip(i))}</title></circle>` }).join('')}</svg>`
 }
-return { uniforms, characters, tones, hairstyles, hairOf, mountCharacter, starGraph }
+// The frame of the character, as on the picture to share (share.js): the dial of a watch, whose bezel fills up on the way to the
+// next level. In the coordinates of the character's canvas, so that both stay together in every size. The colours are in the CSS.
+function dial(progress) {
+  const x = 360, y = 252, r = 235, at = (a, d) => (x + Math.sin(a) * d).toFixed(1) + ' ' + (y - Math.cos(a) * d).toFixed(1), marks = { on: '', off: '' }
+  for (let i = 0; i < 120; i++) marks[i / 120 <= progress ? 'on' : 'off'] += 'M' + at(i * Math.PI / 60, r - (i % 10 ? 7 : 12)) + 'L' + at(i * Math.PI / 60, r)
+  const rings = Array.from({ length: 24 }, (_, i) => { const [cx, cy] = at(i * Math.PI / 12, 108).split(' '); return `<circle cx="${cx}" cy="${cy}" r="109"/>` }).join('')
+  return `<svg class="dial" viewBox="0 0 720 580" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g>${rings}</g><circle cx="${x}" cy="${y}" r="217"/><path class="off" d="${marks.off}"/><path d="${marks.on}"/></svg>`
+}
+return { uniforms, characters, tones, hairstyles, hairOf, mountCharacter, starGraph, dial }
 })()

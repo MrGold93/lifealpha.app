@@ -1,4 +1,4 @@
-// A picture of one's profile to share: the character, the rank, level and XP, and the 90-day score.
+// A picture of one's profile to share: the character, the rank, the level and the 90-day score.
 // It is drawn on the device and sent nowhere. The person sees it first, and shares or saves it.
 window.lifeShare = (() => {
 'use strict'
@@ -40,7 +40,7 @@ function grain(ctx, x, y, w, h, strength) {
   ctx.restore()
 }
 
-// data: { character: { look, pins } or null, score, tier, silver and gold (the scores that earn them), days, streak, rank, provisional, level, xp, xpLeft, progress }. In plain mode only score, days and streak.
+// data: { character: { look, pins } or null, score, tier, silver and gold (the scores that earn them), days, streak, rank, provisional, level, progress }. In plain mode only score, days and streak.
 // The score alone decides the metal.
 async function draw(shape, data, name) {
   await loadFonts()
@@ -96,7 +96,7 @@ async function draw(shape, data, name) {
     ctx.drawImage(halo, 0, 0); ctx.drawImage(figure, at, top, w, h)
   }
   const score = data.score === null ? '' : String(data.score), rankName = window.lifeRanks.ranks[data.rank - 1]?.name
-  const xp = plain ? '' : `${number(data.xp)} XP`, days = `${number(data.days)} days logged`, run = `${number(data.streak)} days in a row at best`
+  const days = `${number(data.days)} days logged`, run = `${number(data.streak)} days in a row at best`
   await portrait()
   return canvas
 
@@ -139,16 +139,15 @@ async function draw(shape, data, name) {
       if (score) { text(score, W / 2, foot - 36 * s, 140 * s, mid, { font: serif, colour: foil }); label('90-day score', W / 2, foot + 14 * s, 21 * s, mid, light) }
       if (data.rank) { await badge(pad + side / 2, foot - 128 * s, 168 * s); label(rankName, pad + side / 2, foot + 14 * s, 21 * s, side - 8, ivory, { gap: .12 }); if (data.provisional) label('Provisional', pad + side / 2, foot + 50 * s, 16 * s, side - 8, quiet, { gap: .12 }) }
       const c = score ? W - pad - side / 2 : W / 2   // alone, it stands in the middle
-      label('Level', c, foot - 108 * s, 21 * s, side - 8, light); text(String(data.level), c, foot - 24 * s, 84 * s, side, { font: serif }); text(xp, c, foot + 14 * s, 25 * s, side - 8, { gap: .04 })
+      text(String(data.level), c, foot - 36 * s, 112 * s, side, { font: serif }); label('Level', c, foot + 14 * s, 21 * s, side - 8, light)
     }
     label(plain ? 'lifealpha.app' : days, plain ? W / 2 : pad, shape === 'story' ? 1640 : 1276, 18, w * .56, quiet, { align: plain ? 'center' : 'left', gap: .14 }); if (!plain) label('lifealpha.app', W - pad, shape === 'story' ? 1640 : 1276, 18, w * .4, light, { align: 'right', gap: .14 })
   }
-  // Rank, level and XP beside each other, for the wide picture.
+  // Rank and level beside each other, for the wide picture.
   async function results(x, y, w, s) {
-    const part = w / 3
+    const part = w / 2
     if (data.rank) { await badge(x + part / 2, y, 130 * s); label(rankName, x + part / 2, y + 104 * s, 21 * s, part - 14, ivory, { gap: .1 }); if (data.provisional) label('Provisional', x + part / 2, y + 130 * s, 16 * s, part - 14, quiet, { gap: .1 }) }
     text(String(data.level), x + part * 1.5, y + 66 * s, 78 * s, part, { font: serif }); label('Level', x + part * 1.5, y + 104 * s, 21 * s, part - 14, light)
-    text(number(data.xp), x + part * 2.5, y + 62 * s, 46 * s, part - 14, { font: serif }); label('XP', x + part * 2.5, y + 104 * s, 21 * s, part - 14, light)
   }
 
 }
@@ -172,7 +171,7 @@ function update() {
 }
 function open(data) {
   shown = data
-  el('shareNote').textContent = data.score === null ? 'Log one full day to get your 90-day score.' : data.character ? 'Shows your character with its medals, rank, level, XP and 90-day score. Never what you did.' : 'Shows your 90-day score, full days and longest streak. Never what you did.'
+  el('shareNote').textContent = data.score === null ? 'Log one full day to get your 90-day score.' : data.character ? 'Shows your character with its medals, rank, level and 90-day score. Never what you did.' : 'Shows your 90-day score, full days and longest streak. Never what you did.'
   el('shareColour').textContent = `The colour is earned with the 90-day score: bronze below ${data.silver}, silver from ${data.silver}, gold from ${data.gold}.`
   el('shareDialog').showModal()
   update()

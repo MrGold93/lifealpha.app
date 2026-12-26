@@ -2603,7 +2603,8 @@ async def test_share_profile(browser):
     await p.route("**/share.js", lambda route: route.abort()); await p.click("#pgProfile [data-act=share]"); await p.wait_for_selector("#progressDialog[open]")
     check("share: without a connection it says so, and works once there is one", "No connection" in await p.inner_text("#progressMessage")); await p.click("#closeProgressDialog"); await p.unroute("**/share.js")
     await p.click("#pgProfile [data-act=share]"); await ready(); drawn = await p.evaluate("drawn")
-    check("share: score, level, XP and rank are those of the Dashboard", all(text in drawn for text in (dashboard[0], dashboard[1].split()[-1], "LEVEL", dashboard[2], dashboard[3].upper())) and "90-DAY SCORE" in drawn, f"{dashboard} {drawn}")
+    check("share: score, level and rank are those of the Dashboard", all(text in drawn for text in (dashboard[0], dashboard[1].split()[-1], "LEVEL", dashboard[3].upper())) and "90-DAY SCORE" in drawn, f"{dashboard} {drawn}")
+    check("share: no XP on it", not any("XP" in text or text == dashboard[2].split()[0] for text in drawn), str(drawn))
     check("share: the days too", "120 DAYS LOGGED" in drawn, str(drawn))
     check("share: no name unless one is typed", not any("PRIVATE" in text for text in drawn), str(drawn))
     sizes = [await size()]
