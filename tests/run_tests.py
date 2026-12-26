@@ -2591,7 +2591,11 @@ async def test_share_profile(browser):
     data = Path(await (await d.value).path()).read_bytes(); check("share: is saved as a picture", data[:4] == b"\x89PNG" and len(data) > 50000, str(len(data)))
     await p.evaluate("()=>{navigator.canShare=()=>true;navigator.share=async d=>{window.sent=d.files[0].name}}"); await p.click("[data-shape=post]"); await ready(); await p.click("#shareSend")
     check("share: goes to the phone's own share menu", await p.evaluate("sent") == "lifealpha-post.png")
-    await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
+    # The trial of three setups in three colours goes once one of them is chosen, and this part with it.
+    pictures = []
+    for choice in ("1,gold", "2,silver", "3,bronze"): await p.click(f"[data-trial='{choice}']"); await ready(); pictures.append(await p.evaluate("(async()=>(await(await fetch(document.getElementById('sharePicture').src)).blob()).size)()"))
+    check("share: nine examples to choose from, each its own picture", await p.locator("#shareTrialGrid button").count() == 9 and len(set(pictures)) == 3 and await p.locator("#shareTrialGrid [aria-pressed=true]").count() == 1, str(pictures))
+    await p.evaluate("document.querySelector('#shareTrial').hidden=true"); await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
     check("phone: the picture and its buttons fit", await p.evaluate("(d=>{const b=d.getBoundingClientRect(),s=document.querySelector('#shareSend').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&d.scrollWidth<=d.clientWidth+1&&s.bottom<=innerHeight})(document.querySelector('#shareDialog'))"))
     await p.evaluate("lifeLanguage.choose('sl')"); await p.wait_for_timeout(500); await p.evaluate("drawn.length=0;lifeLanguage.missing.clear()"); await p.fill("#shareName", "Reading"); await ready()
     left = await p.evaluate("[...lifeLanguage.missing].filter(t=>!['LifeAlpha','lifealpha.app'].includes(t))"); check("share: the picture is translated, the name is not", not left and "Reading" not in left, str(left))
