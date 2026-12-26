@@ -584,8 +584,11 @@ window.lifeAlphaResources = {
       box.id = 'weakArea'; bar.dataset.limit = !!weak.limit; fill.style.width = 100 * weak.now / most + '%'; mark.style.left = 100 * weak.goal / most + '%'; bar.append(fill, mark)
       bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `${hours(weak.now)} h a week, ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`)
       side.append(el('p', weak.limit ? 'Furthest over your limit' : 'Furthest from your goal', 'small'), el('h2', weak.name), bar, el('p', `${hours(weak.now)} h a week · ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`, 'small'))
-      const more = el('div', '', 'resource-grid'), add = (picks, make) => { if (picks[weak.id]) more.append(make(picks[weak.id])) }
-      add(goalBooks, book); add(goalPodcasts, listen); add(goalFilms, watch); add(goalCourses, linked('course', 'Open page'))
+      const more = el('div', '', 'resource-grid'), add = (picks, make, kind) => {
+        if (!picks[weak.id]) return
+        const item = make(picks[weak.id]); item.querySelector('h3').before(el('span', kinds[kind].name, 'small')); more.append(item)
+      }
+      add(goalBooks, book, 'book'); add(goalPodcasts, listen, 'podcast'); add(goalFilms, watch, 'film'); add(goalCourses, linked('course', 'Open page'), 'course')
       box.append(side, more); mine.box.before(box)
     }
     const field = resourceFields[key ?? 'general']
