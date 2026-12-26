@@ -2615,7 +2615,7 @@ async def test_share_profile(browser):
     await p.evaluate("()=>{navigator.canShare=()=>true;navigator.share=async d=>{window.sent=d.files[0].name}}"); await p.click("[data-shape=post]"); await ready(); await p.click("#shareSend")
     check("share: goes to the phone's own share menu", await p.evaluate("sent") == "lifealpha-post.png")
     # The score alone decides the colour, and nothing in the window changes it.
-    tiers = await p.evaluate("""(async()=>{const r=progressRules.readRules().overall,open=lifeShare.open,seen=[];let s;lifeShare.open=d=>{s=d};document.querySelector('#shareCard').click();lifeShare.open=open;return [s.score,s.tier,s.silver,s.gold,r]})()""")
+    tiers = await p.evaluate("""(async()=>{const r=progressRules.readRules().overall,open=lifeShare.open,seen=[];let s;lifeShare.open=d=>{s=d};document.querySelector('#shareCard').click();await new Promise(r=>setTimeout(r));lifeShare.open=open;return [s.score,s.tier,s.silver,s.gold,r]})()""")
     check("share: the colour follows the score", tiers[1] == ("gold" if tiers[0] >= tiers[3] else "silver" if tiers[0] >= tiers[2] else "bronze") and tiers[2:4] == tiers[4] and f"silver from {tiers[2]}, gold from {tiers[3]}" in await p.inner_text("#shareColour"), str(tiers))
     check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape||b.dataset.look).join()") == "metal,black,post,story,wide,shareName,closeShare,shareSave,shareSend")
     # The trial of two looks goes once one of them is chosen, and this part with it.
