@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My ledger · LifeAlpha</title>
+<title translate="no">LifeAlpha</title>
 <script src="languages.js"></script>
 <meta name="robots" content="noindex">
 <style>
@@ -5131,8 +5131,8 @@ function routeView(scroll=true){
     if(here)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
   // The name of the page: in the tab of the browser, and read out by a screen reader when the page changes.
-  const here=layoutLinks.get(isDashboard(current)?'breakdown':current)?.textContent.trim();
-  if(here){document.title=here+' · LifeAlpha';if(window.lifeAlphaPage!==undefined&&window.lifeAlphaPage!==here)$('pageName').textContent=here;window.lifeAlphaPage=here;}
+  const hereLink=layoutLinks.get(isDashboard(current)?'breakdown':current),here=hereLink&&window.lifeLanguage.source(hereLink).trim();
+  if(here){document.title=window.lifeLanguage.translate(here)+' · LifeAlpha';if(window.lifeAlphaPage!==undefined&&window.lifeAlphaPage!==here)$('pageName').textContent=here;window.lifeAlphaPage=here;}
   if(current==='resources')renderResources();
   else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();renderExperiments();}
   else if(current==='entry')renderEntry();
