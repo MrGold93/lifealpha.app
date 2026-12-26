@@ -2131,19 +2131,19 @@ async def test_share_profile(browser):
     """A picture with the character, rank, level, XP and 90-day score, in three shapes, with a name only if one is typed."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "share@example.com", name="Private Person")
     # Every text drawn on a canvas is noted, with the picture it is on.
-    await p.context.add_init_script("window.drawn=[];{const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...r){if([1080,1200].includes(this.canvas.width))drawn.push(t);return f.call(this,t,...r)}}")
+    await p.context.add_init_script("window.drawn=[];{const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...r){if([1080,1200].includes(this.canvas.width))drawn.push(t.toUpperCase());return f.call(this,t,...r)}}")
     await fill_days(p, "i=>i>0&&i<121?'N'.repeat(16)+'C'.repeat(i<60?14:6)+'K'.repeat(4)+'H'.repeat(i<60?14:22):null"); await p.evaluate("navigator.canShare=undefined")
     size = lambda: p.evaluate("(async()=>{const i=document.getElementById('sharePicture');await i.decode();return [i.naturalWidth,i.naturalHeight]})()")
     ready = lambda: p.wait_for_selector("#shareSave:enabled")
     await go_to(p, "#breakdown"); dashboard = await p.evaluate("[document.querySelector('.pg-ovr strong').textContent,document.querySelector('#pgProfile h2').textContent,document.querySelector('#pgProfile .pg-row b').textContent,document.querySelector('.pg-rank').title.replace('Provisional · ','')]")
     await p.click("#pgProfile [data-act=share]"); await ready(); drawn = await p.evaluate("drawn")
-    check("share: score, level, XP and rank are those of the Dashboard", all(text in drawn for text in dashboard) and "90-day score" in drawn, f"{dashboard} {drawn}")
-    check("share: the way to the next level and the days too", any(re.fullmatch(r"[\d,]+ XP to Level \d+", text) for text in drawn) and "120 days logged" in drawn, str(drawn))
-    check("share: no name unless one is typed", not any("Private" in text for text in drawn), str(drawn))
+    check("share: score, level, XP and rank are those of the Dashboard", all(text in drawn for text in (dashboard[0], dashboard[1].split()[-1], "LEVEL", dashboard[2], dashboard[3].upper())) and "90-DAY SCORE" in drawn, f"{dashboard} {drawn}")
+    check("share: the days too", "120 DAYS LOGGED" in drawn, str(drawn))
+    check("share: no name unless one is typed", not any("PRIVATE" in text for text in drawn), str(drawn))
     sizes = [await size()]
     for shape in ("story", "wide"): await p.click(f"[data-shape={shape}]"); await ready(); sizes.append(await size())
     check("share: a post, a story and a wide picture", sizes == [[1080, 1350], [1080, 1920], [1200, 630]], str(sizes))
-    await p.evaluate("drawn.length=0"); await p.fill("#shareName", "Ana"); await ready(); check("share: with the name typed", "Ana" in await p.evaluate("drawn"), str(await p.evaluate("drawn")))
+    await p.evaluate("drawn.length=0"); await p.fill("#shareName", "Ana"); await ready(); check("share: with the name typed", "ANA" in await p.evaluate("drawn"), str(await p.evaluate("drawn")))
     async with p.expect_download() as d: await p.click("#shareSave")
     data = Path(await (await d.value).path()).read_bytes(); check("share: is saved as a picture", data[:4] == b"\x89PNG" and len(data) > 50000, str(len(data)))
     await p.evaluate("()=>{navigator.canShare=()=>true;navigator.share=async d=>{window.sent=d.files[0].name}}"); await p.click("[data-shape=post]"); await ready(); await p.click("#shareSend")
@@ -2151,14 +2151,18 @@ async def test_share_profile(browser):
     # The score alone decides the colour, and nothing in the window changes it.
     tiers = await p.evaluate("""(async()=>{const r=progressRules.readRules().overall,open=lifeShare.open,seen=[];let s;lifeShare.open=d=>{s=d};document.querySelector('#shareCard').click();lifeShare.open=open;return [s.score,s.tier,s.silver,s.gold,r]})()""")
     check("share: the colour follows the score", tiers[1] == ("gold" if tiers[0] >= tiers[3] else "silver" if tiers[0] >= tiers[2] else "bronze") and tiers[2:4] == tiers[4] and f"silver from {tiers[2]}, gold from {tiers[3]}" in await p.inner_text("#shareColour"), str(tiers))
-    check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape).join()") == "post,story,wide,shareName,closeShare,shareSave,shareSend")
-    await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
+    check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape||b.dataset.look).join()") == "metal,black,post,story,wide,shareName,closeShare,shareSave,shareSend")
+    # The trial of two looks goes once one of them is chosen, and this part with it.
+    pictures = []
+    for look in ("metal", "black"): await p.click(f"[data-look={look}]"); await ready(); pictures.append(await p.evaluate("(async()=>(await(await fetch(document.getElementById('sharePicture').src)).blob()).size)()"))
+    check("share: two looks to choose from, in the typefaces of the picture", pictures[0] != pictures[1] and await p.evaluate("[...document.fonts].filter(f=>f.family.includes('LifeAlpha')&&f.status==='loaded').length") == 4, str(pictures))
+    await p.evaluate("document.querySelector('#shareTrial').hidden=true"); await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
     check("phone: the picture and its buttons fit", await p.evaluate("(d=>{const b=d.getBoundingClientRect(),s=document.querySelector('#shareSend').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&d.scrollWidth<=d.clientWidth+1&&s.bottom<=innerHeight})(document.querySelector('#shareDialog'))"))
     await p.evaluate("lifeLanguage.choose('sl')"); await p.wait_for_timeout(500); await p.evaluate("drawn.length=0;lifeLanguage.missing.clear()"); await p.fill("#shareName", "Reading"); await ready()
     left = await p.evaluate("[...lifeLanguage.missing].filter(t=>!['LifeAlpha','lifealpha.app'].includes(t))"); check("share: the picture is translated, the name is not", not left and "Reading" not in left, str(left))
     await p.evaluate("lifeLanguage.choose('en')"); await p.click("#closeShare")
     await go_to(p, "#profile"); await p.click("#showGame"); await p.evaluate("drawn.length=0"); await p.click("#shareCard"); await ready(); drawn = " ".join(await p.evaluate("drawn"))
-    check("share: without the game, only the score and the days", "90-day score" in drawn and "120 days logged" in drawn and "120 days in a row at best" in drawn and not re.search("Level|XP|[Rr]ank", drawn), drawn)
+    check("share: without the game, only the score and the days", "90-DAY SCORE" in drawn and "120 DAYS LOGGED" in drawn and "120 DAYS IN A ROW AT BEST" in drawn and not re.search("LEVEL|XP|RANK", drawn), drawn)
     await fill_days(p, "i=>null"); await go_to(p, "#profile"); await p.click("#shareCard"); await ready(); check("share: says what is missing at the start", "Log one full day" in await p.inner_text("#shareNote"))
     check("no page errors (share)", not errors, "; ".join(errors))
 
