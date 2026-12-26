@@ -64,8 +64,36 @@ function showLoggingReward(day){
   window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
 }
 $('dayType').addEventListener('change',()=>{setDayType(entryDay,$('dayType').value);renderEntry();});
-const focusInputs=['focusJR','focusNR'].map($);
+const focusInputs=['focusMR','focusNR'].map($);
 let focusFormDay=null;
+// One item of a routine on or off. What is ticked decides the points of that day, also over points typed in before.
+function toggleRoutine(kind,day,id){
+  const ticked={...routineDone[day]};
+  if(ticked[id])delete ticked[id];else ticked[id]=true;
+  if(Object.keys(ticked).length)routineDone[day]=ticked;else delete routineDone[day];
+  const values=(focusEdits[day]??focusBase[day]??[null,null,null]).map(cleanFocusValue);
+  values[window.lifeRoutines.kinds[kind].at]=window.lifeRoutines.sum(routines[kind],ticked);
+  focusEdits[day]=values;focusFormDay=null;
+  return persistLedger();
+}
+function routineButtons(kind,day){return window.lifeRoutines.buttons(kind,day,routines[kind],routineDone[day]);}
+function renderRoutines(){
+  for(const kind of Object.keys(window.lifeRoutines.kinds))$(kind+'Items').replaceChildren(routineButtons(kind,entryDay));
+}
+for(const kind of Object.keys(window.lifeRoutines.kinds)){
+  const box=$(kind+'Edit').querySelector('div');
+  $(kind+'Edit').addEventListener('toggle',()=>{
+    if($(kind+'Edit').open)window.lifeRoutines.editor(box,routines[kind],items=>{routines={...routines,[kind]:items};persistLedger();renderRoutines();});
+  });
+}
+$('focusForm').addEventListener('click',event=>{
+  const button=event.target.closest('[data-routine]');
+  if(!button)return;
+  const [kind,day,id]=button.dataset.routine.split(','),saved=toggleRoutine(kind,Number(day),id);
+  renderFocusEntry();
+  $('focusForm').querySelector(`[data-routine="${button.dataset.routine}"]`)?.focus();
+  $('focusStatus').textContent=saved?'Discipline values saved.':'Could not save this change.';
+});
 const focusNumber=new Intl.NumberFormat('en-GB',{maximumFractionDigits:3});
 function focusPoints(){return calculate.focusPoints({...focusBase,...focusEdits},currentDays,activities);}
 function focusRows(){return calculate.focusRows({...focusBase,...focusEdits},focusPoints());}
@@ -86,9 +114,10 @@ function renderFocusEntry(){
   $('focusScore').textContent=points===undefined?'—':focusNumber.format(points);
   if(focusFormDay===entryDay)return;
   focusFormDay=entryDay;
+  renderRoutines();
   const values=focusEdits[entryDay]??focusBase[entryDay]??[null,null,null];
   focusInputs.forEach((input,i)=>{input.value=cleanFocusValue(values[i*2])??'';});
-  $('focusEntryDate').textContent=fmt(entryDay)+' · Focus is calculated from your time log: 5 points for every half-hour block of Work or Creation. Leave J.R. or N.R. blank to clear it.';
+  $('focusEntryDate').textContent=fmt(entryDay)+' · Focus is calculated from your time log: 5 points for every half-hour block of Work or Creation. Leave M.R. or N.R. blank to clear it.';
   $('focusStatus').textContent='';
 }
 $('focusForm').addEventListener('submit',event=>{
@@ -200,7 +229,7 @@ function disciplinePlot(canvas,axis,yLabel,xLabel,formatY){
   return {ctx,left,right,top,bottom,y,tick};
 }
 const disciplineSeries=[
-  ['J.R.','#087f79','#22b8aa'],
+  ['M.R.','#087f79','#22b8aa'],
   ['Focus','#2e60b4','#6495ef'],
   ['N.R.','#4c937d','#a6e5ca']
 ];

@@ -42,7 +42,7 @@ settings.streaks = Array.isArray(saved?.streaks) ? [...new Set(saved.streaks.fil
 const active = i => settings.enabled[i]
 // The goals of a week, set on the Goals page and used everywhere: the star graph, the weekly challenges, Daily input and Insights.
 // Hours for Work / Creation and the challenges, days for the time log.
-// Discipline has points instead: the average of a day (J.R. + Focus + N.R.) that counts as 100%.
+// Discipline has points instead: the average of a day (M.R. + Focus + N.R.) that counts as 100%.
 // null: seven times the hours per day of the weekly challenge.
 const starDays = days => Number.isInteger(days) && days >= 1 && days <= 7
 const starHours = hours => hours > 0 && hours <= 168 && Number.isInteger(2 * hours)
@@ -110,7 +110,7 @@ function refresh() {
   selected = Math.min(limit, Math.max(Math.min(ledger.first, today), selected))
 }
 const discipline = day => disciplineDone(ledger.focus(), day)
-// J.R., Focus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
+// M.R., Focus and N.R. points of a day, 1 XP each. A negative day never takes XP away.
 const disciplinePoints = (focus, day) => Math.max(0, Math.round(focus.get(day)?.total ?? 0))
 const logged = day => ledger.dailyRatings.get(day)?.logged || 0
 const bonus = day => logged(day) === FULL_DAY ? 20 + (checked(day) ? 10 : 0) : 0
@@ -249,6 +249,7 @@ const resultNames = ['Nothing', 'A little', 'Half', 'Most', 'All']
 function resultForm() {
   return `<div class="energy-form"><h3>How much of what mattered got done?</h3>${[[selected, selected === today ? 'Today' : 'This day'], [selected - 1, selected === today ? 'Yesterday' : 'Day before']].map(([day, name]) => `<fieldset class="energy-row result-row"><legend>${name}</legend><span>${resultNames.map((label, value) => `<button type="button" data-result="${day},${value}" aria-pressed="${ledger.result(day) === value}">${label}</button>`).join('')}</span></fieldset>`).join('')}</div>`
 }
+const routine = (kind, day) => ledger.routineButtons(kind, day).outerHTML
 function daily(row) {
   const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null], night = focus.get(selected - 1)?.values[2] ?? null
   const values = [morning !== null, focused !== null, nightDone(focus, selected)].filter(Boolean).length
@@ -268,8 +269,8 @@ function daily(row) {
   ${first ? `<p class="review-focus">First this week: <b>${first.name}</b>${first.change ? ' · ' + escapeText(first.change) : ''}</p>` : ''}<label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
-    <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
-    <label>N.R. ${selected === today ? 'yesterday' : shortDay(selected - 1)}<input id="checkinNR" type="number" step="any" inputmode="decimal" value="${night ?? ''}"></label><button class="btn">Save</button></span></span><em>${done ? '+' : ''}${xp} XP</em></form>` : `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
+    <span class="checkin-values"><span class="checkin-routine"><label>M.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinMR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>${routine('morning', selected)}</span>
+    <span class="checkin-routine"><label>N.R. ${selected === today ? 'yesterday' : shortDay(selected - 1)}<input id="checkinNR" type="number" step="any" inputmode="decimal" value="${night ?? ''}"></label>${routine('night', selected - 1)}</span><button class="btn">Save</button></span></span><em>${done ? '+' : ''}${xp} XP</em></form>` : `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
   ${resultForm()}${energyForm()}
   ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
@@ -340,7 +341,7 @@ function renderStreaks() {
   el('goalStreaks').innerHTML = `<section class="card" aria-labelledby="streakSettingsTitle"><div class="heading"><div><h2 id="streakSettingsTitle">Streaks</h2><p>Choose the activities and goals whose streaks the Dashboard shows.</p></div>
     <select id="addStreak" aria-label="Add a streak"${activities || goals ? '' : ' disabled'}><option value="">+ Add a streak</option>${activities && `<optgroup label="Activities">${activities}</optgroup>`}${goals && `<optgroup label="Your goals">${goals}</optgroup>`}</select></div>
     ${lines ? `<div class="table-scroll"><table class="pg-table streak-choice"><thead><tr><th>Streak</th><th>Days now</th><th>Best</th><th>Weeks in a row</th><th>Last 30 days</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${lines}</tbody></table></div>
-    <p>An activity counts from 30 minutes a day, a goal when it is met, logging when all 48 slots are filled, and discipline when J.R., Focus and N.R. add up to more than zero. A week counts with at least one such day.</p>` : '<p>No streaks chosen</p>'}</section>`
+    <p>An activity counts from 30 minutes a day, a goal when it is met, logging when all 48 slots are filled, and discipline when M.R., Focus and N.R. add up to more than zero. A week counts with at least one such day.</p>` : '<p>No streaks chosen</p>'}</section>`
 }
 // Removing a streak only hides it. Its days stay in the time log, so it is complete again when it is added back.
 function changeStreaks(change) {
@@ -808,7 +809,7 @@ function showGoals(row) {
 function showExperience(end) {
   const history = rows.filter(r => r.day <= end), xp = experience(history, end)
   const recent = recentXp(xp.total, end).map(r => r.label + ' · +' + number(r.gain) + ' XP').join('<br>')
-  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Focus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP<br>Finished in My list: ${number(xp.done.count)} · ${number(xp.done.xp)} XP</p>
+  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (M.R. + Focus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP<br>Finished in My list: ${number(xp.done.count)} · ${number(xp.done.xp)} XP</p>
   <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>
   <p>Finishing something in Resources, My list: 100 XP for a book, course or certification and 20 XP for a podcast or film. Each counts once, and at most 200 XP a day.</p>`)
 }
@@ -894,7 +895,7 @@ el('closeCheckin').addEventListener('click', () => el('checkinDialog').close())
 el('checkinDialog').addEventListener('click', event => { if (event.target === el('checkinDialog')) el('checkinDialog').close() })   // beside the pop-up
 el('muteCheckin').addEventListener('click', () => { settings.muteCheckin = !settings.muteCheckin; save(); renderMute() })
 function saveDiscipline() {
-  for (const [id, day, i] of [['checkinJR', selected, 0], ['checkinNR', selected - 1, 2]]) {
+  for (const [id, day, i] of [['checkinMR', selected, 0], ['checkinNR', selected - 1, 2]]) {
     const input = el(id)
     if (input && !input.validity.badInput) ledger.setDiscipline(day, i, input.value === '' ? null : input.valueAsNumber)
   }
@@ -906,6 +907,16 @@ el('checkinDialog').addEventListener('submit', event => {
   refresh()
   render()
   el('checkinDialog').focus()
+})
+el('checkinDialog').addEventListener('click', event => {
+  const key = event.target.closest('[data-routine]')?.dataset.routine
+  if (!key) return
+  const [kind, day, id] = key.split(',')
+  saveDiscipline()   // what was typed for the other routine stays
+  ledger.toggleRoutine(kind, Number(day), id)
+  refresh()
+  render()
+  el('checkinDialog').querySelector(`[data-routine="${key}"]`)?.focus()
 })
 el('checkinDialog').addEventListener('change', event => {
   if (event.target.id !== 'checkinKind') return
@@ -934,7 +945,7 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
   const { act } = target.dataset
   if (act === 'none') return
   if (el('checkinDialog').contains(target)) {
-    if (act === 'discipline') { [el('checkinJR'), el('checkinNR')].find(input => input.value === '')?.focus(); return }
+    if (act === 'discipline') { [el('checkinMR'), el('checkinNR')].find(input => input.value === '')?.focus(); return }
     saveDiscipline()   // what was typed stays when another step is opened
   }
   const row = rows.find(r => r.day === selected)
@@ -986,7 +997,7 @@ function renderStarGoals() {
     field('starLimit-' + key, name, limitWeek(key), unit + ' / week', unit === 'days' ? 7 : 168, unit === 'days' ? 1 : .5, 0), 'starLimit-' + key))
   el('starRows').innerHTML = [
     row('Work / Creation', perDay(workWeek()), field('starWork', 'Work / Creation', workWeek(), 'hours / week', 168, .5), 'starWork'), ...own, ...weekly,
-    row('Discipline', 'J.R. + Focus + N.R., the average of a day', field('starDiscipline', 'Discipline', settings.star.disciplinePoints, 'points / day', 1000, 1), 'starDiscipline'),
+    row('Discipline', 'M.R. + Focus + N.R., the average of a day', field('starDiscipline', 'Discipline', settings.star.disciplinePoints, 'points / day', 1000, 1), 'starDiscipline'),
     row('Data quality', 'Days with all 48 slots filled. Not in the graph, shown beside it', field('starTimeLog', 'Data quality', settings.star.timeLog, 'days / week', 7, 1), 'starTimeLog'),
     '<h3>Stay below</h3>', ...below
   ].join('')
