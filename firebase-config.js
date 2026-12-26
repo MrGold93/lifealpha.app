@@ -29,6 +29,8 @@ export const firebaseConfig = environment === 'production' ? PRODUCTION : STAGIN
 
 // Whether the switch for two-factor sign-in in Profile can be used. Only after the project has it: docs/handbook.md says how.
 export const SECOND_STEP = { production: false, staging: false }[environment];
+// The reCAPTCHA Enterprise site keys for App Check. Empty: App Check is off. docs/handbook.md says how to switch it on.
+export const APP_CHECK_KEY = { production: '', staging: '' }[environment];
 
 // Accounts that can open the admin page. Firestore rules enforce the same list.
 export const ADMIN_EMAILS = ['anej.korsic@gmail.com'];

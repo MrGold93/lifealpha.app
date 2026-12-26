@@ -81,6 +81,16 @@ Not included: data transfer above 10 GiB a month, a domain, email, and anything 
 4. Authentication, Settings, Authorised domains: check that `lifealpha.app` is still there.
 5. Way back: put the old DNS records back. Nothing on GitHub Pages is removed.
 
+## Security that needs the owner
+
+The code is ready for all of these. Each works for staging and for the live project on its own, so try staging first.
+
+1. **Publish the stricter database rules.** Firebase console, Firestore, Rules: paste `firestore.rules` and publish. An account can then write only the fields the site uses, and only its own email address. Way back: the console keeps the earlier rules.
+2. **Allow the site's key only on the site.** [Google Cloud console](https://console.cloud.google.com/apis/credentials), Credentials, the browser key: under website restrictions, add `lifealpha.app/*`, `www.lifealpha.app/*` and the project's `firebaseapp.com/*`. For staging, use the staging address.
+3. **Longer passwords.** Firebase console, Authentication, Settings, Password policy: at least 10 characters. The site asks for 10 already; this makes Firebase refuse shorter ones too.
+4. **App Check**, so that Firebase answers only this site. In the Google Cloud console, create a reCAPTCHA Enterprise key of the type Web, without a checkbox, for the site's address. In the Firebase console, App Check, register the web app with it, and put the key in `APP_CHECK_KEY` in `firebase-config.js`. Watch the requests in the console for a week. Only then enforce it for Firestore and Authentication: until everyone has the new version, enforcing would lock people out. Add reCAPTCHA to the privacy page first. [Google's guide](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
+5. **The accounts behind the site.** Two-factor sign-in for the Google and GitHub accounts that can change LifeAlpha, and for the domain.
+
 ## Which features stay
 
 Every feature answers at least one question: How am I doing? Why? What should I change? Is it working?

@@ -19,11 +19,16 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create, update: if isOwner(uid);
+      // Only the fields the site writes, and nobody can show another email address than their own in the list of accounts.
+      function profileFields() { return ['email', 'name', 'photo', 'provider', 'createdAt', 'stats', 'lastActive', 'usage', 'errors', 'feedback', 'away']; }
+      function ownEmail() { return !('email' in request.resource.data) || request.resource.data.email == request.auth.token.email; }
+      allow create: if isOwner(uid) && request.resource.data.keys().hasOnly(profileFields()) && ownEmail();
+      allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(profileFields()) && ownEmail();
       allow delete: if isOwner(uid);
 
       match /private/{docId} {
-        allow read, write: if isOwner(uid);
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && docId in ['ledger', 'restore-0', 'restore-1', 'restore-2', 'restore-3', 'restore-before'];
       }
     }
   }
