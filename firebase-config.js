@@ -27,5 +27,8 @@ const PRODUCTION_HOSTS = ['lifealpha.app', 'www.lifealpha.app'];
 export const environment = PRODUCTION_HOSTS.includes(location.hostname) ? 'production' : 'staging';
 export const firebaseConfig = environment === 'production' ? PRODUCTION : STAGING;
 
+// The reCAPTCHA Enterprise site keys for App Check. Empty: App Check is off. docs/handbook.md says how to switch it on.
+export const APP_CHECK_KEY = { production: '', staging: '' }[environment];
+
 // Accounts that can open the admin page. Firestore rules enforce the same list.
 export const ADMIN_EMAILS = ['anej.korsic@gmail.com'];

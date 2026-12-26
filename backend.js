@@ -1,7 +1,7 @@
 // LifeAlpha sign-in and storage, on Firebase Authentication + Cloud Firestore.
 // Each user's time data lives at users/{uid}/private/ledger and only that user can read it.
 // users/{uid} holds account details and summary counts, readable by the user and admins.
-import { firebaseConfig, ADMIN_EMAILS, environment } from './firebase-config.js';
+import { firebaseConfig, ADMIN_EMAILS, environment, APP_CHECK_KEY } from './firebase-config.js';
 export { environment };
 
 // Staging shows a fixed banner so it is never mistaken for the live site.
@@ -28,7 +28,7 @@ const ERRORS = {
   'auth/user-not-found': 'No account uses this email. Create one instead.',
   'auth/invalid-email': 'Enter a valid email address.',
   'auth/email-already-in-use': 'An account with this email already exists. Sign in instead.',
-  'auth/weak-password': 'Use at least 8 characters for your password.',
+  'auth/weak-password': 'Use at least 10 characters for your password.',
   'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
   'auth/network-request-failed': 'No connection. Check your internet and try again.',
   'auth/account-exists-with-different-credential': 'This email already signs in another way. Try the other sign-in option.',
@@ -56,6 +56,11 @@ export async function backend() {
     import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')
   ]);
   const app = initializeApp(firebaseConfig);
+  // App Check: Firebase then answers only this site. It has to start before sign-in and storage.
+  if (APP_CHECK_KEY) try {
+    const C = await import(SDK + 'firebase-app-check.js');
+    C.initializeAppCheck(app, { provider: new C.ReCaptchaEnterpriseProvider(APP_CHECK_KEY), isTokenAutoRefreshEnabled: true });
+  } catch (error) { console.warn('App Check did not start', error); }
   // Stay signed in on this device until the user logs out (survives closing the browser).
   let auth;
   try {

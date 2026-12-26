@@ -136,7 +136,7 @@ async def test_accounts(browser):
 
     await p.goto(BASE); await p.click("#tabSignup"); await p.fill("#emailInput", "alice@example.com")
     await p.fill("#passwordInput", "short"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
-    check("sign-up rejects short passwords", "8 characters" in await p.inner_text("#authMsg"))
+    check("sign-up rejects short passwords", "10 characters" in await p.inner_text("#authMsg"))
     await sign_up(p, "alice@example.com", "alice-pass-123", "Alice Example")
     check("sign-up opens the dashboard", p.url.endswith("app.html") and await p.is_visible(".layout"), p.url)
     check("new account starts empty", (await profile_days(p)) == "0")
@@ -2628,9 +2628,20 @@ async def test_headers(browser):
     await sign_up(p, "headers@example.com"); check("headers: signing up works", "app.html" in p.url, p.url)
     for page in ("breakdown", "insights", "goals", "entry", "resources", "profile"): await go_to(p, "#" + page)
     await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1500); await go_to(p, "#insights")
+    # Without the headers of a server, the pages themselves carry the same policy.
+    own = [re.search(r'Content-Security-Policy" content="([^"]*)"', (ROOT / n).read_text(encoding="utf-8")).group(1) for n in ("index.html", "app.html", "admin.html", "privacy.html", "tools.html")]
+    check("headers: every page carries the policy of the server", all(o + "; frame-ancestors 'none'" == sent["Content-Security-Policy"] for o in own))
+    ran = await p.evaluate("""()=>new Promise(done=>{const s=document.createElement('script');s.src='https://evil.example/x.js';s.onload=()=>done('ran');s.onerror=()=>done('blocked');document.addEventListener('securitypolicyviolation',e=>done('policy '+e.effectiveDirective),{once:true});document.head.append(s)})""")
+    check("headers: code from another address is refused", ran.startswith("policy script-src"), ran); blocked[:] = [b for b in blocked if "evil.example" not in b]
+    # Logging out leaves nothing of the time log behind in this browser.
+    await p.goto(BASE); await p.evaluate("window.__ledgerFakeBackend.signOut()"); await sign_up(p, "leaves@example.com")
+    kept = "Object.keys(localStorage).filter(k=>/^time-ledger-(state|common|layout)/.test(k)&&k.endsWith(':'+localStorage.__uid)).length"
+    await p.evaluate("localStorage.__uid=window.ledgerCloud.uid"); await fill_days(p, "i=>i===1?'A'.repeat(48):null"); before = await p.evaluate(kept)
+    await go_to(p, "#profile"); await p.click("#profileLogout"); await p.wait_for_timeout(1200)
+    check("headers: logging out removes the copy in this browser", before > 0 and not await p.evaluate(kept), str(before))
     check("headers: nothing is blocked", not blocked, "; ".join(blocked[:3]))
     names = ("index.html", "app.html", "admin.html", "privacy.html", "tools.html")
-    check("headers: the pages refuse plug-ins on any host", all("object-src 'none'" in (ROOT / n).read_text(encoding="utf-8")[:600] for n in names))
+    check("headers: the pages refuse plug-ins on any host", all("object-src 'none'" in (ROOT / n).read_text(encoding="utf-8")[:1400] for n in names))
     check("no page errors (headers)", not errors, "; ".join(errors))
 
 async def main():
