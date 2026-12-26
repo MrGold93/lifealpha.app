@@ -1570,6 +1570,54 @@ async def test_early_warnings(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: the warnings fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (warnings)", not errors, "; ".join(errors))
+async def test_public_pages(browser):
+    """The free tools work out what they should, send nothing, and every public page is linked and fits a phone."""
+    errors, sent = [], []; p = await new_page(browser, errors); p.on("request", lambda r: sent.append(r.method + " " + r.url))
+    await p.goto(BASE + "tools.html"); text = lambda name: p.inner_text(f"#{name}Result")
+    async def fill(tool, **values):
+        for name, value in values.items(): await p.fill(f"#{tool}Form [name={name}]", str(value))
+        return await text(tool)
+    r = await fill("week", sleep=8, work=40, commute=5, home=10, people=14, screens=3, sport=2); check("tools: 168 hours", "20 hours left" in r, r)
+    r = await fill("week", work=90); check("tools: more than a week has", "30 hours too many" in r, r)
+    r = await fill("screens", hours=4, less=60, book=5); check("tools: screen time", "61 full days a year" in r and await p.locator(".year .on").count() + await p.locator(".year .won").count() == 61 and "365 hours back" in r and "73 books" in r, r)
+    r = await fill("learning", minutes=30, days=5, goal=130); check("tools: learning", "130 hours a year" in r and "12 months" in r, r)
+    r = await fill("focus", hours=8, meetings=2, breaks=12, back=10); check("tools: focus", "4 hours of focus" in r and "1 h a day, or 5 h a week" in r, r)
+    r = await fill("balance", sleep=8, work=55, commute=5, duties=12); check("tools: balance", "40 hours for yourself" in r and "55 hours or more" in r, r)
+    r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start with screens" in r, r)
+    r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
+    check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).length"), str(sent))
+    for name in ("tools", "guide", "professionals", "entrepreneurs"):
+        await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + name + ".html")
+        links = await p.evaluate("[...document.querySelectorAll('a')].map(a=>a.href).filter(h=>h.startsWith(location.origin))"); broken = []
+        for link in sorted(set(links)):
+            if not await p.evaluate("u=>fetch(u).then(r=>r.ok)", link): broken.append(link)
+        anchors = await p.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].filter(a=>!document.querySelector(a.hash)).length")
+        check(f"public pages: {name} fits a phone and has no broken link", not broken and not anchors and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("h1").count() == 1, str(broken))
+    await p.goto(BASE + "index.html"); check("home: an example report, and the way to the tools", "Weekly report" in await p.inner_text("#report") and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("a[href='tools.html']").count() >= 1)
+    check("no page errors (public pages)", not errors, "; ".join(errors))
+
+
+def language_files():
+    """Every language file is complete in itself: each part of a text is used, and each choice of words has all its forms."""
+    source = (ROOT / "languages.js").read_text(encoding="utf-8")
+    listed = dict(re.findall(r"^  (\w\w): \{ name: '[^']+', plurals: \[(.*?)\], flag: '<", source, re.M))
+    check("every language has a file", {f.stem[-2:] for f in ROOT.glob("language-*.js")} == set(listed) and listed, str(listed))
+    texts = {}
+    for code, plurals in listed.items():
+        forms, wrong, seen = plurals.count(",") + 1, [], set()
+        for line in (ROOT / f"language-{code}.js").read_text(encoding="utf-8").splitlines():
+            if line.startswith("//") or not line.strip() or " => " not in line: continue
+            english, translation = line.split(" => ", 1)
+            parts = len(re.findall(r"#|\{\}|(?<!@)@(?!@)", english.split(" @@ ")[0]))
+            used = re.findall(r"\{(\d*)=?((?:\|[^|}]*)*)\}", translation)
+            named = {int(i) for i, _ in used if i}
+            if (named != set(range(1, parts + 1)) if named else len(used) != parts) or any(f and f.count("|") != forms for _, f in used) or english in seen or not translation.strip():
+                wrong.append(english[:60])
+            seen.add(english)
+        check(f"language file {code} has no broken lines", not wrong, " / ".join(wrong[:8]))
+        texts[code] = seen
+    for code, seen in texts.items():
+        check(f"language file {code} has the same texts as the others", seen == texts["sl"], " / ".join(sorted(seen ^ texts["sl"])[:8]))
 
 
 async def test_starting_setup(browser):
@@ -2305,7 +2353,7 @@ async def test_search(browser):
     """Search engines and shared links get the public pages, and only those."""
     head = lambda name: (ROOT / name).read_text(encoding="utf-8").split("<style>")[0]
     listed = re.findall(r"<loc>https://lifealpha\.app/([^<]*)</loc>", (ROOT / "sitemap.xml").read_text())
-    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html"] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
+    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html"] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
     for name in listed:
         text = head(name or "index.html")
         check(f"search: {name or 'index.html'} has its address, a description and a preview", f'rel="canonical" href="https://lifealpha.app/{name}"' in text and 'property="og:image"' in text and "noindex" not in text)
@@ -2466,7 +2514,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_early_warnings, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_public_pages, test_early_warnings, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
