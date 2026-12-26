@@ -2293,4 +2293,7 @@ level => Level
 Dashboard @@ .phone-bar => Übersicht
 Log time @@ .phone-bar => Eintragen
 Last week => Letzte Woche
+Productive Work => Produktive Arbeit
+Productive Leisure => Produktive Freizeit
+Unproductive Leisure => Unproduktive Freizeit
 `)

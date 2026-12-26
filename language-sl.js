@@ -2293,4 +2293,7 @@ level => stopnja
 Dashboard @@ .phone-bar => Domov
 Log time @@ .phone-bar => Zabeleži
 Last week => Prejšnji teden
+Productive Work => Produktivno delo
+Productive Leisure => Produktivni prosti čas
+Unproductive Leisure => Neproduktivni prosti čas
 `)
