@@ -2666,4 +2666,5 @@ no full day => kein voller Tag
 Rest => Erholung
 not answered => keine Antwort
 Family time was good in weeks of # h a day, and less good in weeks of # h. => Die Zeit mit der Familie war gut in Wochen mit {1} h am Tag und weniger gut in Wochen mit {2} h.
+as last time => wie beim letzten Mal
 `)

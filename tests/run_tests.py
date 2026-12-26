@@ -2957,6 +2957,12 @@ async def test_calendar_file(browser):
     check("calendar: the titles are not kept", "Team meeting" not in await p.evaluate("JSON.stringify(localStorage)"))
     await p.click("#calendarUndo"); await p.wait_for_timeout(300)
     check("calendar: can be taken back", "C" not in (await p.evaluate(saved)).get(str(today - 2), ""))
+    # Chosen by hand once, and known the next time, also after a reload and written a little differently.
+    await p.select_option("#calendarEvents select[data-title=Xqzwv]", "1.04"); await p.select_option("#calendarEvents select[data-title='Team meeting']", ""); await p.click("#calendarFill"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#entry"); await p.click("#calendarLog summary")
+    await p.set_input_files("#calendarFile", {"name": "mine.ics", "mimeType": "text/calendar", "buffer": files.replace("Xqzwv", "xqzwv ").encode()}); await p.wait_for_selector("#calendarEvents select")
+    chosen = await p.evaluate("Object.fromEntries([...document.querySelectorAll('#calendarEvents select')].map(s=>[s.dataset.title,s.value]))")
+    check("calendar: chosen as last time, also what is left out", chosen == {"Team meeting": "", "xqzwv": "1.04"} and (await p.inner_text("#calendarEvents")).count("as last time") == 2, str(chosen))
+    check("calendar: still no title is kept", not re.search("team meeting|xqzwv", await p.evaluate("JSON.stringify(localStorage)"), re.I))
     check("no page errors (calendar)", not errors, "; ".join(errors))
 async def test_user_questions(browser):
     """What it is worth, why someone was away, and the time to the first full day. Nothing is sent without a tap or the switch."""

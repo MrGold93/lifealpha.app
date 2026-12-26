@@ -132,3 +132,4 @@
 131 | 2026-12-26 | Your guess and your real week | Guess your 168 hours in the free calculator, and Insights shows after seven logged days how close you were
 134 | 2026-12-26 | Kinds of day | Holiday is a kind of day of its own, and Insights shows your weekdays, weekends and days off side by side
 135 | 2026-12-26 | How family time and rest felt | The weekly review shows the last twelve weeks as a picture: the hours with family, and how good they were
+136 | 2026-12-26 | The calendar import remembers | What you chose for an event is chosen again the next time. Only a fingerprint of its title is kept, never the title

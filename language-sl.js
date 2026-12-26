@@ -2666,4 +2666,5 @@ no full day => brez polnega dne
 Rest => Počitek
 not answered => brez odgovora
 Family time was good in weeks of # h a day, and less good in weeks of # h. => Čas z družino je bil dober v tednih s {1} h na dan in slabši v tednih s {2} h.
+as last time => kot zadnjič
 `)
