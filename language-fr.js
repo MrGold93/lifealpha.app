@@ -2355,4 +2355,10 @@ What to do today, and what it does to the next day => Que faire aujourd’hui, e
 After a drop => Après un creux
 So long until your rating is back to usual. => Le temps que ta note revienne à la normale.
 So long until your rating is back to usual. Now: day #. => Le temps que ta note revienne à la normale. Maintenant : jour {1}.
+Rested week => Semaine reposée
+# nights that reach your own sleep goal => {1} {1|nuit|nuits} qui {1|atteint|atteignent} ton objectif de sommeil
+Getting better => De mieux en mieux
+# weeks rated higher than your four weeks before => {1} {1|semaine|semaines} mieux {1|notée|notées} que tes quatre semaines précédentes
+Habit broken => Habitude vaincue
+# weeks with a quarter less screens and gaming than your eight weeks before => {1} {1|semaine|semaines} avec un quart d’écrans et de jeux en moins que pendant tes huit semaines précédentes
 `)

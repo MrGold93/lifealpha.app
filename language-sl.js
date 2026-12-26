@@ -2355,4 +2355,10 @@ What to do today, and what it does to the next day => Kaj narediti danes in kaj 
 After a drop => Po padcu
 So long until your rating is back to usual. => Toliko traja, da je tvoja ocena spet običajna.
 So long until your rating is back to usual. Now: day #. => Toliko traja, da je tvoja ocena spet običajna. Zdaj: {1}. dan.
+Rested week => Teden spanca
+# nights that reach your own sleep goal => {1} {1|noč|noči|noči|noči}, ki {1|doseže|dosežeta|dosežejo|doseže} tvoj cilj za spanec
+Getting better => Vedno bolje
+# weeks rated higher than your four weeks before => {1} {1|teden|tedna|tedne|tednov} z boljšo oceno od štirih tednov prej
+Habit broken => Prekinjena navada
+# weeks with a quarter less screens and gaming than your eight weeks before => {1} {1|teden|tedna|tedne|tednov} s četrtino manj zaslonov in iger kot v osmih tednih prej
 `)

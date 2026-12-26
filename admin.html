@@ -186,7 +186,7 @@ async function setUpRequirements(uid) {
   $('badgeRules').innerHTML = badgeRules().map(([name, , description, , weekly], i) => {
     const hours = description.startsWith('hours');
     const max = weekly ? (hours ? (weekly === 'average' ? 24 : 168) : 7) : undefined;
-    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : 'Days', 1, max)}</div></div>`;
+    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : description.startsWith('weeks') ? 'Weeks' : 'Days', 1, max)}</div></div>`;
   }).join('');
   $('reasons').innerHTML = REASONS.map(([name, detail]) => `<li><b>${name}.</b> ${detail}</li>`).join('');
   const fill = rules => { for (const key of ['xp', 'days', 'badges', 'overall']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); showBronze(); };

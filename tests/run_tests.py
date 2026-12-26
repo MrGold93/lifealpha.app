@@ -2611,13 +2611,31 @@ async def test_rating_in_card(browser):
     check("rating card: below the character, clear of the text and the rank, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
+async def test_better_medals(browser):
+    """Medals for a person's own sleep goal, for weeks better than before, and for less screen time."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "better@example.com")
+    # 70 days with 4 hours of screens, then 21 days with 2 hours and more work, all with 8 hours of sleep. L: screens, C: work, N: sleep, H: family.
+    letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
+    n, w, s, h = (chr(65 + letters.index(code)) for code in ("3.01", "1.03", "2.05", "2.01"))
+    await fill_days(p, "(i,day)=>{const sun=(day+4)%7;if(i<1||i>120)return null;return i<=28?'" + n * 16 + w * 20 + s * 4 + h * 8 + "':'" + n * 16 + w * 16 + s * 8 + h * 8 + "'}")
+    await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="achievements"]'); await p.wait_for_timeout(500)
+    tile = lambda name: p.locator("#progressView article, .pg-tiles article").filter(has=p.locator(f"h3:text-is('{name}')")).first.inner_text()
+    rested, better, broken = await tile("Rested week"), await tile("Getting better"), await tile("Habit broken")
+    check("medals: a week of enough sleep is earned", "Level" in rested and "in a week" in rested, rested)
+    check("medals: better weeks are counted in weeks", "weeks" in better, better)
+    check("medals: less screen time than before counts", "weeks" in broken and ("earned" in broken or "0 of 3" not in broken), broken)
+    await p.evaluate("(()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid;const s=JSON.parse(localStorage.getItem(k));s.progress={...s.progress,rules:{badges:Array(20).fill(5)}};s.savedAt=Date.now()+9000;localStorage.setItem(k,JSON.stringify(s))})()")
+    saved = await p.evaluate("progressRules.readRules({rules:{badges:Array(20).fill(5)}}).badges")
+    check("medals: requirements saved before keep their values", saved[:20] == [5] * 20 and saved[20:] == [7, 4, 3], str(saved))
+    check("no page errors (better medals)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_better_medals, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

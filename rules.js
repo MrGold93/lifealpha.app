@@ -31,7 +31,10 @@ window.progressRules = (() => {
       ['Discipline', 7, 'fully logged days with J.R., Focus and N.R. recorded', (r, focus) => disciplineDone(focus, r.day)],
       ['Rested focus', 3, 'days with 7+ hours of sleep and a 90-minute focus block', r => r.sleep >= 7 && r.longest >= 90, true],
       ['Learn and create', 2, 'days with 30+ minutes of learning and 1+ hour of creation', r => r.learning >= .5 && r.workCreation - r.work >= 1, true],
-      ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true]
+      ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true],
+      ['Rested week', 7, 'nights that reach your own sleep goal', (r, focus, own) => r.sleep >= own.sleepGoal, true],
+      ['Getting better', 4, 'weeks rated higher than your four weeks before', (r, focus, own) => own.better.has(r.day)],
+      ['Habit broken', 3, 'weeks with a quarter less screens and gaming than your eight weeks before', (r, focus, own) => own.lessScreen.has(r.day)]
     ]
   }
   const defaults = {
@@ -54,8 +57,8 @@ window.progressRules = (() => {
   // The rules from the account's saved `progress` object, or the defaults.
   function readRules(saved) {
     const rules = { ...defaults, ...saved?.rules }
-    // The list of challenges has changed over time: keep the saved values for those that remain.
-    for (const key of ['hours', 'frequency']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
+    // The lists of challenges and badges have changed over time: keep the saved values for those that remain.
+    for (const key of ['hours', 'frequency', 'badges']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
     return validRules(rules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, rules[key]])) : defaults
   }
   return { challenges, defaults, badgeRules, setEarly, nightDone, disciplineDone, validRules, readRules }
