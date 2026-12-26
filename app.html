@@ -635,8 +635,8 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <p class="small">Opens in the calendar of your phone or computer. Delete the entry there to stop it.</p>
       <div class="habit-row"><label>An early start for me is before <select id="earlyStart"></select></label></div>
       <p class="small">For the Early advantage medal. Change it when you work other hours.</p>
-      <div class="habit-row"><button class="btn" type="button" id="shareCard">Picture of my progress</button><span class="small" id="shareStatus" role="status"></span></div>
-      <p class="small">Shows full days, longest streak and level. Never what you did.</p>
+      <div class="habit-row"><button class="btn" type="button" id="shareCard">Share your profile</button></div>
+      <p class="small">A picture for social media with your character, rank, level, XP and 90-day score. Never what you did.</p>
     </section>
     <section class="card" id="importCard">
       <h2>Import data</h2><p class="small">Bring in a LifeAlpha backup (.json) or an older LifeAlpha page (.html, locked or not). This replaces the data in your account.</p>
@@ -917,6 +917,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="help-improve.js"></script>
 <script src="first-week.js"></script>
 <script src="reminder.js"></script>
+<script src="share.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -4965,14 +4966,7 @@ $('remindSave').addEventListener('click',()=>{
 $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
 $('earlyStart').value=progress.early();
 $('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));
-$('shareCard').addEventListener('click',()=>{
-  const word=text=>window.lifeLanguage.text?.(text)??text;
-  window.lifeReminder.card(progress.counts(),{days:word('full days logged'),streak:word('days in a row at best'),level:word('level')}).toBlob(async blob=>{
-    const file=new File([blob],'lifealpha-progress.png',{type:'image/png'});
-    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],url:'https://lifealpha.app'});return;}}catch(error){if(error.name==='AbortError')return;}
-    window.lifeReminder.save(blob,file.name);$('shareStatus').textContent='Saved as a picture.';
-  });
-});
+$('shareCard').addEventListener('click',()=>progress.share());
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
 $('deleteCard').hidden=!window.ledgerCloud.deleteAccount;
 $('openDelete').addEventListener('click',()=>{
