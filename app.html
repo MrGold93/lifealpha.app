@@ -73,7 +73,7 @@
   </section>
 <section class="card chart-card" id="disciplineCard" aria-labelledby="disciplineTrendTitleBreakdown">
     <div class="heading"><div><h2 id="disciplineTrendTitleBreakdown">Daily discipline and 7-day average</h2><p id="disciplineTrendNoteBreakdown"></p></div><label>Period <select id="disciplineTrendPeriodBreakdown" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
-    <canvas id="disciplineTrendBreakdown" class="discipline-plot" role="img" aria-label="Daily stacked J.R., Focus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNoteBreakdown disciplineTrendLegendBreakdown"></canvas>
+    <canvas id="disciplineTrendBreakdown" class="discipline-plot" role="img" aria-label="Daily stacked M.R., Focus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNoteBreakdown disciplineTrendLegendBreakdown"></canvas>
     <div class="entry-top small" id="disciplineTrendLegendBreakdown"></div>
   </section>
 
@@ -110,10 +110,20 @@
       <header class="hero"><h1>Data</h1><div class="export-tools"><button class="btn" id="exportExcel" type="button">Export to Excel</button><span class="small export-status" id="exportStatus" role="status"></span></div></header>
       <form id="focusForm" class="card" aria-labelledby="focusFormTitle">
         <div class="heading"><div><h2 id="focusFormTitle">Discipline</h2><p id="focusEntryDate"></p></div><a class="btn" href="#focus">View history</a></div>
+        <div class="routines">
+          <fieldset class="routine"><legend>M.R. · Morning routine</legend>
+            <div id="morningItems"></div>
+            <label>Points <input id="focusMR" type="number" step="any"></label>
+            <details class="routine-edit" id="morningEdit"><summary>What belongs to it</summary><p class="small">Each item with its points. What you tick adds up to M.R.</p><div></div></details>
+          </fieldset>
+          <fieldset class="routine"><legend>N.R. · Night routine</legend>
+            <div id="nightItems"></div>
+            <label>Points <input id="focusNR" type="number" step="any"></label>
+            <details class="routine-edit" id="nightEdit"><summary>What belongs to it</summary><p class="small">Each item with its points. What you tick adds up to N.R.</p><div></div></details>
+          </fieldset>
+        </div>
         <div class="entry-top">
-          <label>J.R. <input id="focusJR" type="number" step="any"></label>
           <label title="5 points for every half-hour block of Work or Creation on this day">Focus <output id="focusScore" class="focus-score"></output></label>
-          <label>N.R. <input id="focusNR" type="number" step="any"></label>
           <button class="btn" type="submit">Save discipline values</button>
         </div>
         <p class="tip" id="focusStatus" role="status"></p>
@@ -145,12 +155,12 @@
   <div class="stack">
   <section class="card" aria-labelledby="disciplineTrendTitle">
     <div class="heading"><div><h2 id="disciplineTrendTitle">Daily discipline and 7-day average</h2><p id="disciplineTrendNote"></p></div><label>Period <select id="disciplineTrendPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
-    <canvas id="disciplineTrend" class="discipline-plot" role="img" aria-label="Daily stacked J.R., Focus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNote disciplineTrendLegend"></canvas>
+    <canvas id="disciplineTrend" class="discipline-plot" role="img" aria-label="Daily stacked M.R., Focus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNote disciplineTrendLegend"></canvas>
     <div class="entry-top small" id="disciplineTrendLegend"></div>
   </section>
   <section class="card" aria-labelledby="focusHistoryTitle">
     <div class="heading"><div><h2 id="focusHistoryTitle">Daily records</h2><p id="focusHistoryCount"></p></div><label class="weekday-option"><input id="focusWeeks" type="checkbox" checked> Collapse older weeks</label></div>
-    <div class="table-scroll"><table id="focusHistory"><thead><tr><th scope="col">Date</th><th scope="col" class="num">7-day avg</th><th scope="col" class="num">Daily sum</th><th scope="col" class="num">J.R.</th><th scope="col" class="num">Focus</th><th scope="col" class="num">N.R.</th></tr></thead><tbody></tbody></table></div>
+    <div class="table-scroll"><table id="focusHistory"><thead><tr><th scope="col">Date</th><th scope="col" class="num">7-day avg</th><th scope="col" class="num">Daily sum</th><th scope="col" class="num">M.R.</th><th scope="col" class="num">Focus</th><th scope="col" class="num">N.R.</th></tr></thead><tbody></tbody></table></div>
     <p class="tip">The rolling average uses recorded days in the seven calendar days ending on each date.</p>
   </section>
   </div>
@@ -523,7 +533,7 @@
   <p id="howExample"></p>
   <h3>What stands apart from it</h3>
   <dl><div><dt>XP and level</dt><dd>How much you log, plus your discipline points. Never how good the day was. No rating, challenge or badge changes your XP.</dd></div>
-  <div><dt>Discipline</dt><dd>J.R. + Focus + N.R. You enter J.R. and N.R. yourself. Focus is 5 points for each half hour of Work or Creation.</dd></div>
+  <div><dt>Discipline</dt><dd>M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation.</dd></div>
   <div><dt>Balance score</dt><dd>Your last 7 days against your own goals in six areas, from 0 to 100. Each area stops at its goal, so less sleep or more work than planned never raises it.</dd></div>
   <div><dt>Goals graph</dt><dd>Your average of 14 days against each goal. The edge is 100% of the goal.</dd></div>
   <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
@@ -554,7 +564,7 @@
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
 <script src="quick-log.js"></script>
-<script src="calendar-file.js"></script>
+<script src="routines.js"></script>
 <script src="outlook.js"></script>
 <script src="review.js"></script>
 <script src="help-improve.js"></script>
@@ -625,7 +635,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
