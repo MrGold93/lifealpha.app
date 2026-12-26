@@ -678,7 +678,7 @@ async function start(user) {
   const showOther = () => { $('otherDevice').hidden = false; };
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
-  const forget = () => { try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid], 'life-alpha-period:' + user.uid]) localStorage.removeItem(key); } catch {} };
+  const forget = () => { try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid, 'life-alpha-period:' + user.uid]) localStorage.removeItem(key); } catch {} };
   let deleted = false;   // nothing may be saved any more, or the data would come back
   // A copy of the account to go back to. Without a full day there is nothing worth keeping.
   const fullDays = saved => {
