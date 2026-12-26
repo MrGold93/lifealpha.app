@@ -696,6 +696,9 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+const energyNeeded=60;   // mornings with a day before them, 30 for each side of a comparison
+function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}
+const kindDays=3;   // a kind of day is shown from this many full days on
 function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
@@ -728,6 +731,48 @@ function renderEnergy(end){
 // so that nothing is compared with itself.
 // Hours say how long, this says how much came of it: the share of what mattered that got done, by the length of the productive day.
 // It is entered by hand, so it does not follow from the hours the way the daily rating does.
+function renderEnergyBefore(end){
+  // The morning against the day before it. The night in between has its own picture above.
+  const days=new Map(driverDays(end).map(d=>[d.day,d])),pairs=[...days.values()].flatMap(next=>{
+    const before=days.get(next.day-1),value=energy[next.day]?.[0];
+    return before&&Number.isInteger(value)?[{...next,before,energy:value}]:[];
+  });
+  $('energyBefore').hidden=!pairs.length;
+  if(!pairs.length)return;
+  const usual=pairs.reduce((sum,d)=>sum+d.energy,0)/pairs.length,round=v=>Math.round(10*Math.max(1,Math.min(5,usual+v)))/10,text=value=>focusAverageFormat.format(value);
+  const factors=driverFactors().filter(f=>f.name!=='In bed before midnight').map(f=>({...f,value:d=>f.value(d.before)}));
+  const found=pairs.length<energyNeeded?[]:window.lifeDrivers.find(pairs,factors,d=>d.energy).map(l=>({...l,with:round(l.highMean),without:round(l.lowMean)})).filter(l=>Math.abs(l.with-l.without)>=.15);
+  const row=l=>{
+    const item=element('li'),head=element('div',undefined,'before-row'),bars=element('div',undefined,'before-bars');
+    item.dataset.sign=l.with>l.without?'more':'less';
+    head.append(element('span',l.factor.name+(l.factor.hours?' · '+focusAverageFormat.format(l.side.high)+' h or more':'')),element('strong',(l.with>l.without?'+':'−')+text(Math.abs(l.with-l.without))));
+    for(const [label,value] of [['After a day with it',l.with],['After a day without it',l.without]]){
+      const track=element('span'),fill=element('i');fill.style.width=20*value+'%';track.append(fill);bars.append(element('small',label),track,element('b',text(value)));
+    }
+    item.title=integers.format(l.much)+' days with, '+integers.format(l.little)+' without';
+    item.append(head,bars);return item;
+  };
+  $('energyBeforeList').replaceChildren(...found.filter(l=>l.with>l.without).slice(0,3).map(row),...found.filter(l=>l.with<l.without).reverse().slice(0,2).map(row));
+  $('energyBeforeBar').hidden=pairs.length>=energyNeeded;$('energyBeforeBar').firstElementChild.style.width=100*Math.min(1,pairs.length/energyNeeded)+'%';
+  $('energyBeforeNote').textContent=pairs.length<energyNeeded?integers.format(pairs.length)+' of '+energyNeeded+' mornings. After that you see which days are followed by a good morning.':
+    found.length?'Morning energy from 1 to 5, from '+integers.format(pairs.length)+' mornings. A link is not proof of a cause.':'Nothing in your '+integers.format(pairs.length)+' mornings stands out clearly yet.';
+}
+// Weekdays and weekends without a mark, and every kind of day off, side by side over the last year.
+function renderDayKinds(end){
+  const rows=lifeFacts.rows(end).filter(row=>row.day>end-365),kindOf=row=>dayTypes[row.day]??([0,6].includes(date(row.day).getUTCDay())?'weekend':'weekday');
+  const kinds=[['weekday','Weekdays'],['weekend','Weekends'],...Object.entries(dayTypeNames)].map(([key,name])=>({key,name,rows:rows.filter(row=>kindOf(row)===key)})).filter(kind=>kind.rows.length>=kindDays);
+  $('kindsDetail').hidden=kinds.length<2;
+  if(kinds.length<2)return;
+  const measures=[['Daily rating',row=>row.rating,v=>Math.round(v)+'%'],['Productive',row=>row.productive],['Sleep',row=>row.sleep],['Family',row=>row.family],['Screens + gaming',row=>row.screens],['Morning energy',row=>energy[row.day]?.[0],v=>focusAverageFormat.format(v)+' of 5']];
+  $('kindsGraphs').replaceChildren(...measures.flatMap(([name,value,text=v=>focusAverageFormat.format(v)+' h'])=>{
+    const found=kinds.map(kind=>{const list=kind.rows.map(value).filter(Number.isFinite);return {...kind,count:list.length,mean:list.reduce((a,b)=>a+b,0)/list.length};}).filter(kind=>kind.count>=kindDays);
+    if(found.length<2)return [];
+    const most=Math.max(...found.map(kind=>kind.mean))||1,part=element('div'),bars=element('div',undefined,'results-bars');
+    bars.append(...found.map(kind=>{const row=reportRow(kind.name,kind.mean/most,text(kind.mean),integers.format(kind.count)+' days');row.dataset.kind=kind.key;return row;}));
+    part.append(element('h3',name),bars);return [part];
+  }));
+  $('kindsNote').textContent=kinds.some(kind=>Object.hasOwn(dayTypeNames,kind.key))?'':'Mark holidays, rest, travel and sick days in the time log, and they get their own bars after '+kindDays+' days.';
+}
 function renderResults(end){
   const days=driverDays(end).filter(d=>d.day>end-90&&results[d.day]!==undefined).map(d=>({...d,done:25*results[d.day],hours:behaviourDay(d.day).productive}));
   $('resultsDetail').hidden=days.length<3;
@@ -782,7 +827,7 @@ function renderDayBefore(end){
     // From advice to a test of one's own.
     const active=window.lifeExperiments.running(experiments,localToday()),name=factorName(best);
     $('dayBeforeBest').append(active?button('See your experiment','btn',()=>showExperiments()):button('Try it for 7 days','btn primary',()=>{
-      experiments=[...experiments,window.lifeExperiments.begin(name,localToday(),7,'rating')];persistLedger();showExperiments();
+      tryForWeek(name,'rating');showExperiments();
     }));
     $('dayBeforeBest').title=box.title;$('dayBeforeBest').dataset.sign='more';$('dayBeforeBest').dataset.finding='Today +';
   }
@@ -830,9 +875,12 @@ function renderInsights(){
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
-  window.lifeOutlook.render(lifeFacts,asOf);
+  window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
+  window.lifeGuess.render(lifeFacts,weekGuess,()=>{weekGuess=null;persistLedger();renderInsights();});
   renderEnergy(asOf);
+  renderEnergyBefore(asOf);
+  renderDayKinds(asOf);
   renderDayBefore(asOf);
   renderResults(asOf);
   progress.renderWeek(asOf);
@@ -861,13 +909,24 @@ $('insightDate').addEventListener('change',()=>{
 $('insightRange').addEventListener('change',()=>{insightRange=$('insightRange').value||null;renderInsights();});
 $('insightLatest').addEventListener('click',()=>{insightAsOf=null;insightRange=null;renderInsights();});
 $('exportInsightsPdf').addEventListener('click',()=>window.print());
+// Only the review, on one page: what is filled in, without the choices that were not made. The words get the height they need.
+$('reviewPrint').addEventListener('click',()=>{
+  document.body.classList.add('print-review');
+  for(const area of $('reviewForm').querySelectorAll('textarea')){area.classList.toggle('empty',!area.value.trim());area.style.height='auto';area.style.height=area.scrollHeight+4+'px';}
+  for(const group of $('reviewForm').querySelectorAll('fieldset'))group.classList.toggle('empty',!group.querySelector(':checked'));
+  window.print();
+});
+window.addEventListener('afterprint',()=>{
+  document.body.classList.remove('print-review');
+  for(const node of $('reviewForm').querySelectorAll('textarea,fieldset')){node.classList.remove('empty');node.style.height='';}
+});
 let beforePrint=null;
 // Both printed graphs are canvases, so they are drawn again in the light colours and at the width of the paper.
 window.addEventListener('beforeprint',()=>{
   if($('insightsView').hidden)return;
   beforePrint={theme:document.body.dataset.theme,title:document.title};
   document.body.dataset.theme='original';
-  document.title='LifeAlpha executive summary '+(performanceSpan.name??iso(performanceSpan.end));   // the name of the PDF
+  document.title=document.body.classList.contains('print-review')?'LifeAlpha '+$('reviewPeriod').textContent:'LifeAlpha executive summary '+(performanceSpan.name??iso(performanceSpan.end));   // the name of the PDF
   drawDisciplineCorrelation();drawChart();
 });
 window.addEventListener('afterprint',()=>{

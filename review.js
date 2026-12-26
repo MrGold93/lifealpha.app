@@ -49,6 +49,26 @@ function patterns(reviews) {
   const behind = Object.keys(barriers).filter(name => count(weeks, name) >= 3 && weeks.length > BEHIND && !count(weeks.slice(-BEHIND), name))
   return { reviewed: recent.length, often: often.filter(([name]) => !behind.includes(name)), behind }
 }
+// Good family time and rest over the last twelve weeks: the height of a bar is the hours, its colour how it felt.
+function weeks(facts, reviews) {
+  const rows = facts.rows(), now = monday(facts, facts.today())
+  return Array.from({ length: 12 }, (_, i) => {
+    const from = now - 7 * (11 - i), hours = rows.filter(row => row.day >= from && row.day < from + 7).map(row => row.family), answer = reviews['w' + from] ?? {}
+    return { from, hours: mean(hours), family: answer.family ?? null, rest: answer.rest ?? null }
+  })
+}
+function felt(facts, reviews) {
+  const list = weeks(facts, reviews), known = list.filter(week => week.family !== null || week.rest !== null)
+  if (known.length < 3) return ''
+  const most = Math.max(...list.map(week => week.hours ?? 0), .5), say = level => level === null ? 'not answered' : levels[level]
+  const cell = (week, level, height, words) => `<span title="${facts.fmt(week.from)}: ${words}"><i data-level="${level ?? ''}" style="height:${height}%"></i></span>`
+  const row = (name, cells) => `<div class="felt-row"><b>${name}</b><div role="img" aria-label="${name}, the last twelve weeks">${cells}</div></div>`
+  const answered = list.filter(week => week.family !== null && week.hours !== null), good = answered.filter(week => week.family >= 2), poor = answered.filter(week => week.family < 2)
+  // Do good weeks have more hours? Only said with three weeks of each.
+  const [a, b] = [good, poor].map(part => mean(part.map(week => week.hours))), more = Math.min(good.length, poor.length) >= 3 ? `Family time was good in weeks of ${one(a)} h a day, and less good in weeks of ${one(b)} h.` : ''
+  return `<h3>How it felt</h3>${row('Family', list.map(week => cell(week, week.family, week.hours === null ? 0 : Math.max(6, 100 * week.hours / most), week.hours === null ? 'no full day' : `${one(week.hours)} h a day · ${say(week.family)}`)).join(''))}${row('Rest', list.map(week => cell(week, week.rest, week.rest === null ? 0 : 100 * (week.rest + 1) / levels.length, say(week.rest))).join(''))}
+    <p class="felt-key">${levels.map((level, i) => `<span><i data-level="${i}"></i>${level}</span>`).join('')}<span><i data-level=""></i>Not answered</span></p>${more ? `<p class="small">${more}</p>` : ''}`
+}
 function milestone(days) { const reached = MILESTONES.filter(n => n <= days).at(-1) ?? 0, next = MILESTONES.find(n => n > days); return { days, reached, next, share: next ? (days - reached) / (next - reached) : 1 } }
 
 let kind = 'week', back = null
@@ -75,6 +95,7 @@ function render(facts, reviews, change) {
   el('reviewPatterns').innerHTML = [
     ...often.slice(0, 2).map(([name, n, weeks]) => `<li><i class="review-dots" aria-hidden="true">${weeks.map(hit => `<u${hit ? ' class="hit"' : ''}></u>`).join('')}</i><span><b>${barriers[name]}</b> got in the way in ${n} of the last ${reviewed} weeks reviewed.</span></li>`),
     ...behind.map(name => `<li class="behind"><span><b>${barriers[name]}</b> is behind you: not once in the last ${BEHIND} weeks reviewed.</span></li>`)].join('')
+  el('reviewFelt').innerHTML = felt(facts, reviews)
   const mark = milestone(rows.length)
   el('milestoneText').textContent = mark.next ? `${mark.days} days logged · ${mark.next - mark.days} to the ${mark.next}-day milestone` : `${mark.days} days logged · every milestone reached`
   el('milestoneBar').style.width = 100 * mark.share + '%'
@@ -104,5 +125,5 @@ function fillForm() {
   el('reviewFocus').insertAdjacentHTML('beforeend', Object.entries(focuses).map(([key, name]) => `<option value="${key}">${name}</option>`).join(''))
 }
 fillForm()
-return { read, period, figures, patterns, milestone, render, focusLine }
+return { read, period, figures, patterns, weeks, milestone, render, focusLine }
 })()

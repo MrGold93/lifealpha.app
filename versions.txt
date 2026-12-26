@@ -124,5 +124,15 @@
 126 | 2026-12-26 | Morning and night routine | J.R. is now M.R., your morning routine, and N.R. is your night routine. Each has its own place: choose what belongs to it and tick what you did, and the points add up. Typing the points still works, and all earlier values stay.
 127 | 2026-12-26 | One sentence for LifeAlpha | The time tracker that shows you how to level up your life. It stands on the home page, in search results and on the picture of a shared link, in all five languages.
 128 | 2026-12-26 | Feedback about the website | Four plain questions about the whole site: how easy it is, which parts are hard or confusing, what to change and what you like most. What people like can be shown on the home page, only if they allow it and without their name.
+129 | 2026-12-26 | Saving only what changed | LifeAlpha no longer sends the whole account again when nothing changed. It can also read days that are kept year by year, the first of two careful steps to smaller saves
+130 | 2026-12-26 | Public pages in five languages | The free calculators, the guide and the pages for professionals and entrepreneurs can be read in Slovenian, German, Spanish and French
+131 | 2026-12-26 | Your guess and your real week | Guess your 168 hours in the free calculator, and Insights shows after seven logged days how close you were
+132 | 2026-12-26 | What gives you energy | Insights compares your energy in the morning with the day before it, and shows which days are followed by a good morning
+133 | 2026-12-26 | From warning to experiment | An early warning has a button that tests its advice for 7 days. The ideas for experiments are now in your language
+134 | 2026-12-26 | Kinds of day | Holiday is a kind of day of its own, and Insights shows your weekdays, weekends and days off side by side
+135 | 2026-12-26 | How family time and rest felt | The weekly review shows the last twelve weeks as a picture: the hours with family, and how good they were
+136 | 2026-12-26 | The calendar import remembers | What you chose for an event is chosen again the next time. Only a fingerprint of its title is kept, never the title
+137 | 2026-12-26 | Reminder for the weekly review | Profile adds your weekly review to your own calendar, on the day and at the time you choose. Reminders are written in your language
+138 | 2026-12-26 | Print a review | A weekly or monthly review can be printed or saved as a PDF on one page, with only what you filled in
 139 | 2026-12-26 | Experimenter medal | For every three experiments seen through to the end with enough logged days, whether or not they worked
 140 | 2026-12-26 | Your character is a trading card | The character, rank, 90-day score and level stand in one frame, in the look of the picture you can share: on the Dashboard, in Insights and in the example on the home page. The card is bronze, silver or gold, earned with the 90-day score.
