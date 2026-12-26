@@ -124,6 +124,6 @@
 126 | 2026-12-26 | Morning and night routine | J.R. is now M.R., your morning routine, and N.R. is your night routine. Each has its own place: choose what belongs to it and tick what you did, and the points add up. Typing the points still works, and all earlier values stay.
 127 | 2026-12-26 | One sentence for LifeAlpha | The time tracker that shows you how to level up your life. It stands on the home page, in search results and on the picture of a shared link, in all five languages.
 128 | 2026-12-26 | Feedback about the website | Four plain questions about the whole site: how easy it is, which parts are hard or confusing, what to change and what you like most. What people like can be shown on the home page, only if they allow it and without their name.
-130 | 2026-12-26 | Public pages in five languages | The free calculators, the guide and the pages for professionals and entrepreneurs can be read in Slovenian, German, Spanish and French
+131 | 2026-12-26 | Your guess and your real week | Guess your 168 hours in the free calculator, and Insights shows after seven logged days how close you were
 139 | 2026-12-26 | Experimenter medal | For every three experiments seen through to the end with enough logged days, whether or not they worked
 140 | 2026-12-26 | Your character is a trading card | The character, rank, 90-day score and level stand in one frame, in the look of the picture you can share: on the Dashboard, in Insights and in the example on the home page. The card is bronze, silver or gold, earned with the 90-day score.
