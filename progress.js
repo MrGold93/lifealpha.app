@@ -29,12 +29,14 @@ const settings = {
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
   plain: saved?.plain === true,               // no levels, XP, medals, ranks and character
+  early: Number.isInteger(saved?.early) && saved.early >= 2 && saved.early <= 46 ? saved.early : 18,   // a start before this half hour counts as early
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
   hair: Object.hasOwn(hairstyles, saved?.hair) ? saved.hair : null,   // null: follows the sex and the skin tone
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
+window.progressRules.setEarly(settings.early)
 // Which streaks are shown. null: the usual ones.
 settings.streaks = Array.isArray(saved?.streaks) ? [...new Set(saved.streaks.filter(key => typeof key === 'string'))] : null
 const active = i => settings.enabled[i]
@@ -1037,6 +1039,10 @@ return {
   // The rank through the latest complete day, for the Admin page's overview.
   rank: () => rankNow().rank,
   plain: () => settings.plain,
+  early: () => settings.early,
+  setEarly(slot) { settings.early = slot; window.progressRules.setEarly(slot); before = null; save(); refresh(); before = achievements(); if (page.offsetParent) render() },
+  // Counts for the picture to share.
+  counts() { const log = streakOf(undefined, today), full = rows.filter(r => r.day <= today); return { level: settings.plain ? null : levelFor(experience(full, today).total, full.length).level, days: full.length, streak: log.longest } },
   // After every change: first the rank, then the smaller celebrations.
   changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
