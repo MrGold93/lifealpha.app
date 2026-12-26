@@ -62,6 +62,8 @@ function trend(values, usual, spread) {
 }
 const icons = { rating: 'M4 17l5-6 4 3 7-8', sleep: 'M19 14a8 8 0 0 1-9-9 8 8 0 1 0 9 9z', load: 'M4 8h16v11H4zM9 8V5h6v3', sport: 'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10', screens: 'M4 5h16v11H4zM9 20h6' }
 
+const days = n => `${n} ${n === 1 ? 'day' : 'days'}`
+
 function render(facts, end) {
   const el = id => document.getElementById(id), rows = facts.rows(end)
   el('outlook').hidden = rows.length < 28
@@ -82,8 +84,10 @@ function render(facts, end) {
   })
   const { found, since } = spells(rows, read, last), usual = median(found)
   if (found.length >= 2) {
-    const most = Math.max(...found), shown = found.slice(-12)
-    tiles.push(`<li class="calm" data-sign="back"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2 5M5 18v-4h4"/></svg><span>Back after a dip</span><strong>${usual} d</strong></div><svg viewBox="0 0 200 60" aria-hidden="true">${shown.map((days, i) => `<rect class="dip" x="${(i * 200 / shown.length).toFixed(1)}" width="${(200 / shown.length - 4).toFixed(1)}" y="${(58 - 54 * days / most).toFixed(1)}" height="${(54 * days / most + 2).toFixed(1)}" rx="3"/>`).join('')}</svg><small>${since === null ? `<span>Dips so far</span> ${found.length}` : `<span>This dip</span> ${last - since} d`}</small></li>`)
+    // One picture of what "back" means: the rating leaves its usual level, and the bar below shows how long it stays away.
+    tiles.push(`<li class="calm" data-sign="back"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2 5M5 18v-4h4"/></svg><span>After a drop</span><strong>${days(usual)}</strong></div>
+      <svg viewBox="0 0 200 60" aria-hidden="true"><line class="usual" x2="200" y1="14" y2="14"/><path class="drop" d="M48 14C66 14 72 44 94 44S130 14 152 14z"/><polyline points="0,13 14,15 28,12 48,14"/><path class="low" d="M48 14C66 14 72 44 94 44S130 14 152 14"/><polyline points="152,14 168,12 184,15 200,13"/><circle cx="152" cy="14" r="4"/><path class="span" d="M48 53v6M48 56h104M152 53v6"/></svg>
+      <small>${since === null ? 'So long until your rating is back to usual.' : `So long until your rating is back to usual. Now: day ${last - since + 1}.`}</small></li>`)
   }
   el('warnings').innerHTML = tiles.join('')
   const count = tiles.filter(tile => tile.startsWith('<li class="warns"')).length

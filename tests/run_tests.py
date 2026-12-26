@@ -1547,7 +1547,7 @@ async def test_early_warnings(browser):
     await fill_days(p, "i=>{%sconst k=i%%40;return i&&i<480?(k>=1&&k<=3?day(6,7,1):k>=33?day(8,2,1):day(8,7,1)):null}" % day); await go_to(p, "#insights")
     text = await p.inner_text("[data-sign=sleep]"); found = re.search(r"(\d+) / (\d+)", text)
     check("warnings: short nights are noticed, with their record", "sleep" in await warned() and "Three short nights" in text and found and int(found[1]) == int(found[2]) >= 8 and await p.locator("[data-sign=sleep] .hit").count() == 10, text)
-    check("warnings: shows how long a dip lasts", re.search(r"\d+ d", await p.inner_text("[data-sign=back]")) and await p.locator("[data-sign=back] .dip").count() >= 2, await p.inner_text("#warnings"))
+    check("warnings: shows how long a dip lasts", re.search(r"\d+ days?\s+So long until your rating is back to usual", await p.inner_text("[data-sign=back]")), await p.inner_text("#warnings"))
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: the warnings fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (warnings)", not errors, "; ".join(errors))
