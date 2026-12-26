@@ -91,8 +91,10 @@ $('calendarFile').addEventListener('change',async()=>{
   const file=$('calendarFile').files[0],now=new Date();
   $('calendarEvents').replaceChildren();$('calendarActions').hidden=true;calendarEvents=[];calendarBefore=null;
   if(!file){$('calendarStatus').textContent='';return;}
-  try{calendarEvents=window.lifeCalendar.between(window.lifeCalendar.read(await file.text()),new Date(now.getFullYear(),now.getMonth(),now.getDate()-calendarDays+1).getTime(),now.getTime());}
-  catch(error){$('calendarStatus').textContent=error.message;return;}
+  try{
+    if(!window.lifeCalendar)await loadScript('calendar-file.js');   // fetched the first time it is needed
+    calendarEvents=window.lifeCalendar.between(window.lifeCalendar.read(await file.text()),new Date(now.getFullYear(),now.getMonth(),now.getDate()-calendarDays+1).getTime(),now.getTime());
+  }catch(error){$('calendarStatus').textContent=error.message;return;}
   const hours=new Map();
   for(const event of calendarEvents)hours.set(event.title,(hours.get(event.title)??0)+(event.to-event.from)/36e5);
   const titles=[...hours].sort((a,b)=>b[1]-a[1]).slice(0,calendarTitles);

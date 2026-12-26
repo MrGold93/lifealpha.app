@@ -58,7 +58,7 @@ function focusPoints(recorded, rows, activities) {
   const columns = activities.flatMap((activity, i) => focusActivities.has(activity.id) ? [i + 2] : [])
   return new Map(rows.filter(row => start === Infinity || row[0] >= start).map(row => [row[0], FOCUS_POINTS * columns.reduce((sum, i) => sum + (row[i] ?? 0), 0)]))
 }
-// day -> J.R., Focus and N.R., and their total. Days without any of them are left out.
+// day -> M.R., Focus and N.R., and their total. Days without any of them are left out.
 function focusRows(recorded, points) {
   const rows = new Map()
   for (const day of [...new Set([...Object.keys(recorded).map(Number), ...points.keys()])].sort((a, b) => a - b)) {

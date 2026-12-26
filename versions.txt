@@ -120,3 +120,4 @@
 122 | 2026-12-26 | A short film on the home page | Visitors can watch how LifeAlpha works in 17 seconds: log a part of the day, see the result, and learn what helps the next day. In all five languages.
 123 | 2026-12-26 | Pictures before and after | Every change is photographed on 13 pages in three screen sizes and compared with the version before it, so that a change nobody meant to make is seen before the release.
 124 | 2026-12-26 | The app in smaller files | The one large file is now a page, its styles, the calculations and nine parts. Nothing looks or counts differently, but a change is easier to make and to check, and every formula is tested on its own.
+146 | 2026-12-26 | Morning and night routine | J.R. is now M.R., your morning routine, and N.R. is your night routine. Each has its own place: choose what belongs to it and tick what you did, and the points add up. Typing the points still works, and all earlier values stay.

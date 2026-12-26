@@ -312,20 +312,20 @@ async def test_focus_points(browser):
     # Values typed in before Focus was calculated: the time log decides, from the first recorded day on.
     day = {str(today - n): of("1.03") * (n + 1) + of("2.04") * (47 - n) for n in range(4)}
     await load(day, {str(today - 2): [1, 99, 2], str(today): [None, 7, None]})
-    await p.fill("#focusJR", "3"); await p.click("#focusForm [type=submit]"); await p.wait_for_timeout(200)
+    await p.fill("#focusMR", "3"); await p.click("#focusForm [type=submit]"); await p.wait_for_timeout(200)
     rows = await history()
-    check("focus: calculated from the first recorded day, and J.R. and N.R. stay", len(rows) == 3 and [r[1] for r in rows] == ["5", "10", "15"] and rows[0][0] == "3" and [rows[2][0], rows[2][2]] == ["1", "2"], str(rows))
+    check("focus: calculated from the first recorded day, and M.R. and N.R. stay", len(rows) == 3 and [r[1] for r in rows] == ["5", "10", "15"] and rows[0][0] == "3" and [rows[2][0], rows[2][2]] == ["1", "2"], str(rows))
     stored = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).focusEdits")
     check("focus: earlier typed values stay stored", stored[str(today)] == [3, 7, None] and stored[str(today - 2)] == [1, 99, 2], str(stored))
     # N.R. is finished just before bed: the pop-up asks for yesterday's, while Data has the values of the day itself.
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); await p.click("#openCheckin")
-    label = await p.inner_text("#checkinDiscipline"); was = await p.input_value("#checkinJR")
-    await p.fill("#checkinJR", "4"); await p.fill("#checkinNR", "8"); await p.click("#checkinDiscipline button"); await p.wait_for_timeout(200)
+    label = await p.inner_text("#checkinDiscipline"); was = await p.input_value("#checkinMR")
+    await p.fill("#checkinMR", "4"); await p.fill("#checkinNR", "8"); await p.click("#checkinDiscipline button"); await p.wait_for_timeout(200)
     stored = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).focusEdits")
-    check("N.R.: the pop-up saves it to yesterday, and J.R. to today", "N.R. yesterday" in label and was == "3" and stored[str(today - 1)] == [None, None, 8] and stored[str(today)] == [4, 7, None], label + str(stored))
+    check("N.R.: the pop-up saves it to yesterday, and M.R. to today", "N.R. yesterday" in label and was == "3" and stored[str(today - 1)] == [None, None, 8] and stored[str(today)] == [4, 7, None], label + str(stored))
     check("N.R.: the pop-up counts it for today", "3 of 3 values" in await p.inner_text("#checkinDiscipline"), await p.inner_text("#checkinDiscipline"))
     await p.click("#closeCheckin"); await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryToday")
-    here = [await p.input_value("#focusJR"), await p.input_value("#focusNR")]; await p.click("#entryPrev"); await p.wait_for_timeout(200)
+    here = [await p.input_value("#focusMR"), await p.input_value("#focusNR")]; await p.click("#entryPrev"); await p.wait_for_timeout(200)
     check("N.R.: Data shows it on its own day", here == ["4", ""] and await p.input_value("#focusNR") == "8", str(here))
     check("no page errors (focus)", not errors, "; ".join(errors))
 
@@ -437,7 +437,7 @@ async def test_checkin_popup(browser):
     await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(500)
     await p.keyboard.press("Escape"); await p.wait_for_timeout(300)
     if await p.is_visible("#rankChange"): await p.click("#rankChange button")
-    for field, value in zip(["#focusJR", "#focusNR"], ["40", "10"]): await p.fill(field, value)
+    for field, value in zip(["#focusMR", "#focusNR"], ["40", "10"]): await p.fill(field, value)
     await p.fill("#focusNR", ""); await p.click("#focusForm [type=submit]"); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     await p.click("#openCheckin"); await p.click("#pgCheckin .checkin-next")
     check("check-in: the button leads to the empty field", await p.evaluate("document.activeElement.id") == "checkinNR"); await p.fill("#checkinNR", "10")
@@ -910,7 +910,7 @@ async def test_streaks(browser):
         slots[str(d)] = s
         rows.append([d, int("-" not in s)] + [s.count(chr(65 + i)) for i in range(len(activities))])
     ledger = json.dumps({"activities": activities, "days": rows, "slots": slots})
-    # Discipline: work gives 5 Focus points a day. J.R. cancels them out on one day and outweighs them on another.
+    # Discipline: work gives 5 Focus points a day. M.R. cancels them out on one day and outweighs them on another.
     # N.R. earns points on the day without work.
     focus = json.dumps({str(end - 5): [0, None, 10], str(end - 2): [-5, None, 0], str(end - 9): [-30, None, 0]})
     (TMP / "streaks.html").write_text('<!doctype html><script type="application/json" id="portableLedger">{"savedAt":0}</script>'
@@ -1225,7 +1225,7 @@ async def test_progress(browser):
     # Discipline points count as XP, next to the 20 XP for recording all three values.
     async def discipline(*values):
         await go("entry")
-        for field, value in zip(["#focusJR", "#focusNR"], values): await p.fill(field, value)
+        for field, value in zip(["#focusMR", "#focusNR"], values): await p.fill(field, value)
         await p.click("#focusForm [type=submit]"); await go("breakdown")
         return await p.inner_text("#pgProfile")
     await pick_day(p, "#progressLatest"); await check_in(p); await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(300)
@@ -2666,6 +2666,42 @@ async def test_rating_in_card(browser):
     check("rating card: below the character, clear of the text and the rank, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
+async def test_routines(browser):
+    """What is ticked in a routine adds up to its points, in Data and in Daily input, and typed points still work."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "routine@example.com")
+    state = lambda: p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid))")
+    today = await p.evaluate("(()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)})()")
+    await go_to(p, "#entry"); await p.click("#entryToday"); text = await p.inner_text("#focusForm")
+    check("routines: both are named in full, and J.R. is gone", "M.R. · Morning routine" in text and "N.R. · Night routine" in text and "J.R." not in await p.content(), text)
+    async def fill(kind, *items):
+        await p.click(f"#{kind}Edit summary")
+        for i, (name, points) in enumerate(items):
+            if i: await p.click(f"#{kind}Edit >> text=+ Item")
+            row = p.locator(f"#{kind}Edit .routine-row").nth(i)
+            await row.locator("[type=text]").fill(name); await row.locator("[type=number]").fill(points); await row.locator("[type=number]").press("Tab")
+    await fill("morning", ("Water", "10"), ("<b>Walk</b>", "20.5"), ("Snooze", "-5")); await fill("night", ("Plan tomorrow", "15"))
+    await p.click("#morningItems button >> nth=0"); await p.click("#morningItems button >> nth=1"); await p.click("#morningItems button >> nth=2")
+    s = await state()
+    check("routines: what is ticked adds up, also below zero", await p.input_value("#focusMR") == "25.5" and s["focusEdits"][str(today)] == [25.5, None, None], str(s["focusEdits"]))
+    check("routines: a name is plain text", "<b>Walk</b>" in await p.inner_text("#morningItems"))
+    await p.click("#morningItems button >> nth=1"); check("routines: ticked again takes it back", await p.input_value("#focusMR") == "5")
+    await p.fill("#focusMR", "40"); await p.click("#focusForm [type=submit]"); check("routines: typed points still work", (await state())["focusEdits"][str(today)][0] == 40)
+    await go_to(p, "#breakdown"); await p.click("#openCheckin"); await p.wait_for_timeout(200)
+    await p.fill("#checkinMR", "33"); await p.click("#checkinDiscipline [data-routine^=night]"); await p.wait_for_timeout(200); s = await state()
+    check("routines: Daily input ticks last night and keeps what was typed", s["focusEdits"][str(today - 1)][2] == 15 and s["focusEdits"][str(today)][0] == 33 and await p.input_value("#checkinNR") == "15", str(s["focusEdits"]))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(100)
+    check("routines: Daily input fits a phone", await p.evaluate("(d=>d.scrollWidth<=d.clientWidth)(document.getElementById('checkinDialog'))"))
+    await p.click("#closeCheckin"); await go_to(p, "#entry"); check("routines: Data fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await p.wait_for_timeout(2500); await p.reload(); await p.wait_for_timeout(1500); s = await state()
+    check("routines: kept after a reload", [i["name"] for i in s["routines"]["morning"]] == ["Water", "<b>Walk</b>", "Snooze"] and s["routineDone"][str(today - 1)] == {s["routines"]["night"][0]["id"]: True}, str(s.get("routines")))
+    # Two devices: each ticked something else on the same day, and one of them added an item.
+    both = await p.evaluate("""()=>{const base={routines:{morning:[{id:'a',name:'A',points:1}],night:[]},routineDone:{5:{a:true}}},copy=()=>structuredClone(base),mine=copy(),theirs=copy();
+      mine.routineDone[5].b=true;theirs.routineDone[5].c=true;delete theirs.routineDone[5].a;theirs.routines.morning.push({id:'c',name:'C',points:2});
+      const r=mergeLedgers.merge(base,mine,theirs,{activities:[],slots:{}});return [Object.keys(r.routineDone[5]).sort().join(),r.routines.morning.length]}""")
+    check("routines: two devices keep what each of them ticked", both == ["b,c", 2], str(both))
+    check("routines: damaged data is left out", await p.evaluate("(()=>{const r=lifeRoutines.read({morning:[{id:'a',name:' ',points:1},{id:'a b',name:'x',points:1},{id:'b',name:'x',points:'1'},{id:'c',name:'ok',points:1},{id:'c',name:'twice',points:1}]});return r.morning.length===1&&r.night.length===0&&Object.keys(lifeRoutines.readDone({5:{a:1},6:{a:true},x:{a:true}},0,10)).join()==='6'})()"))
+    check("no page errors (routines)", not errors, "; ".join(errors))
+
 async def test_better_medals(browser):
     """Medals for a person's own sleep goal, for weeks better than before, and for less screen time."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "better@example.com")
@@ -2871,6 +2907,7 @@ async def test_remembered_days(browser):
 async def test_calendar_file(browser):
     """Events of a calendar file fill open times: repeats, exceptions, time zones and lines that are folded."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "calendar@example.com")
+    check("calendar: its code waits until a file is chosen", await p.evaluate("typeof lifeCalendar") == "undefined"); await p.set_input_files("#calendarFile", {"name": "none.ics", "mimeType": "text/calendar", "buffer": b"x"}); await p.wait_for_function("window.lifeCalendar")
     read = lambda ics, a, b: p.evaluate("([ics,a,b])=>lifeCalendar.between(lifeCalendar.read(ics),Date.parse(a),Date.parse(b)).map(e=>e.title+' '+new Date(e.from).toISOString().slice(5,16)+' '+(e.to-e.from)/6e4)", [ics, a, b])
     cal = lambda *events: "BEGIN:VCALENDAR\r\n" + "".join("BEGIN:VEVENT\r\n" + e.replace("|", "\r\n") + "\r\nEND:VEVENT\r\n" for e in events) + "END:VCALENDAR\r\n"
     got = await read(cal("UID:1|SUMMARY:Stand-\r\n up\\, short|DTSTART;TZID=America/New_York:20260302T090000|DTEND;TZID=America/New_York:20260302T093000|BEGIN:VALARM|DESCRIPTION:x|END:VALARM|RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4|EXDATE;TZID=America/New_York:20260304T090000"), "2026-03-01T00:00Z", "2026-04-01T00:00Z")
@@ -2931,7 +2968,7 @@ async def test_calculations(browser):
     check("formulas: equal days share a place", await run("[...c.rateDays([[1,1,24,24,0,0],[2,1,30,18,0,0],[3,1,24,24,0,0],[4,1,0,48,0,0],[5,0,3,0,0,0]],a).values()].map(r=>r.rank??0)") == [2, 1, 2, 4, 0])
     check("formulas: an average leaves out days that are not full", await run("c.rolling(c.rateDays([[1,1,24,24,0,0],[2,0,9,0,0,0],[3,1,30,18,0,0]],a),3)") == {"value": 112.5, "count": 2})
     check("formulas: 5 points of Focus for each half hour of work", await run("[...c.focusPoints({},[[7,1,6,0,0,0]],a)]") == [[7, 30]])
-    check("formulas: discipline adds up J.R., Focus and N.R.", await run("c.focusRows({7:[10,null,-4]},new Map([[7,30]])).get(7).total") == 36)
+    check("formulas: discipline adds up M.R., Focus and N.R.", await run("c.focusRows({7:[10,null,-4]},new Map([[7,30]])).get(7).total") == 36)
     check("formulas: a day off does not end a streak", await run("[c.loggingStreaks([1,2,3,5],6).current,c.loggingStreaks([1,2,3,5],6,d=>d===4).current,c.loggingStreaks([1,2,3,5],7).current]") == [1, 4, 0])
     check("formulas: in bed at 23:00, five hours after 18:00", await run("c.bedtime('-'.repeat(46)+'S'.repeat(16)+'-'.repeat(34),s=>s==='S')") == 5)
     check("formulas: a goal is met, missed or unknown", await run("[['C'.repeat(4)+'O'.repeat(44),'max'],['C'.repeat(4)+'O'.repeat(44),'min'],['-'.repeat(48),'min']].map(([s,direction])=>c.goalOutcome({type:'activity',direction,target:150},'',s,new Set(),'C').status)") == ["Met", "Missed", "No log"])
@@ -2945,7 +2982,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_routines, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
