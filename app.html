@@ -263,6 +263,7 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-value{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 /* what to do more and less */
 .driver-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px;margin-bottom:12px}.driver-columns ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.driver-columns h3{font-size:15px;margin-bottom:8px}
+.insight-quote{margin-top:8px;padding-left:10px;border-left:3px solid #37775a;color:var(--ink);break-inside:avoid}.insight-quote blockquote{margin:0;font:italic 14px/1.4 Georgia,serif}.insight-quote cite{font-size:11px;font-style:normal;color:var(--muted)}.insight-quote a{color:inherit}
 .energy-graph{--morning:#d18a1a;--evening:#5b6bbf}.energy-graph svg{display:block;width:100%;height:auto;min-height:130px}.energy-graph line{stroke:var(--line)}.energy-graph text{fill:var(--muted);font-size:12px}.energy-graph path{fill:none;stroke-width:2.5;stroke-linejoin:round}.energy-graph path.energy-morning{stroke:var(--morning)}.energy-graph path.energy-evening{stroke:var(--evening)}.energy-graph circle.energy-morning{fill:var(--morning)}.energy-graph circle.energy-evening{fill:var(--evening)}
 .energy-key{display:flex;gap:18px;margin:0 0 6px;font-size:13px}.energy-key span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--morning)}.energy-key .energy-evening:before{background:var(--evening)}body[data-theme=dark] .energy-graph{--morning:#f0b04c;--evening:#9ba8f0}
 .energy-form{margin-top:16px}.energy-form h3{margin:0 0 8px;font-size:14.5px}
@@ -791,6 +792,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
 <script src="drivers.js"></script>
+<script src="quotes.js"></script>
 <script src="merge.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
@@ -1767,6 +1769,9 @@ function drawDisciplineCorrelation(){
   });
   const pairs=matched.map(({total,score})=>[total,score]);
   const dates=matched.map(({day})=>day);
+  const card=canvas.closest('.card');
+  if(window.lifeQuotes.trend(pairs)==='+')card.dataset.finding='Discipline +';else delete card.dataset.finding;
+  placeQuotes();
   const scope=dates.length?'All history · '+dateRange(Math.min(...dates),Math.max(...dates)):'All history';
   const fit=disciplineFit(pairs);
   const direction=fit?(Math.abs(fit.r)<.1?'little linear association':(Math.abs(fit.r)<.4?'weak ':Math.abs(fit.r)<.7?'moderate ':'strong ')+(fit.r>0?'positive':'negative')+' association'):'';
@@ -2692,14 +2697,21 @@ function renderRatingScatters(){
     return bedtime===null?[]:[[bedtime,next.productive]];
   });
   const productiveCeiling=Math.max(4,Math.ceil(Math.max(...bedtimePairs.map(([,hours])=>hours))/4)*4);
-  $('ratingScatterCharts').replaceChildren(
+  const cards=[
     ratingOrderCard(workFirst,gamingFirst,ceiling),
     correlationCard('Sleep and daily rating','Sleep logged on the same day','Sleep (h)',sleepPairs,ceiling,{bands:sleepRatingBands(sleepPairs)}),
     correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,productiveCeiling,{
       yLabel:'Next-day productive hours',yTick:String,xTicks:[0,3,6,9,12],
       xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs'
     })
-  );
+  ];
+  // The quotes below a graph: only when its link is clear, see quotes.js.
+  if(window.lifeQuotes.compare(workFirst.map(row=>row.rating),gamingFirst.map(row=>row.rating))==='+')cards[0].dataset.finding='Productive work before gaming +';
+  if(window.lifeQuotes.trend(bedtimePairs)==='-')cards[2].dataset.finding='In bed before midnight +';
+  $('ratingScatterCharts').replaceChildren(...cards);
+}
+function placeQuotes(){
+  window.lifeQuotes.place($('insightsView'),['#ratingScatterCharts [data-finding]','#insightRatingDetail .card[data-finding]','#driversMore','#driversLess','#dayBeforeLinks>div']);
 }
 
 
@@ -3045,6 +3057,7 @@ function renderDrivers(end){
   const more=links.filter(l=>l.difference>0).slice(0,4),less=links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,4);
   const card=({factor,side,difference},up)=>{
     const item=element('li'),head=element('div',undefined,'timing-label');
+    item.dataset.finding=factor.name+(up?' +':' -');
     head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
     item.append(head);
     const known=recent.filter(d=>Number.isFinite(factor.value(d))),count=known.filter(d=>factor.value(d)>=side.high).length;
@@ -3129,6 +3142,7 @@ function renderDayBefore(end){
       bar.setAttribute('role','img');bar.setAttribute('aria-label',amount(l.without,result)+' without, '+amount(l.with,result)+' with');
       const withIt=element('b',amount(l.with,result)+' with');ends.append(element('span',amount(l.without,result)+' without'),withIt);
       item.title=integers.format(l.much)+' days with, '+integers.format(l.little)+' without';
+      item.dataset.finding=l.factor.name+(l.change>0?' +':' -');
       item.append(head,bar,ends);list.append(item);
     }
     column.append(title,list);return column;
@@ -3177,6 +3191,7 @@ function renderInsights(){
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
   renderRatingScatters();
+  placeQuotes();
   drawDisciplineCorrelation();
   drawChart();
 }
