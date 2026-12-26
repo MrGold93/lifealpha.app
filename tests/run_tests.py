@@ -2337,6 +2337,24 @@ async def test_fair(browser):
     check("no page errors (fair)", not errors, "; ".join(errors))
 
 
+async def test_same_rank(browser):
+    """Insights shows the rank of the Dashboard: while today is still open, and whatever tab is open there."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "rank@example.com")
+    # The day 14 days ago was far better or worse than the rest, so the rank depends on whether it is still in the average.
+    day = "i=>i>0&&i<120?(i===14?'N'.repeat(16)+'%s'.repeat(32):i>14?'N'.repeat(12)+'C'.repeat(6)+'O'.repeat(30):'N'.repeat(16)+'C'.repeat(%d)+'O'.repeat(%d)):null"
+    title = lambda q: p.get_attribute(q + " .pg-rank", "title"); seen = []
+    for letter, work in (("O", 13), ("O", 14), ("O", 15), ("O", 16), ("O", 17), ("C", 12)):
+        await fill_days(p, day % (letter, work, 32 - work), 900); await go_to(p, "#breakdown"); dashboard = await title("#pgProfile")
+        await go_to(p, "#insights"); seen.append((dashboard, await title("#summaryCharacter")))
+        await p.click("#summaryCharacter .pg-rank"); seen.append((dashboard, await p.get_attribute("#progressDialog .current", "title"))); await p.click("#closeProgressDialog")
+    check("rank: Insights shows the one of the Dashboard", all(a == b for a, b in seen), str(seen))
+    await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="year"]'); year = await title("#pgProfile"); await go_to(p, "#insights"); now = await title("#summaryCharacter")
+    check("rank: Year in review on the Dashboard does not change Insights", year != dashboard and now == dashboard, f"{year} {dashboard} {now}")
+    earlier = await p.evaluate("(d=>{d.value=new Date(new Date(d.max)-30*864e5).toISOString().slice(0,10);d.dispatchEvent(new Event('change'));return document.querySelector('#summaryCharacter .pg-rank').title})(document.getElementById('insightDate'))")
+    check("rank: an earlier day keeps the rank it had then", earlier != dashboard, f"{earlier} {dashboard}")
+    check("no page errors (rank)", not errors, "; ".join(errors)); await p.close()
+
+
 async def test_provisional_rank(browser):
     # A rank from too few recent days says so, and a new account sees where its rank would start.
     errors = []; p = await new_page(browser, errors); await sign_up(p, "provisional@example.com"); badge = lambda: p.get_attribute("#pgProfile .pg-rank", "title")
@@ -2405,24 +2423,6 @@ async def test_results(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
     check("phone: the answers fit", await p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('#checkinDialog'))")); await go_to(p, "#insights"); check("phone: the bars fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (results)", not errors, "; ".join(errors))
-
-
-async def test_same_rank(browser):
-    """Insights shows the rank of the Dashboard: while today is still open, and whatever tab is open there."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "rank@example.com")
-    # The day 14 days ago was far better or worse than the rest, so the rank depends on whether it is still in the average.
-    day = "i=>i>0&&i<120?(i===14?'N'.repeat(16)+'%s'.repeat(32):i>14?'N'.repeat(12)+'C'.repeat(6)+'O'.repeat(30):'N'.repeat(16)+'C'.repeat(%d)+'O'.repeat(%d)):null"
-    title = lambda q: p.get_attribute(q + " .pg-rank", "title"); seen = []
-    for letter, work in (("O", 13), ("O", 14), ("O", 15), ("O", 16), ("O", 17), ("C", 12)):
-        await fill_days(p, day % (letter, work, 32 - work), 900); await go_to(p, "#breakdown"); dashboard = await title("#pgProfile")
-        await go_to(p, "#insights"); seen.append((dashboard, await title("#summaryCharacter")))
-        await p.click("#summaryCharacter .pg-rank"); seen.append((dashboard, await p.get_attribute("#progressDialog .current", "title"))); await p.click("#closeProgressDialog")
-    check("rank: Insights shows the one of the Dashboard", all(a == b for a, b in seen), str(seen))
-    await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="year"]'); year = await title("#pgProfile"); await go_to(p, "#insights"); now = await title("#summaryCharacter")
-    check("rank: Year in review on the Dashboard does not change Insights", year != dashboard and now == dashboard, f"{year} {dashboard} {now}")
-    earlier = await p.evaluate("(d=>{d.value=new Date(new Date(d.max)-30*864e5).toISOString().slice(0,10);d.dispatchEvent(new Event('change'));return document.querySelector('#summaryCharacter .pg-rank').title})(document.getElementById('insightDate'))")
-    check("rank: an earlier day keeps the rank it had then", earlier != dashboard, f"{earlier} {dashboard}")
-    check("no page errors (rank)", not errors, "; ".join(errors)); await p.close()
 
 
 async def test_reminder(browser):
