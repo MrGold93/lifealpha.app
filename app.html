@@ -220,6 +220,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.habit-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}.habit-row label{font-weight:600}.habit-row :is(input,select){min-height:36px;margin-left:4px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -555,6 +556,15 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       </dl>
       <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button></div>
     </section>
+    <section class="card" id="habitCard">
+      <h2>Reminder and sharing</h2>
+      <div class="habit-row"><label>Remind me every day at <input type="time" id="remindAt" value="21:00" required></label><button class="btn" type="button" id="remindSave">Add to my calendar</button></div>
+      <p class="small">Opens in the calendar of your phone or computer. Delete the entry there to stop it.</p>
+      <div class="habit-row"><label>An early start for me is before <select id="earlyStart"></select></label></div>
+      <p class="small">For the Early advantage medal. Change it when you work other hours.</p>
+      <div class="habit-row"><button class="btn" type="button" id="shareCard">Picture of my progress</button><span class="small" id="shareStatus" role="status"></span></div>
+      <p class="small">Shows full days, longest streak and level. Never what you did.</p>
+    </section>
     <section class="card" id="importCard">
       <h2>Import data</h2><p class="small">Bring in a LifeAlpha backup (.json) or an older LifeAlpha page (.html, locked or not). This replaces the data in your account.</p>
       <form id="importForm" class="profile-form">
@@ -795,6 +805,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="drivers.js"></script>
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
+<script src="reminder.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -4580,6 +4591,21 @@ function renderProfile(){
   const full=cloud.used();$('profileStorage').textContent=Math.max(1,Math.round(full*100))+'%'+(full>=.8?'. Download a backup soon.':'');
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
+$('remindSave').addEventListener('click',()=>{
+  if(!$('remindAt').reportValidity())return;
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,location.origin+'/app.html#entry')],{type:'text/calendar'}),'lifealpha-reminder.ics');
+});
+$('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
+$('earlyStart').value=progress.early();
+$('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));
+$('shareCard').addEventListener('click',()=>{
+  const word=text=>window.lifeLanguage.text?.(text)??text;
+  window.lifeReminder.card(progress.counts(),{days:word('full days logged'),streak:word('days in a row at best'),level:word('level')}).toBlob(async blob=>{
+    const file=new File([blob],'lifealpha-progress.png',{type:'image/png'});
+    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],url:'https://lifealpha.app'});return;}}catch(error){if(error.name==='AbortError')return;}
+    window.lifeReminder.save(blob,file.name);$('shareStatus').textContent='Saved as a picture.';
+  });
+});
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
 $('deleteCard').hidden=!window.ledgerCloud.deleteAccount;
 $('openDelete').addEventListener('click',()=>{
