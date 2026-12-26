@@ -2614,14 +2614,17 @@ async def test_rating_in_card(browser):
 async def test_second_step(browser):
     """The second step at sign-in: hidden until the project has it, set up in Profile, asked for at the next sign-in, and switched off again."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "step@example.com", "step-pass-123")
-    await go_to(p, "#profile"); check("second step: hidden while the project does not have it", not await p.is_visible("#stepCard"))
+    await go_to(p, "#profile"); check("second step: off, and out of reach while the project does not have it", await p.is_visible("#stepSwitch") and await p.is_disabled("#stepSwitch") and not await p.is_checked("#stepSwitch") and "Not available yet" in await p.inner_text("#stepCard"))
     await p.evaluate("localStorage.setItem('fake:secondStep','1')"); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#profile")
-    await p.click("#stepStart"); await p.wait_for_timeout(200)
+    check("second step: off by default", not await p.is_checked("#stepSwitch"))
+    await p.click("#stepSwitch"); await p.wait_for_timeout(200); await p.click("#stepSwitch"); await p.wait_for_timeout(200)
+    check("second step: can be left before the first code", not await p.is_checked("#stepSwitch") and not await p.is_visible("#stepForm"))
+    await p.click("#stepSwitch"); await p.wait_for_timeout(200)
     check("second step: shows a key to copy", await p.inner_text("#stepKey") == "ABCD EFGH 2345 6789", await p.inner_text("#stepKey"))
     await p.fill("#stepCode", "000000"); await p.click("#stepForm button"); await p.wait_for_timeout(200)
     check("second step: a wrong code does not switch it on", "not right" in await p.inner_text("#stepStatus") and await p.is_visible("#stepForm"))
     await p.fill("#stepCode", "123456"); await p.click("#stepForm button"); await p.wait_for_timeout(200)
-    check("second step: on", await p.is_visible("#stepStop") and not await p.is_visible("#stepForm"), await p.inner_text("#stepStatus"))
+    check("second step: on", await p.is_checked("#stepSwitch") and not await p.is_visible("#stepForm"), await p.inner_text("#stepStatus"))
     await p.click("#profileLogout"); await p.wait_for_timeout(1000)
     async def sign_in():
         await p.fill("#emailInput", "step@example.com"); await p.fill("#passwordInput", "step-pass-123"); await p.click("#submitBtn"); await p.wait_for_selector("#codeInput", timeout=5000)
@@ -2631,8 +2634,8 @@ async def test_second_step(browser):
     check("second step: a wrong code can be corrected", "not right" in await p.inner_text("#codeDialog"))
     await p.fill("#codeInput", "123456"); await p.keyboard.press("Enter"); await p.wait_for_timeout(1800)
     check("second step: the right code signs in", "app.html" in p.url, p.url)
-    await go_to(p, "#profile"); await p.click("#stepStop"); await p.wait_for_timeout(200)
-    check("second step: off again", await p.is_visible("#stepStart"))
+    await go_to(p, "#profile"); await p.click("#stepSwitch"); await p.wait_for_timeout(200)
+    check("second step: off again", not await p.is_checked("#stepSwitch") and "Off." in await p.inner_text("#stepStatus"))
     # The real backend, with small stand-ins for Google's files: the code goes to the right place.
     sdk = {"app": "export const initializeApp=()=>({})", "firestore": "export const getFirestore=()=>({})", "auth": """
       const user={uid:'x',email:'x@example.com',providerData:[],metadata:{}};export const indexedDBLocalPersistence=0,browserLocalPersistence=0,browserPopupRedirectResolver=0;

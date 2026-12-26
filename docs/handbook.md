@@ -24,13 +24,22 @@ How LifeAlpha is run: releases, incidents, data, costs, features and looks. How 
 
 Write down each incident: when, what people noticed, the cause, and the test that now catches it.
 
-## Switching on the second step at sign-in
+## Making two-factor sign-in available
 
-The app is ready for codes from an authenticator app, but Profile shows it only when `SECOND_STEP` in `firebase-config.js` is `true`. First, for staging and then for the live project:
+Everyone has the switch in Profile, and it is off by default. It can't be used until the Firebase project offers codes from an authenticator app and `SECOND_STEP` in `firebase-config.js` is `true`. First for staging (`time-ledger-staging`), then for the live project:
 
-1. Firebase console, Authentication, Settings: upgrade to Identity Platform. Check the price for the number of active people first.
-2. Switch on TOTP as a second factor for the project, as in [Google's guide](https://firebase.google.com/docs/auth/web/totp-mfa).
-3. Set `SECOND_STEP` for that project to `true`, sign in with a test account, set it up, sign out and in again, and switch it off.
+1. [Firebase console](https://console.firebase.google.com), Authentication, Settings: upgrade to Identity Platform. On the free plan it then allows 3,000 active people a day; on the paid plan 50,000 a month are free ([Google's limits](https://firebase.google.com/docs/auth)).
+2. Open [Cloud Shell](https://shell.cloud.google.com), with the owner's Google account, and paste this with the project's ID in the first line:
+
+   ```
+   P=time-ledger-staging
+   curl -X PATCH "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config?updateMask=mfa" \
+     -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" -H "X-Goog-User-Project: $P" \
+     -d '{"mfa":{"providerConfigs":[{"state":"ENABLED","totpProviderConfig":{"adjacentIntervals":5}}]}}'
+   ```
+
+   The answer shows `"state": "ENABLED"`. This is the way [Google describes](https://firebase.google.com/docs/auth/web/totp-mfa).
+3. Set `SECOND_STEP` for that project to `true`, sign in with a test account, switch it on, sign out and in again, and switch it off.
 
 It works only for confirmed email addresses. When someone loses their phone and their key, an administrator removes the second factor in the Firebase console, after making sure who is asking.
 

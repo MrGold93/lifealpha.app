@@ -661,9 +661,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <p class="small" id="importStatus" role="status"></p>
       </form>
     </section>
-    <section class="card" id="stepCard" hidden>
-      <h2>Second step at sign-in</h2><p class="small">After your password, LifeAlpha also asks for a code from an authenticator app on your phone. A stolen password is then not enough.</p>
-      <div class="buttons"><button class="btn" type="button" id="stepStart">Set it up</button><button class="btn" type="button" id="stepStop" hidden>Switch it off</button></div>
+    <section class="card" id="stepCard">
+      <h2>Two-factor sign-in (2FA)</h2>
+      <label class="game-switch"><input type="checkbox" id="stepSwitch"> Ask for a code when I sign in</label>
+      <p class="small">The code comes from an authenticator app on your phone. A stolen password is then not enough. It is off until you switch it on.</p>
       <form id="stepForm" class="profile-form" hidden><p>Add this key to your authenticator app, or <a id="stepLink">open the app on this phone</a>. Keep the key somewhere safe: you need it when you change phones.</p><code id="stepKey" translate="no"></code><label>Code from your authenticator app<input id="stepCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn primary">Switch it on</button></form>
       <p class="small" id="stepStatus" role="status"></p>
     </section>
@@ -5078,17 +5079,24 @@ $('shareCard').addEventListener('click',()=>{
   });
 });
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
-// The second step at sign-in. The card is there only where the project offers it.
+// Two-factor sign-in: off until someone switches it on. Where the project does not offer it yet, the switch can't be used.
 {
   const step=window.ledgerCloud.secondStep,say=text=>{$('stepStatus').textContent=text;};let setup=null;
-  const show=()=>{const on=step.on();$('stepStart').hidden=on||!!setup;$('stepStop').hidden=!on;$('stepForm').hidden=!setup;};
+  const show=()=>{$('stepSwitch').checked=step.on()||!!setup;$('stepForm').hidden=!setup;};
   const run=async work=>{say('');try{await work();}catch(error){say(window.ledgerCloud.errorText(error)||'Nothing was changed.');}show();};
-  $('stepCard').hidden=!step;
-  if(step){
+  $('stepSwitch').disabled=!step;
+  if(!step)say('Not available yet.');
+  else{
     show();
-    $('stepStart').onclick=()=>run(async()=>{setup=await step.start();$('stepKey').textContent=setup.key.replace(/(.{4})(?=.)/g,'$1 ');$('stepLink').href=setup.link;$('stepCode').value='';});
+    $('stepSwitch').onchange=()=>run(async()=>{
+      if(!$('stepSwitch').checked){
+        const on=step.on();setup=null;
+        if(on){await step.stop();say('Off. Your password alone is enough again.');}
+        return;
+      }
+      setup=await step.start();$('stepKey').textContent=setup.key.replace(/(.{4})(?=.)/g,'$1 ');$('stepLink').href=setup.link;$('stepCode').value='';
+    });
     $('stepForm').onsubmit=event=>{event.preventDefault();run(async()=>{await setup.finish($('stepCode').value);setup=null;say('On. From now on, signing in also asks for a code.');});};
-    $('stepStop').onclick=()=>run(async()=>{await step.stop();say('Off. Your password alone is enough again.');});
   }
 }
 $('deleteCard').hidden=!window.ledgerCloud.deleteAccount;

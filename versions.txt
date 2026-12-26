@@ -104,4 +104,4 @@
 107 | 2026-12-26 | Daily rating in the character card | The card with your character shows the whole daily rating: the 90-day score, the day, 7 days and your best day, on a bronze, silver or gold plate below the character. It was below the Goals graph before. The formula is the same.
 108 | 2026-12-26 | Same rank everywhere | The newest view of Insights shows the same rank as the Dashboard, also while today is still open and after Year in review. An earlier date in Insights keeps the rank you had then.
 109 | 2026-12-26 | Nature is part of sport | Time in nature, such as a walk, now counts as Sport: in the ratings, goals, graphs and streaks, on past days too. Nature is no longer in the list of activities, and typing walk or nature finds Sport.
-116 | 2026-12-26 | Second step at sign-in | Prepared: a code from an authenticator app can protect an account as well as the password. The card in Profile appears once the second step is switched on in Firebase.
+116 | 2026-12-26 | Two-factor sign-in | A switch in Profile: LifeAlpha then also asks for a code from an authenticator app when you sign in. It is off by default.
