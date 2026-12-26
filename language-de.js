@@ -2,8 +2,6 @@
 // "English @@ selector" is for a text that means something else inside that element.
 window.lifeLanguage.add('de', String.raw`
 // ---------- home page ----------
-LifeAlpha · Find out what makes your best days => LifeAlpha · Finde heraus, was deine besten Tage ausmacht
-[Staging] LifeAlpha · Find out what makes your best days => [Staging] LifeAlpha · Finde heraus, was deine besten Tage ausmacht
 [Staging] My ledger · LifeAlpha => [Staging] Mein Journal · LifeAlpha
 [Staging] Privacy · LifeAlpha => [Staging] Datenschutz · LifeAlpha
 STAGING · test version with test data · the live site is lifealpha.app => STAGING · Testversion mit Testdaten · die echte Seite ist lifealpha.app
@@ -14,7 +12,6 @@ Admin => Admin
 Log out => Abmelden
 Open my ledger => Mein Journal öffnen
 Personal performance, from your own data => Persönliche Leistung aus deinen eigenen Daten
-Find out what makes your best days. => Finde heraus, was deine besten Tage ausmacht.
 Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less. => Halte deinen Tag in halben Stunden fest. LifeAlpha bewertet jeden Tag, zeigt, was deine besten Tage gemeinsam haben, und sagt dir, was du mehr und was du weniger tun solltest.
 Create your free account => Kostenloses Konto erstellen
 Try the demo => Demo ausprobieren
@@ -1923,8 +1920,6 @@ Occasionally successful investing requires inactivity. => Erfolgreiches Anlegen 
 Contrive day’s business, and take the resolution of the day => Plane das Tagwerk und fasse den Entschluss des Tages
 
 // ---------- deleting the account, storage, days off, priorities and energy ----------
-LifeAlpha · Time tracker that shows what makes your best days => LifeAlpha · Zeiterfassung, die zeigt, was deine besten Tage ausmacht
-[Staging] LifeAlpha · Time tracker that shows what makes your best days => [Staging] LifeAlpha · Zeiterfassung, die zeigt, was deine besten Tage ausmacht
 Delete my account => Mein Konto löschen
 Removes your account and everything in it: time log, goals, settings and profile. This can't be undone, so download a backup first if you want to keep your data. => Entfernt dein Konto und alles darin: Zeitprotokoll, Ziele, Einstellungen und Profil. Das lässt sich nicht rückgängig machen. Lade also zuerst eine Sicherung herunter, wenn du deine Daten behalten willst.
 Delete your account? => Dein Konto löschen?
@@ -2496,4 +2491,7 @@ Each item with its points. What you tick adds up to {} => Jeder Punkt mit seinem
 M.R. · Morning routine => M.R. · Morgenroutine
 N.R. · Night routine => N.R. · Abendroutine
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Fokus + N.R. M.R. ist deine Morgenroutine und N.R. deine Abendroutine: Hake ab, was du getan hast, oder trage die Punkte ein. Fokus sind 5 Punkte für jede halbe Stunde Arbeit oder Gestalten.
+Understand your time. Improve your life. => Verstehe deine Zeit. Verbessere dein Leben.
+LifeAlpha · Understand your time. Improve your life. => LifeAlpha · Verstehe deine Zeit. Verbessere dein Leben.
+[Staging] LifeAlpha · Understand your time. Improve your life. => [Staging] LifeAlpha · Verstehe deine Zeit. Verbessere dein Leben.
 `)

@@ -2114,9 +2114,9 @@ async def test_languages(browser):
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE); await p.wait_for_timeout(500)
     english = await p.inner_text("main")
-    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Find out what makes your best days." in english)
+    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Understand your time. Improve your life." in english.replace("\n", " "))
     await pick_language(p, ".language", "sl"); await p.wait_for_timeout(500)
-    check("home page changes to Slovenian", "Odkrij, kaj naredi tvoje najboljše dni." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
+    check("home page changes to Slovenian", "Razumi svoj čas. Izboljšaj svoje življenje." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
     await p.fill("#emailInput", "nobody"); await p.fill("#passwordInput", "x"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
     check("messages are in Slovenian too", await p.inner_text("#authMsg") == "Vnesi veljaven e-poštni naslov.", await p.inner_text("#authMsg"))
     await p.set_viewport_size({"width": 390, "height": 844})
@@ -2187,7 +2187,7 @@ async def test_languages(browser):
     check("the arrow keys go through the languages", await q.evaluate("document.activeElement.value") == "fr")
     await q.keyboard.press("Escape")
     check("Escape closes the list", await q.locator(".language-menu").count() == 0 and await q.evaluate("document.activeElement.matches('.language')"))
-    for code, words, date in (("de", "Finde heraus", "24. Dez. 2026"), ("es", "Descubre", "24 dic 2026"), ("fr", "Découvre", "24 déc. 2026")):
+    for code, words, date in (("de", "Verstehe deine Zeit", "24. Dez. 2026"), ("es", "Entiende tu tiempo", "24 dic 2026"), ("fr", "Comprends ton temps", "24 déc. 2026")):
         await q.goto(BASE); await q.wait_for_timeout(300)
         await pick_language(q, ".language", code); await q.wait_for_timeout(400)
         check(f"home page changes to {code}", words in await q.inner_text("h1"), await q.inner_text("h1"))
@@ -2200,7 +2200,7 @@ async def test_languages(browser):
 
     ctx = await browser.new_context(locale="sl-SI"); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
     q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(600)
-    check("a Slovenian browser starts in Slovenian", "Odkrij" in await q.inner_text("h1"))
+    check("a Slovenian browser starts in Slovenian", "Razumi" in await q.inner_text("h1"))
     await ctx.close()
 
 
