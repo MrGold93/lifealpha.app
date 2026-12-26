@@ -1063,11 +1063,19 @@ const pointWeights=[
 const partOf={'2.03':['Nature','1.04']};
 const joinedSlots=new Map();   // letter -> the letter it counts as
 const countedId=id=>activities.some(a=>a.id===id&&a.joined)?partOf[id][1]:id;
-const countedSlots=slots=>joinedSlots.size?[...slots].map(slot=>joinedSlots.get(slot)??slot).join(''):slots;
+// Every calculation reads the days through this, so a day that was read before comes from memory. Days with the same text count the same.
+const countedDays=new Map();
+const behaviours=new Map();   // the same for what behaviourDay finds
+function countedSlots(slots){
+  if(!joinedSlots.size)return slots;
+  let counted=countedDays.get(slots);
+  if(counted===undefined)countedDays.set(slots,counted=[...slots].map(slot=>joinedSlots.get(slot)??slot).join(''));
+  return counted;
+}
 function excelWeight({id}){return pointWeights.find(w=>w.ids.has(id));}
 function rebuildCatalogue(){
   for(const group of groups)group.color=(group.key==='sleep'?null:groupColours[group.key])??originalGroupColours.get(group.key);
-  activities.length=0;joinedSlots.clear();
+  activities.length=0;joinedSlots.clear();countedDays.clear();behaviours.clear();
   for(const original of [...dataset.activities,...additions]){
     const id=original.code,code=catalogueMoves[id]??id;
     const details=catalogueEdits[id]??original;
@@ -2786,8 +2794,14 @@ function latestComparable(asOf,unit){
 
 
 function behaviourDay(day){
+  const slots=daySlots(day);
+  let found=behaviours.get(slots);
+  if(!found)behaviours.set(slots,found=behaviourOf(slots));
+  return {day,...found};
+}
+function behaviourOf(slots){
   let productive=0,sleep=0,gaming=0,firstSlot=-1,firstWork=-1,firstGaming=-1,run=0,longest=0,longestEnd=0;
-  for(const [index,slot] of [...daySlots(day)].entries()){
+  for(const [index,slot] of [...slots].entries()){
     const activity=activities[slot.charCodeAt(0)-65],group=activity?.group;
     if(activity?.id==='1.03'&&firstWork<0)firstWork=index;
     if(activity?.id==='2.04'){
@@ -2801,7 +2815,7 @@ function behaviourDay(day){
       if(++run>longest){longest=run;longestEnd=index+1;}
     }else run=0;
   }
-  return {day,productive:productive/2,sleep:sleep/2,gaming:gaming/2,firstSlot,firstWork,firstGaming,longest:longest*30,longestEnd};
+  return {productive:productive/2,sleep:sleep/2,gaming:gaming/2,firstSlot,firstWork,firstGaming,longest:longest*30,longestEnd};
 }
 function analysisRange(){
   return {a:first,b:performanceSpan?.end??latest};   // Insights graphs cover all data through the report's date
@@ -3381,7 +3395,13 @@ function ratingWithout(day,leaveOut){
 }
 let ratingPoints=[];
 const withoutActivities=(...ids)=>{const out=new Set(ids.map(id=>activities.findIndex(a=>a.id===id)));return (i,activity)=>out.has(activity);};
+// What the comparisons need of every full day. Kept until an entry, an activity or the date changes.
+let driverMemory=null;
 function driverDays(end){
+  if(driverMemory?.source!==currentDays||driverMemory.end!==end)driverMemory={source:currentDays,end,days:readDriverDays(end)};
+  return driverMemory.days;
+}
+function readDriverDays(end){
   ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
   const letters=new Map(activities.map((a,i)=>[a.id,String.fromCharCode(65+i)]));
   const onScreen=reportLetters(['2.04','2.05']),game=letters.get('2.04');
@@ -3411,10 +3431,12 @@ function driverFactors(){
     {name:'In bed before midnight',value:d=>d.bed,own:()=>asleep}
   ];
 }
+let driverLinks=null;   // found again only after a change
 function renderDrivers(end){
   const days=driverDays(end),recent=days.slice(-30);
   // Only a difference of at least one rating point becomes advice.
-  const links=window.lifeDrivers.find(days,driverFactors(),(d,factor)=>ratingWithout(d.day,factor.own(d))).filter(l=>Math.abs(l.difference)>=1);
+  if(driverLinks?.days!==days)driverLinks={days,links:window.lifeDrivers.find(days,driverFactors(),(d,factor)=>ratingWithout(d.day,factor.own(d))).filter(l=>Math.abs(l.difference)>=1)};
+  const links=driverLinks.links;
   const more=links.filter(l=>l.difference>0).slice(0,4),less=links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,4);
   const card=({factor,side,difference},up)=>{
     const item=element('li'),head=element('div',undefined,'timing-label');

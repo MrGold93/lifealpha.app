@@ -2611,13 +2611,29 @@ async def test_rating_in_card(browser):
     check("rating card: below the character, clear of the text and the rank, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
+async def test_remembered_days(browser):
+    """What LifeAlpha remembers about a day follows every change, and years of days open quickly."""
+    errors = []; p = await new_page(browser, errors); inside = await open_inside(p); await sign_up(p, "memory@example.com")
+    rnd, today = random.Random(3), (datetime.date.today() - datetime.date(1970, 1, 1)).days
+    days = {str(today - n): "".join(rnd.choice("ABCDEFGHIJKLMNOPQR") for _ in range(48)) for n in range(1, 3651)}
+    await p.evaluate("""slots=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}');Object.assign(s,{slots,savedAt:Date.now()+5000});localStorage.setItem(k,JSON.stringify(s))}""", days)
+    await p.reload(); await p.wait_for_selector("#pgProfile", timeout=30000); await go_to(p, "#insights")
+    fresh = """(()=>{const now=JSON.stringify(driverDays(last).slice(-50)),day=JSON.stringify([...Array(50)].map((_,i)=>behaviourDay(last-i)));countedDays.clear();behaviours.clear();driverMemory=null;
+      return now===JSON.stringify(driverDays(last).slice(-50))&&day===JSON.stringify([...Array(50)].map((_,i)=>behaviourDay(last-i)));})()"""
+    check("memory: the same as worked out again", await inside(fresh))
+    before = await inside("behaviourDay(last).sleep"); await inside("saveDay(last,activities.findIndex(a=>a.id==='3.01')<0?'':String.fromCharCode(65+activities.findIndex(a=>a.id==='3.01')).repeat(48))"); await inside("rebuildLedger()")
+    check("memory: a changed day is worked out again", await inside("behaviourDay(last).sleep") == 24 and before != 24 and await inside(fresh), str(before))
+    await inside("renderInsights()"); again = await inside("(()=>{const t=performance.now();renderInsights();return performance.now()-t;})()")
+    check("memory: ten years of Insights are drawn again within two seconds", again < 2000, f"{again:.0f} ms")
+    check("no page errors (memory)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_remembered_days, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
