@@ -2070,8 +2070,11 @@ async def test_help_improve(browser):
     await p.evaluate("dispatchEvent(new ErrorEvent('error',{message:'secret text',filename:'https://x.test/progress.js?a=secret',lineno:12,error:Object.assign(new TypeError('secret text'),{stack:'TypeError: secret text\\n    at f (https://x.test/progress.js?a=secret:12:3)'})}))"); await p.wait_for_timeout(300)
     d = await profile(); check("help: an error is only its place", d["errors"] == ["TypeError in progress.js:12"] and "secret" not in str(d), str(d["errors"]))
     await p.click("#helpForm .primary"); check("help: empty feedback is not sent", "first" in await p.inner_text("#helpStatus") and not (await profile()).get("feedback"))
-    await p.check("[name=helped][value=yes]", force=True); await p.check("[name=hard][value=forget]", force=True); await p.fill("#helpForm textarea", "<img src=x onerror=boom()> fine"); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
-    check("help: feedback is sent once", "Thank you" in await p.inner_text("#helpStatus") and (await profile())["feedback"]["hard"] == "forget" and not await p.is_visible("#helpAsk"))
+    await p.check("[name=ease][value=easy]", force=True); await p.check("[name=parts][value=none]", force=True); await p.check("[name=parts][value=log]", force=True); await p.check("[name=parts][value=insights]", force=True)
+    check("help: a part of the site takes back None of them", not await p.is_checked("[name=parts][value=none]") and await p.is_checked("[name=parts][value=log]"))
+    await p.fill("#helpForm [name=text]", "Shorter pages"); await p.fill("#helpForm [name=like]", "<img src=x onerror=boom()> fine"); await p.check("#helpForm [name=quote]"); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
+    check("quotes: permission is sent with the words, and asked again next time", (await profile())["feedback"]["quote"] is True and not await p.is_checked("#helpForm [name=quote]"))
+    check("help: feedback is sent once", "Thank you" in await p.inner_text("#helpStatus") and (await profile())["feedback"]["parts"] == ["log", "insights"] and not await p.is_visible("#helpAsk"))
     await p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('fake:db')),day=n=>new Date(Date.now()-n*864e5).toISOString();
       s['user/a']={createdAt:day(40),lastActive:day(2),stats:{fullDays:20}};s['user/b']={createdAt:day(40),lastActive:day(39),stats:{fullDays:0}};s['user/c']={createdAt:day(10),lastActive:day(9),stats:{fullDays:1}};localStorage.setItem('fake:db',JSON.stringify(s))}""")
     await p.uncheck("#helpShare"); await p.wait_for_timeout(300); d = await profile(); check("help: switching off deletes what was shared", d["usage"] is None and d["errors"] == [])
@@ -2079,8 +2082,12 @@ async def test_help_improve(browser):
     await p.evaluate("()=>{const a=JSON.parse(localStorage.getItem('fake:accounts'));a[window.__TEST_ADMIN__]={uid:'boss',email:window.__TEST_ADMIN__,name:'Boss',verified:true,created:new Date().toISOString(),pw:'x',provider:'Google'};localStorage.setItem('fake:accounts',JSON.stringify(a));localStorage.setItem('fake:session','boss')}")
     await p.goto(BASE + "admin.html#use"); await p.wait_for_timeout(700); text = await p.inner_text("#useTab")
     check("admin: from account to habit", "Logged 7 full days\n1 of 3 (33%)" in text and "after 30 days or later\n1 of 2 (50%)" in text, text[:700])
-    check("admin: feedback as plain text, without a name", "<img src=x" in text and "helper@" not in text and "65 s" in text and await p.locator("#useTab img").count() == 0, text[-500:])
+    check("admin: feedback as plain text, without a name", "<img src=x" in text and "may be quoted" in text and "helper@" not in text and "65 s" in text and await p.locator("#useTab img").count() == 0, text[-500:])
+    check("admin: how easy, what is hard, what to change and what they like", "Easy\n1" in text and "Logging the day\n1" in text and "Insights\n1" in text and "Goals\n0" in text and "Shorter pages" in await p.inner_text("#useChange") and "fine" in await p.inner_text("#useLike"), await p.inner_text("#useParts"))
     await p.goto(BASE + "privacy.html"); check("privacy: says what sharing covers", "Only if you switch it on" in await p.inner_text("table"))
+    await p.goto(BASE + "?home"); await p.wait_for_timeout(400); check("quotes: no place for them without quotes", not await p.is_visible("#quotes"))
+    await p.evaluate("showHomeQuotes([{text:'one'},{text:'two'}])"); two = await p.is_visible("#quotes")
+    await p.evaluate("showHomeQuotes([{text:'<b>one</b>'},{text:'two'},{text:'three'}])"); check("quotes: shown from three on, as plain text", not two and "“<b>one</b>”" in await p.inner_text("#quotes"))
     check("no page errors (help)", not errors, "; ".join(errors))
 
 
@@ -2954,21 +2961,21 @@ async def test_calendar_file(browser):
     check("calendar: can be taken back", "C" not in (await p.evaluate(saved)).get(str(today - 2), ""))
     check("no page errors (calendar)", not errors, "; ".join(errors))
 async def test_user_questions(browser):
-    """What it is worth, why someone was away, and the time to the first full day. Nothing is sent without a tap or the switch."""
+    """Why someone was away and the time to the first full day. Nothing is sent without a tap or the switch."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "asked@example.com")
     profile = lambda: p.evaluate("(d=>d['user/'+ledgerCloud.uid])(JSON.parse(localStorage.getItem('fake:db')))")
     await p.evaluate("()=>{lifeHelp.logging(9,'-'+'C'.repeat(47));lifeHelp.logging(9,'C'.repeat(48))}")
     first = await p.evaluate("lifeHelp.state.first"); check("questions: minutes to the first full day, kept here", first in (0, 1) and not (await profile()).get("usage"), str(first))
     await p.evaluate("()=>{lifeHelp.state.first=95}"); await go_to(p, "#profile"); await p.check("#helpShare"); await p.wait_for_timeout(300)
     check("questions: shared after switching it on", (await profile())["usage"]["firstDay"] == 95)
-    await p.check("[name=worth][value='6']", force=True); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
-    check("questions: the worth is sent", (await profile())["feedback"]["worth"] == "6")
+    await p.check("[name=ease][value=veryHard]", force=True); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
+    check("questions: one answer is enough, and nothing may be quoted without a yes", (await profile())["feedback"]["ease"] == "veryHard" and (await profile())["feedback"]["quote"] is False)
     await p.wait_for_timeout(2700); await fill_days(p, "i=>i>5&&i<20?'C'.repeat(48):null"); await go_to(p, "#breakdown")
     check("questions: asked after a break, nothing sent yet", await p.is_visible("#awayAsk") and not (await profile()).get("away"))
     await p.click("#awayReasons button:nth-child(2)"); await p.wait_for_timeout(300)
     check("questions: one tap answers it", (await profile())["away"]["reason"] == "forgot" and not await p.is_visible("#awayReasons"))
-    text = await p.evaluate("""()=>{const s=lifeHelp.summary(Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>u));return JSON.stringify([s.worth.find(w=>w.n)?.name,s.away.find(w=>w.n)?.name,s.firstDay])}""")
-    check("questions: added up for the Admin page", text == '["Up to €6","I forgot",95]', text)
+    text = await p.evaluate("""()=>{const s=lifeHelp.summary(Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>u));return JSON.stringify([s.ease.find(w=>w.n)?.name,s.away.find(w=>w.n)?.name,s.firstDay])}""")
+    check("questions: added up for the Admin page", text == '["Very hard","I forgot",95]', text)
     check("no page errors (questions)", not errors, "; ".join(errors))
 async def test_home_film(browser):
     """The short film on the home page is there in every language and loads only when it is played."""
