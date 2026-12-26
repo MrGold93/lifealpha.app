@@ -1471,6 +1471,15 @@ async def test_touch_input(browser):
     await tap(3); check("touch: a second tap takes a time out", await picked() == [2, 7]); await tap(3)
     await p.tap("#chooseActivity"); await p.wait_for_timeout(500)
     check("touch: the list waits for a choice", await is_open() and await logged() == [] and "01:00–02:00, 03:30–04:00 · 1 h 30 min" in await p.inner_text("#activityRange"), await p.inner_text("#activityRange"))
+    writing = "document.activeElement.id==='activitySearch'"
+    check("touch: the search is ready for typing at once", await p.evaluate(writing))
+    check("touch: the search does not make an iPhone zoom in", await p.evaluate("parseFloat(getComputedStyle(document.getElementById('activitySearch')).fontSize)>=16"))
+    # A keyboard leaves about 400 px of the page visible.
+    await p.evaluate("Object.defineProperty(visualViewport,'height',{value:400,configurable:true});visualViewport.dispatchEvent(new Event('resize'))"); await p.wait_for_timeout(100)
+    fits = await p.evaluate("(()=>{const d=document.getElementById('activityDialog').getBoundingClientRect(),c=document.getElementById('cancelActivity').getBoundingClientRect(),l=document.getElementById('activityOptions');return [d.top>=0&&d.bottom<=400,c.bottom<=d.bottom,l.clientHeight>120&&l.scrollHeight>l.clientHeight]})()")
+    check("touch: the list and its buttons fit above the keyboard", all(fits), str(fits))
+    await p.evaluate("delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'))")
+    await p.keyboard.type("sleep"); check("touch: typing filters the list", await p.locator("#activityOptions button").count() == 1, str(await p.locator("#activityOptions button").count()))
     await p.tap("#cancelActivity"); await p.wait_for_timeout(100)
     covered = await p.evaluate("""(()=>{const n=document.getElementById('chooseActivity'),r=n.getBoundingClientRect(),by=new Set;for(let x=r.left+4;x<r.right-3;x+=4)for(let y=r.top+4;y<r.bottom-3;y+=4){const e=document.elementFromPoint(x,y);if(!n.contains(e))by.add(e.className||e.id)}return [...by].join()})()""")
     check("touch: nothing covers Choose activity, and it is big enough", covered == "" and (await p.locator("#chooseActivity").bounding_box())["height"] >= 44, covered)
@@ -1508,8 +1517,11 @@ async def test_touch_input(browser):
     a, b = await p.locator(".slot[data-slot='2']").bounding_box(), await p.locator(".slot[data-slot='5']").bounding_box()
     await p.mouse.move(a["x"] + 20, a["y"] + 9); await p.mouse.down(); await p.mouse.move(b["x"] + 20, b["y"] + 9, steps=5); await p.mouse.up(); await p.wait_for_timeout(200)
     check("mouse: a drag selects a range and opens the list", await p.is_visible("#activityDialog") and "01:00–03:00 · 2 h" in await p.inner_text("#activityRange"), await p.inner_text("#activityRange"))
-    await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(200)
+    await p.keyboard.type("sleep"); check("mouse: typing right after the drag filters the list", await p.input_value("#activitySearch") == "sleep" and await p.locator("#activityOptions button").count() == 1)
+    await p.keyboard.press("Enter"); await p.wait_for_timeout(200)
     check("mouse: the range gets the activity", await p.locator(".slot[data-filled=true]").count() == 4)
+    await p.click(".slot[data-slot='20']"); await p.wait_for_timeout(200); await p.keyboard.type("w")
+    check("mouse: typing works right after a click on one time too", await p.input_value("#activitySearch") == "w")
     check("no page errors (mouse)", not errors, "; ".join(errors))
 
 async def test_starting_setup(browser):
