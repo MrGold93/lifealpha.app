@@ -18,6 +18,8 @@ dialog{padding:0;border:1px solid #ccd8ce;border-radius:16px;max-width:calc(100%
 @media(max-width:1020px){.layout{grid-template-columns:160px minmax(0,1fr)}.sidebar{padding-inline:12px}.two-col{grid-template-columns:1fr}.hero{align-items:start}}@media(max-width:740px){.layout{display:block}.sidebar{height:auto;position:static;padding:12px 15px;gap:7px}.brand{font-size:17px}.brandmark{width:28px;height:28px}.sidebar nav{display:flex;gap:2px;overflow:auto}.sidebar a{padding:6px 8px;font-size:11px;white-space:nowrap}.sidebar a svg{width:14px;height:14px}.side-note{display:none}main{padding-top:10px}.hero{margin-block:16px;flex-direction:column}.hero p{font-size:13px}.card{padding:15px}.chart{height:225px}.source-chip{font-size:10px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .entry-link{text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.entry-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.entry-top label{font-size:12px;font-weight:600}.focus-score{display:inline-block;min-width:56px;padding:7px 10px;border:1px dashed var(--line);border-radius:8px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}.entry-progress{margin:0 0 12px;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}.entry-progress progress{width:105px;height:8px;accent-color:#317a54}.entry-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;user-select:none}.entry-block{min-width:0;border:1px solid #dce5d9;border-radius:10px;padding:5px;display:grid;gap:3px;background:#f7f9f6}.entry-block h3{font-size:11px;padding:5px 5px 3px;font-weight:650;color:#43594b}.slot{display:flex;align-items:center;gap:6px;min-width:0;width:100%;border:1px solid transparent;border-radius:5px;text-align:left;background:#fff;color:#253c30;padding:4px 5px;min-height:29px;cursor:crosshair;touch-action:pan-y}.slot:hover{border-color:#739885}.slot[data-filled=true]{background:var(--fill);border-left:3px solid var(--accent);padding-left:3px}.slot.selected{background:#c4e7d4;border-color:#317a54;color:#122e21}.slot time{flex:none;font-size:10px;font-weight:650;color:#3e594a;font-variant-numeric:tabular-nums}.slot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.slot:not([data-filled=true]) span{color:#68786d}.entry-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}.entry-picked{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 6px 24px #0c271e33;font-size:13px;font-weight:650}.entry-picked[hidden]{display:none}.entry-picked span{margin-right:auto}.entry-picked .btn{white-space:nowrap;min-height:46px;touch-action:none}.entry-picked .btn.primary{padding-inline:18px}body:has(.entry-picked:not([hidden])) .ledger-chat-launch{visibility:hidden}.touch-help{display:none}#activityDialogTitle{outline:none}@media(pointer:coarse){.entry-grid{-webkit-user-select:none;-webkit-touch-callout:none}.slot{min-height:38px}.mouse-help{display:none}.touch-help{display:inline}}.entry-storage-error{color:#944128}.activity-dialog{width:500px}.picker-range{margin-top:5px;color:var(--muted)}.picker-search{width:100%;margin-top:12px;border:1px solid #cbdaca;border-radius:8px;padding:8px 10px}.picker-list{max-height:min(48vh,380px);overflow:auto;margin-top:8px;display:grid;gap:4px;padding:3px}.picker-group{margin:8px 0 2px;font-size:12px;font-weight:650;color:var(--muted)}.picker-option{background:#fff;border:1px solid #dce5d9;border-radius:7px;text-align:left;padding:7px 9px}.picker-option:hover,.picker-option:focus-visible{background:#edf5ed}.picker-option .activity-code{padding:4px 6px}.picker-empty{padding:8px}.picker-actions{justify-content:space-between}
+@media(max-width:740px),(pointer:coarse){.activity-dialog[open]{display:flex;margin:0 auto;top:calc(var(--seen-top,0px) + 8px);max-height:calc(var(--seen,100dvh) - 16px)}.activity-dialog .dialog-inner{display:flex;flex-direction:column;width:100%;min-height:0;padding:14px 16px}.activity-dialog .picker-search{font-size:16px}.activity-dialog .picker-list{flex:0 1 auto;min-height:0;max-height:none}}
+
 @media(max-width:1050px){.entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.entry-grid{gap:5px}.entry-block{padding:3px}.slot{padding-right:2px}.slot span{font-size:10px}}
 
 [hidden]{display:none!important}.catalogue-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.catalogue-card{border-top:3px solid var(--group);min-width:0}.catalogue-table th,.catalogue-table td{padding:9px 7px}.catalogue-table tbody th{font-weight:600;white-space:normal}.catalogue-table td:last-child{text-align:right}.catalogue-swatch{display:inline-block;width:19px;height:16px;border:1px solid #52605845;border-radius:4px;background:var(--swatch);vertical-align:middle}.catalogue-swatch+span{font-family:Consolas,monospace;font-size:10px;color:var(--muted);margin-left:4px}.catalogue-table .catalogue-edit{padding:4px 7px;min-height:28px}.catalogue-summary{margin:0 0 15px;color:var(--muted);font-size:12px}.catalogue-form{display:grid;gap:12px;margin-top:13px}.catalogue-form label{display:grid;gap:4px;font-size:12px;font-weight:600}.catalogue-form input[type=text]{width:100%;border:1px solid #cbdaca;border-radius:8px;padding:8px 10px}.catalogue-form .catalogue-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}.catalogue-colour{display:flex;gap:8px;align-items:center;font-family:Consolas,monospace}.catalogue-colour input{width:50px;height:34px;border:1px solid #cbdaca;border-radius:6px;padding:2px;background:white}.catalogue-preview{padding:7px 10px;border-left:3px solid var(--sample);background:var(--sample-bg);border-radius:5px;font-weight:600}.catalogue-count{font-size:11px;color:var(--muted);margin-top:3px}
@@ -1890,10 +1892,18 @@ function openActivityPicker(){
   $('activitySearch').value='';
   $('clearSlots').disabled=!slots.some(i=>day[i]!=='-');
   renderActivityOptions();
+  fitActivityPicker();
   $('activityDialog').showModal();
-  // On a touch screen the keyboard would cover the list, so the search waits for a tap.
-  if(entryPicked.size)$('activityDialogTitle').focus();else $('activitySearch').focus();
+  $('activitySearch').focus();
 }
+// The keyboard of a phone covers the lower part of the page. The list gets the part that is still visible.
+function fitActivityPicker(){
+  const seen=window.visualViewport;
+  if(!seen)return;
+  $('activityDialog').style.setProperty('--seen',seen.height+'px');
+  $('activityDialog').style.setProperty('--seen-top',seen.offsetTop+'px');
+}
+for(const change of ['resize','scroll'])window.visualViewport?.addEventListener(change,fitActivityPicker);
 function applySelection(code){
   const slots=selectedSlots();
   if(!slots.length)return;
@@ -1995,17 +2005,17 @@ slotRoot.addEventListener('touchcancel',endHold);
 slotRoot.addEventListener('contextmenu',e=>{if(entryTouch)e.preventDefault();});
 // A finger that moves a little, or that lands while the page still scrolls, gives no click. Lifting it from the button counts too.
 function onPress(node,act){
-  let lifted=null;
   const near=touch=>{   // a thumb often ends just beside the button it pressed
     const box=node.getBoundingClientRect(),other=document.elementFromPoint(touch.clientX,touch.clientY)?.closest('button');
     return (!other||other===node)&&touch.clientX>box.left-24&&touch.clientX<box.right+24&&touch.clientY>box.top-24&&touch.clientY<box.bottom+24;
   };
-  node.addEventListener('click',()=>{clearTimeout(lifted);act();});
+  node.addEventListener('click',act);
+  // Acts at once: an iPhone opens the keyboard only while the touch itself is handled. No click follows.
   node.addEventListener('touchend',e=>{
-    const touch=e.changedTouches[0];
-    clearTimeout(lifted);
-    if(!e.touches.length&&near(touch))lifted=setTimeout(act,80);
-  },{passive:true});
+    if(e.touches.length||!near(e.changedTouches[0]))return;
+    if(e.cancelable)e.preventDefault();
+    act();
+  },{passive:false});
 }
 onPress($('chooseActivity'),openActivityPicker);
 onPress($('clearPicked'),()=>{clearSelection();renderEntrySelection();});
