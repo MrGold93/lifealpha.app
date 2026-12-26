@@ -2436,13 +2436,30 @@ async def test_first_week(browser):
     check("phone: the first week fits", await p.is_visible("#firstWeek") and await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (first week)", not errors, "; ".join(errors))
 
+
+async def test_restore(browser):
+    """A weekly copy is made by itself, brings everything back, can be undone, and goes when the account goes."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "restore@example.com")
+    stored = lambda: p.evaluate("Object.keys(JSON.parse(localStorage.getItem('fake:db'))).filter(k=>k.startsWith('restore/'))"); full = lambda: p.inner_text("#profileDays")
+    check("restore: nothing is copied without a full day", await stored() == [])
+    await fill_days(p, "i=>i>0&&i<21?'N'.repeat(16)+'C'.repeat(32):null"); await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(2000)
+    check("restore: one copy a week", len(await stored()) == 1, str(await stored())); await p.reload(); await p.wait_for_timeout(1500); check("restore: not one for every visit", len(await stored()) == 1)
+    await fill_days(p, "i=>i===1?'N'.repeat(16)+'C'.repeat(32):null"); await p.wait_for_timeout(3000); await go_to(p, "#profile"); check("restore: the days are gone", await full() == "1", await full())
+    await p.click("#showRestore"); await p.wait_for_timeout(400); check("restore: Profile lists the copy", "20 full days" in await p.inner_text("#restoreList"), await p.inner_text("#restoreList"))
+    await p.click("#restoreList .btn"); check("restore: asks once more first", await full() == "1" and "Replace" in await p.inner_text("#restoreList .btn"))
+    await p.click("#restoreList .btn"); await p.wait_for_timeout(3000); await go_to(p, "#profile"); check("restore: everything is back", await full() == "20", await full())
+    await p.click("#showRestore"); await p.wait_for_timeout(400); row = p.locator("#restoreList li", has_text="before the last"); check("restore: what was there before is kept too", "1 full day" in await row.inner_text())
+    await row.locator(".btn").click(); await row.locator(".btn").click(); await p.wait_for_timeout(3000); await go_to(p, "#profile"); check("restore: so going back can be undone", await full() == "1", await full())
+    await p.evaluate("(async()=>{await window.__ledgerFakeBackend.deleteAccount('pass-12345678')})()"); check("restore: no copy is left after the account is deleted", await stored() == [])
+    check("no page errors (restore)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

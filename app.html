@@ -259,6 +259,7 @@ body[data-view=standard] :is(#insightRatingDetail,#insightTrend,#dayBefore){disp
 .first-week{margin:14px 0 18px;border:2px solid var(--green)}.first-week ol{display:grid;gap:12px;margin:12px 0 0;padding:0;list-style:none}.first-week li>b{display:flex;align-items:center;gap:10px}.first-week li>b>span:first-child{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--line);font-size:13px}.first-week .done>b>span:first-child,.first-week .now>b>span:first-child{background:#215c46;color:#fff}.first-week li>div{display:grid;gap:8px;justify-items:start;margin:8px 0 0 36px}.first-week li:not(.now):not(.done)>b{color:var(--muted)}
 .first-week ul{margin:0;padding-left:18px;display:grid;gap:4px}.first-wishes{display:flex;flex-wrap:wrap;gap:8px}.first-wishes [aria-pressed=true]{background:#215c46;border-color:#215c46;color:#fff}.first-wishes [aria-pressed=true]:before{content:'✓ '}.first-bar{width:min(100%,320px);height:9px;border-radius:9px;background:var(--line);overflow:hidden}.first-bar i{display:block;height:100%;background:#2f7d59}
 #loggingRewardFirst{margin:10px 0 0;font-size:13.5px}
+#restoreList{list-style:none;margin:8px 0 0;padding:0}#restoreList li{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}@media(max-width:520px){#restoreList li{grid-template-columns:1fr auto}#restoreList .btn{grid-column:1/-1}}#restoreBox{margin-top:12px}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -268,7 +269,7 @@ body.plain :is(#level,#pgProfile,#summaryCharacter,.checkin-step em,#progressTab
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
 /* Without an account there is nothing to log out of, back up or import into. */
-body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #deleteCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
+body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #deleteCard,body.demo #profileBackup,body.demo #showRestore,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
 @media(max-width:520px){.demo-bar{flex-wrap:wrap}}
 .summary-head .how-open{margin-top:12px}@media print{.how-open{display:none}}
 #howDialog{width:620px}#howTitle:focus{outline:0}#howDialog h3{margin:20px 0 6px;font-size:15px}#howDialog p{margin:6px 0}#howDialog h2+p{margin-top:10px}#howDialog dl{margin:0}#howDialog dl div{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line)}#howDialog dt{font-weight:650}#howDialog dd{margin:0}
@@ -622,7 +623,8 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div><dt>Last saved</dt><dd id="profileSaved"></dd></div>
         <div><dt>Storage used</dt><dd id="profileStorage"></dd></div>
       </dl>
-      <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button></div>
+      <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button><button class="btn" type="button" id="showRestore" aria-expanded="false" aria-controls="restoreList">Go back to an earlier copy</button></div>
+      <div id="restoreBox" hidden><p class="small" id="restoreNote" role="status"></p><ul id="restoreList"></ul></div>
     </section>
     <section class="card" id="helpCard">
       <h2>Help improve LifeAlpha</h2>
@@ -4910,6 +4912,27 @@ function renderProfile(){
   const full=cloud.used();$('profileStorage').textContent=Math.max(1,Math.round(full*100))+'%'+(full>=.8?'. Download a backup soon.':'');
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
+// Copies that LifeAlpha keeps by itself. Going back takes two taps, and first keeps a copy of how things are now.
+$('showRestore').addEventListener('click',async()=>{
+  const open=$('restoreBox').hidden;
+  $('restoreBox').hidden=!open;$('showRestore').setAttribute('aria-expanded',String(open));
+  if(!open)return;
+  $('restoreList').replaceChildren();$('restoreNote').textContent='Loading…';
+  try{
+    const points=(await window.ledgerCloud.restorePoints()).sort((a,b)=>b.at-a.at);
+    $('restoreNote').textContent=points.length?'LifeAlpha keeps one copy a week, for four weeks, and one from before an import.':'The first copy is made one week after your first full day.';
+    $('restoreList').replaceChildren(...points.map(point=>{
+      const item=element('li'),go=button('Go back','btn',async()=>{
+        if(go.dataset.sure!=='yes'){go.dataset.sure='yes';go.textContent='Replace what is here now?';return;}
+        go.disabled=true;$('restoreNote').textContent='Going back…';
+        try{await window.ledgerCloud.restore(point);$('restoreNote').textContent='Done. Reloading…';setTimeout(()=>location.reload(),600);}
+        catch(error){$('restoreNote').textContent='Nothing was changed. '+(error.message||'Try again.');go.disabled=false;}
+      });
+      item.append(element('span',new Date(point.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(point.name==='restore-before'?' · before the last import or restore':'')),element('small',integers.format(point.days)+' full '+(point.days===1?'day':'days')),go);
+      return item;
+    }));
+  }catch(error){$('restoreNote').textContent=error.message||'Could not load the copies.';}
+});
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
 $('deleteCard').hidden=!window.ledgerCloud.deleteAccount;
 $('openDelete').addEventListener('click',()=>{
@@ -5093,6 +5116,22 @@ async function start(user) {
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
   let deleted = false;   // nothing may be saved any more, or the data would come back
+  // A copy of the account to go back to. Without a full day there is nothing worth keeping.
+  const fullDays = saved => {
+    const imported = JSON.parse(saved.ledgerData || '{}').slots ?? {}, own = JSON.parse(saved.state || '{}').slots ?? {};
+    return Object.values({ ...imported, ...own }).filter(slots => slots.length === 48 && !slots.includes('-')).length;
+  };
+  async function keepCopy(name, saved) {
+    const days = saved ? fullDays(saved) : 0;
+    if (!days) return false;
+    const { ledgerData = '', focusData = '{}', state = '{}', layout = '' } = saved;
+    await be.saveRestorePoint(user.uid, name, { at: Date.now(), days, ledgerData, focusData, state, layout });
+    return true;
+  }
+  // Once a week, from what the account held when this page was opened. Not waited for, and tried again at the next visit.
+  const week = Math.floor(Date.now() / 6048e5);
+  if (!be.demo && record.copiedWeek !== week) keepCopy('restore-' + week % 4, { ...record }).then(kept => kept && be.saveLedger(user.uid, { copiedWeek: week })).catch(error => console.warn('No copy made this week', error));
+
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
   const show = () => { const el = $('sidebarSync'), full = used(account); if (el) el.textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : ''); };
@@ -5166,9 +5205,19 @@ async function start(user) {
       try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid]) localStorage.removeItem(key); } catch {}
       location.replace('./');
     }),
+    restorePoints: () => be.loadRestorePoints(user.uid),
+    async restore({ ledgerData, focusData, state, layout }) {
+      if (pending || saving) await flush();
+      if (pending) throw new Error('Your latest changes are not saved yet.');
+      await keepCopy('restore-before', await be.loadLedger(user.uid));
+      const now = Date.now(), dated = text => JSON.stringify({ ...JSON.parse(text), savedAt: now });   // the newest copy, for every device
+      await be.saveLedger(user.uid, { ledgerData, focusData, state: dated(state), ...(layout ? { layout: dated(layout) } : {}) });
+      try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
+    },
     async importFile(file, password) {
       const saved = await be.loadLedger(user.uid);
       const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));
+      await keepCopy('restore-before', saved);
       await be.saveLedger(user.uid, next);
       try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (next.layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
     }
