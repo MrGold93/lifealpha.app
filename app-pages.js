@@ -18,12 +18,14 @@ const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
   facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
-  // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
+  finishedDays:()=>window.lifeAlphaResources.finishedDays(library.items),bedtime:day=>overnightBedtime(day-1,day),
+  // One value of one day: 0 is M.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
     const values=(focusEdits[day]??focusBase[day]??[null,null,null]).map(cleanFocusValue);
     if(values[i]===cleanFocusValue(value))return;
     values[i]=cleanFocusValue(value);focusEdits[day]=values;focusFormDay=null;persistLedger();
   },
+  routineButtons,toggleRoutine,
   energy:day=>energy[day]??[null,null],
   setEnergy(day,i,value){
     const values=[...(energy[day]??[null,null])];values[i]=value;

@@ -78,6 +78,8 @@ let helping=null;   // what this account shares to improve LifeAlpha
 let firstWeekDone=false;   // the first steps are closed for good
 const results={};   // day -> 0 to 4: how much got done of what mattered that day
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
+let routines=window.lifeRoutines.read();   // what belongs to the morning and the night routine, with points
+let routineDone={};   // day -> what was ticked
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
 const additions=[];
@@ -182,6 +184,8 @@ try{
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===2&&
       values.every(value=>value===null||(Number.isInteger(value)&&value>=1&&value<=5)))energy[key]=values;
   }
+  routines=window.lifeRoutines.read(stored?.routines);
+  routineDone=window.lifeRoutines.readDone(stored?.routineDone,minEntryDay,maxEntryDay);
   firstWeekDone=stored?.firstWeekDone===true;
   for(const [key,value] of Object.entries(stored?.results??{})){
     const day=Number(key);
@@ -229,7 +233,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {version:stateVersion,slots:savedSlots,balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {version:stateVersion,slots:savedSlots,balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,energy,routines,routineDone,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
