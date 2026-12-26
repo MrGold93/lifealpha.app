@@ -225,12 +225,6 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
 .balance-more{margin-top:12px}.balance-more summary{cursor:pointer;font-weight:600}.balance-weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}.balance-weights label{display:grid;gap:4px;font-size:13px}.balance-weights input{width:100%;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 @media(max-width:740px){.balance-top{grid-template-columns:1fr}.week-columns div:nth-child(-n+6){display:none}.week-columns{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.warnings{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}.warnings li{display:grid;gap:3px;padding:12px 14px;border:1px solid #dfb08f;border-left:4px solid #c0602c;border-radius:12px;background:#fdf3ec;color:#4a2a16}.warnings li.calm{border-color:#bcd9c6;border-left-color:#2f7d59;background:#eef7f0;color:#1c4631}.warnings small{opacity:.85}body[data-theme=dark] .warnings li{background:#3c2a20;color:#f6dccb;border-color:#7d523a;border-left-color:#e08a56}body[data-theme=dark] .warnings li.calm{background:#1d3a2a;color:#cfeeda;border-color:#3d6b52;border-left-color:#5bbd88}
-.usual-table{width:100%;border-collapse:collapse;font-size:13px}.usual-table :is(th,td){padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.usual-table th:first-child{text-align:left}.usual-table caption{caption-side:bottom;text-align:left;padding-top:8px;color:var(--muted);font-size:12px}
-.outlook-facts{display:grid;gap:8px;margin:14px 0}.outlook-facts div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:13px}.outlook-facts dt{font-weight:650}.outlook-facts dd{margin:0}@media(max-width:740px){.outlook-facts div{grid-template-columns:1fr;gap:2px}}
-.budget-row{display:grid;grid-template-columns:150px 82px minmax(0,1fr) 58px;gap:12px;align-items:center;padding:4px 0;font-size:13px}.budget-row input{min-height:34px;width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}.budget-row b{text-align:right}
-.budget-bar{position:relative;height:12px;border-radius:8px;background:var(--line)}.budget-bar i{display:block;height:100%;border-radius:8px}.budget-bar u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}.budget-sum{margin:12px 0;font-weight:600}.budget-sum[data-over=true]{color:#b4462a}
-@media(max-width:740px){.budget-row{grid-template-columns:1fr 76px 52px;gap:4px 10px;padding:7px 0}.budget-bar{grid-column:1/-1;grid-row:2}}
 #dayBeforeBest .btn{justify-self:start;margin-top:8px}@media print{#dayBeforeBest .btn{display:none}}
 .experiments{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}.experiments li[data-tone]{padding:13px 15px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px}.experiments li[data-tone=good]{border-left-color:#2f7d59}.experiments li[data-tone=bad]{border-left-color:#c0602c}.experiments .heading{margin:0;flex-wrap:nowrap}.experiments small{display:block;color:var(--muted)}.experiments p{margin:7px 0 4px}.experiment-bar{height:8px;margin-top:9px;border-radius:8px;background:var(--line);overflow:hidden}.experiment-bar i{display:block;height:100%;background:#479979}#experimentForm{align-items:end}
 .quick-log{margin:0 0 14px;font-size:13px}.quick-log summary{cursor:pointer;font-weight:600}.quick-log[open]{padding:12px 14px;border:1px solid var(--line);border-radius:12px}.quick-log .buttons{margin-top:8px}.quick-row{display:flex;align-items:center;gap:8px;margin-top:8px}.quick-row select:first-child{flex:1 1 150px;min-width:0;max-width:260px}#templateForm label{display:grid;gap:5px;max-width:320px;font-weight:600}#templateForm input{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
@@ -556,16 +550,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="buttons"><button class="btn primary" type="submit">Save goal</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div>
     </form>
     <form class="card" id="starForm" aria-labelledby="starTitle">
-      <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p>The Dashboard, Insights and Daily input all use these numbers.</p></div><a class="btn" href="#goalBalance">See the graph</a></div>
+      <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p id="goalWeekDates"></p></div><div class="buttons"><div class="seg"><button type="button" data-week="0">This week</button><button type="button" data-week="-1">Last week</button></div><a class="btn" href="#goalBalance">See the graph</a></div></div>
+      <div id="goalBudget"></div>
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save goals</button><span class="small" id="starStatus" role="status"></span></div>
-    </form>
-    <form class="card" id="budgetForm" aria-labelledby="budgetTitle" novalidate>
-      <div class="heading"><div><h2 id="budgetTitle">Time budget for a week</h2><p id="budgetWeek"></p></div><div class="buttons"><div class="seg"><button type="button" id="budgetNow">This week</button><button type="button" id="budgetLast">Last week</button></div></div></div>
-      <p class="small">Type the hours you plan. The bar is what you spent, the line is your plan. Change the numbers to try out another week.</p>
-      <div id="budgetRows"></div>
-      <p id="budgetSum" class="budget-sum" role="status"></p>
-      <div class="buttons"><button class="btn primary" type="submit" id="budgetSave">Save budget</button><button class="btn" type="button" id="budgetUsual">Start from my last four weeks</button><span class="small" id="budgetStatus" role="status"></span></div>
     </form>
     <section class="card" id="experimentCard" aria-labelledby="experimentTitle">
       <h2 id="experimentTitle">Experiments</h2><p>Change one thing for a week or longer. LifeAlpha compares that time with the same number of days before it.</p>
@@ -743,13 +731,9 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <form id="balanceForm"><div id="balanceWeights" class="balance-weights"></div><div class="buttons"><button class="btn primary" type="submit">Save weights</button><button class="btn" type="button" id="balanceUsual">Usual weights</button><span class="small" id="balanceStatus" role="status"></span></div></form></details>
     </section>
     <section class="exec-block" id="outlook" aria-labelledby="outlookTitle" hidden>
-      <h2 id="outlookTitle">Early warnings <span class="small">measured against your own earlier days</span></h2>
+      <h2 id="outlookTitle">Early warnings <span id="outlookState" role="img"></span></h2>
       <ul class="warnings" id="warnings"></ul>
-      <div class="table-scroll"><table class="usual-table" id="benchmarks"></table></div>
-      <dl class="outlook-facts" id="outlookFacts"></dl>
-      <div class="table-scroll"><table class="usual-table" id="leads" hidden></table></div>
     </section>
-
     <section class="exec-block" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
       <div class="review-head"><h2 id="reviewTitle">Review <span class="small" id="reviewDone"></span></h2><div class="seg"><button type="button" id="reviewWeek">Week</button><button type="button" id="reviewMonth">Month</button></div>
         <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
@@ -925,10 +909,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
 <script src="balance.js"></script>
-<script src="outlook.js"></script>
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
 <script src="quick-log.js"></script>
+<script src="outlook.js"></script>
 <script src="review.js"></script>
 <script src="help-improve.js"></script>
 <script src="first-week.js"></script>
@@ -1014,7 +998,6 @@ let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
 let balanceWeights=null;   // how much each part of the balance score counts, or null for the usual shares
-let budget={};   // activity code -> planned hours a week
 let experiments=[];   // what a person tries out for a while, see experiments.js
 let dayTemplates=[];   // named days to fill in again: {name, codes}
 let reviews={};   // the weekly and monthly review: period -> answers
@@ -1101,7 +1084,6 @@ try{
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
   balanceWeights=window.lifeBalance.readWeights(stored?.balanceWeights);
-  budget=window.lifeBudget.read(stored?.budget);
   experiments=window.lifeExperiments.read(stored?.experiments);
   dayTemplates=window.lifeQuickLog.read(stored?.dayTemplates);
   reviews=window.lifeReview.read(stored?.reviews);
@@ -1162,7 +1144,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {version:stateVersion,slots:savedSlots,balanceWeights,budget,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {version:stateVersion,slots:savedSlots,balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -4340,7 +4322,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
@@ -5050,7 +5032,7 @@ function routeView(scroll=true){
     if(here)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
   if(current==='resources')renderResources();
-  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();$('budgetStatus').textContent='';window.lifeBudget.render(lifeFacts,budget,next=>{budget=next;persistLedger();});renderExperiments();}
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();renderExperiments();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
@@ -5123,7 +5105,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }

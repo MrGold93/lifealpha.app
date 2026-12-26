@@ -1535,6 +1535,91 @@ async def test_touch_input(browser):
     check("mouse: typing works right after a click on one time too", await p.input_value("#activitySearch") == "w")
     check("no page errors (mouse)", not errors, "; ".join(errors))
 
+async def test_time_budget(browser):
+    """The goals of a week with their time budget: hours spent, hours left, and the rating such a week gives."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "budget@example.com")
+    line = lambda id: p.evaluate("id=>{const n=document.querySelector(`[data-line='${id}']`);return n.innerText.trim()+' '+n.dataset.state}", id)
+    rates = lambda: p.evaluate("[...document.querySelectorAll('.goal-rates b')].map(n=>n.textContent)")
+    parts = lambda: p.evaluate("[...document.querySelectorAll('.goal-week div')].reduce((all,n)=>all+parseFloat(n.style.flexGrow),0)")
+    await go_to(p, "#goals")
+    check("time budget: the parts make a whole week, also without data", abs(await parts() - 168) < .1 and await rates() == [], [await parts(), await rates()])
+    await fill_days(p, "i=>i&&i<40?'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(6)+'O'.repeat(10):null"); await go_to(p, "#entry"); await go_to(p, "#goals")
+    check("time budget: compares the goals with the last four weeks", (await rates())[1:] == ["88%"] and abs(await parts() - 168) < .1, [await rates(), await parts()])
+    before = int((await rates())[0][:-1]); await p.fill("#starChallenge0", "49"); after = int((await rates())[0][:-1])
+    check("time budget: the rating follows the goals while typing", after > before, [before, after])
+    await p.click("[data-week='-1']")
+    check("time budget: last week shows what was spent", await line("starChallenge1") == "56.0 h met" and await line("starLimit-screen") == "21.0 h over" and await line("starTimeLog") == "7 d met" and await p.get_attribute("[data-week='-1']", "aria-pressed") == "true", [await line("starChallenge1"), await line("starLimit-screen"), await line("starTimeLog")])
+    await p.fill("#starChallenge1", "168")
+    check("time budget: warns when the goals need more than a week", "more than the 168 h" in await p.inner_text("#goalBudget") and await rates() == [])
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the time budget fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (time budget)", not errors, "; ".join(errors))
+async def test_early_warnings(browser):
+    """Warnings follow the person's own past, show how often they were right, and stay silent on ordinary days."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "warnings@example.com")
+    day = "const day=(sleep,work,sport)=>'N'.repeat(2*sleep)+'C'.repeat(2*work)+'D'.repeat(2*sport)+'O'.repeat(48-2*(sleep+work+sport));"
+    warned = lambda: p.evaluate("[...document.querySelectorAll('#warnings .warns')].map(n=>n.dataset.sign)")
+    await fill_days(p, "i=>{%sreturn i&&i<200?day(8,7,1):null}" % day); await go_to(p, "#insights")
+    check("warnings: ordinary days bring none", await warned() == [] and await p.inner_text("#outlookState") == "✓", await p.inner_text("#outlook"))
+    tile = await p.inner_text("[data-sign=sleep]"); check("warnings: a tile shows now and usual, with a graph", re.search(r"Sleep\s+8.0 h[\s\S]+Usual 8.0 h", tile) and await p.locator("[data-sign=sleep] polyline").count() == 1, tile)
+    # Every 40 days: three short nights, and then a week with little work. The next one has just begun.
+    await fill_days(p, "i=>{%sconst k=i%%40;return i&&i<480?(k>=1&&k<=3?day(6,7,1):k>=33?day(8,2,1):day(8,7,1)):null}" % day); await go_to(p, "#insights")
+    text = await p.inner_text("[data-sign=sleep]"); found = re.search(r"(\d+) / (\d+)", text)
+    check("warnings: short nights are noticed, with their record", "sleep" in await warned() and "Three short nights" in text and found and int(found[1]) == int(found[2]) >= 8 and await p.locator("[data-sign=sleep] .hit").count() == 10, text)
+    check("warnings: shows how long a dip lasts", re.search(r"\d+ d", await p.inner_text("[data-sign=back]")) and await p.locator("[data-sign=back] .dip").count() >= 2, await p.inner_text("#warnings"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the warnings fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (warnings)", not errors, "; ".join(errors))
+async def test_public_pages(browser):
+    """The free tools work out what they should, send nothing, and every public page is linked and fits a phone."""
+    errors, sent = [], []; p = await new_page(browser, errors); p.on("request", lambda r: sent.append(r.method + " " + r.url))
+    await p.goto(BASE + "tools.html"); text = lambda name: p.inner_text(f"#{name}Result")
+    async def fill(tool, **values):
+        for name, value in values.items(): await p.fill(f"#{tool}Form [name={name}]", str(value))
+        return await text(tool)
+    r = await fill("week", sleep=8, work=40, commute=5, home=10, people=14, screens=3, sport=2); check("tools: 168 hours", "20 hours left" in r, r)
+    r = await fill("week", work=90); check("tools: more than a week has", "30 hours too many" in r, r)
+    r = await fill("screens", hours=4, less=60, book=5); check("tools: screen time", "61 full days a year" in r and await p.locator(".year .on").count() + await p.locator(".year .won").count() == 61 and "365 hours back" in r and "73 books" in r, r)
+    r = await fill("learning", minutes=30, days=5, goal=130); check("tools: learning", "130 hours a year" in r and "12 months" in r, r)
+    r = await fill("focus", hours=8, meetings=2, breaks=12, back=10); check("tools: focus", "4 hours of focus" in r and "1 h a day, or 5 h a week" in r, r)
+    r = await fill("balance", sleep=8, work=55, commute=5, duties=12); check("tools: balance", "40 hours for yourself" in r and "55 hours or more" in r, r)
+    r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start with screens" in r, r)
+    r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
+    check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).length"), str(sent))
+    for name in ("tools", "guide", "professionals", "entrepreneurs"):
+        await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + name + ".html")
+        links = await p.evaluate("[...document.querySelectorAll('a')].map(a=>a.href).filter(h=>h.startsWith(location.origin))"); broken = []
+        for link in sorted(set(links)):
+            if not await p.evaluate("u=>fetch(u).then(r=>r.ok)", link): broken.append(link)
+        anchors = await p.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].filter(a=>!document.querySelector(a.hash)).length")
+        check(f"public pages: {name} fits a phone and has no broken link", not broken and not anchors and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("h1").count() == 1, str(broken))
+    await p.goto(BASE + "index.html"); check("home: an example report, and the way to the tools", "Weekly report" in await p.inner_text("#report") and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("a[href='tools.html']").count() >= 1)
+    check("no page errors (public pages)", not errors, "; ".join(errors))
+
+
+def language_files():
+    """Every language file is complete in itself: each part of a text is used, and each choice of words has all its forms."""
+    source = (ROOT / "languages.js").read_text(encoding="utf-8")
+    listed = dict(re.findall(r"^  (\w\w): \{ name: '[^']+', plurals: \[(.*?)\], flag: '<", source, re.M))
+    check("every language has a file", {f.stem[-2:] for f in ROOT.glob("language-*.js")} == set(listed) and listed, str(listed))
+    texts = {}
+    for code, plurals in listed.items():
+        forms, wrong, seen = plurals.count(",") + 1, [], set()
+        for line in (ROOT / f"language-{code}.js").read_text(encoding="utf-8").splitlines():
+            if line.startswith("//") or not line.strip() or " => " not in line: continue
+            english, translation = line.split(" => ", 1)
+            parts = len(re.findall(r"#|\{\}|(?<!@)@(?!@)", english.split(" @@ ")[0]))
+            used = re.findall(r"\{(\d*)=?((?:\|[^|}]*)*)\}", translation)
+            named = {int(i) for i, _ in used if i}
+            if (named != set(range(1, parts + 1)) if named else len(used) != parts) or any(f and f.count("|") != forms for _, f in used) or english in seen or not translation.strip():
+                wrong.append(english[:60])
+            seen.add(english)
+        check(f"language file {code} has no broken lines", not wrong, " / ".join(wrong[:8]))
+        texts[code] = seen
+    for code, seen in texts.items():
+        check(f"language file {code} has the same texts as the others", seen == texts["sl"], " / ".join(sorted(seen ^ texts["sl"])[:8]))
+
+
 async def test_starting_setup(browser):
     """New accounts start with the look and settings of the admin, and a copied setup works on another site."""
     errors = []; p = await new_page(browser, errors)
@@ -1807,44 +1892,6 @@ async def test_balance(browser):
 
 
 
-async def test_early_warnings(browser):
-    """Warnings follow the person's own past, tell how often they were right, and stay silent on ordinary days."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "warnings@example.com")
-    day = "const day=(sleep,work,sport)=>'N'.repeat(2*sleep)+'C'.repeat(2*work)+'D'.repeat(2*sport)+'O'.repeat(48-2*(sleep+work+sport));"
-    await fill_days(p, "i=>{%sreturn i&&i<200?day(8,7,1):null}" % day); await go_to(p, "#insights")
-    check("warnings: ordinary days bring none", "No warning now" in await p.inner_text("#warnings"), await p.inner_text("#warnings"))
-    table = await p.inner_text("#benchmarks"); check("warnings: the usual of 7, 30 and 90 days, and none for a year that is not there", re.search(r"Sleep\s+8.0 h\s+8.0 h\s+8.0 h\s+–", table), table)
-    # Every 40 days: three short nights, and then a week with little work. The next one has just begun.
-    await fill_days(p, "i=>{%sconst k=i%%40;return i&&i<480?(k>=1&&k<=3?day(6,7,1):k>=33?day(8,2,1):day(8,7,1)):null}" % day); await go_to(p, "#insights")
-    text = await p.inner_text("#warnings"); found = re.search(r"followed (\d+) of (\d+) times", text)
-    check("warnings: short nights are noticed, with their record", "Three short nights" in text and found and int(found[1]) == int(found[2]) >= 8, text)
-    check("warnings: says how long a weak spell lasts", re.search(r"in \d+ days \(middle of \d+ spells\)", await p.inner_text("#outlookFacts")), await p.inner_text("#outlookFacts"))
-    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
-    check("phone: the warnings fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
-    check("no page errors (warnings)", not errors, "; ".join(errors))
-
-
-
-async def test_time_budget(browser):
-    """Plan and reality of a week, and the rating a planned week would give, by the app's own formula."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "budget@example.com")
-    await fill_days(p, "i=>i&&i<40?'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(6)+'O'.repeat(10):null"); await go_to(p, "#goals")
-    check("budget: says how many hours are left to plan", "168 of 168 h not" in await p.inner_text("#budgetSum"), await p.inner_text("#budgetSum"))
-    await p.click("#budgetUsual")
-    check("budget: the last four weeks fill it, with their own rating", "gives a daily rating of 88%" in await p.inner_text("#budgetSum") and await p.input_value("[data-code='3.01']") == "56" and "four weeks: 88%" in await p.inner_text("#budgetSum"), await p.inner_text("#budgetSum"))
-    await p.fill("[data-code='2.05']", "14"); await p.fill("[data-code='1.05']", "7")
-    check("budget: another week can be tried out", "of 96%" in await p.inner_text("#budgetSum"), await p.inner_text("#budgetSum"))
-    await p.fill("[data-code='1.05']", "8"); check("budget: a week has no more than 168 hours", "1 h more" in await p.inner_text("#budgetSum") and await p.is_disabled("#budgetSave"))
-    await p.fill("[data-code='1.05']", "7"); await p.click("#budgetSave"); await p.click("#budgetLast")
-    check("budget: last week shows what was spent", "56 h" in await p.inner_text("#budgetRows") and await p.get_attribute("#budgetLast", "aria-pressed") == "true")
-    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#goals")
-    check("budget: is kept", await p.input_value("[data-code='1.05']") == "7")
-    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
-    check("phone: the budget fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
-    check("no page errors (budget)", not errors, "; ".join(errors))
-
-
-
 async def test_experiments(browser):
     """An experiment compares its days with as many before, and only calls a clear difference a success."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "try@example.com")
@@ -1952,34 +1999,6 @@ async def test_review(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await go_to(p, "#insights"); await p.wait_for_timeout(300)
     check("phone: the review fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (review)", not errors, "; ".join(errors))
-
-
-
-async def test_public_pages(browser):
-    """The free tools work out what they should, send nothing, and every public page is linked and fits a phone."""
-    errors, sent = [], []; p = await new_page(browser, errors); p.on("request", lambda r: sent.append(r.method + " " + r.url))
-    await p.goto(BASE + "tools.html"); text = lambda name: p.inner_text(f"#{name}Result")
-    async def fill(tool, **values):
-        for name, value in values.items(): await p.fill(f"#{tool}Form [name={name}]", str(value))
-        return await text(tool)
-    r = await fill("week", sleep=8, work=40, commute=5, home=10, people=14, screens=3, sport=2); check("tools: 168 hours", "20 hours left" in r, r)
-    r = await fill("week", work=90); check("tools: more than a week has", "30 hours too many" in r, r)
-    r = await fill("screens", hours=4, less=60, book=5); check("tools: screen time", "61 full days a year" in r and "365 hours a year" in r and "73 books" in r, r)
-    r = await fill("learning", minutes=30, days=5, goal=130); check("tools: learning", "130 hours a year" in r and "12 months" in r, r)
-    r = await fill("focus", hours=8, meetings=2, breaks=12, back=10); check("tools: focus", "4 hours of focus" in r and "1 h a day, or 5 h a week" in r, r)
-    r = await fill("balance", sleep=8, work=55, commute=5, duties=12); check("tools: balance", "40 hours for yourself" in r and "55 hours or more" in r, r)
-    r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start with screens" in r, r)
-    r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
-    check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).length"), str(sent))
-    for name in ("tools", "guide", "professionals", "entrepreneurs"):
-        await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + name + ".html")
-        links = await p.evaluate("[...document.querySelectorAll('a')].map(a=>a.href).filter(h=>h.startsWith(location.origin))"); broken = []
-        for link in sorted(set(links)):
-            if not await p.evaluate("u=>fetch(u).then(r=>r.ok)", link): broken.append(link)
-        anchors = await p.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].filter(a=>!document.querySelector(a.hash)).length")
-        check(f"public pages: {name} fits a phone and has no broken link", not broken and not anchors and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("h1").count() == 1, str(broken))
-    await p.goto(BASE + "index.html"); check("home: an example report, and the way to the tools", "Weekly report" in await p.inner_text("#report") and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("a[href='tools.html']").count() >= 1)
-    check("no page errors (public pages)", not errors, "; ".join(errors))
 
 
 
@@ -2495,7 +2514,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_public_pages, test_early_warnings, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

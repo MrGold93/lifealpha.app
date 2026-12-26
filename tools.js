@@ -31,15 +31,17 @@ const tools = {
     if (left < 0) return `<strong>${one(-left)} hours too many</strong><p>A week has 168 hours. Something in this list takes less time than it feels, or happens at the same time as something else.</p>`
     return `<strong>${one(left)} hours left</strong>${split([...parts, ['Left', left]], 168)}<p>That is ${one(left / 7)} hours a day. Your screens take ${one(7 * v.screens)} hours a week.</p>`
   },
-  // 3. What screen time costs.
+  // 3. What screen time costs: every square is one day of the year.
   screens(v) {
-    const year = v.hours * 365, less = v.less / 60 * 365
-    return `<strong>${whole(year / 24)} full days a year</strong><p>That is ${whole(year)} hours, or ${one(year / 16)} days of being awake. In ten years it is ${one(year * 10 / 24 / 365)} years, day and night.</p><p><b>${whole(v.less)} minutes less a day</b> gives you ${whole(less)} hours a year. That is enough for ${whole(less / v.book)} books of ${one(v.book)} hours each.</p>`
+    const year = v.hours * 365, less = v.less / 60 * 365, days = Math.round(year / 24), won = Math.min(days, Math.round(less / 24))
+    return `<strong>${whole(days)} full days a year</strong><div class="year" role="img" aria-label="${whole(days)} of 365 days">${Array.from({ length: 365 }, (_, i) => `<i${i < won ? ' class="won"' : i < days ? ' class="on"' : ''}></i>`).join('')}</div>
+      <div class="facts"><div><b>${whole(year)} hours a year</b><span>on screens</span></div><div class="won"><b>${whole(less)} hours back</b><span>with ${whole(v.less)} minutes less a day</span></div><div class="won"><b>${whole(less / v.book)} books</b><span>in that time</span></div></div>`
   },
-  // 4. Learning hours.
+  // 4. Learning hours: twelve months that grow towards the goal.
   learning(v) {
-    const year = v.minutes / 60 * v.days * 52
-    return `<strong>${whole(year)} hours a year</strong><p>${year ? `You reach ${whole(v.goal)} hours in ${v.goal / year * 12 < 24 ? one(v.goal / year * 12) + ' months' : one(v.goal / year) + ' years'}.` : 'Every start counts.'} Ten more minutes on the same days would add ${whole(v.days * 52 / 6)} hours a year.</p>`
+    const year = v.minutes / 60 * v.days * 52, most = Math.max(year, v.goal, 1), months = v.goal / year * 12
+    return `<strong>${whole(year)} hours a year</strong><div class="months" aria-hidden="true"><u style="bottom:${100 * v.goal / most}%"></u>${Array.from({ length: 12 }, (_, i) => `<i${year * (i + 1) / 12 >= v.goal ? ' class="won"' : ''} style="height:${100 * year * (i + 1) / 12 / most}%"></i>`).join('')}</div>
+      <div class="facts"><div class="won"><b>${year ? months < 24 ? one(months) + ' months' : one(v.goal / year) + ' years' : '–'}</b><span>to ${whole(v.goal)} hours</span></div><div><b>+${whole(10 / 60 * v.days * 52)} hours a year</b><span>with 10 more minutes a day</span></div></div>`
   },
   // 5. Focused time in a working day.
   focus(v) {

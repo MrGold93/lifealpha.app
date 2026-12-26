@@ -52,8 +52,12 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .questions{grid-template-columns:repeat(4,1fr)}.feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
 #features,#report{padding-top:8px}
-.report-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:16px;margin-top:28px}.report-grid ul{margin:14px 0;padding-left:18px;display:grid;gap:8px}@media(max-width:900px){.report-grid{grid-template-columns:1fr}}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
+.report-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:16px;margin-top:28px}.report-grid h3{margin:14px 0 8px;font-size:14px}.report-bars{display:grid;gap:9px;align-content:start}.report-bars h3{margin:4px 0 0}.report-bars>div{display:grid;grid-template-columns:130px 1fr 66px;gap:10px;align-items:center;font-size:14px}.report-bars.plain>div{grid-template-columns:60px 1fr 40px}.report-bars i{height:12px;border-radius:12px;background:#e9eee5;overflow:hidden}.report-bars u{display:block;height:100%;border-radius:12px;background:#6fa3ea}.report-bars .good u{background:#2f9a62}.report-bars .bad u{background:#d9713c}.report-bars.plain u{background:#b4c0b8}.report-bars b{text-align:right;white-space:nowrap}
+.report-top{display:grid;grid-template-columns:150px 1fr;gap:28px;align-items:center;margin-top:14px}.report-ring{display:grid;place-content:center;width:150px;aspect-ratio:1;border-radius:50%;text-align:center;background:radial-gradient(closest-side,var(--card) 78%,transparent 79%),conic-gradient(#2f9a62 calc(var(--v)*1%),#e9eee5 0)}.report-ring strong{font:400 38px/1 Georgia,serif}.report-ring small{color:#23784b;font-weight:700}
+.report-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.report-week span{display:grid;justify-items:center;gap:4px;padding:8px 0;border-radius:10px;background:#eef2ea;color:var(--muted);font-size:12px}.report-week .on{background:#215c46;color:#fff}.report-week svg{width:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.report-key{margin-top:8px;color:var(--muted);font-size:13px}
+.report-links{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.report-links a{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;font-size:14px;text-decoration:none}.report-links a:hover{background:#eef5ee}.report-links .ico{display:flex;color:var(--green)}.report-links svg{width:22px}
+@media(max-width:900px){.report-grid{grid-template-columns:1fr}.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-top{grid-template-columns:1fr;justify-items:center}.report-top .report-bars{width:100%}.report-links{grid-template-columns:1fr}}
 /* The character, the star graph and the daily ratings, with example data. figures.js draws the first two. */
 .showcase{padding:8px 0 56px}.showcase .wrap>p{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}
 .showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
@@ -115,8 +119,8 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a>
     <button type="button" class="language" data-language title="Language"></button>
     <nav class="nav" id="navOut">
-      <a class="btn ghost hide-sm" href="#features">How it works</a>
       <a class="btn ghost hide-sm" href="tools.html">Free tools</a>
+      <a class="btn ghost hide-sm" href="#features">How it works</a>
       <a class="btn ghost" href="#account" data-tab="signin">Sign in</a>
       <a class="btn primary" href="#account" data-tab="signup">Create account</a>
     </nav>
@@ -167,17 +171,14 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     <div class="wrap">
       <h2>Tracking says where your time went. This says what to do next week.</h2>
       <div class="report-grid">
-        <div class="balance"><span class="tag">Only tracking</span><h3>Last week</h3><ul><li>Work 41 h</li><li>Sleep 47 h</li><li>Family 11 h</li><li>Screens 19 h</li></ul><p>True, and now what?</p></div>
-        <div class="balance"><span class="tag">Example · Weekly report</span><h3>Daily rating 78%, 6 points more than the week before</h3><ul>
-          <li><b>What helped:</b> days after sport were 9 points higher (14 of 52 days).</li>
-          <li><b>What cost you:</b> days after screens past 23:00 were 11 points lower (17 of 52 days).</li>
-          <li><b>Behind:</b> family, 11 of 14 hours.</li>
-          <li><b>Next week:</b> two evenings without screens, one of them with your family.</li></ul></div>
+        <div class="balance"><span class="tag">Only tracking</span><h3>Last week</h3><div class="report-bars plain"><div class=""><span>Work</span><i><u style="width:87%"></u></i><b>41 h</b></div><div class=""><span>Sleep</span><i><u style="width:100%"></u></i><b>47 h</b></div><div class=""><span>Screens</span><i><u style="width:40%"></u></i><b>19 h</b></div><div class=""><span>Family</span><i><u style="width:23%"></u></i><b>11 h</b></div></div></div>
+        <div class="balance"><span class="tag">Example · Weekly report</span><div class="report-top"><div class="report-ring" style="--v:78"><strong>78%</strong><small>▲ 6</small></div>
+          <div class="report-bars"><h3>What moved your rating</h3><div class="good"><span>Days after sport</span><i><u style="width:82%"></u></i><b>▲ 9</b></div><div class="bad"><span>Screens after 23:00</span><i><u style="width:100%"></u></i><b>▼ 11</b></div><h3>Goals</h3><div class=""><span>Family</span><i><u style="width:79%"></u></i><b>11 / 14 h</b></div></div></div>
+          <h3>Next week</h3><div class="report-week" role="img" aria-label="Two evenings without screens"><span>Mon<svg viewBox="0 0 24 24"><path d="M8 12h8"/></svg></span><span class=on>Tue<svg viewBox="0 0 24 24"><path d="M19 14a8 8 0 0 1-9-9 8 8 0 1 0 9 9z"/></svg></span><span>Wed<svg viewBox="0 0 24 24"><path d="M8 12h8"/></svg></span><span class=on>Thu<svg viewBox="0 0 24 24"><path d="M19 14a8 8 0 0 1-9-9 8 8 0 1 0 9 9z"/></svg></span><span>Fri<svg viewBox="0 0 24 24"><path d="M8 12h8"/></svg></span><span>Sat<svg viewBox="0 0 24 24"><path d="M8 12h8"/></svg></span><span>Sun<svg viewBox="0 0 24 24"><path d="M8 12h8"/></svg></span></div><p class="report-key">Two evenings without screens</p></div>
       </div>
-      <p class="features-note">Curious first? Try the <a href="tools.html#assessment">two-minute time assessment</a>. It needs no account. Or read more <a href="professionals.html">for professionals</a> and <a href="entrepreneurs.html">for entrepreneurs</a>.</p>
+      <div class="report-links"><a href="tools.html#assessment"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="guide.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="professionals.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="entrepreneurs.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
     </div>
   </section>
-
   <section class="showcase" id="showcase">
     <div class="wrap">
       <h2>Level up your character. Keep your life in balance.</h2>

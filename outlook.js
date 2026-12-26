@@ -1,5 +1,5 @@
-// Early warnings, a person's own usual, and how long a weak spell takes to pass. Everything is measured against
-// that person's earlier days, and each warning says how often it was right before.
+// Early warnings as pictures: where sleep, work, sport, screens and rating are now against what is usual for that
+// person, how often a warning was right before, and how long a weak spell takes to pass.
 window.lifeOutlook = (() => {
 'use strict'
 const mean = list => list.length ? list.reduce((sum, n) => sum + n, 0) / list.length : null
@@ -54,47 +54,41 @@ function spells(rows, read, end) {
   }
   return { found, since }
 }
-// The four weeks before a lasting rise (28 days, at least 8 points better than the 28 before) against all days.
-function beforeRises(rows, read, end, habits) {
-  const starts = []
-  for (let day = rows[0].day + 84; day <= end - 27; day++) {
-    const now = read.rating(day, day + 27, .7), before = read.rating(day - 28, day - 1, .7)
-    if (now !== null && before !== null && now - before >= 8) { starts.push(day); day += 55 }   // the next one is another rise
-  }
-  if (starts.length < 3) return { count: starts.length, habits: [] }
-  return { count: starts.length, habits: habits.map(([name, key]) => {
-    const differences = starts.map(day => { const near = read[key](day - 14, day - 1), usual = read[key](day - 84, day - 15); return near === null || usual === null ? null : near - usual }).filter(Number.isFinite)
-    return { name, value: mean(differences) ?? 0, same: Math.max(differences.filter(d => d > 0).length, differences.filter(d => d < 0).length), of: differences.length }
-  }).filter(h => Math.abs(h.value) >= .2 && h.of >= 3 && h.same / h.of >= .7).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 3) }
+// One measure as a picture: its 7-day average over the last 90 days, the usual level as a band, and today as a dot.
+function trend(values, usual, spread) {
+  const known = values.filter(v => v !== null), low = Math.min(...known, usual - spread), high = Math.max(...known, usual + spread), y = v => 4 + 52 * (1 - (v - low) / (high - low || 1)), x = i => 3 + 190 * i / (values.length - 1)
+  const points = values.map((v, i) => v === null ? '' : x(i).toFixed(1) + ',' + y(v).toFixed(1)).filter(Boolean), [cx, cy] = points.at(-1).split(',')
+  return `<svg viewBox="0 0 200 60" aria-hidden="true"><rect x="0" width="200" y="${y(usual + spread).toFixed(1)}" height="${(y(usual - spread) - y(usual + spread)).toFixed(1)}"/><polyline points="${points.join(' ')}"/><circle cx="${cx}" cy="${cy}" r="4"/></svg>`
 }
-// Does one hour more over 1, 3 or 7 days go with more work the day after? Shown only when the link is clear.
-function leads(rows, read, habits) {
-  const span = [1, 3, 7], days = rows.map(row => { const d = new Date(row.day * 864e5); return { day: row.day, row, period: d.getUTCFullYear() + '-' + Math.floor(d.getUTCMonth() / 3) + ([0, 6].includes(d.getUTCDay()) ? 'w' : '') } })
-  return habits.map(([name, key]) => ({ name, cells: span.map(n => {
-    const [found] = window.lifeDrivers.find(days, [{ name, value: d => read[key](d.day - n, d.day - 1, .7) ?? NaN }], d => d.row.productive)
-    return found?.difference ?? found ?? null
-  }) })).filter(row => row.cells.some(value => value !== null))
-}
+const icons = { rating: 'M4 17l5-6 4 3 7-8', sleep: 'M19 14a8 8 0 0 1-9-9 8 8 0 1 0 9 9z', load: 'M4 8h16v11H4zM9 8V5h6v3', sport: 'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10', screens: 'M4 5h16v11H4zM9 20h6' }
 
 function render(facts, end) {
   const el = id => document.getElementById(id), rows = facts.rows(end)
   el('outlook').hidden = rows.length < 28
   if (rows.length < 28) return
-  const read = Object.fromEntries(['rating', 'sleep', 'work', 'sport', 'screens', 'family', 'learning', 'reading'].map(key => [key, averages(rows, row => row[key])]))
-  const last = rows.at(-1).day
-  const now = signs(facts, read).filter(([, , holds]) => holds(last)).map(([key, name, holds, step]) => ({ key, name, step, ...record(rows, read, holds, last) }))
-  el('warnings').innerHTML = now.length ? now.map(w => `<li><b>${w.name}</b><span>${w.step}</span><small>${w.cases >= PAST ? `Before, a weaker week followed ${w.hits} of ${w.cases} times. Without a sign it is ${Math.round(100 * w.base)}% of weeks.` : 'Too new to say how often it is right.'}</small></li>`).join('') : '<li class="calm"><b>No warning now</b><span>Sleep, work, sport, screens and rating are as usual for you.</span></li>'
-  const spans = [7, 30, 90, 365], measures = [['Daily rating', 'rating', '%'], ['Sleep', 'sleep', ' h'], ['Work / Creation', 'work', ' h'], ['Sport', 'sport', ' h'], ['Screens + gaming', 'screens', ' h']]
-  el('benchmarks').innerHTML = `<thead><tr><th>A day, on average</th>${spans.map(n => `<th>${n} days</th>`).join('')}</tr></thead><tbody>${measures.map(([name, key, unit]) => `<tr><th scope="row">${name}</th>${spans.map((n, i) => { const value = read[key](last - n + 1, last); return `<td>${value === null || n > last - rows[0].day + 7 ? '–' : i ? one(value) + unit : `<b>${one(value) + unit}</b>`}</td>` }).join('')}</tr>`).join('')}</tbody>`
+  const read = Object.fromEntries(['rating', 'sleep', 'work', 'sport', 'screens'].map(key => [key, averages(rows, row => row[key])]))
+  const last = rows.at(-1).day, all = signs(facts, read)
+  const measures = [['rating', 'rating', 'Daily rating', '%', 1], ['sleep', 'sleep', 'Sleep', ' h', 1], ['load', 'work', 'Work / Creation', ' h', 0], ['sport', 'sport', 'Sport', ' h', 1], ['screens', 'screens', 'Screens + gaming', ' h', -1]]
+  const tiles = measures.map(([sign, key, name, unit, better]) => {
+    const [, warning, holds, step] = all.find(([id]) => id === sign), past = holds(last) && record(rows, read, holds, last)
+    // A sign that has come up often, and was followed by a weak week no more than any other day, is no warning.
+    const warns = past && (past.cases < PAST || past.hits / past.cases > past.base)
+    const now = read[key](last - 6, last), usual = read[key](last - 89, last, .2), values = Array.from({ length: 90 }, (_, i) => read[key](last - 95 + i, last - 89 + i))
+    if (now === null || usual === null) return ''
+    const known = values.filter(v => v !== null), spread = Math.max(Math.sqrt(mean(known.map(v => (v - usual) ** 2))), key === 'rating' ? 3 : .2), change = now - usual, show = n => key === 'rating' ? Math.round(n) + unit : one(n) + unit
+    const right = Math.round(10 * (past.hits ?? 0) / (past.cases || 1))
+    return `<li class="${warns ? 'warns' : 'calm'}" data-sign="${sign}"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[sign]}"/></svg><span>${name}</span><strong>${show(now)}</strong></div>${trend(values, usual, spread)}
+      <small data-change="${Math.abs(change) <= spread ? 'same' : better * change > 0 ? 'good' : better * change < 0 ? 'bad' : 'same'}"><i>${change > 0 ? '▲' : '▼'} ${show(Math.abs(change))}</i> <span>Usual</span> ${show(usual)}</small>${warns ? `<b>${warning}</b><p>${step}</p>${past.cases >= PAST ? `<div class="record"><span>Right before</span><i aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<u${i < right ? ' class="hit"' : ''}></u>`).join('')}</i><span>${past.hits} / ${past.cases}</span></div>` : ''}` : ''}</li>`
+  })
   const { found, since } = spells(rows, read, last), usual = median(found)
-  const habits = [['Sleep', 'sleep'], ['Sport', 'sport'], ['Reading', 'reading'], ['Learning', 'learning'], ['Family', 'family'], ['Screens + gaming', 'screens']], rises = beforeRises(rows, read, last, habits)
-  const facts2 = []
-  if (found.length >= 2) facts2.push(['Getting back', `After a weak spell you were back at your usual level in ${usual} days (middle of ${found.length} spells).${since === null ? '' : ` The current one began ${last - since} days ago.`}`])
-  if (rises.habits.length) facts2.push(['Before lasting rises', `${rises.habits.map(h => `${h.name} ${h.value > 0 ? '+' : '−'}${one(Math.abs(h.value))} h a day`).join(', ')} in the two weeks before (${rises.count} rises).`])
-  el('outlookFacts').innerHTML = facts2.map(([name, text]) => `<div><dt>${name}</dt><dd>${text}</dd></div>`).join('')
-  const table = leads(rows, read, habits)
-  el('leads').hidden = !table.length
-  if (table.length) el('leads').innerHTML = `<thead><tr><th>More of this before</th>${[1, 3, 7].map(n => `<th>${n === 1 ? 'the day before' : n + ' days before'}</th>`).join('')}</tr></thead><tbody>${table.map(({ name, cells }) => `<tr><th scope="row">${name}</th>${cells.map(value => `<td>${value === null ? '–' : (value > 0 ? '+' : '−') + one(Math.abs(value)) + ' h'}</td>`).join('')}</tr>`).join('')}</tbody><caption>Productive hours the next day, on days with much against little of it. A line means no clear link.</caption>`
+  if (found.length >= 2) {
+    const most = Math.max(...found), shown = found.slice(-12)
+    tiles.push(`<li class="calm" data-sign="back"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2 5M5 18v-4h4"/></svg><span>Back after a dip</span><strong>${usual} d</strong></div><svg viewBox="0 0 200 60" aria-hidden="true">${shown.map((days, i) => `<rect class="dip" x="${(i * 200 / shown.length).toFixed(1)}" width="${(200 / shown.length - 4).toFixed(1)}" y="${(58 - 54 * days / most).toFixed(1)}" height="${(54 * days / most + 2).toFixed(1)}" rx="3"/>`).join('')}</svg><small>${since === null ? `<span>Dips so far</span> ${found.length}` : `<span>This dip</span> ${last - since} d`}</small></li>`)
+  }
+  el('warnings').innerHTML = tiles.join('')
+  const count = tiles.filter(tile => tile.startsWith('<li class="warns"')).length
+  el('outlookState').className = count ? 'warns' : 'calm'; el('outlookState').textContent = count || '✓'
+  el('outlookState').setAttribute('aria-label', count ? 'Warnings: ' + count : 'No warning now')
 }
-return { averages, signs, record, spells, beforeRises, render }
+return { averages, signs, record, spells, render }
 })()
