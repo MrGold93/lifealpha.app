@@ -2355,4 +2355,6 @@ What to do today, and what it does to the next day => Kaj narediti danes in kaj 
 After a drop => Po padcu
 So long until your rating is back to usual. => Toliko traja, da je tvoja ocena spet običajna.
 So long until your rating is back to usual. Now: day #. => Toliko traja, da je tvoja ocena spet običajna. Zdaj: {1}. dan.
+Many habits at once => Veliko navad hkrati
+Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Če primerjaš 30 navad, je lahko katera videti koristna po naključju. Zato mora biti povezava tem bolj jasna, čim več navad se primerja. Zaporedni dnevi so si podobni in štejejo manj kot ločeni dnevi.
 `)

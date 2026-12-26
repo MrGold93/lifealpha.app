@@ -905,6 +905,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
   <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
   <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
+  <div><dt>Many habits at once</dt><dd>Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days.</dd></div>
   <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
   <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>
   <div><dt>Your data now</dt><dd id="howDays"></dd></div></dl>
@@ -3492,7 +3493,7 @@ function renderDayBefore(end){
   // The night belongs to the next day's record: its bedtime is that of the evening before.
   const pairs=all.flatMap(next=>{const before=byDay.get(next.day-1);return before?[{...next,before}]:[];});
   const factors=[...driverFactors().filter(f=>f.name!=='In bed before midnight').map(f=>({...f,value:d=>f.value(d.before)})),{name:'In bed before midnight',value:d=>d.bed}];
-  // The many factors are many questions, so a link must stand out more than usual (t 3.5) to be shown.
+  // What comes out the next day is less direct, so a link must stand out more than usual (t 3.5) to be shown.
   const rating=d=>dailyRatings.get(d.day)?.score??NaN,known=pairs.map(rating).filter(Number.isFinite),usual=known.reduce((sum,v)=>sum+v,0)/known.length,round=v=>Number(Math.max(0,v).toFixed(1));
   // The two averages are cleared of season and weekend, and set on the usual level again, so they read as real ratings.
   const found=window.lifeDrivers.find(pairs,factors,rating,3.5).map(l=>({...l,with:round(usual+l.highMean),without:round(usual+l.lowMean)})).filter(l=>Math.abs(l.with-l.without)>=1);

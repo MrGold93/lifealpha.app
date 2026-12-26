@@ -2355,4 +2355,6 @@ What to do today, and what it does to the next day => Was heute zu tun ist und w
 After a drop => Nach einem Tief
 So long until your rating is back to usual. => So lange dauert es, bis deine Bewertung wieder normal ist.
 So long until your rating is back to usual. Now: day #. => So lange dauert es, bis deine Bewertung wieder normal ist. Jetzt: Tag {1}.
+Many habits at once => Viele Gewohnheiten zugleich
+Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Wer 30 Gewohnheiten vergleicht, findet leicht eine, die nur durch Zufall hilfreich aussieht. Je mehr verglichen werden, desto deutlicher muss ein Zusammenhang deshalb sein. Aufeinanderfolgende Tage ähneln sich und zählen weniger als einzelne Tage.
 `)
