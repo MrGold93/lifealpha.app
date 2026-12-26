@@ -2355,4 +2355,15 @@ What to do today, and what it does to the next day => Was heute zu tun ist und w
 After a drop => Nach einem Tief
 So long until your rating is back to usual. => So lange dauert es, bis deine Bewertung wieder normal ist.
 So long until your rating is back to usual. Now: day #. => So lange dauert es, bis deine Bewertung wieder normal ist. Jetzt: Tag {1}.
+Fill in from my calendar => Aus meinem Kalender ausfüllen
+Choose a calendar file (.ics) from Google, Apple or Outlook. It is read on this device and not kept. => Wähle eine Kalenderdatei (.ics) aus Google, Apple oder Outlook. Sie wird auf diesem Gerät gelesen und nicht gespeichert.
+Calendar file => Kalenderdatei
+Fill open times => Offene Zeiten ausfüllen
+Leave out => Weglassen
+Check what each event is. Nothing is saved yet. => Prüfe, was jeder Termin ist. Noch ist nichts gespeichert.
+No events with a time in the last # days. => Keine Termine mit Uhrzeit in den letzten {1} Tagen.
+This is not a calendar file. => Das ist keine Kalenderdatei.
+Taken back. => Zurückgenommen.
+Filled {} on # day. => {1} an {2} Tag ausgefüllt.
+Filled {} on # days. => {1} an {2} Tagen ausgefüllt.
 `)

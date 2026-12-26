@@ -2355,4 +2355,15 @@ What to do today, and what it does to the next day => Kaj narediti danes in kaj 
 After a drop => Po padcu
 So long until your rating is back to usual. => Toliko traja, da je tvoja ocena spet običajna.
 So long until your rating is back to usual. Now: day #. => Toliko traja, da je tvoja ocena spet običajna. Zdaj: {1}. dan.
+Fill in from my calendar => Izpolni iz mojega koledarja
+Choose a calendar file (.ics) from Google, Apple or Outlook. It is read on this device and not kept. => Izberi datoteko koledarja (.ics) iz Googla, Appla ali Outlooka. Prebere se na tej napravi in se ne shrani.
+Calendar file => Datoteka koledarja
+Fill open times => Izpolni proste termine
+Leave out => Izpusti
+Check what each event is. Nothing is saved yet. => Preveri, kaj je vsak dogodek. Nič še ni shranjeno.
+No events with a time in the last # days. => V zadnjih {1} dneh ni dogodkov z uro.
+This is not a calendar file. => To ni datoteka koledarja.
+Taken back. => Razveljavljeno.
+Filled {} on # day. => Izpolnjeno: {1}, dnevi: {2}.
+Filled {} on # days. => Izpolnjeno: {1}, dnevi: {2}.
 `)

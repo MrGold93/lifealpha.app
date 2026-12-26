@@ -2611,13 +2611,39 @@ async def test_rating_in_card(browser):
     check("rating card: below the character, clear of the text and the rank, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
+async def test_calendar_file(browser):
+    """Events of a calendar file fill open times: repeats, exceptions, time zones and lines that are folded."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "calendar@example.com")
+    read = lambda ics, a, b: p.evaluate("([ics,a,b])=>lifeCalendar.between(lifeCalendar.read(ics),Date.parse(a),Date.parse(b)).map(e=>e.title+' '+new Date(e.from).toISOString().slice(5,16)+' '+(e.to-e.from)/6e4)", [ics, a, b])
+    cal = lambda *events: "BEGIN:VCALENDAR\r\n" + "".join("BEGIN:VEVENT\r\n" + e.replace("|", "\r\n") + "\r\nEND:VEVENT\r\n" for e in events) + "END:VCALENDAR\r\n"
+    got = await read(cal("UID:1|SUMMARY:Stand-\r\n up\\, short|DTSTART;TZID=America/New_York:20260302T090000|DTEND;TZID=America/New_York:20260302T093000|BEGIN:VALARM|DESCRIPTION:x|END:VALARM|RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4|EXDATE;TZID=America/New_York:20260304T090000"), "2026-03-01T00:00Z", "2026-04-01T00:00Z")
+    check("calendar: repeats, a left out day and summer time in another zone", got == ["Stand-up, short 03-02T14:00 30", "Stand-up, short 03-09T13:00 30", "Stand-up, short 03-11T13:00 30"], str(got))
+    got = await read(cal("UID:2|SUMMARY:Run|DTSTART:20260301T060000Z|DURATION:PT1H|RRULE:FREQ=DAILY;INTERVAL=2;UNTIL=20260305T235959Z", "UID:2|SUMMARY:Run later|RECURRENCE-ID:20260303T060000Z|DTSTART:20260303T080000Z|DURATION:PT1H", "UID:3|SUMMARY:Holiday|DTSTART;VALUE=DATE:20260302|DTEND;VALUE=DATE:20260303", "UID:4|SUMMARY:Off|STATUS:CANCELLED|DTSTART:20260302T060000Z|DURATION:PT1H"), "2026-03-01T00:00Z", "2026-04-01T00:00Z")
+    check("calendar: every second day, one moved, no whole days or cancelled events", got == ["Run 03-01T06:00 60", "Run later 03-03T08:00 60", "Run 03-05T06:00 60"], str(got))
+    today = await p.evaluate("(()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5})()")
+    stamp = lambda back, time: (datetime.date(1970, 1, 1) + datetime.timedelta(days=today - back)).strftime("%Y%m%d") + "T" + time
+    files = cal(f"UID:5|SUMMARY:Team meeting|DTSTART:{stamp(2, '090000')}|DTEND:{stamp(2, '103000')}", f"UID:6|SUMMARY:Xqzwv|DTSTART:{stamp(3, '120000')}|DTEND:{stamp(3, '130000')}")
+    await go_to(p, "#entry"); await p.click("#calendarLog summary")
+    await p.set_input_files("#calendarFile", {"name": "bad.ics", "mimeType": "text/calendar", "buffer": b"hello"}); await p.wait_for_timeout(200)
+    check("calendar: another file is refused", "not a calendar file" in await p.inner_text("#calendarStatus"))
+    await p.set_input_files("#calendarFile", {"name": "mine.ics", "mimeType": "text/calendar", "buffer": files.encode()}); await p.wait_for_timeout(300)
+    chosen = await p.evaluate("Object.fromEntries([...document.querySelectorAll('#calendarEvents select')].map(s=>[s.dataset.title,s.value]))")
+    check("calendar: a meeting is work, an unknown title is left out", chosen == {"Team meeting": "1.03", "Xqzwv": ""}, str(chosen))
+    await p.click("#calendarFill"); await p.wait_for_timeout(300); saved = "JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots"
+    slots = await p.evaluate(saved); day = slots.get(str(today - 2), "")
+    check("calendar: fills 09:00 to 10:30 and nothing else", day == "-" * 18 + "CCC" + "-" * 27 and str(today - 3) not in slots, day)
+    check("calendar: the titles are not kept", "Team meeting" not in await p.evaluate("JSON.stringify(localStorage)"))
+    await p.click("#calendarUndo"); await p.wait_for_timeout(300)
+    check("calendar: can be taken back", "C" not in (await p.evaluate(saved)).get(str(today - 2), ""))
+    check("no page errors (calendar)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_calendar_file, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
