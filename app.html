@@ -3149,6 +3149,7 @@ function renderDayBefore(end){
   };
   const best=found.find(result=>result.links[0].change>0);
   $('dayBeforeBest').hidden=!best;
+  delete $('dayBeforeBest').dataset.finding;
   if(best){
     const box=show('div',best.links[0],best);
     box.querySelector('strong').before(element('em',best.words[0]));
