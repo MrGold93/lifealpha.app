@@ -5,7 +5,7 @@ window.mergeLedgers = (() => {
 'use strict'
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const lists = new Set(['checked', 'deleted', 'streaks', 'extraCategories', 'goals'])   // each entry stands on its own
+const lists = new Set(['experiments', 'dayTemplates', 'checked', 'deleted', 'streaks', 'extraCategories', 'goals'])   // each entry stands on its own
 const whole = new Set(['seenRank', 'role'])                                             // only makes sense in one piece
 const values = new Set(['focusEdits', 'timedFocus', 'importedExcelWeights', 'energy'])      // day -> values, such as J.R. and N.R.
 

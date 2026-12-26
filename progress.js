@@ -29,12 +29,14 @@ const settings = {
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
   plain: saved?.plain === true,               // no levels, XP, medals, ranks and character
+  early: Number.isInteger(saved?.early) && saved.early >= 2 && saved.early <= 46 ? saved.early : 18,   // a start before this half hour counts as early
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
   hair: Object.hasOwn(hairstyles, saved?.hair) ? saved.hair : null,   // null: follows the sex and the skin tone
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
+window.progressRules.setEarly(settings.early)
 // Which streaks are shown. null: the usual ones.
 settings.streaks = Array.isArray(saved?.streaks) ? [...new Set(saved.streaks.filter(key => typeof key === 'string'))] : null
 const active = i => settings.enabled[i]
@@ -155,8 +157,8 @@ function xpBar(recent, xp, next) {
 // ranks.js has the ranks and the curve.
 const rankAt = end => window.lifeRanks[tab === 'year' ? 'measureYear' : 'measure'](ledger.dailyRatings, end, window.lifeRanks.curve)
 function rankBadge(end) {
-  const { rank } = rankAt(end), name = window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'
-  return `<button type="button" class="pg-rank" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}</button>`
+  const { rank: own, shown: rank = own, provisional, recent } = rankAt(end), name = (provisional ? 'Provisional · ' : '') + (window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet')
+  return `<button type="button" class="pg-rank${provisional ? ' provisional' : ''}" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}${provisional ? '<span class="pg-rank-note">Provisional</span>' : ''}</button>`
 }
 // Tells the person when their rank has changed since the last time. A new curve from the admin changes ranks
 // without anyone's doing, so then the new rank is compared with yesterday's on the same curve.
@@ -209,10 +211,10 @@ function checkRank() {
   showRank({ from: seen.rank, to: rank, average, missing: ranks[target - 1] ? from[target - 1] - average : null, advice: up ? [] : rankAdvice(ledger.latest) })
 }
 function showRanks(end) {
-  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter } = rankAt(end)
+  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter, provisional, recent } = rankAt(end), few = `<br>Provisional: only ${recent} of the last 14 days ${recent === 1 ? 'is' : 'are'} fully logged. It becomes certain again from 7.`
   const status = tab === 'year' ? (rank ? `Average rating of ${quarter} · ${oneDecimal(average)}% · ${days} fully logged days` : 'No quarter of this year has 14 fully logged days.') :
-    rank ? `14-day average ${oneDecimal(average)}%${best === null ? '' : ` · Your highest ${oneDecimal(best)}%`}` :
-    days < placement ? `${days} of ${placement} fully logged days until your first rank` : 'Log all 48 slots of a day to get your rank back.'
+    rank ? `14-day average ${oneDecimal(average)}%${best === null ? '' : ` · Your highest ${oneDecimal(best)}%`}${provisional ? few : ''}` :
+    days < placement ? `${days} of ${placement} fully logged days until your first rank.${days ? ' Until then the badge is provisional: it shows where your days so far would lead.' : ''}` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
 function levelCard(xp, count, end) {
@@ -239,6 +241,11 @@ function energyForm() {
   const days = [[selected, 0, selected === today ? 'This morning' : 'Morning'], [selected - 1, 1, selected === today ? 'Yesterday evening' : 'Evening before']]
   return `<div class="energy-form"><h3>Energy</h3>${days.map(([day, i, name]) => `<fieldset class="energy-row"><legend>${name}</legend><span>${[1, 2, 3, 4, 5].map(value => `<button type="button" data-energy="${day},${i},${value}" aria-label="${value} of 5" aria-pressed="${ledger.energy(day)[i] === value}">${value}</button>`).join('')}</span></fieldset>`).join('')}</div>`
 }
+// How much of what mattered got done, whatever the hours were.
+const resultNames = ['Nothing', 'A little', 'Half', 'Most', 'All']
+function resultForm() {
+  return `<div class="energy-form"><h3>How much of what mattered got done?</h3>${[[selected, selected === today ? 'Today' : 'This day'], [selected - 1, selected === today ? 'Yesterday' : 'Day before']].map(([day, name]) => `<fieldset class="energy-row result-row"><legend>${name}</legend><span>${resultNames.map((label, value) => `<button type="button" data-result="${day},${value}" aria-pressed="${ledger.result(day) === value}">${label}</button>`).join('')}</span></fieldset>`).join('')}</div>`
+}
 function daily(row) {
   const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null], night = focus.get(selected - 1)?.values[2] ?? null
   const values = [morning !== null, focused !== null, nightDone(focus, selected)].filter(Boolean).length
@@ -251,17 +258,17 @@ function daily(row) {
   ]
   const next = steps.find(([, label, , , , done, enabled]) => label && enabled && !done)
   const left = steps.filter(([, , , , , done]) => !done).length
-  const from = shownScore
+  const from = shownScore, first = ledger.reviewFocus()   // the goal put first in the weekly review
   shownScore = score
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
   <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)}${settings.plain ? '' : ` · ${score} of 100 XP`}</p><p>${ledger.dayOff(selected) ? 'Your streaks wait for you' : left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
-  <label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
+  ${first ? `<p class="review-focus">First this week: <b>${first.name}</b>${first.change ? ' · ' + escapeText(first.change) : ''}</p>` : ''}<label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
     <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
     <label>N.R. ${selected === today ? 'yesterday' : shortDay(selected - 1)}<input id="checkinNR" type="number" step="any" inputmode="decimal" value="${night ?? ''}"></label><button class="btn">Save</button></span></span><em>${done ? '+' : ''}${xp} XP</em></form>` : `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
-  ${energyForm()}
+  ${resultForm()}${energyForm()}
   ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
 }
 // name, icon, activity or 'discipline' (undefined: the time log itself)
@@ -788,7 +795,7 @@ function renderCheckin() {
 }
 // On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.
 function welcome() {
-  if (settings.muteCheckin || location.hash === '#entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
+  if (ledger.guided() || settings.muteCheckin || location.hash === '#entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
   // One message at a time: a new rank comes first.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }
@@ -836,6 +843,12 @@ el('checkinDialog').addEventListener('change', event => {
   refresh()
   render()
   el('checkinKind').focus()
+})
+el('checkinDialog').addEventListener('click', event => {
+  if (!event.target.dataset.result) return
+  const [day, value] = event.target.dataset.result.split(',').map(Number), same = ledger.result(day) === value
+  ledger.setResult(day, same ? null : value)   // the same answer again takes it back
+  for (const button of event.target.parentElement.children) button.setAttribute('aria-pressed', button === event.target && !same)
 })
 el('checkinDialog').addEventListener('click', event => {
   if (!event.target.dataset.energy) return
@@ -1026,6 +1039,10 @@ return {
   // The rank through the latest complete day, for the Admin page's overview.
   rank: () => rankNow().rank,
   plain: () => settings.plain,
+  early: () => settings.early,
+  setEarly(slot) { settings.early = slot; window.progressRules.setEarly(slot); before = null; save(); refresh(); before = achievements(); if (page.offsetParent) render() },
+  // Counts for the picture to share.
+  counts() { const log = streakOf(undefined, today), full = rows.filter(r => r.day <= today); return { level: settings.plain ? null : levelFor(experience(full, today).total, full.length).level, days: full.length, streak: log.longest } },
   // After every change: first the rank, then the smaller celebrations.
   changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
@@ -1038,6 +1055,7 @@ return {
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
   goalFor,
+  disciplineGoal: () => settings.star.disciplinePoints,
   sleepGoal: () => { const own = ledger.goals.find(g => g.activityId === areaIds.sleep && g.direction === 'min'); return own ? own.target / 60 : areaWeek(1) / 7 },
   renderStarGoals,
   renderStreaks,

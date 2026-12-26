@@ -60,13 +60,18 @@ export function exampleState(now = new Date()) {
   slots[today] = slots[today].slice(0, passed) + '-'.repeat(48 - passed)
   focusEdits[today][2] = null
   if (!passed) delete slots[today]
+  // One finished experiment and one that is running.
+  const experiments = [{ id: 'a', name: 'No screens after 22:00', start: today - 70, days: 28, measure: 'screens' }, { id: 'b', name: 'Sport in the morning', start: today - 9, days: 14, measure: 'productive' }]
   // Energy follows the sleep of the night before.
+  // How much got done: best on days of a middle length.
+  const results = {}
+  for (let back = 60; back > 0; back--) { const hours = [...slots[today - back] ?? ''].filter(slot => slot === WORK).length / 2; results[today - back] = Math.max(0, Math.min(4, Math.round(3.3 - Math.abs(hours - 6) * .35 + (random() - .5) * 1.8))) }
   const energy = {}
   for (let back = 60; back >= 0; back--) {
     const night = [...slots[today - back] ?? ''].filter(slot => slot === SLEEP).length / 2, level = n => Math.max(1, Math.min(5, Math.round(n)))
     energy[today - back] = [level(3.5 + (night - 7.5) * .9 + (random() - .5) * 1.6), back ? level(2.9 + (random() - .5) * 2.4) : null]
   }
-  return JSON.stringify({ slots, focusEdits, energy, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  return JSON.stringify({ slots, focusEdits, experiments, results, energy, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {

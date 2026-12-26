@@ -220,6 +220,43 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.balance-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 30px;align-items:center;margin-bottom:16px}.balance-number strong{font:400 58px/1 Georgia,serif;letter-spacing:-.04em}.balance-number small{display:block;color:var(--muted)}.balance-number b{color:#1d6a40}.balance-number b[data-up=false]{color:#a84f22}body[data-theme=dark] .balance-number b{color:#8fe3b2}body[data-theme=dark] .balance-number b[data-up=false]{color:#ffb48a}
+.balance-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 26px}.balance-parts div{display:grid;grid-template-columns:92px 1fr 40px;gap:10px;align-items:center;font-size:13px}.balance-parts i{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.balance-parts u{display:block;height:100%;border-radius:9px;background:#479979}.balance-parts b{text-align:right}
+.week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.balance-more{margin-top:12px}.balance-more summary{cursor:pointer;font-weight:600}.balance-weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}.balance-weights label{display:grid;gap:4px;font-size:13px}.balance-weights input{width:100%;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+@media(max-width:740px){.balance-top{grid-template-columns:1fr}.week-columns div:nth-child(-n+6){display:none}.week-columns{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#dayBeforeBest .btn{justify-self:start;margin-top:8px}@media print{#dayBeforeBest .btn{display:none}}
+.experiments{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}.experiments li[data-tone]{padding:13px 15px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px}.experiments li[data-tone=good]{border-left-color:#2f7d59}.experiments li[data-tone=bad]{border-left-color:#c0602c}.experiments .heading{margin:0;flex-wrap:nowrap}.experiments small{display:block;color:var(--muted)}.experiments p{margin:7px 0 4px}.experiment-bar{height:8px;margin-top:9px;border-radius:8px;background:var(--line);overflow:hidden}.experiment-bar i{display:block;height:100%;background:#479979}#experimentForm{align-items:end}
+.quick-log{margin:0 0 14px;font-size:13px}.quick-log summary{cursor:pointer;font-weight:600}.quick-log[open]{padding:12px 14px;border:1px solid var(--line);border-radius:12px}.quick-log .buttons{margin-top:8px}.quick-row{display:flex;align-items:center;gap:8px;margin-top:8px}.quick-row select:first-child{flex:1 1 150px;min-width:0;max-width:260px}#templateForm label{display:grid;gap:5px;max-width:320px;font-weight:600}#templateForm input{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.sidebar .side-log{justify-content:center;background:#cce7b3;border-color:#cce7b3;color:#183626;text-decoration:none;font-weight:700}.sidebar .side-log:hover{background:#dbf0c8}.view-choice{display:grid;gap:5px;margin:0 0 14px;font-weight:600}.view-choice select{max-width:100%}
+.opens-page:focus-visible,canvas:focus-visible{outline:3px solid #218d65;outline-offset:2px}.phone-bar{display:none}
+body[data-view=essentials] :is(#challenges,#weekReview,#disciplineCard,#ratingTrendCard,#weekdayRatings,#rangeCompare,#weekDetail,#insightRatingDetail,#insightTrend,#outlook,#dayBefore,#layoutNav a[href="#ratings"]:not(.current),#layoutNav a[href="#focus"]:not(.current),#layoutNav a[href="#connections"]:not(.current),#layoutNav a[href="#catalogue"]:not(.current)){display:none!important}
+body[data-view=essentials] #execReport>:is(section:has(#execOkrTitle),section:has(#execMatrixTitle),section:has(#bestTitle)){display:none}
+body[data-view=standard] :is(#insightRatingDetail,#insightTrend,#dayBefore){display:none!important}
+@media(max-width:740px){.sidebar .side-log{display:none}
+  .phone-bar{position:fixed;left:0;right:0;bottom:0;z-index:19;display:grid;grid-template-columns:repeat(5,1fr);padding:5px 4px max(5px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  .phone-bar a{display:grid;justify-items:center;gap:2px;padding:5px 2px;border-radius:10px;color:var(--muted);font-size:11px;font-weight:600;text-decoration:none}.phone-bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.phone-bar [aria-current]{color:var(--ink);background:color-mix(in srgb,var(--green) 13%,transparent)}
+  .phone-bar .phone-log svg{padding:3px;border-radius:50%;background:#215c46;color:#fff;stroke-width:2.4}
+  main{padding-bottom:96px!important}.ledger-chat{bottom:calc(72px + env(safe-area-inset-bottom))!important}body:has(#envBanner) .phone-bar{bottom:46px}body:has(#envBanner) .ledger-chat{bottom:120px!important}body:has(#envBanner) main{padding-bottom:140px!important}body:is(.chat-window,.loading) .phone-bar,body:has(#entryPicked:not([hidden])) .phone-bar{display:none}}
+@media print{.phone-bar{display:none!important}}
+.review-head,.review-step,.review-save{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}.review-head h2{margin-right:auto}.review-step .btn{min-width:38px;padding:4px 10px}.review-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 8px}.review-figures>div{padding:10px 12px;border-radius:11px;background:color-mix(in srgb,var(--green) 8%,transparent)}.review-figures :is(span,small){display:block;font-size:12px;color:var(--muted)}.review-figures b{font-size:20px}
+#reviewPatterns{margin:10px 0;padding:0;list-style:none}#reviewPatterns li{padding:5px 0}#reviewPatterns .behind b:before{content:'✓ '}.review-words{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.review-words label{display:grid;gap:5px;font-weight:600;font-size:13px}.review-words textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+#reviewTaps fieldset{border:0;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:7px}#reviewTaps legend{font-weight:600;font-size:13px;margin-bottom:6px}.review-tap{position:relative}.review-tap input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.review-tap span{display:block;padding:7px 12px;border:1px solid var(--line);border-radius:20px;font-size:13px}.review-tap input:checked+span{background:#215c46;border-color:#215c46;color:#fff}.review-tap input:focus-visible+span{outline:3px solid #218d65;outline-offset:2px}
+.review-milestone{margin-top:14px;font-size:13px;font-weight:600}.review-milestone div{height:8px;margin-top:6px;border-radius:8px;background:var(--line);overflow:hidden}.review-milestone i{display:block;height:100%;background:#c9962d}.review-focus{margin:0 0 10px;font-size:13px}
+@media(max-width:740px){.review-words{grid-template-columns:1fr}.review-figures{grid-template-columns:1fr 1fr}.review-step{width:100%;justify-content:space-between}.review-tap span{padding:10px 13px}}
+.help-ask{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.help-ask .btn{margin-left:auto}.help-share{display:flex;gap:9px;align-items:start;margin:12px 0 6px;font-weight:600}
+#helpForm{margin-top:14px}#helpForm fieldset{display:flex;flex-wrap:wrap;gap:7px;border:0;margin:0 0 14px;padding:0}#helpForm legend{margin-bottom:6px;font-weight:600}#helpForm textarea{display:block;width:100%;margin:6px 0 10px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink);font:inherit}
+.help-tap{position:relative}.help-tap input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.help-tap span{display:block;padding:7px 12px;border:1px solid var(--line);border-radius:20px;font-size:13px}.help-tap input:checked+span{background:#215c46;border-color:#215c46;color:#fff}.help-tap input:focus-visible+span{outline:3px solid #218d65;outline-offset:2px}
+@media print{.help-ask{display:none!important}}
+.stack>*{min-width:0}@media(max-width:1020px){body #weekdayRatings{grid-template-columns:minmax(0,1fr)}#weekdayRatings>*{min-width:0}#weekdayRatings .heading{flex-wrap:wrap}}
+.pg-rank.provisional .rank-badge{opacity:.5;filter:saturate(.55)}.pg-rank-note{display:block;margin-top:3px;color:#fff;font-size:11px;font-weight:650;text-align:center;text-shadow:0 1px 3px #000a}
+.first-week{margin:14px 0 18px;border:2px solid var(--green)}.first-week ol{display:grid;gap:12px;margin:12px 0 0;padding:0;list-style:none}.first-week li>b{display:flex;align-items:center;gap:10px}.first-week li>b>span:first-child{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--line);font-size:13px}.first-week .done>b>span:first-child,.first-week .now>b>span:first-child{background:#215c46;color:#fff}.first-week li>div{display:grid;gap:8px;justify-items:start;margin:8px 0 0 36px}.first-week li:not(.now):not(.done)>b{color:var(--muted)}
+.first-week ul{margin:0;padding-left:18px;display:grid;gap:4px}.first-wishes{display:flex;flex-wrap:wrap;gap:8px}.first-wishes [aria-pressed=true]{background:#215c46;border-color:#215c46;color:#fff}.first-wishes [aria-pressed=true]:before{content:'✓ '}.first-bar{width:min(100%,320px);height:9px;border-radius:9px;background:var(--line);overflow:hidden}.first-bar i{display:block;height:100%;background:#2f7d59}
+#loggingRewardFirst{margin:10px 0 0;font-size:13.5px}
+#restoreList{list-style:none;margin:8px 0 0;padding:0}#restoreList li{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}@media(max-width:520px){#restoreList li{grid-template-columns:1fr auto}#restoreList .btn{grid-column:1/-1}}#restoreBox{margin-top:12px}
+.result-row button{width:auto!important;padding:0 12px;border-radius:18px!important}.results-line{display:flex;flex-wrap:wrap;gap:10px 34px;margin:0 0 12px}.results-line>span{display:grid}.results-line b{font-size:22px}.results-line small{color:var(--muted);font-size:12px}
+.results-bars{display:grid;gap:7px}.results-bars>div{display:grid;grid-template-columns:104px minmax(0,1fr) 44px 58px;gap:10px;align-items:center;font-size:13px}.results-bars>div>span:nth-child(2){height:12px;border-radius:12px;background:var(--line);overflow:hidden}.results-bars i{display:block;height:100%;border-radius:12px;background:#2f7d59}.results-bars [data-few=true]{opacity:.55}.results-bars small{color:var(--muted)}#resultsNote{margin-top:10px}
+.habit-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}.habit-row label{font-weight:600}.habit-row :is(input,select){min-height:36px;margin-left:4px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -229,7 +266,7 @@ body.plain :is(#level,#pgProfile,#summaryCharacter,.checkin-step em,#progressTab
 @media(max-width:740px){.entry-picked{flex-wrap:wrap}.entry-picked #chooseActivity{order:1;flex:1 0 100%;min-height:54px;font-size:16px}}.entry-picked .btn:active{transform:scale(.98);filter:brightness(.9)}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid #d9b95a;border-radius:12px;background:#fff6dc;color:#4b3b0c}.demo-bar .btn{flex:none}
 /* Without an account there is nothing to log out of, back up or import into. */
-body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #deleteCard,body.demo #profileBackup,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
+body.demo #logoutSide,body.demo #profileLogout,body.demo #importCard,body.demo #deleteCard,body.demo #profileBackup,body.demo #showRestore,body.demo #saveLedgerHtml,body.demo #sidebarSync{display:none}
 @media(max-width:520px){.demo-bar{flex-wrap:wrap}}
 .summary-head .how-open{margin-top:12px}@media print{.how-open{display:none}}
 #howDialog{width:620px}#howTitle:focus{outline:0}#howDialog h3{margin:20px 0 6px;font-size:15px}#howDialog p{margin:6px 0}#howDialog h2+p{margin-top:10px}#howDialog dl{margin:0}#howDialog dl div{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line)}#howDialog dt{font-weight:650}#howDialog dd{margin:0}
@@ -355,6 +392,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <div class="layout">
 <aside class="sidebar">
   <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</div>
+  <a class="btn side-log" href="#entry">+ Log time</a>
   <nav id="layoutNav" aria-label="Dashboard sections">
     <a href="#breakdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18M3 12h14M3 19h9"/></svg><span class="nav-label">Dashboard</span></a>
     <a href="#catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M11 9v11"/></svg><span class="nav-label">Activities</span></a>
@@ -372,7 +410,15 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
   <div class="side-note"><strong id="sidebarOwner" translate="no">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
 </aside>
+<nav class="phone-bar" id="phoneBar" aria-label="Quick menu">
+  <a href="#breakdown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Dashboard</a>
+  <a href="#insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg>Insights</a>
+  <a href="#entry" class="phone-log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Log time</a>
+  <a href="#goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg>Goals</a>
+  <a href="#profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Profile</a>
+</nav>
 <main id="main">
+<p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><a class="btn primary entry-link" href="./#signup">Create your free account</a></aside>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -382,7 +428,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button></div>
     <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates" hidden><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div><button type="button" class="btn" id="openCheckin"></button><button type="button" class="btn" id="openDates" aria-expanded="false" aria-controls="progressDates" aria-label="Choose the day" title="Choose the day"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg><span id="shownDay"></span></button></div>
   </div>
+  <section class="card first-week" id="firstWeek" aria-labelledby="firstWeekTitle" hidden>
+    <div class="heading"><h2 id="firstWeekTitle">Your first week</h2><button type="button" class="btn quiet" id="firstWeekDone">Close</button></div><ol id="firstSteps"></ol>
+  </section>
   <div id="progressContent"></div>
+  <aside class="other-device" id="welcomeBack" hidden><span id="welcomeBackText"></span><button type="button" class="btn primary" id="backToday">Log today</button><button type="button" class="btn" id="backFill">Fill open days like usual</button><button type="button" class="btn" id="backUndo" hidden>Undo</button></aside>
   <div class="stack layout-grid" id="dashboardSections">
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
   <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
@@ -446,7 +496,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
       </div>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
-      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button></div>
+      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="dayTemplate" aria-label="Templates"></select></div>
+      <details class="quick-log" id="quickLog"><summary>Quick entry for a busy day</summary><p class="small">A few blocks are enough. They fill open times only.</p><div id="quickRows"></div>
+        <div class="buttons"><button type="button" class="btn primary" id="quickFill">Fill in</button><button type="button" class="btn" id="quickAdd">+ Block</button></div></details>
+      <form class="quick-log" id="templateForm" hidden><label>Name of the template<input id="templateName" maxlength="40" autocomplete="off" placeholder="For example, office day"></label><div class="buttons"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="cancelTemplate">Cancel</button></div></form>
       <div class="entry-copy"><label for="dayType">Kind of day</label><select id="dayType"></select><span id="dayTypeNote" hidden>Your streaks wait for you.</span></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
@@ -501,6 +554,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save goals</button><span class="small" id="starStatus" role="status"></span></div>
     </form>
+    <section class="card" id="experimentCard" aria-labelledby="experimentTitle">
+      <h2 id="experimentTitle">Experiments</h2><p>Change one thing for a week or longer. LifeAlpha compares that time with the same number of days before it.</p>
+      <form id="experimentForm" class="goal-fields" novalidate><label>What I try<input id="experimentName" list="experimentIdeas" maxlength="80" autocomplete="off" placeholder="For example, in bed before midnight"></label><datalist id="experimentIdeas"></datalist>
+        <label>For<select id="experimentDays"><option value="7">1 week</option><option value="14">2 weeks</option><option value="28">4 weeks</option><option value="56">8 weeks</option></select></label>
+        <label>I look at<select id="experimentMeasure"></select></label><div class="buttons"><button class="btn primary" type="submit">Start today</button></div></form>
+      <p class="small" id="experimentNote" role="status"></p><ul class="experiments" id="experimentList"></ul>
+    </section>
     <div id="goalStreaks"></div>
     <section class="card" aria-labelledby="goalProgressTitle">
       <div class="heading"><div><h2 id="goalProgressTitle">Goal vs. actual</h2><p id="goalProgressDates"></p></div>
@@ -553,7 +613,29 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
         <div><dt>Last saved</dt><dd id="profileSaved"></dd></div>
         <div><dt>Storage used</dt><dd id="profileStorage"></dd></div>
       </dl>
-      <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button></div>
+      <div class="buttons"><button class="btn" type="button" id="profileBackup">Download backup</button><button class="btn" type="button" id="showRestore" aria-expanded="false" aria-controls="restoreList">Go back to an earlier copy</button></div>
+      <div id="restoreBox" hidden><p class="small" id="restoreNote" role="status"></p><ul id="restoreList"></ul></div>
+    </section>
+    <section class="card" id="helpCard">
+      <h2>Help improve LifeAlpha</h2>
+      <label class="help-share"><input type="checkbox" id="helpShare"> Share how long logging takes and where the app fails</label>
+      <p class="small">Only the number of seconds, and the file and line of an error. Never your entries. <span id="helpShareNote" role="status"></span></p>
+      <form id="helpForm">
+        <fieldset id="helpHelped"><legend>Has LifeAlpha helped you decide something differently?</legend></fieldset>
+        <fieldset id="helpHard"><legend>What makes logging hard?</legend></fieldset>
+        <label>What confuses you, or what would you miss?<textarea name="text" rows="3" maxlength="500"></textarea></label>
+        <div class="buttons"><button class="btn primary" type="submit">Send feedback</button><span class="small" id="helpStatus" role="status"></span></div>
+        <p class="small">What you send can be read on the Admin page, without your name beside it.</p>
+      </form>
+    </section>
+    <section class="card" id="habitCard">
+      <h2>Reminder and sharing</h2>
+      <div class="habit-row"><label>Remind me every day at <input type="time" id="remindAt" value="21:00" required></label><button class="btn" type="button" id="remindSave">Add to my calendar</button></div>
+      <p class="small">Opens in the calendar of your phone or computer. Delete the entry there to stop it.</p>
+      <div class="habit-row"><label>An early start for me is before <select id="earlyStart"></select></label></div>
+      <p class="small">For the Early advantage medal. Change it when you work other hours.</p>
+      <div class="habit-row"><button class="btn" type="button" id="shareCard">Picture of my progress</button><span class="small" id="shareStatus" role="status"></span></div>
+      <p class="small">Shows full days, longest streak and level. Never what you did.</p>
     </section>
     <section class="card" id="importCard">
       <h2>Import data</h2><p class="small">Bring in a LifeAlpha backup (.json) or an older LifeAlpha page (.html, locked or not). This replaces the data in your account.</p>
@@ -619,6 +701,15 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <section class="exec-block" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
   <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
+    <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
+      <h2 id="dayBeforeTitle">Do this today for a better tomorrow</h2>
+      <div class="before-best" id="dayBeforeBest"></div>
+      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
+    </section>
+    <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
+      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <p class="small" id="driverNote"></p>
+    </section>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">Goal reached</span><span style="--c:var(--short)">Not better, and short of the goal</span></p>
@@ -632,17 +723,31 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <h2 id="execOkrTitle">Objectives and key results (OKRs) <span class="small">next 30 days · start is your average of the 90 days before</span></h2>
       <div id="execOkrs" class="exec-okrs"></div>
     </section>
-    <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
-      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
-      <p class="small" id="driverNote"></p>
+    <section class="exec-block" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
+      <h2 id="balanceTitle">Balance score <span class="small">last 7 days against your goals · more than a goal adds nothing</span></h2>
+      <div class="balance-top" id="balanceScore"></div><div class="week-columns" id="balanceWeeks" role="img"></div>
+      <details class="balance-more"><summary>What counts how much</summary><p class="small">Unlike the daily rating, sleep counts for you here, up to your goal. Parts without data don't count, and the others share their weight.</p>
+      <form id="balanceForm"><div id="balanceWeights" class="balance-weights"></div><div class="buttons"><button class="btn primary" type="submit">Save weights</button><button class="btn" type="button" id="balanceUsual">Usual weights</button><span class="small" id="balanceStatus" role="status"></span></div></form></details>
+    </section>
+    <section class="exec-block" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
+      <div class="review-head"><h2 id="reviewTitle">Review <span class="small" id="reviewDone"></span></h2><div class="seg"><button type="button" id="reviewWeek">Week</button><button type="button" id="reviewMonth">Month</button></div>
+        <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
+      <div id="reviewFigures" class="review-figures"></div>
+      <p class="small" id="reviewDays"></p>
+      <ul id="reviewPatterns"></ul>
+      <form id="reviewForm">
+        <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label></div>
+        <div id="reviewTaps"></div>
+        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><span class="small" id="reviewStatus" role="status"></span></div>
+      </form>
+      <div class="review-milestone"><span id="milestoneText"></span><div><i id="milestoneBar"></i></div></div>
     </section>
     <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
     </section>
-    <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
-      <h2 id="dayBeforeTitle">Do this today for a better tomorrow</h2>
-      <div class="before-best" id="dayBeforeBest"></div>
-      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
+    <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
+      <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
+      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="small" id="resultsNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
@@ -751,6 +856,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div class="dialog-inner">
     <h2 id="layoutTitle">Customize layout</h2>
     <p class="picker-range">Drag a handle to reorder sections. Resize or hide them here, and rename menu items. The sidebar updates as you make changes.</p>
+    <label class="view-choice">How much to show <select id="layoutView"><option value="essentials">Essentials: level, streaks, goals and ratings</option><option value="standard">Standard: also reports and comparisons</option><option value="everything">Everything: also correlations and trends</option></select></label>
     <div class="layout-settings">
       <label>Theme <select id="layoutTheme"><option value="original">Original</option><option value="slate">Slate</option><option value="warm">Warm</option><option value="dark">Dark</option></select></label>
       <label>Spacing <select id="layoutDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
@@ -772,13 +878,15 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <h3>What stands apart from it</h3>
   <dl><div><dt>XP and level</dt><dd>How much you log, plus your discipline points. Never how good the day was. No rating, challenge or badge changes your XP.</dd></div>
   <div><dt>Discipline</dt><dd>J.R. + Focus + N.R. You enter J.R. and N.R. yourself. Focus is 5 points for each half hour of Work or Creation.</dd></div>
+  <div><dt>Balance score</dt><dd>Your last 7 days against your own goals in six areas, from 0 to 100. Each area stops at its goal, so less sleep or more work than planned never raises it.</dd></div>
   <div><dt>Goals graph</dt><dd>Your average of 14 days against each goal. The edge is 100% of the goal.</dd></div>
   <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
   <h3>How many days it takes</h3>
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
   <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
   <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
-  <div><dt>Sleep and rating</dt><dd>30 days for each hour of sleep shown.</dd></div>
+  <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
+  <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>
   <div><dt>Your data now</dt><dd id="howDays"></dd></div></dl>
   <h3>What it can't tell you</h3>
   <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
@@ -795,11 +903,18 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="drivers.js"></script>
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
+<script src="balance.js"></script>
+<script src="experiments.js"></script>
+<script src="quick-log.js"></script>
+<script src="review.js"></script>
+<script src="help-improve.js"></script>
+<script src="first-week.js"></script>
+<script src="reminder.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
 <script src="progress.js"></script>
-<script src="resource-library.js"></script><script src="resource-pictures.js"></script>
+<script src="resource-library.js"></script>
 <script src="resources.js"></script>
 <script src="versions.js"></script>
 <script type="text/plain" id="appCode">
@@ -875,6 +990,13 @@ let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
+let balanceWeights=null;   // how much each part of the balance score counts, or null for the usual shares
+let experiments=[];   // what a person tries out for a while, see experiments.js
+let dayTemplates=[];   // named days to fill in again: {name, codes}
+let reviews={};   // the weekly and monthly review: period -> answers
+let helping=null;   // what this account shares to improve LifeAlpha
+let firstWeekDone=false;   // the first steps are closed for good
+const results={};   // day -> 0 to 4: how much got done of what mattered that day
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -927,6 +1049,13 @@ function rebuildCatalogue(){
   }
   for(const m of [...groups,...highlighted,...screens])metricIndices.set(m.key,activities.flatMap((a,i)=>a.group===m||a.screen===m||m.codes?.includes(a.id)?[i]:[]));
 }
+// The shape of the saved state. A change that older data does not fit gets the next number and a step that brings it along.
+const stateVersion=1,stateSteps=[state=>state];   // 0 to 1: the first numbered shape, nothing to change
+function upgradeState(state){
+  if(!state||typeof state!=='object')return state;
+  for(let from=Number.isInteger(state.version)?state.version:0;from<stateVersion;from++)state={...stateSteps[from](state),version:from+1};
+  return state;
+}
 function readLedgerStorage(){
   try{
     const raw=localStorage.getItem(ledgerKey);
@@ -935,7 +1064,7 @@ function readLedgerStorage(){
   }catch{return portableLedger;}
 }
 try{
-  const stored=readLedgerStorage();
+  const stored=upgradeState(readLedgerStorage());
   savedProgress=stored?.progress;
   library=window.lifeAlphaResources.readLibrary(stored?.library);
   if(typeof stored?.role?.title==='string'&&stored.role.title.trim())roleGoal={title:stored.role.title.trim().slice(0,60),field:typeof stored.role.field==='string'?stored.role.field:''};
@@ -947,6 +1076,11 @@ try{
     const name=stored?.groupNames?.[group.key];
     if(typeof name==='string'&&name.trim()&&name.length<=40){group.name=name;groupNames[group.key]=name;}
   }
+  balanceWeights=window.lifeBalance.readWeights(stored?.balanceWeights);
+  experiments=window.lifeExperiments.read(stored?.experiments);
+  dayTemplates=window.lifeQuickLog.read(stored?.dayTemplates);
+  reviews=window.lifeReview.read(stored?.reviews);
+  helping=stored?.helping??null;
   for(const [key,type] of Object.entries(stored?.dayTypes??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
@@ -955,6 +1089,11 @@ try{
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===2&&
       values.every(value=>value===null||(Number.isInteger(value)&&value>=1&&value<=5)))energy[key]=values;
+  }
+  firstWeekDone=stored?.firstWeekDone===true;
+  for(const [key,value] of Object.entries(stored?.results??{})){
+    const day=Number(key);
+    if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Number.isInteger(value)&&value>=0&&value<=4)results[key]=value;
   }
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
@@ -998,7 +1137,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {version:stateVersion,slots:savedSlots,balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -1457,6 +1596,10 @@ function showLoggingReward(day){
   let run=0;
   for(let d=day;throughDay.has(d)||dayOff(d);d--)run+=Number(throughDay.has(d));
   const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
+  // In the first week the message also says what the day shows, before there are enough days for Insights.
+  const early=complete.length<=window.lifeFirstWeek.WEEK&&completeDates.at(-1)===day?window.lifeFirstWeek.insight(firstRows().at(-1),null,progress.sleepGoal()):null;
+  $('loggingRewardFirst').hidden=!early;
+  if(early)$('loggingRewardFirst').textContent=early.lines.slice(0,2).join(' ')+' '+early.next;
   window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
 }
 $('dayType').addEventListener('change',()=>{setDayType(entryDay,$('dayType').value);renderEntry();});
@@ -1764,9 +1907,12 @@ function disciplineFit(pairs){
 function drawDisciplineCorrelation(){
   const canvas=$('disciplineCorrelation');
   if(!canvas.clientWidth||!dailyRatings)return;
+  // Work and Creation earn discipline points and rating points at once, so they are left out of the rating here.
+  ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
+  const focused=withoutActivities('1.03','1.06');
   const matched=[...focusRows()].flatMap(([day,{total}])=>{
-    const rating=dailyRatings.get(day);
-    return rating?.logged===48&&Number.isFinite(rating.score)?[{day,total,score:rating.score}]:[];
+    const score=dailyRatings.get(day)?.logged===48?ratingWithout(day,focused):null;
+    return score===null?[]:[{day,total,score}];
   });
   const pairs=matched.map(({total,score})=>[total,score]);
   const dates=matched.map(({day})=>day);
@@ -1776,7 +1922,7 @@ function drawDisciplineCorrelation(){
   const scope=dates.length?'All history · '+dateRange(Math.min(...dates),Math.max(...dates)):'All history';
   const fit=disciplineFit(pairs);
   const direction=fit?(Math.abs(fit.r)<.1?'little linear association':(Math.abs(fit.r)<.4?'weak ':Math.abs(fit.r)<.7?'moderate ':'strong ')+(fit.r>0?'positive':'negative')+' association'):'';
-  $('disciplineCorrelationNote').textContent=scope+' · '+integers.format(pairs.length)+' days with both a Discipline entry and a complete daily rating'+(fit?' · '+direction+' (Pearson r = '+fit.r.toFixed(2)+')':'')+'. Each dot is one day.';
+  $('disciplineCorrelationNote').textContent=scope+' · '+integers.format(pairs.length)+' days with both a Discipline entry and a complete daily rating. Rated without Work and Creation, which earn points on both sides'+(fit?' · '+direction+' (Pearson r = '+fit.r.toFixed(2)+')':'')+'. Each dot is one day.';
   const yMin=pairs.length?Math.min(...pairs.map(([,y])=>y))-3:0;
   const yMax=pairs.length?Math.max(...pairs.map(([,y])=>y))+3:100;
   const xAxis=disciplineAxis(Math.min(0,...pairs.map(([x])=>x)),Math.max(200,...pairs.map(([x])=>x)));
@@ -1805,7 +1951,7 @@ function copiedDay(back){
   const usable=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
   return [...daySlots(entryDay)].map((c,i)=>c==='-'&&i<until&&usable(source[i])?source[i]:c).join('');
 }
-const copyButtons=[...document.querySelectorAll('.entry-copy button')];
+const copyButtons=[...document.querySelectorAll('.entry-copy [data-back]')];
 function renderCopies(){
   for(const copy of copyButtons){
     const back=Number(copy.dataset.back),name=fmt(entryDay-back);
@@ -1824,7 +1970,90 @@ for(const copy of copyButtons)copy.addEventListener('click',()=>{
   refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+fmt(entryDay-back)+'. Change what was different.');
   if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
 });
+// ---------- faster logging ----------
+const quickLog=window.lifeQuickLog,usableSlot=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
+const passedSlots=day=>{const now=new Date(),today=localToday();return day<today?48:day>today?0:now.getHours()*2+Math.floor(now.getMinutes()/30);};
+const templateSlots=codes=>codes.map(code=>{const i=activities.findIndex(a=>a.id===code);return i<0?'-':String.fromCharCode(65+i);}).join('');
+function fillFrom(source,name){
+  const before=daySlots(entryDay),after=quickLog.fill(before,source,passedSlots(entryDay),usableSlot);
+  if(after===before){$('entryStatus').textContent='Nothing to fill in: no open time matches.';return false;}
+  const filled=[...after].filter((c,i)=>c!==before[i]).length;
+  clearSelection();entryUndo={day:entryDay,before};
+  refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+name+'. Change what was different.');
+  if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
+  return true;
+}
+function renderQuickLog(){
+  const usual=quickLog.usual(entryDay,daySlots),weekday=new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'}).format(date(entryDay));
+  $('fillUsual').textContent='Usual '+weekday;
+  $('fillUsual').disabled=!usual||quickLog.fill(daySlots(entryDay),usual,passedSlots(entryDay),usableSlot)===daySlots(entryDay);
+  $('fillUsual').title=usual?'What you do at each time on most '+weekday+'s':'After three fully logged '+weekday+'s';
+  const choice=(value,text)=>{const node=element('option',text);node.value=value;return node;},named=element('optgroup'),change=element('optgroup');
+  named.label='Fill with';named.append(...dayTemplates.map((t,i)=>choice('use'+i,t.name)));
+  change.label='Change';change.append(choice('save','Save this day as a template…'),...dayTemplates.map((t,i)=>choice('drop'+i,'Remove '+t.name)));
+  $('dayTemplate').replaceChildren(choice('','Templates'),...(dayTemplates.length?[named]:[]),change);
+}
+$('fillUsual').addEventListener('click',()=>{const usual=quickLog.usual(entryDay,daySlots);if(usual)fillFrom(usual,'your usual day');});
+$('dayTemplate').addEventListener('change',()=>{
+  const [,act,i]=$('dayTemplate').value.match(/^(use|save|drop)(\d*)$/)??[];
+  if(act==='use')fillFrom(templateSlots(dayTemplates[i].codes),dayTemplates[i].name);
+  if(act==='drop'){dayTemplates=dayTemplates.filter((_,n)=>n!==Number(i));persistLedger();}
+  if(act==='save'){$('templateForm').hidden=false;$('templateName').value='';$('templateName').focus();}
+  renderQuickLog();
+});
+$('templateForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const name=$('templateName').value.trim(),slots=daySlots(entryDay);
+  if(!name||!/[^-]/.test(slots)){$('entryStatus').textContent=name?'Log some time first, then save the day as a template.':'Give the template a name.';return;}
+  dayTemplates=[...dayTemplates.filter(t=>t.name!==name),{name,codes:[...slots].map(c=>activities[c.charCodeAt(0)-65]?.id??'')}].slice(-20);
+  persistLedger();$('templateForm').hidden=true;renderQuickLog();$('entryStatus').textContent='Saved '+name+' as a template.';
+});
+$('cancelTemplate').addEventListener('click',()=>{$('templateForm').hidden=true;});
+function addQuickRow(code='',from=-1,to=-1){
+  const row=element('div',undefined,'quick-row'),what=element('select'),times=[['From',from],['To',to]].map(([name,at])=>{
+    const select=element('select');select.setAttribute('aria-label',name);
+    select.append(...Array.from({length:48},(_,i)=>{const node=element('option',clock(i));node.value=i;node.selected=i===at;return node;}));return select;
+  });
+  what.setAttribute('aria-label','Activity');
+  what.append(...activities.filter(a=>!a.deleted).map(a=>{const node=element('option',a.name);node.value=a.id;node.selected=a.id===code;return node;}));
+  row.append(what,times[0],element('span','to'),times[1]);$('quickRows').append(row);
+}
+$('quickLog').addEventListener('toggle',()=>{
+  if($('quickLog').open&&!$('quickRows').children.length)for(const row of [['3.01',46,14],['1.03',18,24],['1.03',26,34],['2.01',36,40]])addQuickRow(...row);
+});
+$('quickAdd').addEventListener('click',()=>addQuickRow('',40,42));
+$('quickFill').addEventListener('click',()=>{
+  const list=[...$('quickRows').children].map(row=>{const [what,from,to]=row.querySelectorAll('select');return {letter:String.fromCharCode(65+activities.findIndex(a=>a.id===what.value)),from:Number(from.value),to:Number(to.value)};});
+  if(fillFrom(quickLog.blocks(list),'your blocks'))$('quickLog').open=false;
+});
+// After three days or more away. It names no missed days as a failure, and offers the two quickest ways on.
+let backBefore=null;
+function renderWelcomeBack(){
+  const today=localToday(),started=currentDays.map(row=>row[0]).filter(day=>day<=today&&dailyRatings.get(day)?.logged),latestDay=started.at(-1),away=latestDay===undefined?0:today-latestDay;
+  if(backBefore)return;
+  $('welcomeBack').hidden=started.length<3||away<3;
+  $('welcomeBackText').textContent='Good to see you again. Start with today, the days between can stay open.';
+  $('backFill').hidden=!openDays().length;
+}
+function openDays(){
+  const today=localToday(),days=[];
+  for(let day=today-1;day>today-15;day--)if(daySlots(day)==='-'.repeat(48)){const usual=quickLog.usual(day,daySlots);if(usual&&!usual.includes('-'))days.push([day,usual]);}
+  return days;
+}
+$('backToday').addEventListener('click',()=>{setEntryDay(localToday());location.hash='#entry';});
+$('backFill').addEventListener('click',()=>{
+  const days=openDays();backBefore=days.map(([day])=>day);
+  for(const [day,usual] of days)saveDay(day,usual);
+  rebuildLedger();updateDateControls();render();routeView(false);
+  $('welcomeBackText').textContent='Filled '+days.length+(days.length===1?' day':' days')+' with your usual week. Correct what was different in Data.';
+  $('backFill').hidden=true;$('backUndo').hidden=false;
+});
+$('backUndo').addEventListener('click',()=>{
+  for(const day of backBefore)saveDay(day,'-'.repeat(48));
+  backBefore=null;$('backUndo').hidden=true;rebuildLedger();updateDateControls();render();routeView(false);
+});
 function renderEntry(){
+  renderQuickLog();
   const values=daySlots(entryDay);
   const filled=48-[...values].filter(c=>c==='-').length;
   $('entryDate').value=iso(entryDay);
@@ -1855,7 +2084,8 @@ function setEntryDay(day){
   renderEntry();
 }
 function saveDay(day,value){
-  const base=dataset.slots[day]??'-'.repeat(48);
+  const base=dataset.slots[day]??'-'.repeat(48),was=daySlots(day);
+  window.lifeHelp.know(day,!was.includes('-'));window.lifeHelp.logging(day,value);
   if(value===base)delete savedSlots[day];else savedSlots[day]=value;
   return persistLedger();
 }
@@ -2516,7 +2746,7 @@ function latestComparable(asOf,unit){
 
 
 function behaviourDay(day){
-  let productive=0,sleep=0,gaming=0,firstSlot=-1,firstWork=-1,firstGaming=-1,run=0,longest=0;
+  let productive=0,sleep=0,gaming=0,firstSlot=-1,firstWork=-1,firstGaming=-1,run=0,longest=0,longestEnd=0;
   for(const [index,slot] of [...daySlots(day)].entries()){
     const activity=activities[slot.charCodeAt(0)-65],group=activity?.group;
     if(activity?.id==='1.03'&&firstWork<0)firstWork=index;
@@ -2528,10 +2758,10 @@ function behaviourDay(day){
     if(group===groups[0]){
       if(firstSlot<0)firstSlot=index;
       productive++;
-      longest=Math.max(longest,++run);
+      if(++run>longest){longest=run;longestEnd=index+1;}
     }else run=0;
   }
-  return {day,productive:productive/2,sleep:sleep/2,gaming:gaming/2,firstSlot,firstWork,firstGaming,longest:longest*30};
+  return {day,productive:productive/2,sleep:sleep/2,gaming:gaming/2,firstSlot,firstWork,firstGaming,longest:longest*30,longestEnd};
 }
 function analysisRange(){
   return {a:first,b:performanceSpan?.end??latest};   // Insights graphs cover all data through the report's date
@@ -2700,7 +2930,9 @@ function renderRatingScatters(){
   const ceiling=Math.max(100,Math.ceil(Math.max(...rated.map(row=>row.rating))/20)*20);
   const workFirst=ordered.filter(row=>row.firstWork<row.firstGaming);
   const gamingFirst=ordered.filter(row=>row.firstGaming<row.firstWork);
-  const sleepPairs=rated.map(row=>[row.sleep,row.rating]);
+  // Sleep is part of the daily rating, so it is compared with the rating of the hours awake.
+  ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
+  const asleep=withoutActivities('3.01'),sleepPairs=rated.map(row=>[row.sleep,ratingWithout(row.day,asleep)]).filter(([,rating])=>rating!==null);
   const bedtimePairs=consecutiveBehaviourDays(rows).flatMap(([prior,next])=>{
     const bedtime=overnightBedtime(prior.day,next.day);
     return bedtime===null?[]:[[bedtime,next.productive]];
@@ -2708,7 +2940,7 @@ function renderRatingScatters(){
   const productiveCeiling=Math.max(4,Math.ceil(Math.max(...bedtimePairs.map(([,hours])=>hours))/4)*4);
   const cards=[
     ratingOrderCard(workFirst,gamingFirst,ceiling),
-    correlationCard('Sleep and daily rating','Sleep logged on the same day','Sleep (h)',sleepPairs,ceiling,{bands:sleepRatingBands(sleepPairs)}),
+    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,Math.max(ceiling,Math.ceil(Math.max(0,...sleepPairs.map(([,rating])=>rating))/20)*20),{bands:sleepRatingBands(sleepPairs)}),
     correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,productiveCeiling,{
       yLabel:'Next-day productive hours',yTick:String,xTicks:[0,3,6,9,12],
       xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs'
@@ -3034,14 +3266,30 @@ function renderRangeCompare(range){
 // ---------- what to do more and less ----------
 // Time that is never suggested to cut, whatever the numbers say.
 const protectedTime=new Set(['1.04','2.01','2.02','2.03','2.06','4.01']);
+// The rating of a day without some of its half hours, by the same points. An activity is part of the rating, so comparing
+// it with the whole rating would partly compare it with itself. null when less than 4 hours are left.
+function ratingWithout(day,leaveOut){
+  let sum=0,n=0;
+  const slots=daySlots(day);
+  for(let i=0;i<48;i++){
+    const activity=slots.charCodeAt(i)-65;
+    if(activity<0||leaveOut(i,activity))continue;
+    sum+=ratingPoints[activity];n++;
+  }
+  return n<8?null:100+100*sum/n;
+}
+let ratingPoints=[];
+const withoutActivities=(...ids)=>{const out=new Set(ids.map(id=>activities.findIndex(a=>a.id===id)));return (i,activity)=>out.has(activity);};
 function driverDays(end){
+  ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
   const letters=new Map(activities.map((a,i)=>[a.id,String.fromCharCode(65+i)]));
   const onScreen=reportLetters(['2.04','2.05']),game=letters.get('2.04');
   return complete.filter(([day])=>day<=end).map(row=>{
-    const day=row[0],d=date(day),slots=daySlots(day),{firstSlot,firstGaming,longest}=behaviourDay(day);
+    const day=row[0],d=date(day),slots=daySlots(day),{firstSlot,firstGaming,longest,longestEnd}=behaviourDay(day);
     const bed=completeDates[indexAt(day-1)]===day-1?overnightBedtime(day-1,day):null;
     return {
       day,period:d.getUTCFullYear()+'-'+Math.floor(d.getUTCMonth()/3)+([0,6].includes(d.getUTCDay())?'w':''),row,
+      begun:Math.max(firstSlot,firstGaming),blockEnd:longestEnd,blockStart:longestEnd-longest/30,
       early:firstSlot<0?null:Number(firstSlot<24),order:firstSlot<0||firstGaming<0?null:Number(firstSlot<firstGaming),
       block:Number(longest>=90),late:Number([46,47].some(i=>onScreen.has(slots[i]))),morningGame:Number([...slots.slice(12,24)].includes(game)),
       bed:bed===null?null:Number(bed<6)
@@ -3050,20 +3298,22 @@ function driverDays(end){
 }
 // Sleep is left out: advice to sleep less would not be healthy.
 function driverFactors(){
+  const asleep=withoutActivities('3.01');
+  // `own` says which half hours of a day the factor itself takes up.
   return [
-    ...activities.flatMap((a,i)=>deletedActivities.has(a.id)||a.group===groups[2]?[]:[{name:a.name,hours:true,value:d=>(d.row[i+2]??0)/2,keep:protectedTime.has(a.id)}]),
-    {name:'Productive work before noon',value:d=>d.early},
-    {name:'Productive work before gaming',value:d=>d.order},
-    {name:'A productive block of 90 min',value:d=>d.block},
-    {name:'Screens after 23:00',value:d=>d.late},
-    {name:'Gaming before noon',value:d=>d.morningGame},
-    {name:'In bed before midnight',value:d=>d.bed}
+    ...activities.flatMap((a,i)=>deletedActivities.has(a.id)||a.group===groups[2]?[]:[{name:a.name,hours:true,value:d=>(d.row[i+2]??0)/2,keep:protectedTime.has(a.id),own:()=>(slot,activity)=>activity===i}]),
+    {name:'Productive work before noon',value:d=>d.early,own:()=>slot=>slot<24},
+    {name:'Productive work before gaming',value:d=>d.order,own:d=>slot=>slot<=d.begun},
+    {name:'A productive block of 90 min',value:d=>d.block,own:d=>slot=>slot>=d.blockStart&&slot<d.blockEnd},
+    {name:'Screens after 23:00',value:d=>d.late,own:()=>slot=>slot>=46},
+    {name:'Gaming before noon',value:d=>d.morningGame,own:()=>slot=>slot<24},
+    {name:'In bed before midnight',value:d=>d.bed,own:()=>asleep}
   ];
 }
 function renderDrivers(end){
   const days=driverDays(end),recent=days.slice(-30);
   // Only a difference of at least one rating point becomes advice.
-  const links=window.lifeDrivers.find(days,driverFactors(),d=>dailyRatings.get(d.day)?.score).filter(l=>Math.abs(l.difference)>=1);
+  const links=window.lifeDrivers.find(days,driverFactors(),(d,factor)=>ratingWithout(d.day,factor.own(d))).filter(l=>Math.abs(l.difference)>=1);
   const more=links.filter(l=>l.difference>0).slice(0,4),less=links.filter(l=>l.difference<0&&!l.factor.keep).reverse().slice(0,4);
   const card=({factor,side,difference},up)=>{
     const item=element('li'),head=element('div',undefined,'timing-label');
@@ -3081,8 +3331,10 @@ function renderDrivers(end){
   const none=()=>[element('li','No clear link yet.','small')];
   $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none()));
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
-  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
+  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
+function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
 function renderEnergy(end){
   const start=end-29,known=Object.entries(energy).map(([day,values])=>[Number(day),...values]).filter(([day])=>day<=end),shown=known.filter(([day])=>day>=start);
@@ -3109,6 +3361,28 @@ function renderEnergy(end){
 }
 // The daily rating is made of the same hours as the factors above. Here every factor is of one day and the result of the next,
 // so that nothing is compared with itself.
+// Hours say how long, this says how much came of it: the share of what mattered that got done, by the length of the productive day.
+// It is entered by hand, so it does not follow from the hours the way the daily rating does.
+function renderResults(end){
+  const days=driverDays(end).filter(d=>d.day>end-90&&results[d.day]!==undefined).map(d=>({...d,done:25*results[d.day],hours:behaviourDay(d.day).productive}));
+  $('resultsDetail').hidden=days.length<3;
+  if(days.length<3)return;
+  const mean=list=>list.reduce((a,b)=>a+b,0)/list.length,recent=days.filter(d=>d.day>end-7),before=days.filter(d=>d.day>end-14&&d.day<=end-7);
+  $('resultsScope').textContent='last 90 days · '+integers.format(days.length)+' days entered';
+  const line=[['Done of what mattered',days=>Math.round(mean(days.map(d=>d.done)))+'%'],['Productive time',days=>focusAverageFormat.format(mean(days.map(d=>d.hours)))+' h a day']];
+  $('resultsLine').replaceChildren(...line.map(([name,text])=>{
+    const box=element('span');box.append(element('small',name+' · last 7 days'),element('b',recent.length?text(recent):'–'),element('small',before.length?text(before)+' the week before':'nothing to compare yet'));return box;
+  }));
+  const bands=[[0,4,'Under 4 h'],[4,6,'4 to 6 h'],[6,8,'6 to 8 h'],[8,10,'8 to 10 h'],[10,25,'10 h or more']].map(([from,to,name])=>({from,name,days:days.filter(d=>d.hours>=from&&d.hours<to)})).filter(b=>b.days.length).map(b=>({...b,done:mean(b.days.map(d=>d.done))}));
+  $('resultsBars').replaceChildren(...bands.map(b=>{
+    const row=element('div'),track=element('span'),fill=element('i');
+    fill.style.width=b.done+'%';track.append(fill);row.dataset.few=b.days.length<3;
+    row.append(element('span',b.name),track,element('b',Math.round(b.done)+'%'),element('small',integers.format(b.days.length)+(b.days.length===1?' day':' days')));return row;
+  }));
+  const sure=bands.filter(b=>b.days.length>=5),best=sure.reduce((a,b)=>!a||b.done>a.done+3?b:a,null),longest=sure.at(-1);
+  $('resultsNote').textContent=sure.length<2?'After 5 days in two of these groups, this says which length of day gets the most done.':
+    best===longest?'So far your longest days also get the most done.':'Most gets done on days of '+best.name.toLowerCase()+' of productive time. Longer days did not add to it.';
+}
 function renderDayBefore(end){
   const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
   // The night belongs to the next day's record: its bedtime is that of the evening before.
@@ -3139,6 +3413,11 @@ function renderDayBefore(end){
     const box=show('div',best);
     box.querySelector('strong').after(element('em','Average daily rating tomorrow'));
     $('dayBeforeBest').replaceChildren(element('small','Best step for today'),...box.childNodes);
+    // From advice to a test of one's own.
+    const active=window.lifeExperiments.running(experiments,localToday()),name=factorName(best);
+    $('dayBeforeBest').append(active?button('See your experiment','btn',()=>showExperiments()):button('Try it for 7 days','btn primary',()=>{
+      experiments=[...experiments,window.lifeExperiments.begin(name,localToday(),7,'rating')];persistLedger();showExperiments();
+    }));
     $('dayBeforeBest').title=box.title;$('dayBeforeBest').dataset.sign='more';$('dayBeforeBest').dataset.finding='Today +';
   }
   $('dayBeforeLinks').replaceChildren(...[['Also raises tomorrow’s rating',up],['Lowers tomorrow’s rating',down]].filter(([,links])=>links.length).map(([title,links])=>{
@@ -3184,8 +3463,11 @@ function renderInsights(){
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
+  window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
+  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
   renderEnergy(asOf);
   renderDayBefore(asOf);
+  renderResults(asOf);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
@@ -4032,7 +4314,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
@@ -4046,9 +4328,55 @@ const progress=window.createProgress({
     if(values.some(v=>v!==null))energy[day]=values;else delete energy[day];
     persistLedger();
   },
+  result:day=>results[day]??null,
+  setResult(day,value){if(value===null)delete results[day];else results[day]=value;persistLedger();},
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
 window.currentRank=()=>progress.rank();
+// What the parts of Insights and Goals in their own files (balance.js and so on) may read of the ledger.
+let factRows=null,factSource=null;
+const lifeFacts={
+  // One row for every fully logged day up to `end`, with hours per activity code in `h`.
+  rows(end=Infinity){
+    if(factSource!==currentDays){
+      const discipline=focusRows();factSource=currentDays;
+      factRows=complete.map(row=>{
+        const day=row[0],h={};
+        activities.forEach((a,i)=>{h[a.id]=(row[i+2]??0)/2;});
+        return {...behaviourDay(day),h,work:h['1.03']+h['1.06'],family:h['2.01'],sport:h['1.04'],reading:h['1.05'],learning:h['1.02'],screens:h['2.04']+h['2.05'],
+          rating:dailyRatings.get(day).score,discipline:discipline.get(day)?.total??null};
+      });
+    }
+    return factRows.filter(row=>row.day<=end);
+  },
+  activities,daySlots,fmt,iso,date,parse,today:localToday,points:a=>excelWeight(a)?.points??0,
+  goal:key=>progress.goalFor(key),sleepGoal:()=>progress.sleepGoal(),disciplineGoal:()=>progress.disciplineGoal(),
+  // These belong to updates of their own, so they can be missing.
+  energy:day=>typeof energy==='undefined'?null:energy[day]?.[0]??null,
+  result:day=>typeof results==='undefined'?null:results[day]??null,
+  dayOff:day=>typeof dayTypes!=='undefined'&&Object.hasOwn(dayTypes,day)
+};
+window.startHelp=options=>window.lifeHelp.start({...options,saved:helping,save:persistLedger,fullDays:complete.length});
+function firstRows(){
+  return complete.slice(-2).map(([day])=>{
+    const row=behaviourDay(day),slots=daySlots(day),screens=reportLetters(['2.04','2.05']);
+    let run=0,longestEnd=0;
+    for(let i=0;i<48&&row.longest;i++){run=activities[slots.charCodeAt(i)-65]?.group===groups[0]?run+1:0;if(run*30===row.longest&&!longestEnd)longestEnd=i+1;}
+    return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
+  });
+}
+function renderFirstWeek(){
+  const yesterday=localToday()-1;
+  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),
+    toggleGoal(goal){
+      const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
+      if(at>=0)goals.splice(at,1);else goals.push(goal);
+      persistLedger();renderGoals();renderFirstWeek();
+    },
+    logYesterday(){setEntryDay(yesterday);location.hash='#entry';},
+    finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
+}
+renderFirstWeek();
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
 window.welcome=()=>progress.welcome();
@@ -4075,6 +4403,9 @@ function showCardData(id){
 for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
+  // With the keyboard: Tab to the card, then Enter.
+  card.tabIndex=0;card.setAttribute('aria-description','Press Enter to open '+name);
+  card.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target===card){event.preventDefault();card.dispatchEvent(new MouseEvent('dblclick'));}});
   card.addEventListener('dblclick',event=>{
     if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
     getSelection().removeAllRanges();   // a double click also selects a word
@@ -4082,6 +4413,20 @@ for(const [id,[page,name,target]] of Object.entries(cardPages)){
     location.hash='#'+page;
   });
 }
+// The graphs that show values under the pointer do so with a tap and with the arrow keys as well.
+for(const id of ['trend','ratingDailyTrend']){
+  const canvas=$(id);let at=null;
+  const show=x=>{const box=canvas.getBoundingClientRect();canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+x*box.width,clientY:box.top+20}));};
+  canvas.tabIndex=0;canvas.setAttribute('aria-description','Left and right arrow keys show the values');
+  canvas.addEventListener('pointerdown',event=>{const box=canvas.getBoundingClientRect();at=(event.clientX-box.left)/box.width;show(at);});
+  canvas.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){canvas.dispatchEvent(new PointerEvent('pointerleave'));return;}
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();at=clamp((at??1)+(event.key==='ArrowRight'?.02:-.02),0,1);show(at);
+  });
+  canvas.addEventListener('blur',()=>canvas.dispatchEvent(new PointerEvent('pointerleave')));
+}
+$('chartTip').setAttribute('role','status');$('ratingTrendHint').setAttribute('role','status');
 window.useRankCurve=curve=>progress.useRankCurve(curve);
 window.useSavedRules=text=>{try{progress.useRules(JSON.parse(text).progress);}catch{}};
 function showSharedChatSummary(){
@@ -4287,9 +4632,10 @@ const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,window.li
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
 const isDashboard=id=>Object.hasOwn(dashboardLabels,id);   // the menu link #breakdown opens the Dashboard itself
 const supportedWidths=['full','centered','half'];
+const views=['essentials','standard','everything'];
 const themes=['original','slate','warm','dark'],densities=['comfortable','compact'];
 function defaultLayout(){
-  return {theme:chatOnLocalServer?'dark':'original',density:'comfortable',locked:true,sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
+  return {view:'everything',theme:chatOnLocalServer?'dark':'original',density:'comfortable',locked:true,sections:sectionOrder.map(id=>({id,label:originalLabels.get(id),show:true,width:halfWidth.has(id)?'half':'full'}))};
 }
 // Older layouts moved the four charts together. Each is its own section now.
 function splitSections(rows){
@@ -4347,6 +4693,7 @@ function readLayout(from){
     const goalsAt=sections.findIndex(row=>row.id==='goals');
     if(goalsAt>=0&&pending.has('resources')){sections.splice(goalsAt+1,0,pending.get('resources'));pending.delete('resources');}
     return {
+      view:views.includes(saved.view)?saved.view:defaults.view,
       theme:themes.includes(saved.theme)?saved.theme:defaults.theme,
       density:densities.includes(saved.density)?saved.density:defaults.density,
       locked:saved.locked!==false,
@@ -4373,6 +4720,7 @@ function groupMenu(menu){
 function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
   document.body.dataset.density=dashboardLayout.density;
+  document.body.dataset.view=dashboardLayout.view;
   const grid=$('dashboardSections');
   grid.classList.toggle('unlocked',!dashboardLayout.locked);
   const lock=$('layoutLock');
@@ -4519,13 +4867,13 @@ function mountDashboardGrips(){
     grip.classList.add('dashboard-grip');
     node.prepend(grip);
     dragToMove(node,id,'dashboard',event=>!dashboardLayout.locked&&event.pointerType==='mouse'&&
-      !event.target.closest('button,a,input,select,textarea,label,summary,canvas,[tabindex],[role=button]'));
+      !event.target.closest('button,a,input,select,textarea,label,summary,canvas,[tabindex]:not(.opens-page),[role=button]'));
   }
 }
 
 function renderLayoutForm(){
   $('layoutLocked').checked=dashboardLayout.locked;
-  $('layoutTheme').value=dashboardLayout.theme;$('layoutDensity').value=dashboardLayout.density;
+  $('layoutTheme').value=dashboardLayout.theme;$('layoutDensity').value=dashboardLayout.density;$('layoutView').value=dashboardLayout.view;
   const root=$('layoutItems');root.replaceChildren();
   for(const s of dashboardLayout.sections){
     const row=element('div',undefined,'layout-row');
@@ -4560,6 +4908,7 @@ $('layoutLock').addEventListener('click',()=>setLocked(!dashboardLayout.locked))
 $('layoutLocked').addEventListener('change',()=>setLocked($('layoutLocked').checked));
 $('emptyCustomize').addEventListener('click',openLayout);
 $('layoutTheme').addEventListener('change',()=>{dashboardLayout.theme=$('layoutTheme').value;saveLayout();});
+$('layoutView').addEventListener('change',()=>{dashboardLayout.view=$('layoutView').value;saveLayout();});
 $('layoutDensity').addEventListener('change',()=>{dashboardLayout.density=$('layoutDensity').value;saveLayout();});
 $('layoutReset').addEventListener('click',()=>{dashboardLayout=window.startingLayout?readLayout(window.startingLayout):defaultLayout();saveLayout();renderLayoutForm();});
 $('layoutDone').addEventListener('click',()=>$('layoutDialog').close());
@@ -4580,6 +4929,42 @@ function renderProfile(){
   const full=cloud.used();$('profileStorage').textContent=Math.max(1,Math.round(full*100))+'%'+(full>=.8?'. Download a backup soon.':'');
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
+// Copies that LifeAlpha keeps by itself. Going back takes two taps, and first keeps a copy of how things are now.
+$('showRestore').addEventListener('click',async()=>{
+  const open=$('restoreBox').hidden;
+  $('restoreBox').hidden=!open;$('showRestore').setAttribute('aria-expanded',String(open));
+  if(!open)return;
+  $('restoreList').replaceChildren();$('restoreNote').textContent='Loading…';
+  try{
+    const points=(await window.ledgerCloud.restorePoints()).sort((a,b)=>b.at-a.at);
+    $('restoreNote').textContent=points.length?'LifeAlpha keeps one copy a week, for four weeks, and one from before an import.':'The first copy is made one week after your first full day.';
+    $('restoreList').replaceChildren(...points.map(point=>{
+      const item=element('li'),go=button('Go back','btn',async()=>{
+        if(go.dataset.sure!=='yes'){go.dataset.sure='yes';go.textContent='Replace what is here now?';return;}
+        go.disabled=true;$('restoreNote').textContent='Going back…';
+        try{await window.ledgerCloud.restore(point);$('restoreNote').textContent='Done. Reloading…';setTimeout(()=>location.reload(),600);}
+        catch(error){$('restoreNote').textContent='Nothing was changed. '+(error.message||'Try again.');go.disabled=false;}
+      });
+      item.append(element('span',new Date(point.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(point.name==='restore-before'?' · before the last import or restore':'')),element('small',integers.format(point.days)+' full '+(point.days===1?'day':'days')),go);
+      return item;
+    }));
+  }catch(error){$('restoreNote').textContent=error.message||'Could not load the copies.';}
+});
+$('remindSave').addEventListener('click',()=>{
+  if(!$('remindAt').reportValidity())return;
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,location.origin+'/app.html#entry')],{type:'text/calendar'}),'lifealpha-reminder.ics');
+});
+$('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
+$('earlyStart').value=progress.early();
+$('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));
+$('shareCard').addEventListener('click',()=>{
+  const word=text=>window.lifeLanguage.text?.(text)??text;
+  window.lifeReminder.card(progress.counts(),{days:word('full days logged'),streak:word('days in a row at best'),level:word('level')}).toBlob(async blob=>{
+    const file=new File([blob],'lifealpha-progress.png',{type:'image/png'});
+    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],url:'https://lifealpha.app'});return;}}catch(error){if(error.name==='AbortError')return;}
+    window.lifeReminder.save(blob,file.name);$('shareStatus').textContent='Saved as a picture.';
+  });
+});
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
 $('deleteCard').hidden=!window.ledgerCloud.deleteAccount;
 $('openDelete').addEventListener('click',()=>{
@@ -4608,10 +4993,25 @@ $('importForm').addEventListener('submit',async event=>{
   try{await window.ledgerCloud.importFile(file,$('importPassword').value);status.textContent='Imported. Reloading…';setTimeout(()=>location.reload(),600);}
   catch(error){status.textContent=error.message||'Could not import this file.';$('importSubmit').disabled=false;}
 });
+// The pictures in Resources are a large file, so it is fetched the first time that page opens.
+let picturesLoading=null;
+function loadPictures(){
+  return picturesLoading??=new Promise((done,failed)=>{
+    const code=element('script');code.src='resource-pictures.js';code.onload=done;
+    code.onerror=()=>{picturesLoading=null;code.remove();failed(new Error('No connection'));};
+    document.head.append(code);
+  });
+}
+function renderResources(){
+  if(window.resourcePicture)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
+  $('resourcesContent').textContent='Loading…';
+  loadPictures().then(renderResources,()=>{$('resourcesContent').textContent='Resources need a connection. Open this page again when you are online.';});
+}
 function routeView(scroll=true){
   const current=layoutDestination(),page=viewPages[current];
   for(const id of Object.values(viewPages))$(id).hidden=id!==page;
   $('dashboardView').hidden=Boolean(page);
+  if(!page)renderFirstWeek();
   for(const [id,link] of layoutLinks){
     const activeLink=id===current||(id==='breakdown'&&isDashboard(current));
     link.classList.toggle('current',activeLink);
@@ -4619,8 +5019,12 @@ function routeView(scroll=true){
     else link.removeAttribute('aria-current');
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
-  if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
-  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();}
+  for(const link of $('phoneBar').children){
+    const here=link.hash==='#'+(isDashboard(current)?'breakdown':current);
+    if(here)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+  }
+  if(current==='resources')renderResources();
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();renderExperiments();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
@@ -4629,6 +5033,7 @@ function routeView(scroll=true){
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
     progress.open(current!=='breakdown'&&location.hash);   // a link to one section shows the overview
+    renderWelcomeBack();
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(scroll){
@@ -4692,7 +5097,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
@@ -4743,6 +5148,22 @@ async function start(user) {
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
   let deleted = false;   // nothing may be saved any more, or the data would come back
+  // A copy of the account to go back to. Without a full day there is nothing worth keeping.
+  const fullDays = saved => {
+    const imported = JSON.parse(saved.ledgerData || '{}').slots ?? {}, own = JSON.parse(saved.state || '{}').slots ?? {};
+    return Object.values({ ...imported, ...own }).filter(slots => slots.length === 48 && !slots.includes('-')).length;
+  };
+  async function keepCopy(name, saved) {
+    const days = saved ? fullDays(saved) : 0;
+    if (!days) return false;
+    const { ledgerData = '', focusData = '{}', state = '{}', layout = '' } = saved;
+    await be.saveRestorePoint(user.uid, name, { at: Date.now(), days, ledgerData, focusData, state, layout });
+    return true;
+  }
+  // Once a week, from what the account held when this page was opened. Not waited for, and tried again at the next visit.
+  const week = Math.floor(Date.now() / 6048e5);
+  if (!be.demo && record.copiedWeek !== week) keepCopy('restore-' + week % 4, { ...record }).then(kept => kept && be.saveLedger(user.uid, { copiedWeek: week })).catch(error => console.warn('No copy made this week', error));
+
   let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
   const show = () => { const el = $('sidebarSync'), full = used(account); if (el) el.textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : ''); };
@@ -4816,9 +5237,19 @@ async function start(user) {
       try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid]) localStorage.removeItem(key); } catch {}
       location.replace('./');
     }),
+    restorePoints: () => be.loadRestorePoints(user.uid),
+    async restore({ ledgerData, focusData, state, layout }) {
+      if (pending || saving) await flush();
+      if (pending) throw new Error('Your latest changes are not saved yet.');
+      await keepCopy('restore-before', await be.loadLedger(user.uid));
+      const now = Date.now(), dated = text => JSON.stringify({ ...JSON.parse(text), savedAt: now });   // the newest copy, for every device
+      await be.saveLedger(user.uid, { ledgerData, focusData, state: dated(state), ...(layout ? { layout: dated(layout) } : {}) });
+      try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
+    },
     async importFile(file, password) {
       const saved = await be.loadLedger(user.uid);
       const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));
+      await keepCopy('restore-before', saved);
       await be.saveLedger(user.uid, next);
       try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (next.layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
     }
@@ -4880,6 +5311,7 @@ async function start(user) {
     if (window.lifeRanks.validCurve(curve)) window.useRankCurve(curve);
   } catch (error) { console.warn('Default rank curve in use', error); }
   window.watchRank();
+  window.startHelp({ demo: be.demo === true, send: data => be.saveProfile(user.uid, data) });
   window.welcome();
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
 }

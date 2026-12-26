@@ -11,10 +11,13 @@ window.progressRules = (() => {
   const nightDone = (focus, day) => [day - 1, day].some(d => (focus.get(d)?.values[2] ?? null) !== null)
   const disciplineDone = (focus, day) => focus.get(day)?.values.slice(0, 2).every(v => v !== null) === true && nightDone(focus, day)
   // name, target, description, value of one day, weekly (true: total per week, 'average': mean of a full week)
+  // Before this half hour of the day a start counts as early. 09:00, unless someone's working day begins at another time.
+  let early = 18
+  const setEarly = slot => { early = Number.isInteger(slot) && slot >= 2 && slot <= 46 ? slot : 18 }
   function badgeRules() {
     return [
       ...[['Bronze',100],['Silver',365],['Gold',1000],['Diamond',2000],['Legacy',3650]].map(([name, n]) => [name, n, 'complete logs', () => true]),
-      ['Early advantage', 30, 'days starting productive work before 09:00', r => r.firstSlot >= 0 && r.firstSlot < 18],
+      ['Early advantage', 30, `days starting productive work before ${String(early >> 1).padStart(2, '0')}:${early % 2 ? '30' : '00'}`, r => r.firstSlot >= 0 && r.firstSlot < early],
       ['Deep focus', 2, 'hours on average for the longest daily focus block (7 complete days)', r => r.longest / 60, 'average'],
       ['Active lifestyle', 3, 'days with 30+ minutes of sport', r => r.sport >= .5, true],
       ['Family time', 14, 'hours with family', r => r.family, true],
@@ -55,7 +58,7 @@ window.progressRules = (() => {
     for (const key of ['hours', 'frequency']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
     return validRules(rules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, rules[key]])) : defaults
   }
-  return { challenges, defaults, badgeRules, nightDone, disciplineDone, validRules, readRules }
+  return { challenges, defaults, badgeRules, setEarly, nightDone, disciplineDone, validRules, readRules }
 })()
 // The setup new accounts start with: the look and the settings of the admin's own account, never what was logged.
 window.startingSetup = (() => {

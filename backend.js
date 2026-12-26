@@ -44,6 +44,7 @@ export function errorText(error) {
   return ERRORS[error.code] || error.message || 'Something went wrong. Try again.';
 }
 
+export const RESTORE = ['restore-0', 'restore-1', 'restore-2', 'restore-3', 'restore-before'];
 let cached = null;
 export async function backend() {
   if (cached) return cached;
@@ -70,6 +71,8 @@ export async function backend() {
     provider: u.providerData[0]?.providerId === 'google.com' ? 'Google' : 'Email and password',
     verified: u.emailVerified, created: u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''
   };
+  // Copies of the ledger to go back to: one a week, the last four, and one from before an import or a restore.
+  const restoreRef = (uid, name) => F.doc(db, 'users', uid, 'private', name);
   const ledgerRef = uid => F.doc(db, 'users', uid, 'private', 'ledger');
 
   cached = {
@@ -96,11 +99,17 @@ export async function backend() {
       if (user.providerData[0]?.providerId === 'google.com') await A.reauthenticateWithPopup(user, new A.GoogleAuthProvider());
       else await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, password));
       await F.deleteDoc(ledgerRef(user.uid));
+      for (const name of RESTORE) await F.deleteDoc(restoreRef(user.uid, name));
       await F.deleteDoc(F.doc(db, 'users', user.uid));
       await A.deleteUser(user);
     },
     async loadLedger(uid) { const snap = await F.getDoc(ledgerRef(uid)); return snap.exists() ? snap.data() : null; },
     saveLedger: (uid, data) => F.setDoc(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true }),
+    async loadRestorePoints(uid) {
+      const found = await Promise.all(RESTORE.map(async name => { const snap = await F.getDoc(restoreRef(uid, name)); return snap.exists() ? { ...snap.data(), name } : null; }));
+      return found.filter(Boolean);
+    },
+    saveRestorePoint: (uid, name, data) => F.setDoc(restoreRef(uid, name), data),
     saveProfile: (uid, data) => F.setDoc(F.doc(db, 'users', uid), { ...data, lastActive: F.serverTimestamp() }, { merge: true }),
     // The bell curve of the ranks: one for everyone, set on the Admin page.
     async loadRankCurve() { const snap = await F.getDoc(F.doc(db, 'settings', 'ranks')); return snap.exists() ? snap.data() : null; },
