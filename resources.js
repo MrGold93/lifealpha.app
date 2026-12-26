@@ -316,9 +316,43 @@ const goalBooks = {
   '3.01': ['Why We Sleep', 'Matthew Walker', 'What sleep does for body and mind.']
 }
 
+// The same areas in other forms. Podcasts and films open a search for the exact title, so the links keep working.
+const podcast = title => 'https://podcasts.apple.com/us/search?term=' + encodeURIComponent(title)
+const film = title => 'https://www.imdb.com/find/?q=' + encodeURIComponent(title)
+const goalPodcasts = {
+  '1.03': ['Deep Questions', 'Cal Newport', 'How to do focused work and leave the rest.'],
+  '1.02': ['The Learning Scientists Podcast', 'The Learning Scientists', 'Study methods that research supports.'],
+  '1.04': ['The Strength Running Podcast', 'Jason Fitzgerald', 'Training that keeps you healthy.'],
+  '1.05': ['What Should I Read Next?', 'Anne Bogel', 'Find a book you will want to finish.'],
+  '1.06': ['Song Exploder', 'Hrishikesh Hirway', 'Musicians take one of their songs apart.'],
+  '2.02': ['Where Should We Begin?', 'Esther Perel', 'Real couples talk with a therapist.'],
+  '2.05': ['Your Undivided Attention', 'Center for Humane Technology', 'Why screens hold you, and how to take your time back.'],
+  '3.01': ['The Matt Walker Podcast', 'Matthew Walker', 'Short episodes about sleep.']
+}
+const goalFilms = {
+  '1.03': ['Jiro Dreams of Sushi', 'David Gelb', 'A lifetime of getting one craft right.'],
+  '1.02': ['Hidden Figures', 'Theodore Melfi', 'What learning opens, against the odds.'],
+  '1.04': ['Free Solo', 'Elizabeth Chai Vasarhelyi and Jimmy Chin', 'Years of training for one climb.'],
+  '1.05': ['The Booksellers', 'D.W. Young', 'People who live for books.'],
+  '1.06': ['Tim’s Vermeer', 'Teller', 'An inventor teaches himself to paint a masterpiece.'],
+  '2.03': ['My Octopus Teacher', 'Pippa Ehrlich and James Reed', 'What a year outdoors can change.'],
+  '2.05': ['The Social Dilemma', 'Jeff Orlowski', 'How apps are built to keep you looking.'],
+  '3.01': ['Sleepless in America', 'John Hoffman', 'What too little sleep does to a country.']
+}
+const goalCourses = {
+  '1.03': ['Work Smarter, Not Harder', 'Coursera', 'Plan, prioritise and protect your time.', coursera('Work Smarter, Not Harder')],
+  '1.02': ['Learning How to Learn', 'Coursera', 'Study methods that last.', coursera('Learning How to Learn')],
+  '1.04': ['Science of Exercise', 'Coursera', 'What training does in your body.', coursera('Science of Exercise')],
+  '1.05': ['Literature courses', 'Coursera', 'Read great books with a guide.', coursera('literature')],
+  '2.05': ['The Science of Well-Being', 'Coursera', 'Habits that do more for you than a screen.', coursera('The Science of Well-Being')],
+  '3.01': ['Sleep: Neurobiology, Medicine, and Society', 'Coursera', 'How sleep works and why it matters.', coursera('Sleep: Neurobiology, Medicine, and Society')]
+}
+
 // ---------- my list: status, rating and review ----------
 const kinds = {
   book: { name: 'Book', states: { want: 'Want to read', now: 'Reading', done: 'Read' } },
+  podcast: { name: 'Podcast', states: { want: 'Want to listen', now: 'Listening', done: 'Finished' } },
+  film: { name: 'Film or series', states: { want: 'Want to watch', now: 'Watching', done: 'Watched' } },
   course: { name: 'Course or seminar', states: { want: 'Want to take', now: 'Taking', done: 'Completed' } },
   product: { name: 'Product', states: { want: 'Want it', done: 'Have it' } },
   cert: { name: 'Certification', states: { want: 'Want to earn', now: 'Preparing', done: 'Earned' } },
@@ -326,12 +360,19 @@ const kinds = {
   news: { name: 'Magazine or news', states: { want: 'Want to read', now: 'Reading' } }
 }
 const maxItems = 300, maxReview = 1000
+// Finishing something earns XP once, on the day it was marked. A long list of things from the past can't fill a level in one day.
+const finishXp = { book: 100, course: 100, cert: 100, podcast: 20, film: 20 }, finishLimit = 200
+function finished(items, end = Infinity) {
+  const days = new Map(); let count = 0
+  for (const { kind, status, day = 0 } of items) if (status === 'done' && finishXp[kind] && day <= end) { count++; days.set(day, (days.get(day) ?? 0) + finishXp[kind]) }
+  return { count, xp: [...days].reduce((sum, [, xp]) => sum + Math.min(finishLimit, xp), 0) }
+}
 const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
 // The items recommended on this page. One that a person typed in gets the same spelling.
 const recommended = new Map([...Object.values(resourceFields).flatMap(field => [
   ...Object.entries({ books: 'book', courses: 'course', certs: 'cert', tools: 'tool', news: 'news' }).flatMap(([list, kind]) => field[list].map(([name, by]) => ({ kind, name, by }))),
   ...field.products.map(([name]) => ({ kind: 'product', name, by: '' }))]),
-  ...Object.values(goalBooks).map(([name, by]) => ({ kind: 'book', name, by }))].map(item => [itemKey(item), item]))
+  ...Object.entries({ book: goalBooks, podcast: goalPodcasts, film: goalFilms, course: goalCourses }).flatMap(([kind, picks]) => Object.values(picks).map(([name, by]) => ({ kind, name, by })))].map(item => [itemKey(item), item]))
 // Items from a saved account or from another person's account: anything unexpected is dropped.
 function readItems(saved) {
   const items = new Map()
@@ -339,7 +380,8 @@ function readItems(saved) {
     if (!Object.hasOwn(kinds, item?.kind) || typeof item.name !== 'string' || !item.name.trim() || !Object.hasOwn(kinds[item.kind].states, item.status)) continue
     const text = (value, length) => typeof value === 'string' ? value.trim().slice(0, length) : ''
     const clean = { kind: item.kind, name: text(item.name, 120), by: text(item.by, 120), status: item.status,
-      rating: Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5 ? item.rating : 0, review: text(item.review, maxReview) }
+      rating: Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5 ? item.rating : 0, review: text(item.review, maxReview),
+      ...(Number.isInteger(item.day) && item.day > 0 ? { day: item.day } : {}) }
     items.set(itemKey(clean), Object.assign(clean, recommended.get(itemKey(clean))))
   }
   return [...items.values()]
@@ -348,7 +390,7 @@ function readItems(saved) {
 const original = node => { node.translate = false; return node }
 const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n }
 // Shows and changes the list. `library` is { items, share }: share is null until the person has chosen.
-function myList(library, fieldName, save) {
+function myList(library, fieldName, save, today) {
   const find = item => library.items.find(other => itemKey(other) === itemKey(item))
   const updates = new Set(), box = el('section', '', 'card my-list'), rows = el('div', '', 'my-list-rows'), count = el('p')
   const changed = () => { save(); for (const update of updates) update() }
@@ -362,6 +404,8 @@ function myList(library, fieldName, save) {
       if (!status.value) library.items.splice(library.items.indexOf(saved), 1)
       else if (saved) saved.status = status.value
       else if (library.items.length < maxItems) library.items.push({ kind: item.kind, name: item.name, by: item.by ?? '', status: status.value, rating: 0, review: '' })
+      const chosen = find(item)
+      if (chosen?.status === 'done') chosen.day ??= today   // the first time counts, also after a change of mind
       changed()
       if (status.value && library.share === null) askToShare()
     }
@@ -393,13 +437,15 @@ function myList(library, fieldName, save) {
   // ---- the list itself ----
   const shown = new Map()
   function updateRows() {
-    for (const [key, { row, update }] of shown) if (!library.items.some(item => itemKey(item) === key)) { row.remove(); updates.delete(update); shown.delete(key) }
+    for (const [key, { row, update, showXp }] of shown) if (!library.items.some(item => itemKey(item) === key)) { row.remove(); updates.delete(update); updates.delete(showXp); shown.delete(key) }
     for (const item of library.items) if (!shown.has(itemKey(item))) {
       const row = el('div', '', 'my-list-row'), words = el('div'), { root, update } = controls(item)
       const name = el('b', item.name)
       if (item.kind !== 'product' || !recommended.has(itemKey(item))) original(name)
-      words.append(name, el('small', [kinds[item.kind].name, item.by].filter(Boolean).join(' · ')))
-      row.append(words, root); rows.append(row); shown.set(itemKey(item), { row, update })
+      const earned = el('small', '', 'item-xp'), showXp = () => { const xp = find(item)?.status === 'done' && finishXp[item.kind]; earned.textContent = xp ? `+${xp} XP` : '' }
+      updates.add(showXp); showXp()
+      words.append(name, el('small', [kinds[item.kind].name, item.by].filter(Boolean).join(' · ')), earned)
+      row.append(words, root); rows.append(row); shown.set(itemKey(item), { row, update, showXp })
     }
     const n = status => library.items.filter(item => item.status === status).length
     count.textContent = library.items.length ? `${n('now')} in progress · ${n('done')} finished or owned · ${n('want')} wanted` : 'Choose a status on anything below, or add your own.'
@@ -440,7 +486,7 @@ function myList(library, fieldName, save) {
 }
 
 window.lifeAlphaResources = {
-  kinds, itemKey, readItems,
+  kinds, itemKey, readItems, finished,
   // For the Admin page: every programme, how many recommendations it covers, and if its links are set up.
   programmes() {
     const lists = Object.values(resourceFields), addresses = new Set(lists.flatMap(f => ['courses', 'certs', 'tools', 'news'].flatMap(list => f[list].map(item => item[3]))))
@@ -451,7 +497,7 @@ window.lifeAlphaResources = {
   },
   readLibrary: saved => ({ items: readItems(saved?.items), share: typeof saved?.share === 'boolean' ? saved.share : null }),
   // What the account's summary holds for the admin: nothing, unless the person shares the list.
-  shared(library, role) { return library.share ? { field: this.fieldFor(role) ?? '', items: library.items } : { field: '', items: [] } },
+  shared(library, role) { return library.share ? { field: this.fieldFor(role) ?? '', items: library.items.map(({ day, ...item }) => item) } : { field: '', items: [] } },
   fields: Object.entries(resourceFields).map(([key, { name }]) => ({ key, name })),
   fieldFor(role) {
     if (!role?.title) return null
@@ -459,8 +505,8 @@ window.lifeAlphaResources = {
     const title = role.title.toLowerCase()
     return matchOrder.find(key => resourceFields[key].match.test(title)) ?? matchOrder.find(key => roleWords(key).some(word => title.includes(word))) ?? 'general'
   },
-  render(root, { role, goals, weak = null, names, library = this.readLibrary(), save = () => {} }) {
-    const key = this.fieldFor(role), mine = myList(library, key ? resourceFields[key].name : 'not set yet', save)
+  render(root, { role, goals, weak = null, names, library = this.readLibrary(), save = () => {}, today = 0 }) {
+    const key = this.fieldFor(role), mine = myList(library, key ? resourceFields[key].name : 'not set yet', save, today)
     const shop = query => {
       const url = new URL('/s', affiliate.amazonStore)
       url.searchParams.set('k', query)
@@ -521,6 +567,8 @@ window.lifeAlphaResources = {
       return box
     }
     const linked = (kind, action) => ([name, by, why, href]) => card(kind, name, by, why, href, action)
+    const listen = ([name, by, why]) => card('podcast', name, by, why, podcast(name), 'Find the podcast')
+    const watch = ([name, by, why]) => card('film', name, by, why, film(name), 'Find the film')
     const product = ([name, why]) => card('product', name, '', why, shop(name), 'Find on Amazon')
     root.replaceChildren()
     const intro = el('section', '', 'card resource-role'), words = el('div'), change = el('a', key ? 'Change goal' : 'Set my goal', key ? 'btn' : 'btn primary')
@@ -530,13 +578,15 @@ window.lifeAlphaResources = {
         : key === 'general' && !role.field ? 'There is no list for this role yet, so these fit any profession. You can choose the closest field in Goals.'
           : 'Matched to: ' + resourceFields[key].name))
     intro.append(words, change); root.append(intro, mine.box)
-    // One book for the area that is furthest from its goal, with how far it is.
+    // The area that is furthest from its goal, with how far it is: something to read, hear, watch and take for it.
     if (weak && goalBooks[weak.id]) {
       const box = el('section', '', 'card weak-area'), side = el('div'), bar = el('div', '', 'weak-bar'), fill = el('i'), mark = el('u'), most = Math.max(weak.now, weak.goal) * 1.04, hours = n => (Math.round(2 * n) / 2).toLocaleString('en-GB', { minimumFractionDigits: 1 })
       box.id = 'weakArea'; bar.dataset.limit = !!weak.limit; fill.style.width = 100 * weak.now / most + '%'; mark.style.left = 100 * weak.goal / most + '%'; bar.append(fill, mark)
       bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `${hours(weak.now)} h a week, ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`)
       side.append(el('p', weak.limit ? 'Furthest over your limit' : 'Furthest from your goal', 'small'), el('h2', weak.name), bar, el('p', `${hours(weak.now)} h a week · ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`, 'small'))
-      box.append(side, book(goalBooks[weak.id])); mine.box.before(box)
+      const more = el('div', '', 'resource-grid'), add = (picks, make) => { if (picks[weak.id]) more.append(make(picks[weak.id])) }
+      add(goalBooks, book); add(goalPodcasts, listen); add(goalFilms, watch); add(goalCourses, linked('course', 'Open page'))
+      box.append(side, more); mine.box.before(box)
     }
     const field = resourceFields[key ?? 'general']
     // Books for the person's time goals: one that is on the list already only gets the goal's name.
@@ -554,6 +604,8 @@ window.lifeAlphaResources = {
         if (goal) item.querySelector('h3').before(el('span', goal, 'small'))
         return item
       }))],
+      ['Podcasts', section('Podcasts', '', Object.values(goalPodcasts).map(listen))],
+      ['Films', section('Films', '', Object.values(goalFilms).map(watch))],
       ['Certifications', section('Certifications', 'Requirements and prices are on the provider’s page.', field.certs.map(linked('cert', 'Open page')))],
       ['Courses', section('Courses and seminars', 'Dates and prices are on the provider’s page.', field.courses.map(linked('course', 'Open page')))],
       ['Apps', section('Apps and tools', '', field.tools.map(linked('tool', 'Open page')))],
