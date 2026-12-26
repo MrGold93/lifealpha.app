@@ -726,7 +726,7 @@ function loadScript(address){
   });
 }
 function loadResources(){
-  return resourcesLoading??=Promise.all([window.resourceLibrary||loadScript('resource-library.js'),window.resourcePicture||loadScript('resource-pictures.js')]).then(()=>{
+  return resourcesLoading??=Promise.all([window.resourceLibrary||loadScript('resource-library.js'),window.resourcePicture||loadScript('resource-pictures.js'),window.lifeAlphaResources.render||loadScript('resource-page.js')]).then(()=>{
     window.lifeAlphaResources.addLibrary(window.resourceLibrary);
     resourcesReady=true;
     // Items typed in before get the spelling of the lists.
