@@ -116,7 +116,7 @@ function portraitRenderer(){
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
   }}
 }
-// look: { uniform, sex, tone, hair }, read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
+// look: { uniform, sex, tone, hair, scale }, scale only for a picture of its own size. All are read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
 // Returns a function that draws the character again after look changes.
 function mountCharacter(canvas,look,pins,arriving){
   const ctx=canvas.getContext('2d')
@@ -125,7 +125,7 @@ function mountCharacter(canvas,look,pins,arriving){
   // Project a lit mesh of elliptical cross sections. Each limb has its own local axis.
   function draw(pose){
     // Match the canvas to the pixels it covers on this screen.
-    const scale=Math.min(4,Math.max(1,(canvas.clientHeight||290)/580*(window.devicePixelRatio||1)*1.5))
+    const scale=look.scale??Math.min(4,Math.max(1,(canvas.clientHeight||290)/580*(window.devicePixelRatio||1)*1.5))
     if(canvas.width!==Math.round(720*scale)){
       canvas.width=Math.round(720*scale)
       canvas.height=Math.round(580*scale)

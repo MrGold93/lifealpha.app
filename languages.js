@@ -192,10 +192,10 @@ function source(element) {
   return text
 }
 
-// Texts drawn in charts, and the browser's own questions.
+// Texts drawn in charts (not while their canvas has translate = false, for names), and the browser's own questions.
 for (const name of ['fillText', 'strokeText', 'measureText']) {
   const draw = CanvasRenderingContext2D.prototype[name]
-  CanvasRenderingContext2D.prototype[name] = function (text, ...rest) { return draw.call(this, translate(text), ...rest) }
+  CanvasRenderingContext2D.prototype[name] = function (text, ...rest) { return draw.call(this, this.canvas?.translate === false ? text : translate(text), ...rest) }
 }
 for (const name of ['confirm', 'alert']) {
   const ask = window[name].bind(window)

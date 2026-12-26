@@ -224,7 +224,7 @@ function levelCard(xp, count, end) {
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
   ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
-  <div class="pg-actions"><small>Click to salute · Drag to turn</small></div></div>
+  <div class="pg-actions"><button type="button" class="pg-share" data-act="share">Share</button><small>Click to salute · Drag to turn</small></div></div>
   ${rankBadge(end)}
   <canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></section>`
 }
@@ -407,6 +407,18 @@ function overallScore() {
   <div class="pg-ovr"><strong>${whole(score)}</strong><small>Overall</small></div>
   <div><b>Daily rating</b><small>${quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90'}</small>
   <div class="pg-ovr-stats">${stat(day, whole(rated?.rating ?? null))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`
+}
+function share() {
+  refresh()
+  const full = rows.filter(r => r.day <= today), quarterTo = end => full.filter(r => r.day > end - 90 && r.day <= end)
+  const quarter = quarterTo(today).length ? quarterTo(today) : quarterTo(ledger.latest)   // after a long break, the last 90 days that were logged
+  const score = quarter.length ? Math.round(mean(quarter, 'rating')) : null, [silver, gold] = settings.rules.overall
+  const data = { score, tier: score === null ? '' : score >= gold ? 'gold' : score >= silver ? 'silver' : 'bronze', days: full.length, streak: streakOf(undefined, today).longest, character: null, rank: 0, level: null }
+  if (!settings.plain) {
+    const { total } = experience(full, today), { level, base, next } = levelFor(total, full.length), { rank, shown = rank, provisional = false } = rankNow()
+    Object.assign(data, { character: { look: settings, pins: medals(full, today).pins }, rank: shown, provisional, level, xp: total, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) })
+  }
+  window.lifeShare.open(data)
 }
 // How far the graph can be trusted: a day that is not fully logged is missing from it. This says something about the data, not about the person,
 // so it stands beside the graph and not in it. The goal for it is on the Goals page.
@@ -869,6 +881,7 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
   if (act === 'goals' && row) showGoals(row)
   if (act === 'xp') showExperience(shownEnd)
   if (act === 'rank') showRanks(shownEnd)
+  if (act === 'share') share()
 })
 el('progressTabs').addEventListener('click', event => {
   if (!event.target.dataset.tab) return
@@ -1030,8 +1043,8 @@ return {
   plain: () => settings.plain,
   early: () => settings.early,
   setEarly(slot) { settings.early = slot; window.progressRules.setEarly(slot); before = null; save(); refresh(); before = achievements(); if (page.offsetParent) render() },
-  // Counts for the picture to share.
-  counts() { const log = streakOf(undefined, today), full = rows.filter(r => r.day <= today); return { level: settings.plain ? null : levelFor(experience(full, today).total, full.length).level, days: full.length, streak: log.longest } },
+  // The picture to share: always how things are now.
+  share,
   // After every change: first the rank, then the smaller celebrations.
   changed() { checkRank(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
@@ -1054,6 +1067,7 @@ return {
     box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
     figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
     box.querySelector('[data-act=rank]').onclick = () => showRanks(date)
+    box.querySelector('[data-act=share]').onclick = share
     box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
   },
   renderWeek(date) {
