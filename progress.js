@@ -420,8 +420,8 @@ function share() {
   const score = quarter.length ? Math.round(mean(quarter, 'rating')) : null, [silver, gold] = settings.rules.overall
   const data = { score, tier: score === null ? '' : score >= gold ? 'gold' : score >= silver ? 'silver' : 'bronze', days: full.length, streak: streakOf(undefined, today).longest, character: null, rank: 0, level: null }
   if (!settings.plain) {
-    const { total } = experience(full, today), { level, base, next } = levelFor(total, full.length), { rank, shown = rank, provisional = false } = rankNow()
-    Object.assign(data, { character: { look: settings, pins: medals(full, today).pins }, rank: shown, provisional, level, xp: total, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) })
+    const { total } = experience(full, today), { level, base, next, xpLeft } = levelFor(total, full.length), { rank, shown = rank, provisional = false } = rankNow()
+    Object.assign(data, { character: { look: settings, pins: medals(full, today).pins }, rank: shown, provisional, level, xp: total, xpLeft, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) })
   }
   window.lifeShare.open(data)
 }

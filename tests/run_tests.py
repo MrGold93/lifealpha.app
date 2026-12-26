@@ -2534,6 +2534,7 @@ async def test_share_profile(browser):
     await go_to(p, "#breakdown"); dashboard = await p.evaluate("[document.querySelector('.pg-ovr strong').textContent,document.querySelector('#pgProfile h2').textContent,document.querySelector('#pgProfile .pg-row b').textContent,document.querySelector('.pg-rank').title.replace('Provisional · ','')]")
     await p.click("#pgProfile [data-act=share]"); await ready(); drawn = await p.evaluate("drawn")
     check("share: score, level, XP and rank are those of the Dashboard", all(text in drawn for text in dashboard) and "90-day score" in drawn, f"{dashboard} {drawn}")
+    check("share: the way to the next level and the days too", any(re.fullmatch(r"[\d,]+ XP to Level \d+", text) for text in drawn) and "120 days logged" in drawn, str(drawn))
     check("share: no name unless one is typed", not any("Private" in text for text in drawn), str(drawn))
     sizes = [await size()]
     for shape in ("story", "wide"): await p.click(f"[data-shape={shape}]"); await ready(); sizes.append(await size())
@@ -2549,7 +2550,7 @@ async def test_share_profile(browser):
     left = await p.evaluate("[...lifeLanguage.missing].filter(t=>!['LifeAlpha','lifealpha.app'].includes(t))"); check("share: the picture is translated, the name is not", not left and "Reading" not in left, str(left))
     await p.evaluate("lifeLanguage.choose('en')"); await p.click("#closeShare")
     await go_to(p, "#profile"); await p.click("#showGame"); await p.evaluate("drawn.length=0"); await p.click("#shareCard"); await ready(); drawn = " ".join(await p.evaluate("drawn"))
-    check("share: without the game, only the score and the days", "90-day score" in drawn and "full days logged" in drawn and "120 days in a row at best" in drawn and not re.search("Level|XP|[Rr]ank", drawn), drawn)
+    check("share: without the game, only the score and the days", "90-day score" in drawn and "120 days logged" in drawn and "120 days in a row at best" in drawn and not re.search("Level|XP|[Rr]ank", drawn), drawn)
     await fill_days(p, "i=>null"); await go_to(p, "#profile"); await p.click("#shareCard"); await ready(); check("share: says what is missing at the start", "Log one full day" in await p.inner_text("#shareNote"))
     check("no page errors (share)", not errors, "; ".join(errors))
 
