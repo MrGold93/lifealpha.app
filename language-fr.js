@@ -2496,4 +2496,11 @@ Each item with its points. What you tick adds up to {} => Chaque élément avec 
 M.R. · Morning routine => M.R. · Routine du matin
 N.R. · Night routine => N.R. · Routine du soir
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Focus + N.R. M.R. est ta routine du matin et N.R. ta routine du soir : coche ce que tu as fait ou saisis les points. Focus vaut 5 points pour chaque demi-heure de Travail ou Création.
+How it felt => Ton ressenti
+{}, the last twelve weeks => {1}, les douze dernières semaines
+Not answered => Sans réponse
+no full day => aucun jour complet
+Rest => Repos
+not answered => sans réponse
+Family time was good in weeks of # h a day, and less good in weeks of # h. => Le temps en famille était bon les semaines à {1} h par jour, et moins bon les semaines à {2} h.
 `)

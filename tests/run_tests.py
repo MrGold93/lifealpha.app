@@ -2999,13 +2999,30 @@ async def test_calculations(browser):
     size = (ROOT / "app.html").stat().st_size; check("files: app.html holds the page, not the program", size < 120_000 and "function render" not in (ROOT / "app.html").read_text(encoding="utf-8"), str(size))
     await context.close()
 
+async def test_felt(browser):
+    """The last twelve weeks of family time and rest: hours as height, the answer as colour, and nothing from too few answers."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "felt@example.com")
+    # Good weeks have 4 hours of family a day, the others 2. The days are those of the week they belong to.
+    data = """(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5,m=t-(new Date(t*864e5).getUTCDay()+6)%%7,good=d=>Math.floor((m-d+6)/7)%%2;
+      const f=(i,d)=>!i||i>84?null:d<m&&good(d)?'N'.repeat(16)+'C'.repeat(24)+'G'.repeat(8):'N'.repeat(16)+'C'.repeat(28)+'G'.repeat(4);
+      f.state=()=>({reviews:Object.fromEntries(Array.from({length:%d},(_,k)=>['w'+(m-7*(k+1)),{family:(k+1)%%2?3:0,rest:1}]))});return f})()"""
+    await fill_days(p, data % 2); await go_to(p, "#insights"); check("felt: nothing from two answers", not await p.is_visible("#reviewFelt"))
+    await fill_days(p, data % 8); await go_to(p, "#insights")
+    bars = await p.evaluate("[...document.querySelectorAll('.felt-row:first-of-type i')].map(i=>[i.dataset.level,parseFloat(i.style.height)])")
+    check("felt: hours as height, the answer as colour", len(bars) == 12 and [b[0] for b in bars[3:11]] == ["0", "3"] * 4 and bars[10][1] == 100 and bars[9][1] == 50 and bars[11][0] == "", str(bars))
+    text = await p.inner_text("#reviewFelt"); check("felt: says how many hours good weeks had", "good in weeks of 4 h a day, and less good in weeks of 2 h" in text, text)
+    check("felt: every week can be read", "4 h a day · Great" in await p.get_attribute(".felt-row:first-of-type span:nth-child(11)", "title"))
+    await p.check("[name=family][value='1']", force=True); await p.click("#reviewForm .primary"); await p.wait_for_timeout(200)
+    check("felt: a saved review changes it at once", await p.get_attribute(".felt-row:first-of-type span:nth-child(11) i", "data-level") == "1" or await p.get_attribute(".felt-row:first-of-type span:nth-child(12) i", "data-level") == "1")
+    check("no page errors (felt)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_felt, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

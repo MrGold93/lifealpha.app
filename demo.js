@@ -76,7 +76,10 @@ export function exampleState(now = new Date()) {
     const night = [...slots[today - back] ?? ''].filter(slot => slot === SLEEP).length / 2, level = n => Math.max(1, Math.min(5, Math.round(n)))
     energy[today - back] = [level(3.5 + (night - 7.5) * .9 + (random() - .5) * 1.6), back ? level(2.9 + (random() - .5) * 2.4) : null]
   }
-  return JSON.stringify({ slots, focusEdits, experiments, results, energy, routines, routineDone, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  // Ten weeks reviewed: family time and rest get better, and the phone stops getting in the way.
+  const monday = today - (new Date(today * 86400000).getUTCDay() + 6) % 7
+  const reviews = Object.fromEntries([1, 1, 0, 2, 1, 2, 3, 2, 3, 3].map((family, i) => ['w' + (monday - 7 * (10 - i)), { family, rest: [0, 1, 1, 0, 2, 1, 2, 2, 3, 2][i], barriers: i < 5 ? { phone: true } : i % 2 ? { work: true } : {} }]))
+  return JSON.stringify({ reviews, slots, focusEdits, experiments, results, energy, routines, routineDone, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {
