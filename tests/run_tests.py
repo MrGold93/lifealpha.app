@@ -1639,7 +1639,7 @@ async def test_starting_setup(browser):
         progress:{sex:'female',seenRank:{rank:9},checked:[20000],streaks:['reading'],star:{workWeek:30}},savedAt:now})});localStorage.removeItem('time-ledger-state-v2:'+uid)})()""")
     await p.goto(BASE + "app.html"); await p.wait_for_timeout(2500); mine = await p.evaluate(look)
     await p.goto(BASE + "admin.html#setup"); await p.wait_for_timeout(1000)
-    check("setup: nothing of the admin is used before the tap", "Nothing of yours" in await p.inner_text("#setupNow"))
+    check("setup: the built-in setup is used before the tap", "built-in setup" in await p.inner_text("#setupNow"))
     await p.click("#setupSave"); await p.wait_for_timeout(300)
     listed = await p.locator("#setupSections li").all_inner_texts()
     check("setup: saved, and shows the sections in order", "Saved" in await p.inner_text("#setupFeedback") and listed[:2] == ["Goals", "Level"] and "Streaks" not in listed and "Warm" in await p.inner_text("#setupNow"), str(listed))
@@ -1670,6 +1670,22 @@ async def test_starting_setup(browser):
     check("paste: this site looks the same", await p.evaluate(look) == mine)
     check("paste: logged days, own activities and the character stay", state["slots"] == {"20000": "B" * 48} and [a["name"] for a in state["additions"]] == ["Chess", "Roses"] and state["progress"]["sex"] == "female", str(state)[:300])
     check("no page errors (pasted setup)", not errors, "; ".join(errors))
+
+async def test_built_in_setup(browser):
+    """Without a setup saved in Admin, a new account starts with the built-in one, and Restore defaults leads back to it."""
+    errors = []; p = await new_page(browser, errors); await p.add_init_script("window.__builtInSetup=true"); await sign_up(p, "first@example.com")
+    look = lambda: p.evaluate("[document.body.dataset.theme,...[...document.querySelectorAll('#dashboardSections>*')].filter(n=>!n.hidden).map(n=>n.id+' '+n.dataset.width)]")
+    usual = ["dark", "level full", "goalBalance centered", "weekReview full", "dailyRatingsCard half", "disciplineCard half", "ratingTrendCard half", "weekdayRatings half", "streaks full"]
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); check("built-in setup: theme, order and widths", await look() == usual, await look())
+    categories = await p.evaluate("(location.hash='#catalogue',new Promise(r=>setTimeout(()=>r(document.querySelector('#catalogueView').innerText),500)))")
+    check("built-in setup: the categories", all(name in categories for name in ("Productive Work", "Productive Leisure", "Unproductive Leisure")), categories[:300])
+    check("built-in setup: every activity stays", await p.evaluate("Object.keys(window.startingSetup.usual.state.moves).length") == 4 and await p.locator(".activity-code").count() >= 15, await p.locator(".activity-code").count())
+    await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); await p.click("#openLayout"); await p.uncheck("#layoutItems [data-layout-id=level] input[type=checkbox]"); await p.click("#layoutReset"); await p.click("#layoutDone")
+    check("built-in setup: Restore defaults leads back to it", await look() == usual, await look())
+    for width in (390, 768, 1200):
+        await p.set_viewport_size({"width": width, "height": 844}); await p.wait_for_timeout(200)
+        check(f"built-in setup: fits {width} px", await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1)
+    check("no page errors (built-in setup)", not errors, "; ".join(errors))
 
 async def test_quotes(browser):
     """A quote stands under a finding only when the days show that finding, and never twice."""
@@ -2543,7 +2559,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_share_profile, test_public_pages, test_early_warnings, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_built_in_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_share_profile, test_public_pages, test_early_warnings, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

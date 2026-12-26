@@ -2332,4 +2332,7 @@ For professionals => Za strokovnjake
 For entrepreneurs => Za podjetnike
 Screens => Zasloni
 Example · Weekly report => Primer · Tedensko poročilo
+Productive Work => Produktivno delo
+Productive Leisure => Produktivni prosti čas
+Unproductive Leisure => Neproduktivni prosti čas
 `)

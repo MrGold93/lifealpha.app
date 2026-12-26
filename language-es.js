@@ -2332,4 +2332,7 @@ For professionals => Para profesionales
 For entrepreneurs => Para emprendedores
 Screens => Pantallas
 Example · Weekly report => Ejemplo · Informe semanal
+Productive Work => Trabajo productivo
+Productive Leisure => Ocio productivo
+Unproductive Leisure => Ocio improductivo
 `)

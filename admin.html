@@ -272,7 +272,7 @@ async function setUpStart(uid) {
   const names = { level: 'Level', streaks: 'Streaks', goalBalance: 'Goals', challenges: 'Weekly challenges', weekReview: 'Week over week', dailyRatingsCard: 'Daily ratings chart',
     disciplineCard: 'Daily discipline chart', ratingTrendCard: 'Daily ratings trend', weekdayRatings: 'Average rating by weekday' };
   const show = setup => {
-    $('setupNow').textContent = setup ? `${{ original: 'Light', slate: 'Slate', warm: 'Warm', dark: 'Dark' }[setup.layout.theme] ?? 'Light'} theme, and this Dashboard:` : 'The usual LifeAlpha setup. Nothing of yours is used yet.';
+    $('setupNow').textContent = setup ? `${{ original: 'Light', slate: 'Slate', warm: 'Warm', dark: 'Dark' }[setup.layout.theme] ?? 'Light'} theme, and this Dashboard:` : 'The built-in setup, a copy of your live Dashboard of 26 December 2026.';
     $('setupSections').replaceChildren(...(setup?.layout.sections ?? []).filter(s => Object.hasOwn(names, s?.id) && s.show !== false).map(s => { const li = document.createElement('li'); li.textContent = names[s.id]; return li; }));
   };
   let text = '';   // ready before the tap, because phones copy only right after one

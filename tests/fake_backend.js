@@ -5,6 +5,8 @@
   const L = localStorage, get = (k, d) => JSON.parse(L.getItem(k) || JSON.stringify(d)), put = (k, v) => L.setItem(k, JSON.stringify(v));
   const ADMIN = window.__TEST_ADMIN__;
   const err = code => Object.assign(new Error(code), { code });
+  // Tests start with a plain setup, so that they don't depend on the look new accounts get. window.__builtInSetup asks for the real one.
+  const plainSetup = { format: 'lifealpha-setup', layout: { theme: 'original', density: 'comfortable', locked: true, sections: [] }, state: {} };
   const me = () => { const uid = L.getItem('fake:session'); return uid ? Object.values(get('fake:accounts', {})).find(a => a.uid === uid) : null; };
   const shape = a => a && { uid: a.uid, email: a.email, name: a.name, photo: '', provider: a.provider, verified: a.verified, created: a.created };
   const listeners = [];
@@ -42,7 +44,7 @@
     async saveProfile(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['user/' + uid] = { ...(d['user/' + uid] || {}), ...data, lastActive: new Date().toISOString() }; save(d); },
     async loadRankCurve() { if (!me()) throw err('permission-denied'); return db()['settings/ranks'] || null; },
     async saveRankCurve(curve) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/ranks'] = curve; save(d); },
-    async loadSetup() { if (!me()) throw err('permission-denied'); return db()['settings/setup'] || null; },
+    async loadSetup() { if (!me()) throw err('permission-denied'); return db()['settings/setup'] || (location.pathname.endsWith('app.html') && !window.__builtInSetup ? plainSetup : null); },
     async saveSetup(setup) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/setup'] = setup; save(d); },
     async listUsers() { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied');
       return Object.entries(db()).filter(([k]) => k.startsWith('user/')).map(([k, v]) => ({ uid: k.slice(5), ...v })); },
