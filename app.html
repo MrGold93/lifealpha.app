@@ -220,6 +220,8 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
+.result-row button{width:auto!important;padding:0 12px;border-radius:18px!important}.results-line{display:flex;flex-wrap:wrap;gap:10px 34px;margin:0 0 12px}.results-line>span{display:grid}.results-line b{font-size:22px}.results-line small{color:var(--muted);font-size:12px}
+.results-bars{display:grid;gap:7px}.results-bars>div{display:grid;grid-template-columns:104px minmax(0,1fr) 44px 58px;gap:10px;align-items:center;font-size:13px}.results-bars>div>span:nth-child(2){height:12px;border-radius:12px;background:var(--line);overflow:hidden}.results-bars i{display:block;height:100%;border-radius:12px;background:#2f7d59}.results-bars [data-few=true]{opacity:.55}.results-bars small{color:var(--muted)}#resultsNote{margin-top:10px}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -644,6 +646,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="before-best" id="dayBeforeBest"></div>
       <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
+    <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
+      <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
+      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="small" id="resultsNote"></p>
+    </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
@@ -875,6 +881,7 @@ let roleGoal=null;   // the profession or role to work towards: {title, field}
 let savedProgress;
 let library=window.lifeAlphaResources.readLibrary();   // books, courses and products of the person's own list
 const timedFocus=Object.create(null);
+const results={};   // day -> 0 to 4: how much got done of what mattered that day
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -956,6 +963,10 @@ try{
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===2&&
       values.every(value=>value===null||(Number.isInteger(value)&&value>=1&&value<=5)))energy[key]=values;
   }
+  for(const [key,value] of Object.entries(stored?.results??{})){
+    const day=Number(key);
+    if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Number.isInteger(value)&&value>=0&&value<=4)results[key]=value;
+  }
   for(const [key,values] of Object.entries(stored?.timedFocus??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Array.isArray(values)&&values.length===3&&
@@ -998,7 +1009,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,results,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -3109,6 +3120,28 @@ function renderEnergy(end){
 }
 // The daily rating is made of the same hours as the factors above. Here every factor is of one day and the result of the next,
 // so that nothing is compared with itself.
+// Hours say how long, this says how much came of it: the share of what mattered that got done, by the length of the productive day.
+// It is entered by hand, so it does not follow from the hours the way the daily rating does.
+function renderResults(end){
+  const days=driverDays(end).filter(d=>d.day>end-90&&results[d.day]!==undefined).map(d=>({...d,done:25*results[d.day],hours:behaviourDay(d.day).productive}));
+  $('resultsDetail').hidden=days.length<3;
+  if(days.length<3)return;
+  const mean=list=>list.reduce((a,b)=>a+b,0)/list.length,recent=days.filter(d=>d.day>end-7),before=days.filter(d=>d.day>end-14&&d.day<=end-7);
+  $('resultsScope').textContent='last 90 days · '+integers.format(days.length)+' days entered';
+  const line=[['Done of what mattered',days=>Math.round(mean(days.map(d=>d.done)))+'%'],['Productive time',days=>focusAverageFormat.format(mean(days.map(d=>d.hours)))+' h a day']];
+  $('resultsLine').replaceChildren(...line.map(([name,text])=>{
+    const box=element('span');box.append(element('small',name+' · last 7 days'),element('b',recent.length?text(recent):'–'),element('small',before.length?text(before)+' the week before':'nothing to compare yet'));return box;
+  }));
+  const bands=[[0,4,'Under 4 h'],[4,6,'4 to 6 h'],[6,8,'6 to 8 h'],[8,10,'8 to 10 h'],[10,25,'10 h or more']].map(([from,to,name])=>({from,name,days:days.filter(d=>d.hours>=from&&d.hours<to)})).filter(b=>b.days.length).map(b=>({...b,done:mean(b.days.map(d=>d.done))}));
+  $('resultsBars').replaceChildren(...bands.map(b=>{
+    const row=element('div'),track=element('span'),fill=element('i');
+    fill.style.width=b.done+'%';track.append(fill);row.dataset.few=b.days.length<3;
+    row.append(element('span',b.name),track,element('b',Math.round(b.done)+'%'),element('small',integers.format(b.days.length)+(b.days.length===1?' day':' days')));return row;
+  }));
+  const sure=bands.filter(b=>b.days.length>=5),best=sure.reduce((a,b)=>!a||b.done>a.done+3?b:a,null),longest=sure.at(-1);
+  $('resultsNote').textContent=sure.length<2?'After 5 days in two of these groups, this says which length of day gets the most done.':
+    best===longest?'So far your longest days also get the most done.':'Most gets done on days of '+best.name.toLowerCase()+' of productive time. Longer days did not add to it.';
+}
 function renderDayBefore(end){
   const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
   // The night belongs to the next day's record: its bedtime is that of the evening before.
@@ -3186,6 +3219,7 @@ function renderInsights(){
   renderDrivers(performanceSpan.end);
   renderEnergy(asOf);
   renderDayBefore(asOf);
+  renderResults(asOf);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
@@ -4046,6 +4080,8 @@ const progress=window.createProgress({
     if(values.some(v=>v!==null))energy[day]=values;else delete energy[day];
     persistLedger();
   },
+  result:day=>results[day]??null,
+  setResult(day,value){if(value===null)delete results[day];else results[day]=value;persistLedger();},
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
 window.currentRank=()=>progress.rank();
@@ -4692,7 +4728,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'dayTypes', 'energy', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
