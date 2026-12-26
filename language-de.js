@@ -2345,4 +2345,13 @@ Example · Weekly report => Beispiel · Wochenbericht
 Productive Work => Produktive Arbeit
 Productive Leisure => Produktive Freizeit
 Unproductive Leisure => Unproduktive Freizeit
+From the demo, as the app shows it => Aus der Demo, so wie in der App
+Where your time went => Wohin deine Zeit ging
+What to do next => Was du als Nächstes tust
+What to do more and less: how many points each adds to or takes from the daily rating => Wovon mehr und wovon weniger: wie viele Punkte es der Tagesnote bringt oder nimmt
+Where the time went: hours a day in each of the last four weeks => Wohin die Zeit ging: Stunden am Tag in den letzten vier Wochen
+What to do today, and what it does to the next day => Was heute zu tun ist und was es für den nächsten Tag bringt
+After a drop => Nach einem Tief
+So long until your rating is back to usual. => So lange dauert es, bis deine Note wieder normal ist.
+So long until your rating is back to usual. Now: day #. => So lange dauert es, bis deine Note wieder normal ist. Jetzt: Tag {1}.
 `)

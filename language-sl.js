@@ -2345,4 +2345,13 @@ Example · Weekly report => Primer · Tedensko poročilo
 Productive Work => Produktivno delo
 Productive Leisure => Produktivni prosti čas
 Unproductive Leisure => Neproduktivni prosti čas
+From the demo, as the app shows it => Iz predstavitve, tako kot v aplikaciji
+Where your time went => Kam je šel tvoj čas
+What to do next => Kaj narediti zdaj
+What to do more and less: how many points each adds to or takes from the daily rating => Česa več in česa manj: koliko točk doda ali vzame dnevni oceni
+Where the time went: hours a day in each of the last four weeks => Kam je šel čas: ure na dan v zadnjih štirih tednih
+What to do today, and what it does to the next day => Kaj narediti danes in kaj to prinese jutri
+After a drop => Po padcu
+So long until your rating is back to usual. => Toliko traja, da je tvoja ocena spet običajna.
+So long until your rating is back to usual. Now: day #. => Toliko traja, da je tvoja ocena spet običajna. Zdaj: {1}. dan.
 `)
