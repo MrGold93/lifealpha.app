@@ -245,6 +245,11 @@ body[data-view=standard] :is(#insightRatingDetail,#insightTrend,#dayBefore){disp
   .phone-bar .phone-log svg{padding:3px;border-radius:50%;background:#215c46;color:#fff;stroke-width:2.4}
   main{padding-bottom:96px!important}.ledger-chat{bottom:calc(72px + env(safe-area-inset-bottom))!important}body:has(#envBanner) .phone-bar{bottom:46px}body:has(#envBanner) .ledger-chat{bottom:120px!important}body:has(#envBanner) main{padding-bottom:140px!important}body:is(.chat-window,.loading) .phone-bar{display:none}}
 @media print{.phone-bar{display:none!important}}
+.review-head,.review-step,.review-save{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}.review-head h2{margin-right:auto}.review-step .btn{min-width:38px;padding:4px 10px}.review-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 8px}.review-figures>div{padding:10px 12px;border-radius:11px;background:color-mix(in srgb,var(--green) 8%,transparent)}.review-figures :is(span,small){display:block;font-size:12px;color:var(--muted)}.review-figures b{font-size:20px}
+#reviewPatterns{margin:10px 0;padding:0;list-style:none}#reviewPatterns li{padding:5px 0}#reviewPatterns .behind b:before{content:'✓ '}.review-words{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.review-words label{display:grid;gap:5px;font-weight:600;font-size:13px}.review-words textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+#reviewTaps fieldset{border:0;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:7px}#reviewTaps legend{font-weight:600;font-size:13px;margin-bottom:6px}.review-tap{position:relative}.review-tap input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.review-tap span{display:block;padding:7px 12px;border:1px solid var(--line);border-radius:20px;font-size:13px}.review-tap input:checked+span{background:#215c46;border-color:#215c46;color:#fff}.review-tap input:focus-visible+span{outline:3px solid #218d65;outline-offset:2px}
+.review-milestone{margin-top:14px;font-size:13px;font-weight:600}.review-milestone div{height:8px;margin-top:6px;border-radius:8px;background:var(--line);overflow:hidden}.review-milestone i{display:block;height:100%;background:#c9962d}.review-focus{margin:0 0 10px;font-size:13px}
+@media(max-width:740px){.review-words{grid-template-columns:1fr}.review-figures{grid-template-columns:1fr 1fr}.review-step{width:100%;justify-content:space-between}.review-tap span{padding:10px 13px}}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -709,6 +714,20 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <dl class="outlook-facts" id="outlookFacts"></dl>
       <div class="table-scroll"><table class="usual-table" id="leads" hidden></table></div>
     </section>
+
+    <section class="exec-block" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
+      <div class="review-head"><h2 id="reviewTitle">Review <span class="small" id="reviewDone"></span></h2><div class="seg"><button type="button" id="reviewWeek">Week</button><button type="button" id="reviewMonth">Month</button></div>
+        <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
+      <div id="reviewFigures" class="review-figures"></div>
+      <p class="small" id="reviewDays"></p>
+      <ul id="reviewPatterns"></ul>
+      <form id="reviewForm">
+        <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label></div>
+        <div id="reviewTaps"></div>
+        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><span class="small" id="reviewStatus" role="status"></span></div>
+      </form>
+      <div class="review-milestone"><span id="milestoneText"></span><div><i id="milestoneBar"></i></div></div>
+    </section>
     <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
     </section>
@@ -870,6 +889,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
 <script src="quick-log.js"></script>
+<script src="review.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -954,6 +974,7 @@ let balanceWeights=null;   // how much each part of the balance score counts, or
 let budget={};   // activity code -> planned hours a week
 let experiments=[];   // what a person tries out for a while, see experiments.js
 let dayTemplates=[];   // named days to fill in again: {name, codes}
+let reviews={};   // the weekly and monthly review: period -> answers
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -1030,6 +1051,7 @@ try{
   budget=window.lifeBudget.read(stored?.budget);
   experiments=window.lifeExperiments.read(stored?.experiments);
   dayTemplates=window.lifeQuickLog.read(stored?.dayTemplates);
+  reviews=window.lifeReview.read(stored?.reviews);
   for(const [key,type] of Object.entries(stored?.dayTypes??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
@@ -1081,7 +1103,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,balanceWeights,budget,experiments,dayTemplates,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,balanceWeights,budget,experiments,dayTemplates,reviews,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -3359,6 +3381,7 @@ function renderInsights(){
   renderDrivers(performanceSpan.end);
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf);
+  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
   renderEnergy(asOf);
   renderDayBefore(asOf);
   progress.renderWeek(asOf);
@@ -4207,7 +4230,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  goals,renderGoals,usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),usualLimits,activities,isDeleted:id=>deletedActivities.has(id),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,
   // One value of one day: 0 is J.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
@@ -4916,7 +4939,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'experiments', 'dayTemplates', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'experiments', 'dayTemplates', 'reviews', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }

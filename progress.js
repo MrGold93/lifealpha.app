@@ -251,11 +251,11 @@ function daily(row) {
   ]
   const next = steps.find(([, label, , , , done, enabled]) => label && enabled && !done)
   const left = steps.filter(([, , , , , done]) => !done).length
-  const from = shownScore
+  const from = shownScore, first = ledger.reviewFocus()   // the goal put first in the weekly review
   shownScore = score
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
   <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)}${settings.plain ? '' : ` · ${score} of 100 XP`}</p><p>${ledger.dayOff(selected) ? 'Your streaks wait for you' : left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
-  <label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
+  ${first ? `<p class="review-focus">First this week: <b>${first.name}</b>${first.change ? ' · ' + escapeText(first.change) : ''}</p>` : ''}<label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
     <span class="checkin-values"><label>J.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinJR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>
