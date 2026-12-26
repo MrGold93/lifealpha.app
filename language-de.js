@@ -2667,4 +2667,8 @@ Rest => Erholung
 not answered => keine Antwort
 Family time was good in weeks of # h a day, and less good in weeks of # h. => Die Zeit mit der Familie war gut in Wochen mit {1} h am Tag und weniger gut in Wochen mit {2} h.
 as last time => wie beim letzten Mal
+Remind me of my weekly review on => Erinnere mich an meinen Wochenrückblick am
+at => um
+Review your week => Blick auf deine Woche
+Log your day => Trag deinen Tag ein
 `)
