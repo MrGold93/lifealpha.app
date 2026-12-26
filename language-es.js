@@ -2496,4 +2496,10 @@ Each item with its points. What you tick adds up to {} => Cada elemento con sus 
 M.R. · Morning routine => M.R. · Rutina de mañana
 N.R. · Night routine => N.R. · Rutina de noche
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Enfoque + N.R. M.R. es tu rutina de mañana y N.R. tu rutina de noche: marca lo que hiciste o escribe los puntos. El Enfoque son 5 puntos por cada media hora de Trabajo o Creación.
+Experimenter => Experimentos
+# experiments seen through to the end => {1} {1|experimento llevado|experimentos llevados} hasta el final
+# experiments => {1} {1|experimento|experimentos}
+# of # experiments => {1} de {2} experimentos
+# experiment left => falta {1} experimento
+# experiments left => {1|falta|faltan} {1} {1|experimento|experimentos}
 `)
