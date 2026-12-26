@@ -1525,6 +1525,7 @@ async def test_touch_input(browser):
     # With a mouse, dragging opens the list at once, as before.
     p = await new_page(browser, errors); await sign_up(p, "mouse@example.com")
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
+    await p.evaluate("document.querySelector(`.slot[data-slot='4']`).scrollIntoView({block:'center'})"); await p.wait_for_timeout(200)   # with a wide font the slots start below the screen
     a, b = await p.locator(".slot[data-slot='2']").bounding_box(), await p.locator(".slot[data-slot='5']").bounding_box()
     await p.mouse.move(a["x"] + 20, a["y"] + 9); await p.mouse.down(); await p.mouse.move(b["x"] + 20, b["y"] + 9, steps=5); await p.mouse.up(); await p.wait_for_timeout(200)
     check("mouse: a drag selects a range and opens the list", await p.is_visible("#activityDialog") and "01:00–03:00 · 2 h" in await p.inner_text("#activityRange"), await p.inner_text("#activityRange"))
