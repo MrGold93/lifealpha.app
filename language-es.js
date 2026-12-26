@@ -2501,4 +2501,10 @@ Profile and settings => Perfil y ajustes
 Easy => Fácil
 Hard => Difícil
 Confusing => Confuso
+Experimenter => Experimentos
+# experiments seen through to the end => {1} {1|experimento llevado|experimentos llevados} hasta el final
+# experiments => {1} {1|experimento|experimentos}
+# of # experiments => {1} de {2} experimentos
+# experiment left => falta {1} experimento
+# experiments left => {1|falta|faltan} {1} {1|experimento|experimentos}
 `)

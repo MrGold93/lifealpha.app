@@ -2501,4 +2501,10 @@ Profile and settings => Profil in nastavitve
 Easy => Preprosto
 Hard => Težko
 Confusing => Zmedeno
+Experimenter => Raziskovanje
+# experiments seen through to the end => {1} {1|poskus|poskusa|poskusi|poskusov} do konca
+# experiments => {1} {1|poskus|poskusa|poskusi|poskusov}
+# of # experiments => {1} od {2} {2|poskusa|poskusov|poskusov|poskusov}
+# experiment left => še {1} poskus
+# experiments left => še {1} {1|poskus|poskusa|poskusi|poskusov}
 `)
