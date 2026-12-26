@@ -380,11 +380,12 @@ function starGraph(axes) {
   const polygon = r => axes.map((_, i) => point(i, r).join(',')).join(' ')
   const scores = axes.map(([, n, t]) => t ? n / t : 0)
   const tip = i => axes[i][0] + ' · ' + (axes[i][2] ? Math.round(scores[i] * 100) + '% · ' : 'No data · ') + axes[i][3]   // shown when pointing at the graph
-  return `<svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal: ${escapeText(axes.map((_, i) => tip(i)).join('; '))}">
+  return `<svg viewBox="0 0 420 350" overflow="visible" role="img" aria-label="Progress toward each goal: ${escapeText(axes.map((_, i) => tip(i)).join('; '))}">
   ${[30, 60, 90, 120].map(r => `<polygon points="${polygon(r)}" class="pg-web"/>`).join('')}
   ${axes.map(([name], i) => {
-    const [x, y] = point(i, 146)
-    return `<polyline points="210,175 ${point(i, 120)}" class="pg-web"/><text x="${x}" y="${y + 4}" text-anchor="middle">${escapeText(name.length > 16 ? name.slice(0, 14) + '…' : name)}<title>${escapeText(tip(i))}</title></text>`
+    const side = Math.sin(i * 2 * Math.PI / axes.length), beside = Math.abs(side) > .3   // beside the graph a long name grows outwards
+    const [x, y] = point(i, beside ? 130 : 146)
+    return `<polyline points="210,175 ${point(i, 120)}" class="pg-web"/><text x="${x}" y="${y + 4}" text-anchor="${!beside ? 'middle' : side > 0 ? 'start' : 'end'}">${escapeText(name.length > 16 ? name.slice(0, 14) + '…' : name)}<title>${escapeText(tip(i))}</title></text>`
   }).join('')}
   <polygon points="${scores.map((s, i) => point(i, s * 120).join(',')).join(' ')}" class="pg-shape"/>
   ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"><title>${escapeText(tip(i))}</title></circle>` }).join('')}</svg>`

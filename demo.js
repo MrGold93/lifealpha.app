@@ -51,7 +51,10 @@ export function exampleState(now = new Date()) {
     const day = today - DAYS + i, form = i / DAYS, weekend = [0, 6].includes(new Date(day * 86400000).getUTCDay())
     slots[day] = makeDay(random, weekend, form)
     const points = () => Math.round((45 + 40 * form + 30 * (random() - .5)) / 5) * 5
-    focusEdits[day] = [points(), null, points()]
+    // A day carries on into the next: sport gives a fresher one with more learning, gaming a slower morning.
+    const before = slots[day - 1] ?? '', fresh = before.includes(SPORT)
+    if (fresh) slots[day] = slots[day].replace(SCREEN.repeat(3), SCREEN + LEARNING + LEARNING)
+    focusEdits[day] = [Math.max(0, points() + (fresh ? 10 : 0) - (before.includes(GAMING) ? 15 : 0)), null, points()]
   }
   const passed = now.getHours() * 2 + Math.floor(now.getMinutes() / 30)
   slots[today] = slots[today].slice(0, passed) + '-'.repeat(48 - passed)
@@ -59,7 +62,13 @@ export function exampleState(now = new Date()) {
   if (!passed) delete slots[today]
   // One finished experiment and one that is running.
   const experiments = [{ id: 'a', name: 'No screens after 22:00', start: today - 70, days: 28, measure: 'screens' }, { id: 'b', name: 'Sport in the morning', start: today - 9, days: 14, measure: 'productive' }]
-  return JSON.stringify({ slots, focusEdits, experiments, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  // Energy follows the sleep of the night before.
+  const energy = {}
+  for (let back = 60; back >= 0; back--) {
+    const night = [...slots[today - back] ?? ''].filter(slot => slot === SLEEP).length / 2, level = n => Math.max(1, Math.min(5, Math.round(n)))
+    energy[today - back] = [level(3.5 + (night - 7.5) * .9 + (random() - .5) * 1.6), back ? level(2.9 + (random() - .5) * 2.4) : null]
+  }
+  return JSON.stringify({ slots, focusEdits, experiments, energy, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {

@@ -1,4 +1,4 @@
-// Personal experiments: change one thing for two to eight weeks, and compare that time with the same number of
+// Personal experiments: change one thing for one to eight weeks, and compare that time with the same number of
 // days before it. This is how a person finds out whether advice worked, instead of only seeing a link.
 window.lifeExperiments = (() => {
 'use strict'
@@ -7,7 +7,7 @@ const measures = {
   screens: ['Screens + gaming', ' h', row => row.screens, .3], sport: ['Sport', ' h', row => row.sport, .2], family: ['Family', ' h', row => row.family, .3], discipline: ['Discipline points', '', row => row.discipline, 10]
 }
 const ideas = ['In bed before midnight', 'Sport in the morning', 'No screens after 22:00', 'Work before gaming', 'One evening a week without work', 'Read before sleep']
-const lengths = [14, 28, 56], NEEDED = .6   // the share of days that must be fully logged on both sides
+const lengths = [7, 14, 28, 56], NEEDED = .6   // the share of days that must be fully logged on both sides
 const read = saved => (Array.isArray(saved) ? saved : []).filter(e => e && typeof e.name === 'string' && e.name.trim() && Number.isInteger(e.start) && lengths.includes(e.days) && Object.hasOwn(measures, e.measure) && typeof e.id === 'string').slice(-40).map(({ id, name, start, days, measure }) => ({ id, name: name.trim().slice(0, 80), start, days, measure }))
 const mean = list => list.reduce((sum, n) => sum + n, 0) / list.length
 const spread = list => { const m = mean(list); return list.reduce((sum, n) => sum + (n - m) ** 2, 0) / (list.length - 1) }
@@ -30,7 +30,7 @@ function render(facts, list, change) {
     const [name, unit] = measures[e.measure], r = result(facts, e), lower = e.measure === 'screens', day = Math.min(e.days, Math.max(0, today - e.start))
     const good = r.difference > 0 !== lower, amount = r.difference === undefined ? '' : (r.difference > 0 ? '+' : '−') + one(Math.abs(r.difference)) + unit
     const verdict = !r.done ? `Day ${Math.min(e.days, day + 1)} of ${e.days}. The result comes at the end.` : !r.enough ? `Too few full days to tell: ${r.during} during and ${r.before} before.` :
-      !r.clear ? 'No clear difference. You can leave it, or try something else.' : good ? 'It worked. Keep it.' : 'It did not help. Leave it out.'
+      !r.clear ? e.days === 7 ? 'No clear difference in one week. Try it for two more, or something else.' : 'No clear difference. You can leave it, or try something else.' : good ? 'It worked. Keep it.' : 'It did not help. Leave it out.'
     return `<li data-tone="${!r.done || !r.enough || !r.clear ? 'open' : good ? 'good' : 'bad'}"><div class="heading"><div><b>${escape(e.name)}</b><small>${facts.fmt(e.start)} – ${facts.fmt(e.start + e.days - 1)}</small></div><button type="button" class="btn quiet" data-remove="${e.id}" aria-label="Remove ${escape(e.name)}">×</button></div>
     ${r.done ? '' : `<div class="experiment-bar"><i style="width:${100 * day / e.days}%"></i></div>`}<p>${verdict}</p>${r.done && r.enough ? `<small>${name}: ${one(r.then)}${unit} before, ${one(r.now)}${unit} during (${amount}), from ${r.before} and ${r.during} full days.</small>` : ''}</li>`
   }).join('') || '<li class="small">Nothing tried yet. Pick one thing from Do more or Do less in Insights and test it.</li>'
@@ -45,5 +45,8 @@ function render(facts, list, change) {
     change([...list, { id: Date.now().toString(36), name: name.slice(0, 80), start: today, days: Number(el('experimentDays').value), measure: el('experimentMeasure').value }])
   }
 }
-return { read, result, render }
+// The experiment that is running now, if any, and a new one that starts today.
+const running = (list, today) => list.find(e => today >= e.start && today < e.start + e.days) ?? null
+const begin = (name, today, days, measure) => ({ id: Date.now().toString(36), name: name.slice(0, 80), start: today, days, measure })
+return { read, result, render, running, begin }
 })()
