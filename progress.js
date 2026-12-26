@@ -462,7 +462,7 @@ function weekComparison(history, date) {
     const text = key === 'rating' ? signed(delta) + ' pp' : short && percent ? percent : signed(delta) + unit + (percent && ' (' + percent + ')')
     return `<span class="${tone}">${text}</span>`
   }
-  return { end, week, pairs, previous, diff, signed, change }
+  return { end, week, pairs, previous, change }
 }
 // The Dashboard shows only the graph. The words about it are in Insights, where a double click leads.
 const weekGraph = (history, { end, week, pairs, change }) => weekColumns(history, end, new Set((pairs.length ? pairs : week).map(r => (end - r.day) % 7)), change)
@@ -472,7 +472,7 @@ function weeklyReport(history) {
 }
 // Insights shows the same graph as the Dashboard first. The words and the numbers open with a click.
 function weekDetail(history, date) {
-  const comparison = weekComparison(history, date), { end, week, pairs, previous, diff, signed, change } = comparison
+  const comparison = weekComparison(history, date), { end, week, pairs, previous, change } = comparison
   const heading = '<h2 id="weekDetailTitle">Week-over-week progress <span class="small">hours a day · the change is against the 7 days before</span></h2>', dates = ledger.fmt(end - 6) + ' – ' + ledger.fmt(end)
   if (!week.length) return heading + '<p>' + dates + ' · No complete days. Choose an earlier date.</p>'
   const top = week.reduce((a, b) => a.productive >= b.productive ? a : b)
@@ -486,20 +486,20 @@ function weekDetail(history, date) {
     const goal = areaWeek(i), hours = week.reduce((sum, r) => sum + r[key], 0)
     return [{ name, key, hours, goal, share: hours / goal }]
   })
-  const wins = totals.filter(t => t.share >= 1)
   const miss = week.length === 7 && totals.filter(t => t.share < 1).sort((a, b) => b.share - a.share)[0]   // the nearest one
   let action = 'Keep the most productive part of your week free for focused work.'
   if (miss) {
     const suggestion = { productive: 'Schedule a focus block before optional screen time.', family: 'Reserve uninterrupted family time.', sleep: 'Protect your bedtime by ending work earlier.', learning: 'Schedule a learning session.', reading: 'Set aside a reading block.', sport: 'Plan a session around recovery.' }
-    action = miss.name + ' reached ' + oneDecimal(miss.hours) + ' of ' + oneDecimal(miss.goal) + ' h. ' + suggestion[miss.key]
+    action = suggestion[miss.key]
   } else if (week.length < 7) action = 'Complete the ' + (7 - week.length) + ' missing daily logs to assess all goals.'
-  let moved = 'No common weekdays to compare.'
-  if (pairs.length) moved = [['Work / Creation', diff('workCreation')], ['Other productive activities', diff('productive') - diff('workCreation')]]
-    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([label, amount]) => label + ' ' + signed(amount) + ' h/day').join(' · ') + '.'
-  const words = [['Changed', moved], ['Best day', `${ledger.fmt(top.day)}, ${oneDecimal(top.productive)} productive hours`], ['Next 7 days', action],
-    ['Goals met', wins.map(t => t.name).join(', ') || (totals.length ? 'None yet' : 'Choose weekly challenges in Goals.')]]
+  // The seven days as columns with the best one marked, and the goals of the week as bars.
+  const days = Array.from({ length: 7 }, (_, i) => week.find(r => r.day === end - 6 + i) ?? { day: end - 6 + i }), weekday = day => ledger.date(day).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
+  const columns = days.map(r => `<div${r === top ? ' class="best"' : ''}><b>${r.productive === undefined ? '–' : oneDecimal(r.productive)}</b><span><i style="height:${100 * (r.productive ?? 0) / (top.productive || 1)}%"></i></span><small>${weekday(r.day)}</small></div>`).join('')
+  const goals = totals.map(t => `<div${t.share >= 1 ? ' class="met"' : ''}><span>${t.name}</span><span><i style="width:${100 * Math.min(1, t.share)}%"></i></span><b>${oneDecimal(t.hours)}</b><small>${t.share >= 1 ? '✓' : ''} of ${oneDecimal(t.goal)} h</small></div>`).join('')
+  const pictures = `<div class="week-pictures"><div><h3>Productive hours</h3><div class="day-columns">${columns}</div><p class="finding">Best day: ${ledger.fmt(top.day)}</p></div>
+    <div><h3>Goals of the week</h3>${goals ? `<div class="results-bars">${goals}</div>` : '<p>Choose weekly challenges in Goals.</p>'}<p class="finding">Next 7 days: ${action}</p></div></div>`
   return `${heading}${week.length < 7 ? `<p>${week.length} of 7 days complete</p>` : ''}${weekGraph(history, comparison)}
-  <details class="week-numbers"><summary>More stats and insights</summary><dl class="week-words">${words.map(([name, text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('')}</dl>
+  <details class="week-numbers"><summary>More stats and insights</summary>${pictures}
   <div class="table-scroll"><table class="pg-table"><thead><tr><th>Daily average</th><th>7 days before</th><th>Last 7 days</th><th>Change</th></tr></thead>
   <tbody>${weekMetrics.map(([name, key]) => metric(name, key)).join('')}${metric('Daily rating', 'rating', '%')}</tbody></table></div></details>`
 }

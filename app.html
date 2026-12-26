@@ -192,7 +192,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
   #insightsView .exec-okrs{grid-template-columns:repeat(3,minmax(0,1fr))}#insightsView .driver-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
   #insightsView .exec-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}#insightsView .exec-cell{min-height:0}#insightsView .exec-cell ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:11.5px}#insightsView .exec-cell-top{font-size:11px}
   #weekDetail .pg-clusters{gap:3px;overflow:visible}#weekDetail .pg-cluster{flex:1 1 0;min-width:0}#weekDetail .pg-cluster:last-child{flex-grow:1.5}#weekDetail .pg-week-columns{height:100px;gap:1px}#weekDetail .pg-week-columns>div{min-width:0}#weekDetail .pg-week-columns span{font-size:8px}#weekDetail .pg-cluster>:is(b,small){font-size:8.5px}
-  #insightsView .pg-rank{width:88px}#rangeCompare :is(th,td){padding:3px 8px;font-size:11.5px}
+  #insightsView .pg-rank{width:88px}#insightsView .graph-note,#reviewBlock:has(#reviewDone:empty) #reviewForm,.review-step .btn{display:none}#insightsView .exec-tile{min-width:0}#insightsView .exec-tile-top{flex-wrap:wrap}#insightsView .finding{font-size:12.5px;margin-top:6px}#insightsView .range-tiles{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#insightsView .range-tile{padding:8px}#insightsView .range-columns span{height:44px}
   #insightsView .rating-scatter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#insightsView .rating-scatter-grid .card{padding:8px}
   #insightsView .rating-scatter-grid svg{max-height:170px}#insightsView #disciplineCorrelation{height:170px}
   #insightsView #trend{height:210px}
@@ -220,7 +220,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .profile-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 .sheets-all{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;font-weight:600}.sheets-all input{accent-color:#24664e}
 .sidebar .side-link{background:transparent;text-decoration:none}
-.balance-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 30px;align-items:center;margin-bottom:16px}.balance-number strong{font:400 58px/1 Georgia,serif;letter-spacing:-.04em}.balance-number small{display:block;color:var(--muted)}.balance-number b{color:#1d6a40}.balance-number b[data-up=false]{color:#a84f22}body[data-theme=dark] .balance-number b{color:#8fe3b2}body[data-theme=dark] .balance-number b[data-up=false]{color:#ffb48a}
+.balance-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 30px;align-items:center;margin-bottom:16px}.balance-number{display:grid;justify-items:center;gap:4px}.balance-ring{position:relative;display:grid;place-items:center;width:128px;height:128px;text-align:center}.balance-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.balance-ring circle{fill:none;stroke:var(--line);stroke-width:3}.balance-ring circle+circle{stroke:#479979}.balance-number strong{font:400 44px/1 Georgia,serif;letter-spacing:-.04em}.balance-number small{display:block;color:var(--muted)}.balance-number b{color:#1d6a40}.balance-number b[data-up=false]{color:#a84f22}body[data-theme=dark] .balance-number b{color:#8fe3b2}body[data-theme=dark] .balance-number b[data-up=false]{color:#ffb48a}
 .balance-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 26px}.balance-parts div{display:grid;grid-template-columns:92px 1fr 40px;gap:10px;align-items:center;font-size:13px}.balance-parts i{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.balance-parts u{display:block;height:100%;border-radius:9px;background:#479979}.balance-parts b{text-align:right}
 .week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
 .balance-more{margin-top:12px}.balance-more summary{cursor:pointer;font-weight:600}.balance-weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}.balance-weights label{display:grid;gap:4px;font-size:13px}.balance-weights input{width:100%;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
@@ -240,7 +240,7 @@ body[data-view=standard] :is(#insightRatingDetail,#insightTrend,#dayBefore){disp
   main{padding-bottom:96px!important}.ledger-chat{bottom:calc(72px + env(safe-area-inset-bottom))!important}body:has(#envBanner) .phone-bar{bottom:46px}body:has(#envBanner) .ledger-chat{bottom:120px!important}body:has(#envBanner) main{padding-bottom:140px!important}body:is(.chat-window,.loading) .phone-bar,body:has(#entryPicked:not([hidden])) .phone-bar{display:none}}
 @media print{.phone-bar{display:none!important}}
 .review-head,.review-step,.review-save{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}.review-head h2{margin-right:auto}.review-step .btn{min-width:38px;padding:4px 10px}.review-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 8px}.review-figures>div{padding:10px 12px;border-radius:11px;background:color-mix(in srgb,var(--green) 8%,transparent)}.review-figures :is(span,small){display:block;font-size:12px;color:var(--muted)}.review-figures b{font-size:20px}
-#reviewPatterns{margin:10px 0;padding:0;list-style:none}#reviewPatterns li{padding:5px 0}#reviewPatterns .behind b:before{content:'✓ '}.review-words{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.review-words label{display:grid;gap:5px;font-weight:600;font-size:13px}.review-words textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+#reviewPatterns{margin:10px 0;padding:0;list-style:none}#reviewPatterns li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:5px 0}.review-dots{display:flex;gap:3px}.review-dots u{width:10px;height:10px;border-radius:50%;background:var(--line)}.review-dots .hit{background:#c0602c}.review-figures .goal-bar{margin:6px 0 4px;--bar:#479979}#reviewPatterns .behind b:before{content:'✓ '}.review-words{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.review-words label{display:grid;gap:5px;font-weight:600;font-size:13px}.review-words textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink);font:inherit;resize:vertical}
 #reviewTaps fieldset{border:0;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:7px}#reviewTaps legend{font-weight:600;font-size:13px;margin-bottom:6px}.review-tap{position:relative}.review-tap input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.review-tap span{display:block;padding:7px 12px;border:1px solid var(--line);border-radius:20px;font-size:13px}.review-tap input:checked+span{background:#215c46;border-color:#215c46;color:#fff}.review-tap input:focus-visible+span{outline:3px solid #218d65;outline-offset:2px}
 .review-milestone{margin-top:14px;font-size:13px;font-weight:600}.review-milestone div{height:8px;margin-top:6px;border-radius:8px;background:var(--line);overflow:hidden}.review-milestone i{display:block;height:100%;background:#c9962d}.review-focus{margin:0 0 10px;font-size:13px}
 @media(max-width:740px){.review-words{grid-template-columns:1fr}.review-figures{grid-template-columns:1fr 1fr}.review-step{width:100%;justify-content:space-between}.review-tap span{padding:10px 13px}}
@@ -254,8 +254,8 @@ body[data-view=standard] :is(#insightRatingDetail,#insightTrend,#dayBefore){disp
 .first-week ul{margin:0;padding-left:18px;display:grid;gap:4px}.first-wishes{display:flex;flex-wrap:wrap;gap:8px}.first-wishes [aria-pressed=true]{background:#215c46;border-color:#215c46;color:#fff}.first-wishes [aria-pressed=true]:before{content:'✓ '}.first-bar{width:min(100%,320px);height:9px;border-radius:9px;background:var(--line);overflow:hidden}.first-bar i{display:block;height:100%;background:#2f7d59}
 #loggingRewardFirst{margin:10px 0 0;font-size:13.5px}
 #restoreList{list-style:none;margin:8px 0 0;padding:0}#restoreList li{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}@media(max-width:520px){#restoreList li{grid-template-columns:1fr auto}#restoreList .btn{grid-column:1/-1}}#restoreBox{margin-top:12px}
-.result-row button{width:auto!important;padding:0 12px;border-radius:18px!important}.results-line{display:flex;flex-wrap:wrap;gap:10px 34px;margin:0 0 12px}.results-line>span{display:grid}.results-line b{font-size:22px}.results-line small{color:var(--muted);font-size:12px}
-.results-bars{display:grid;gap:7px}.results-bars>div{display:grid;grid-template-columns:104px minmax(0,1fr) 44px 58px;gap:10px;align-items:center;font-size:13px}.results-bars>div>span:nth-child(2){height:12px;border-radius:12px;background:var(--line);overflow:hidden}.results-bars i{display:block;height:100%;border-radius:12px;background:#2f7d59}.results-bars [data-few=true]{opacity:.55}.results-bars small{color:var(--muted)}#resultsNote{margin-top:10px}
+.result-row button{width:auto!important;padding:0 12px;border-radius:18px!important}.results-line{display:flex;flex-wrap:wrap;gap:10px 34px;margin:0 0 12px}.results-line>span{display:grid;flex:1 1 240px}.results-line .goal-bar{--bar:#479979}.results-line .goal-plot,.review-figures .goal-plot{padding-bottom:0}.results-line b{font-size:22px}.results-line small{color:var(--muted);font-size:12px}
+.results-bars{display:grid;gap:7px}.results-bars>div{display:grid;grid-template-columns:104px minmax(0,1fr) 44px 58px;gap:10px;align-items:center;font-size:13px}.results-bars>div>span:nth-child(2){height:12px;border-radius:12px;background:var(--line);overflow:hidden}.results-bars i{display:block;height:100%;border-radius:12px;background:#2f7d59}.results-bars [data-few=true]{opacity:.55}#resultsBars:has([data-best]) i{background:color-mix(in srgb,#2f7d59 50%,var(--line))}#resultsBars [data-best] i{background:#2f9a62}#resultsBars [data-best]>span:first-child{font-weight:700}.results-bars.energy-sleep{margin-top:14px}.results-bars.energy-sleep:empty{display:none}.energy-sleep i{background:#d18a1a!important}body[data-theme=dark] .energy-sleep i{background:#f0b04c!important}.results-bars.energy-sleep>div{grid-template-columns:170px minmax(0,1fr) 44px 58px}.results-bars.best-bars{margin-top:14px}.results-bars.best-bars>div{grid-template-columns:130px minmax(0,1fr) 66px 170px}.best-bars>div+div i{background:#8fa79a}@media(max-width:620px){.results-bars.energy-sleep>div{grid-template-columns:minmax(0,1fr) 44px 58px}.results-bars.best-bars>div{grid-template-columns:minmax(0,1fr) auto auto}:is(.energy-sleep,.best-bars)>div>span:nth-child(2){grid-column:1/-1;grid-row:2}}.results-bars small{color:var(--muted)}
 .habit-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}.habit-row label{font-weight:600}.habit-row :is(input,select){min-height:36px;margin-left:4px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
@@ -277,10 +277,23 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 #loadScreen .box{display:grid;justify-items:center;gap:14px}#loadScreen .brandmark{width:42px;height:42px}
 
 .exec-report{display:grid;gap:18px;margin-bottom:18px}
+/* Insights: the graphic first, then one line that says it, and the details behind a click */
+#insightsView .finding{margin:10px 0 0;font-size:15px;font-weight:600;color:var(--ink)}#insightsView .finding:empty{display:none}
+.graph-note{margin-top:8px;font-size:12.5px;color:var(--muted)}.graph-note summary{cursor:pointer;width:max-content}.graph-note p{margin:6px 0 0}
+.week-split{--productive:#23784b;--sleep:#2f68b5;--screens:#b05a20;--part-ink:#fff;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:10px 0 14px}body[data-theme=dark] .week-split{--productive:#3fa672;--sleep:#5f90dc;--screens:#cf8440;--part-ink:#0d1a14}
+.week-split small{color:var(--muted);font-size:12px}.week-split [data-part=productive]{--part:var(--productive)}.week-split [data-part=sleep]{--part:var(--sleep)}.week-split [data-part=screens]{--part:var(--screens)}.week-split [data-part=rest]{--part:var(--line)}
+.week-key{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 4px;font-size:13px}.week-key small{margin-left:auto}.week-key span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--part)}
+.week-bar{display:flex;gap:2px;height:34px;border-radius:9px;overflow:hidden}.week-bar span{flex:1 1 0;min-width:0;display:grid;place-items:center;overflow:hidden;white-space:nowrap;background:var(--part);color:var(--part-ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.week-bar [data-part=rest]{color:var(--ink);font-weight:500}.week-bar:last-child{height:22px}.week-bar:last-child span{background:color-mix(in srgb,var(--part) 38%,var(--card));color:var(--ink);font-weight:500}.week-bar:last-child span{font-size:12px}.week-key+small+.week-bar:last-child{height:34px}.week-key+small+.week-bar:last-child span:not([data-part=rest]){background:var(--part);color:var(--part-ink)}
+.step-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 30px;margin-bottom:12px}.step-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:13px}.step-track{position:relative;grid-column:1/-1;grid-row:2;height:18px;border-radius:9px;background:var(--line);overflow:hidden}.step-track :is(i,u){position:absolute;top:0;bottom:0;left:0;background:#479979}.step-track u{background:repeating-linear-gradient(-45deg,#479979 0 4px,color-mix(in srgb,#479979 35%,var(--card)) 4px 8px)}.lower .step-row:not(.gain) .step-track u{background:repeating-linear-gradient(-45deg,#c0703c 0 4px,color-mix(in srgb,#c0703c 35%,var(--card)) 4px 8px)}.step-ends{display:flex;gap:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.step-rows{grid-template-columns:minmax(0,1fr)}.week-bar span,.week-bar:last-child span{font-size:10.5px}.week-bar [data-small]{font-size:0!important}}
+.ring{position:relative;display:inline-grid;flex:none;place-items:center;width:28px;height:28px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}.ring circle{fill:none;stroke:var(--line);stroke-width:5}.ring circle+circle{stroke:#2f9a62}.ring circle[hidden]{display:none}.ring b{position:absolute;font-size:11px;font-variant-numeric:tabular-nums}
+.exec-cell-change{font-size:12px;font-weight:700;white-space:nowrap;color:#a84f22}.exec-cell-change[data-good=true]{color:#1d6a40}body[data-theme=dark] .exec-cell-change{color:#ffb48a}body[data-theme=dark] .exec-cell-change[data-good=true]{color:#8fe3b2}
+.range-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.range-tile{padding:12px 14px;border:1px solid var(--line);border-radius:12px;break-inside:avoid}.range-head{display:flex;align-items:baseline;gap:6px;font-size:13px}.range-head small{color:var(--muted)}.range-head .exec-cell-change{margin-left:auto}
+.range-columns{display:flex;gap:6px;margin-top:8px;text-align:center}.range-columns>div{flex:1 1 0;min-width:0}.range-columns strong{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}.range-columns span{display:flex;align-items:end;height:64px;border-bottom:1px solid var(--line)}.range-columns i{display:block;width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,#479979 45%,var(--card))}.range-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}.range-columns>:last-child i{background:#479979}.range-columns>:last-child :is(strong,small){font-weight:700;color:var(--ink)}
 /* the head of the summary: the headline, your level and rank, and your character */
 .summary-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}.summary-periods{display:flex;gap:4px;margin-right:auto}.summary-periods .btn{padding:8px 11px}#insightPeriods [aria-pressed=true]{background:#24664e;border-color:#24664e;color:#fff}
 .goal-bar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;margin-top:4px}.goal-name{grid-column:1;font-size:11px;line-height:16px;color:var(--muted)}.goal-plot{position:relative;grid-column:2;grid-row:1/span 9;align-self:start;padding-bottom:17px}.goal-bar>.goal-plot:first-child{grid-column:1/-1}.goal-track{display:block;height:10px;margin:3px 0;border-radius:5px;background:var(--line)}.goal-track+.goal-track{margin-top:6px}.goal-track>span{display:block;height:100%;border-radius:5px;background:var(--bar,var(--muted))}.goal-track+.goal-track>span{background:var(--muted);opacity:.55}.goal-plot>i{position:absolute;top:-1px;bottom:16px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--card)}.goal-plot small{position:absolute;bottom:0;font-size:11px;line-height:14px;color:var(--muted);white-space:nowrap}.exec-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.exec-kr-top{display:flex;justify-content:space-between;gap:8px}.exec-tile.up{--bar:var(--up)}.exec-tile.met{--bar:var(--met)}.exec-tile.short{--bar:var(--short)}.exec-kr-detail{display:flex;justify-content:space-between}
-.focus-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:6px 0;font-size:17px}.focus-line b{color:#2f9a68}:is(#execFocus,#rangeCompare){margin-bottom:18px}.range-scroll{overflow-x:auto}#rangeCompare :is(th,td):not(:first-child){text-align:right}#rangeCompare :is(th,td):last-child{font-weight:700}
+.focus-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:6px 0;font-size:17px}.focus-line b{color:#2f9a68}:is(#execFocus,#rangeCompare){margin-bottom:18px}
 .top-rated-years{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}.top-rated-years li{display:grid;grid-template-columns:3em minmax(0,1fr) 11em;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.top-rated-year-count{text-align:right}
 .summary-tools :is(input,select){border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
 #summaryCharacter,.summary-head{margin-bottom:18px}.summary-head h1{margin:6px 0 10px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
@@ -315,7 +328,7 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 @media(max-width:740px){.exec-report .exec-matrix{grid-template-columns:minmax(0,1fr)}}
 .exec-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .exec-okrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 26px}
-.exec-okr-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
+.exec-okr-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}.exec-okr-head .exec-okr-score{margin-left:auto}
 .exec-okr-score{font-weight:700;font-variant-numeric:tabular-nums}
 .exec-kr{display:grid;grid-template-columns:1fr;gap:3px;margin:6px 0}
 .exec-kr-label{font-size:13px}.exec-kr-detail{font-size:11.5px;color:var(--muted)}
@@ -324,7 +337,7 @@ body[data-theme=dark] :is(.exec-tiles,.exec-legend){--up:#c04df0;--up-ink:#dca6f
 .exec-cell{border-radius:12px;padding:10px 11px;border:1px solid var(--line);min-height:96px}
 .exec-cell strong{display:block;font-size:14px}.exec-cell>.small{display:block;margin-bottom:6px}
 .exec-cell ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px 18px;font-size:13px}
-.exec-cell li{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-content:start}.exec-cell-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:13px}.exec-cell-value{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.exec-cell li:has(.ring){display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;align-content:start}.exec-cell .ring{width:46px;height:46px}.exec-cell .ring circle{stroke-width:4}.exec-cell .ring circle:first-child{stroke:color-mix(in srgb,var(--ink) 14%,transparent)}.exec-cell-next{grid-column:1/-1}.exec-cell-top{display:flex;flex-wrap:wrap;gap:0 8px;font-size:13px}.exec-cell-value{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .exec-cell.keep{background:#eef7f1}.exec-cell.building{background:#f1f6fb}.exec-cell.watch{background:#fdf6e6}.exec-cell.act{background:#fcefeb}
 body[data-theme=dark] .exec-cell.keep{background:#1f3328}body[data-theme=dark] .exec-cell.building{background:#1d2b38}body[data-theme=dark] .exec-cell.watch{background:#3a321d}body[data-theme=dark] .exec-cell.act{background:#3d2420}
 body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up .exec-badge{background:var(--up-soft);color:var(--up-ink)}.exec-tile.met .exec-badge{background:var(--met-soft);color:var(--met-ink)}.exec-tile.short .exec-badge{background:var(--short-soft);color:var(--short-ink)}body[data-theme=dark] .exec-bar{background:#2c3832}
@@ -696,6 +709,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   </div>
   <div id="summaryCharacter"></div>
   <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
+    <div id="execWeek" class="week-split" role="img"></div>
     <h1 id="execHeadline" aria-live="polite"></h1><p class="small" id="execScope"></p>
     <button type="button" class="btn how-open">How it is calculated</button>
   </header>
@@ -709,7 +723,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     </section>
     <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
-      <p class="small" id="driverNote"></p>
+      <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p></details>
     </section>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
@@ -748,11 +762,11 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="review-milestone"><span id="milestoneText"></span><div><i id="milestoneBar"></i></div></div>
     </section>
     <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
-      <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
+      <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><div class="results-bars energy-sleep" id="energySleep"></div><p class="finding" id="energyFinding"></p>
     </section>
     <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
       <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
-      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="small" id="resultsNote"></p>
+      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
@@ -764,12 +778,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="rating-scatter-grid"><div id="ratingScatterCharts"></div>
         <article class="card"><h3>Discipline points and daily ratings</h3>
           <canvas id="disciplineCorrelation" class="discipline-plot" role="img" aria-label="Scatter plot of discipline points and daily ratings" aria-describedby="disciplineCorrelationNote"></canvas>
-          <p class="small board-caption" id="disciplineCorrelationNote"></p></article>
+          <p class="finding" id="disciplineFinding"></p><details class="graph-note"><summary>About this graph</summary><p class="small" id="disciplineCorrelationNote"></p></details></article>
       </div>
     </section>
     <section class="exec-block" aria-labelledby="bestTitle">
       <h2 id="bestTitle">Your best days by year <span class="small">the top 10% of your ratings</span></h2>
-      <ul class="top-rated-years" id="topRatedYears"></ul><p class="small" id="bestPeriod"></p>
+      <ul class="top-rated-years" id="topRatedYears"></ul><p class="small" id="bestNote"></p>
+      <div class="results-bars best-bars" id="bestBars"></div><p class="finding" id="bestPeriod"></p>
     </section>
     <section class="exec-block" id="insightTrend" aria-labelledby="trendTitle">
       <div class="heading"><div><h2 id="trendTitle">Activity trends <span class="small">hours a day</span></h2></div><div class="buttons"><label class="small">Group by <select id="granularity"><option value="auto">Auto</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label></div></div>
@@ -1924,7 +1939,9 @@ function drawDisciplineCorrelation(){
   const pairs=matched.map(({total,score})=>[total,score]);
   const dates=matched.map(({day})=>day);
   const card=canvas.closest('.card');
-  if(window.lifeQuotes.trend(pairs)==='+')card.dataset.finding='Discipline +';else delete card.dataset.finding;
+  const link=window.lifeQuotes.trend(pairs);
+  $('disciplineFinding').textContent=findingOf(link,'More discipline points, better days.','More discipline points, lower ratings.');
+  if(link==='+')card.dataset.finding='Discipline +';else delete card.dataset.finding;
   placeQuotes();
   const scope=dates.length?'All history · '+dateRange(Math.min(...dates),Math.max(...dates)):'All history';
   const fit=disciplineFit(pairs);
@@ -2773,6 +2790,7 @@ function behaviourDay(day){
 function analysisRange(){
   return {a:first,b:performanceSpan?.end??latest};   // Insights graphs cover all data through the report's date
 }
+const bestBand=bands=>bands.reduce((best,band)=>best&&best.rating>=band.rating?best:band,null);
 function sleepRatingBands(pairs){
   const bands=new Map();
   for(const [hours,rating] of pairs){
@@ -2804,7 +2822,9 @@ function overnightBedtime(priorDay,nextDay){
   }
   return bedtime;
 }
-function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel='Daily rating',yTick=value=>value+'%',xTicks,xTick=String,countLabel='days'}={}){
+// What a graph shows, in one line. The graph stands above it, and how it is made is behind "About this graph".
+const findingOf=(sign,rises,falls)=>sign==='+'?rises:sign==='-'?falls:'No clear link yet.';
+function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel='Daily rating',yTick=value=>value+'%',xTicks,xTick=String,countLabel='days',finding=''}={}){
   const fit=bands===null?disciplineFit(pairs):null;
   const subtitle=description+' · '+integers.format(pairs.length)+' '+countLabel+
     (bands!==null?'':fit?' · Pearson r = '+fit.r.toFixed(2):' · Trend unavailable');
@@ -2845,7 +2865,7 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
       const previous=bands[index-1];
       if(previous?.lower===band.lower-1)
         add('line',{x1:x(previous.hours),x2:x(band.hours),y1:y(previous.rating),y2:y(band.rating),class:'series'});
-      add('circle',{cx:x(band.hours),cy:y(band.rating),r:3.6,class:'sleep-band-average'});
+      add('circle',{cx:x(band.hours),cy:y(band.rating),r:bands.length>1&&band===bestBand(bands)?6.5:3.6,class:'sleep-band-average'});
       const tip=document.createElementNS(svg.namespaceURI,'title');
       tip.textContent=band.lower+' to under '+(band.lower+1)+' h: '+ratingText(band.rating)+' average ('+integers.format(band.count)+' days)';
       svg.lastElementChild.append(tip);
@@ -2859,8 +2879,10 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
       add('line',{x1:x(from===firstRating?min:at(firstRating)),x2:x(to===lastRating?max:at(lastRating)),
         y1:y(firstRating),y2:y(lastRating),class:'series'});
   }
-  card.append(svg,element('p',subtitle,'small board-caption'));
-  if(bands!==null)card.append(element('p',bands.length?'Highlighted points show average ratings for one-hour sleep ranges with 30 or more days.':'A sleep range needs 30 days to display an average.','small'));
+  const about=element('details',undefined,'graph-note');
+  about.append(element('summary','About this graph'),element('p',subtitle,'small'));
+  if(bands!==null)about.append(element('p',bands.length?'Highlighted points show average ratings for one-hour sleep ranges with 30 or more days.':'A sleep range needs 30 days to display an average.','small'));
+  card.append(svg,element('p',finding,'finding'),about);
   return card;
 }
 function consecutiveBehaviourDays(rows){
@@ -2923,8 +2945,9 @@ function ratingOrderCard(workFirst,gamingFirst,ceiling){
     if(mean!==null)add(svg,'circle',{cx:x,cy:y(mean),r:4.5,class:'sleep-band-average'});
     add(svg,'text',{x,y:210,'text-anchor':'middle'},mean===null?'0 days':ratingText(mean)+' avg · '+integers.format(rows.length)+' '+(rows.length===1?'day':'days'));
   }
-  card.append(svg,element('p',finding,'board-caption'),
-    element('p','Each dot is one fully logged day with both Work and Gaming.'+(both?' The line connects the two group averages.':''),'small'));
+  const about=element('details',undefined,'graph-note');
+  about.append(element('summary','About this graph'),element('p','Each dot is one fully logged day with both Work and Gaming.'+(both?' The line connects the two group averages.':''),'small'));
+  card.append(svg,element('p',finding,'finding'),about);
   return card;
 }
 function renderRatingScatters(){
@@ -2945,18 +2968,20 @@ function renderRatingScatters(){
     return bedtime===null?[]:[[bedtime,next.productive]];
   });
   const productiveCeiling=Math.max(4,Math.ceil(Math.max(...bedtimePairs.map(([,hours])=>hours))/4)*4);
+  const slept=window.lifeQuotes.trend(sleepPairs),bedtime=window.lifeQuotes.trend(bedtimePairs),bands=sleepRatingBands(sleepPairs),best=bestBand(bands);
   const cards=[
     ratingOrderCard(workFirst,gamingFirst,ceiling),
-    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,Math.max(ceiling,Math.ceil(Math.max(0,...sleepPairs.map(([,rating])=>rating))/20)*20),{bands:sleepRatingBands(sleepPairs)}),
+    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,Math.max(ceiling,Math.ceil(Math.max(0,...sleepPairs.map(([,rating])=>rating))/20)*20),{bands,finding:bands.length<2?'No clear link yet.':'Your best hours awake come with '+best.lower+' to '+(best.lower+1)+' h of sleep.'}),
     correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,productiveCeiling,{
       yLabel:'Next-day productive hours',yTick:String,xTicks:[0,3,6,9,12],
-      xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs'
+      xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs',
+      finding:findingOf(bedtime,'Later to bed, more productive the next day.','Earlier to bed, more productive the next day.')
     })
   ];
   // The quotes below a graph: only when its link is clear, see quotes.js.
   if(window.lifeQuotes.compare(workFirst.map(row=>row.rating),gamingFirst.map(row=>row.rating))==='+')cards[0].dataset.finding='Productive work before gaming +';
-  const slept=window.lifeQuotes.trend(sleepPairs);if(slept)cards[1].dataset.finding='Sleep '+slept;
-  if(window.lifeQuotes.trend(bedtimePairs)==='-')cards[2].dataset.finding='In bed before midnight +';
+  if(slept)cards[1].dataset.finding='Sleep '+slept;
+  if(bedtime==='-')cards[2].dataset.finding='In bed before midnight +';
   $('ratingScatterCharts').replaceChildren(...cards);
 }
 function placeQuotes(){
@@ -2982,7 +3007,7 @@ function renderTopRatedYears(end){
   const root=$('topRatedYears'),note=$('bestPeriod');
   root.replaceChildren();
   const {years,fullyLogged,selected,threshold}=topRatedYears(dailyRatings,end);
-  if(!fullyLogged){note.textContent='';return;}
+  if(!fullyLogged){note.textContent=$('bestNote').textContent='';$('bestBars').replaceChildren();return;}
   const max=Math.max(1,...years.map(row=>row.top));
   for(const {year,total,top} of years){
     const row=element('li'),track=element('div',undefined,'timing-track'),bar=element('span',undefined,'timing-fill');
@@ -3002,8 +3027,10 @@ function renderTopRatedYears(end){
     const value=mean(hours.slice(i,i+30));
     if(!best||value>best.value)best={a:hours[i][0],value};
   }
-  note.textContent='These days scored '+ratingText(threshold)+' or higher.'+
-    (best?' Your best 30 days were '+dateRange(best.a,best.a+29)+', with '+reportFmtH(best.value)+' of productive time. The last 30 full days had '+reportFmtH(mean(hours.slice(-30)))+'.':'');
+  $('bestNote').textContent='These days scored '+ratingText(threshold)+' or higher.';
+  const now=mean(hours.slice(-30)),top=best&&Math.max(best.value,now),days=best&&hours.slice(-30),gap=best?Math.round(10*best.value)/10-Math.round(10*now)/10:0;
+  $('bestBars').replaceChildren(...(best?[reportRow('Best 30 days',best.value/top,reportFmtH(best.value),dateRange(best.a,best.a+29)),reportRow('Last 30 full days',now/top,reportFmtH(now),dateRange(days[0][0],days.at(-1)[0]))]:[]));
+  note.textContent=!best?'':gap<.05?'You are at your best level of productive time.':'You are '+focusAverageFormat.format(gap)+' h of productive time a day below your best 30 days.';
 }
 // ---------- Executive report ----------
 const reportAreas=[
@@ -3072,6 +3099,44 @@ function reportBar(values,target,scale,caption){
   }
   return box;
 }
+// This period above the one before, without a target.
+const reportPair=(now,before)=>reportBar([['Now',now],...(before===null?[]:[['Before',before]])],null,1.1*Math.max(now,before??0)||1);
+// The part of the way that is done, as a ring.
+function reportRing(share,text=''){
+  const box=element('span',undefined,'ring');box.setAttribute('aria-hidden','true');
+  box.innerHTML='<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="'+Math.round(100*share)+' 100"'+(share>=.005?'':' hidden')+'/></svg>';
+  if(text)box.append(element('b',text));return box;
+}
+// One row of a bar graph: name, bar, value and a remark.
+function reportRow(name,share,value,remark){
+  const row=element('div'),track=element('span'),fill=element('i');
+  fill.style.width=100*Math.max(0,Math.min(1,share))+'%';track.append(fill);
+  row.append(element('span',name),track,element('b',value),element('small',remark));return row;
+}
+// The step from now to a goal: what is there already is full, and what changes is striped.
+function reportStep(name,now,goal,scale,from,to){
+  const row=element('div',undefined,'step-row'),track=element('span',undefined,'step-track'),low=Math.min(now,goal),fill=element('i'),gap=element('u');
+  track.setAttribute('aria-hidden','true');
+  fill.style.width=100*low/scale+'%';gap.style.left=fill.style.width;gap.style.width=100*Math.abs(goal-now)/scale+'%';
+  track.append(fill,gap);const ends=element('span',undefined,'step-ends');ends.append(element('span',from),element('span','→'),element('b',to));
+  row.append(element('span',name),track,ends);return row;
+}
+// The 168 hours of an average week, now and before, in four parts.
+const weekParts=[['Productive','productive',()=>productiveCodes()],['Sleep','sleep',()=>['3.01']],['Screens + gaming','screens',()=>['2.04','2.05']]];
+function renderWeekSplit(cur,prev){
+  const box=$('execWeek'),rows=[['Now',cur],['Before',prev]].filter(([,days])=>days.length).map(([name,days])=>{
+    const hours=weekParts.map(([,,codes])=>7*reportHours(days,codes()));
+    return {name,hours:[...hours,Math.max(0,168-hours.reduce((sum,h)=>sum+h,0))]};
+  });
+  const names=[...weekParts.map(([name,key])=>[name,key]),['Rest of the week','rest']],key=element('p',undefined,'week-key');
+  key.append(...names.map(([name,part])=>{const item=element('span',name);item.dataset.part=part;return item;}),element('small','hours a week'));
+  box.replaceChildren(key,...rows.flatMap(({name,hours})=>{
+    const bar=element('div',undefined,'week-bar');
+    bar.append(...hours.map((h,i)=>{const part=element('span',h>=6?focusAverageFormat.format(h):'');part.dataset.part=names[i][1];if(h<12)part.dataset.small='';part.style.flexGrow=h;part.title=names[i][0]+': '+focusAverageFormat.format(h)+' h';return part;}));
+    return [element('small',name),bar];
+  }));
+  box.setAttribute('aria-label',rows.map(({name,hours})=>name+': '+hours.map((h,i)=>names[i][0]+': '+focusAverageFormat.format(h)+' h').join(' · ')).join(' · '));
+}
 function reportTile(root,{label,now,prior,all,target,lower,fmt,hint}){
   const status=reportStatus(now,prior,target,lower,fmt),known=prior!==null&&Number.isFinite(prior);
   const tile=element('div',undefined,'exec-tile '+status),top=element('div',undefined,'exec-tile-top'),value=element('div',undefined,'exec-now');
@@ -3108,16 +3173,17 @@ function renderExecutiveReport(span){
   if(!cur.length){
     $('execHeadline').textContent='Log a few complete days to see your report.';
     for(const id of ['execKpis','execKris','execOkrs','execMatrix'])$(id).replaceChildren();
-    $('execFocus').hidden=true;
+    $('execFocus').hidden=true;$('execWeek').replaceChildren();$('execWeek').removeAttribute('aria-label');
     $('execScope').textContent='';return;
   }
   const hFmt=reportWeekH;
   // headline
-  const lostVsTarget=Math.max(0,m.screen[0]-T.screen);
-  const perWeek=v=>hFmt(v).replace('/wk',' a week');
-  $('execHeadline').textContent='You spent '+perWeek(m.focus[0])+' on productive activities and '+perWeek(m.screen[0])+' on screens and gaming. '+
-    (lostVsTarget>.2?'Cutting screens to your limit of '+perWeek(T.screen).replace(' a week','')+' frees '+perWeek(lostVsTarget)+'.':'Screen time is within your limit.');
-  $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days · compared with '+dateRange(span.priorA,span.priorEnd)+' · goals and limits from the Goals page';
+  renderWeekSplit(cur,prev);
+  const tenth=v=>Math.round(70*v)/10,change=m.focus[1]===null?null:tenth(m.focus[0])-tenth(m.focus[1]),over=T.screen===null?null:tenth(m.screen[0])-tenth(T.screen);
+  const hours=v=>focusAverageFormat.format(Math.abs(v))+' h';
+  $('execHeadline').textContent=(change===null?hours(tenth(m.focus[0]))+' of productive time a week.':Math.abs(change)<.05?'Productive time is as before.':'Productive time is '+(change>0?'up ':'down ')+hours(change)+' a week.')+
+    (over===null?'':over<.05?' Screens are within your limit.':' Screens are '+hours(over)+' over your limit.');
+  $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days'+(prev.length?' · compared with '+dateRange(span.priorA,span.priorEnd):'');
   // KPIs and KRIs
   const kpis=$('execKpis'),kris=$('execKris');kpis.replaceChildren();kris.replaceChildren();
   const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],all:all[k],target:T[k],lower,fmt,hint});
@@ -3149,7 +3215,7 @@ function renderExecutiveReport(span){
     if(!okr.krs.length)continue;
     const box=element('div',undefined,'exec-okr');
     const avg=okr.krs.reduce((s,k)=>s+k.p,0)/okr.krs.length;
-    const head=element('div',undefined,'exec-okr-head');head.append(element('strong',okr.o),element('span',Math.round(avg*100)+'%','exec-okr-score'));
+    const head=element('div',undefined,'exec-okr-head');head.append(reportRing(avg),element('strong',okr.o),element('span',Math.round(avg*100)+'%','exec-okr-score'));
     box.append(head);
     for(const k of okr.krs){
       const row=element('div',undefined,'exec-kr');
@@ -3174,9 +3240,9 @@ function renderExecutiveReport(span){
     const onTarget=area.lower?now<=target:now>=target;
     const rising=prior===null?true:area.lower?now<=prior:now>=prior;
     const key=onTarget?(rising?'keep':'watch'):(rising?'building':'act');
-    cells[key].push({name:area.name,value:hFmt(now)+(area.lower?' · limit ':' · goal ')+hFmt(target),
+    cells[key].push({name:area.name,change:prior===null?null:Math.round(70*now)/10-Math.round(70*prior)/10,lower:area.lower,value:hFmt(now)+(area.lower?' · limit ':' · goal ')+hFmt(target),
       share:now===0?(area.lower?1:0):Math.min(1,area.lower?target/now:now/target),
-      next:onTarget?(rising?'':'Protect this time.'):area.step});
+      next:onTarget?'':area.step});
   }
   const matrix=$('execMatrix');matrix.replaceChildren();
   const labels={keep:['Keep','goal reached, improving'],watch:['Watch','goal reached, slipping'],building:['Building','goal not reached, improving'],act:['Act now','goal not reached, slipping']};
@@ -3185,10 +3251,11 @@ function renderExecutiveReport(span){
     cell.append(element('strong',labels[key][0]),element('span',labels[key][1],'small'));
     const list=element('ul');
     for(const a of cells[key]){const li=element('li');
-      const top=element('div',undefined,'exec-cell-top'),bar=element('span',undefined,'exec-bar'),fill=element('span');
-      top.append(element('b',a.name),element('span',a.value,'exec-cell-value'));
-      fill.style.width=Math.round(a.share*100)+'%';bar.append(fill);
-      li.append(top,bar);if(a.next)li.append(element('span',a.next));list.append(li);}
+      const top=element('div',undefined,'exec-cell-top'),words=element('div'),same=a.change===null||Math.abs(a.change)<.05;
+      top.append(element('b',a.name));
+      if(!same){const moved=element('span',(a.change>0?'▲ ':'▼ ')+focusAverageFormat.format(Math.abs(a.change))+' h','exec-cell-change');moved.dataset.good=(a.change>0)!==!!a.lower;top.append(moved);}
+      words.append(top,element('span',a.value,'exec-cell-value'));
+      li.append(reportRing(a.share,Math.floor(a.share*100+1e-9)+'%'),words);if(a.next)li.append(element('span',a.next,'exec-cell-next'));list.append(li);}
     if(!cells[key].length)list.append(element('li','Nothing here right now.','small'));
     cell.append(list);matrix.append(cell);
   }
@@ -3228,9 +3295,14 @@ function renderFocus(m,T,span){
   const {metric,now,target,gain}=gains[0];
   if(!(gain>=.5))return;
   const head=element('h2','Your one focus ');head.id='execFocusTitle';head.append(element('span','next 30 days','small'));
+  const cur=days.filter(row=>row[0]>=span.a).map(row=>dailyRatings.get(row[0]).score),rating=(cur.length?cur:scores).reduce((sum,v)=>sum+v,0)/(cur.length||scores.length);
+  const steps=element('div',undefined,'step-rows');steps.classList.toggle('lower',!!metric.lower);
+  steps.append(reportStep(metric.name,now,target,1.15*Math.max(now,target),metricText(metric,now),metricText(metric,target)),
+    reportStep('Daily rating',rating,rating+gain,Math.max(120,1.05*(rating+gain)),Math.round(rating)+'%',Math.round(rating+gain)+'%'));
+  steps.lastElementChild.classList.add('gain');
   const line=element('p',undefined,'focus-line');
-  line.append(element('strong',metric.name),element('span',(metric.lower?'Cut from ':'Raise from ')+metricText(metric,now)+' to '+metricText(metric,target)),element('b','about +'+Math.round(gain)+' rating points a day'));
-  box.replaceChildren(head,line,element('p',metric.step+' The points are an estimate from your '+integers.format(days.length)+' rated days.','small'));
+  line.append(element('strong',metric.name),element('b','about +'+Math.round(gain)+' rating points a day'));
+  box.replaceChildren(head,steps,line,element('p',metric.step+' The points are an estimate from your '+integers.format(days.length)+' rated days.','small'));
   box.hidden=false;
 }
 // A whole quarter or year, compared with the one before.
@@ -3260,15 +3332,21 @@ function renderRangeCompare(range){
   const box=$('rangeCompare');box.hidden=!range;$('weekDetail').hidden=!!range;
   if(!range)return;
   const title=element('h2','Side by side');title.id='rangeCompareTitle';
-  const wrap=element('div',undefined,'range-scroll'),table=element('table',undefined,'pg-table'),head=element('tr'),body=element('tbody');
-  const cell=(tag,text,scope)=>{const n=element(tag,text);if(scope)n.scope=scope;return n;};
-  head.append(cell('th','Average','col'),...range.parts.map(p=>cell('th',p.name,'col')));
-  const line=(name,values)=>{const row=element('tr');row.append(cell('th',name,'row'),...values.map(v=>cell('td',v)));body.append(row);};
-  const rows=range.parts.map(p=>reportDays(p.a,p.end));
-  line('Daily rating',rows.map(days=>{const s=days.map(row=>dailyRatings.get(row[0])?.score).filter(Number.isFinite);return s.length?wholeRating(s.reduce((a,b)=>a+b,0)/s.length):'—';}));
-  for(const metric of reportMetrics)line(metric.name,rows.map(days=>metricText(metric,metricValue(metric,days))));
-  line('Full days',rows.map(days=>integers.format(days.length)));
-  const top=element('thead');top.append(head);table.append(top,body);wrap.append(table);box.replaceChildren(title,wrap);
+  title.append(element('span',range.parts.map(p=>p.name).join(' · '),'small'));
+  const grid=element('div',undefined,'range-tiles'),rows=range.parts.map(p=>reportDays(p.a,p.end));
+  // One small graph for each measure: a column for every period, the chosen one last and in full colour.
+  const tile=(name,unit,values,text,lower)=>{
+    const known=values.filter(Number.isFinite),most=Math.max(...known,0)||1,box=element('div',undefined,'range-tile'),head=element('div',undefined,'range-head'),plot=element('div',undefined,'range-columns');
+    const now=values.at(-1),before=values.at(-2),round=v=>Number(text(v).replaceAll(',','')),step=Number.isFinite(now)&&Number.isFinite(before)?round(now)-round(before):0;
+    head.append(element('b',name),element('small',unit));
+    if(Math.abs(step)>=.05&&lower!==undefined){const moved=element('span',(step>0?'▲ ':'▼ ')+text(Math.abs(step)),'exec-cell-change');moved.dataset.good=(step>0)!==lower;head.append(moved);}
+    plot.append(...values.map((v,i)=>{const column=element('div'),track=element('span'),fill=element('i');fill.style.height=Number.isFinite(v)?100*Math.max(0,v)/most+'%':0;track.append(fill);column.append(element('strong',Number.isFinite(v)?text(v):'—'),track,element('small',range.parts[i].name));return column;}));
+    box.append(head,plot);grid.append(box);
+  };
+  tile('Daily rating','%',rows.map(days=>{const s=days.map(row=>dailyRatings.get(row[0])?.score).filter(Number.isFinite);return s.length?s.reduce((a,b)=>a+b,0)/s.length:null;}),v=>String(Math.round(v)),false);
+  for(const metric of reportMetrics)tile(metric.name,metric.share?'days/wk':'h/wk',rows.map(days=>{const v=metricValue(metric,days);return v===null?null:7*v;}),v=>focusAverageFormat.format(v),!!metric.lower);
+  tile('Full days','',rows.map(days=>days.length),v=>integers.format(v));
+  box.replaceChildren(title,grid);
 }
 // ---------- what to do more and less ----------
 // Time that is never suggested to cut, whatever the numbers say.
@@ -3363,8 +3441,10 @@ function renderEnergy(end){
   // The sleep of the logged day itself, against the energy of that morning.
   const goal=progress.sleepGoal(),nights=known.filter(([day,value])=>value!==null&&datedRecords.get(day)).map(([day,value])=>[[...daySlots(day)].filter(slot=>activities[slot.charCodeAt(0)-65]?.id==='3.01').length/2>=goal,value]);
   const mean=list=>list.reduce((sum,[,value])=>sum+value,0)/list.length,enough=nights.filter(([ok])=>ok),short=nights.filter(([ok])=>!ok);
-  $('energySleep').textContent=Math.min(enough.length,short.length)<10?'':
-    `Morning energy on days with ${focusAverageFormat.format(goal)} h of sleep or more: ${text(mean(enough))} (${enough.length} days). With less: ${text(mean(short))} (${short.length} days).`;
+  const compare=Math.min(enough.length,short.length)>=10,hoursOf=focusAverageFormat.format(goal);
+  $('energySleep').replaceChildren(...(compare?[['Sleep of '+hoursOf+' h or more',enough],['Less than '+hoursOf+' h of sleep',short]].map(([name,list])=>reportRow(name,mean(list)/5,text(mean(list)),integers.format(list.length)+' days')):[]));
+  const lift=compare?Math.round(10*mean(enough))/10-Math.round(10*mean(short))/10:0;
+  $('energyFinding').textContent=!compare?'':Math.abs(lift)<.05?'Morning energy is the same after enough and after too little sleep.':'Morning energy is '+text(Math.abs(lift))+(lift>0?' higher':' lower')+' with enough sleep.';
 }
 // The daily rating is made of the same hours as the factors above. Here every factor is of one day and the result of the next,
 // so that nothing is compared with itself.
@@ -3376,17 +3456,18 @@ function renderResults(end){
   if(days.length<3)return;
   const mean=list=>list.reduce((a,b)=>a+b,0)/list.length,recent=days.filter(d=>d.day>end-7),before=days.filter(d=>d.day>end-14&&d.day<=end-7);
   $('resultsScope').textContent='last 90 days · '+integers.format(days.length)+' days entered';
-  const line=[['Done of what mattered',days=>Math.round(mean(days.map(d=>d.done)))+'%'],['Productive time',days=>focusAverageFormat.format(mean(days.map(d=>d.hours)))+' h a day']];
-  $('resultsLine').replaceChildren(...line.map(([name,text])=>{
-    const box=element('span');box.append(element('small',name+' · last 7 days'),element('b',recent.length?text(recent):'–'),element('small',before.length?text(before)+' the week before':'nothing to compare yet'));return box;
+  const line=[['Done of what mattered',days=>mean(days.map(d=>d.done)),v=>Math.round(v)+'%'],['Productive time',days=>mean(days.map(d=>d.hours)),v=>focusAverageFormat.format(v)+' h a day']];
+  $('resultsLine').replaceChildren(...line.map(([name,value,text])=>{
+    const box=element('span'),now=recent.length?value(recent):null,prior=before.length?value(before):null;
+    box.append(element('small',name+' · last 7 days'),element('b',now===null?'–':text(now)));if(now!==null)box.append(reportPair(now,prior));
+    box.append(element('small',prior===null?'nothing to compare yet':text(prior)+' the week before'));return box;
   }));
   const bands=[[0,4,'Under 4 h'],[4,6,'4 to 6 h'],[6,8,'6 to 8 h'],[8,10,'8 to 10 h'],[10,25,'10 h or more']].map(([from,to,name])=>({from,name,days:days.filter(d=>d.hours>=from&&d.hours<to)})).filter(b=>b.days.length).map(b=>({...b,done:mean(b.days.map(d=>d.done))}));
-  $('resultsBars').replaceChildren(...bands.map(b=>{
-    const row=element('div'),track=element('span'),fill=element('i');
-    fill.style.width=b.done+'%';track.append(fill);row.dataset.few=b.days.length<3;
-    row.append(element('span',b.name),track,element('b',Math.round(b.done)+'%'),element('small',integers.format(b.days.length)+(b.days.length===1?' day':' days')));return row;
-  }));
   const sure=bands.filter(b=>b.days.length>=5),best=sure.reduce((a,b)=>!a||b.done>a.done+3?b:a,null),longest=sure.at(-1);
+  $('resultsBars').replaceChildren(...bands.map(b=>{
+    const row=reportRow(b.name,b.done/100,Math.round(b.done)+'%',integers.format(b.days.length)+(b.days.length===1?' day':' days'));
+    row.dataset.few=b.days.length<3;if(sure.length>1&&b===best)row.dataset.best=true;return row;
+  }));
   $('resultsNote').textContent=sure.length<2?'After 5 days in two of these groups, this says which length of day gets the most done.':
     best===longest?'So far your longest days also get the most done.':'Most gets done on days of '+best.name.toLowerCase()+' of productive time. Longer days did not add to it.';
 }
