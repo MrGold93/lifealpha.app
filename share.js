@@ -142,7 +142,7 @@ async function draw(shape, data, name, look = 'metal') {
       const mid = 330 * s, side = (w - mid) / 2, foot = top + 316 * s
       if (score) { text(score, W / 2, foot, (name ? 236 : 280) * s, mid, { font: serif, colour: foil }); label('90-day score', W / 2, foot + 50 * s, 22 * s, mid, light) }
       if (data.rank) { await badge(pad + side / 2, foot - 128 * s, 168 * s); label(rankName, pad + side / 2, foot + 14 * s, 21 * s, side - 8, ivory, { gap: .12 }); if (data.provisional) label('Provisional', pad + side / 2, foot + 50 * s, 16 * s, side - 8, quiet, { gap: .12 }) }
-      const c = W - pad - side / 2
+      const c = score ? W - pad - side / 2 : W / 2   // alone, it stands in the middle
       label('Level', c, foot - 108 * s, 21 * s, side - 8, light); text(String(data.level), c, foot - 24 * s, 84 * s, side, { font: serif }); text(xp, c, foot + 14 * s, 25 * s, side - 8, { gap: .04 })
     }
     label(plain ? 'lifealpha.app' : days, plain ? W / 2 : pad, shape === 'story' ? 1640 : 1276, 18, w * .56, quiet, { align: plain ? 'center' : 'left', gap: .14 }); if (!plain) label('lifealpha.app', W - pad, shape === 'story' ? 1640 : 1276, 18, w * .4, light, { align: 'right', gap: .14 })
@@ -200,11 +200,11 @@ async function draw(shape, data, name, look = 'metal') {
     label('LifeAlpha', c, cy + 80, 24, w, ink, { gap: .42, cut: true })
     if (name) text(name, c, top + 86 * s, 62 * s, w, { font: serif, ...cut })
     if (plain) { text(say(days), c, top + 200 * s, 46 * s, w, cut); text(say(run), c, top + 262 * s, 32 * s, w, cut) } else {
-      const mid = 320 * s, side = (w - mid) / 2, foot = v.y + { post: 640, story: 760 }[shape] + 304 * s, r = x + w - side / 2
+      const mid = 320 * s, side = (w - mid) / 2, foot = v.y + { post: 640, story: 760 }[shape] + 304 * s, r = score ? x + w - side / 2 : c   // alone, the level stands in the middle
       if (score) { text(score, c, foot, 230 * s, mid, { font: serif, ...cut }); label('90-day score', c, foot + 48 * s, 22 * s, mid, ink, { cut: true }) }
       if (data.rank) { await badge(x + side / 2, foot - 128 * s, 164 * s); label(rankName, x + side / 2, foot + 14 * s, 21 * s, side - 8, ink, { gap: .12, cut: true }); if (data.provisional) label('Provisional', x + side / 2, foot + 48 * s, 16 * s, side - 8, ink, { gap: .12, cut: true }) }
       label('Level', r, foot - 108 * s, 21 * s, side - 8, ink, { cut: true }); text(String(data.level), r, foot - 24 * s, 84 * s, side, { font: serif, ...cut }); text(xp, r, foot + 14 * s, 25 * s, side - 8, { gap: .04, ...cut })
-      upright(x + side, foot - 130 * s, 170 * s, shadow); upright(x + w - side, foot - 130 * s, 170 * s, shadow)
+      if (score) { upright(x + side, foot - 130 * s, 170 * s, shadow); upright(x + w - side, foot - 130 * s, 170 * s, shadow) }
     }
     if (!plain) { label(days, x, cy + ch - 46, 17, w * .56, ink, { align: 'left', gap: .14, cut: true }); label('lifealpha.app', x + w, cy + ch - 46, 17, w * .4, ink, { align: 'right', gap: .14, cut: true }) } else label('lifealpha.app', c, cy + ch - 46, 17, w, ink, { cut: true })
   }

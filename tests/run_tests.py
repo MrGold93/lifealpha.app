@@ -2425,6 +2425,7 @@ async def test_every_screen(browser):
     code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
     check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
     check("speed: the pictures of Resources wait until they are needed", "resource-pictures.js" not in loaded)
+    check("speed: the picture to share waits too", "share.js" not in loaded and "share-fonts.js" not in loaded)
     wide, nameless = [], []
     for width in (360, 768, 1024, 1440):
         await p.set_viewport_size({"width": width, "height": 900})
@@ -2599,6 +2600,8 @@ async def test_share_profile(browser):
     size = lambda: p.evaluate("(async()=>{const i=document.getElementById('sharePicture');await i.decode();return [i.naturalWidth,i.naturalHeight]})()")
     ready = lambda: p.wait_for_selector("#shareSave:enabled")
     await go_to(p, "#breakdown"); dashboard = await p.evaluate("[document.querySelector('.pg-ovr strong').textContent,document.querySelector('#pgProfile h2').textContent,document.querySelector('#pgProfile .pg-row b').textContent,document.querySelector('.pg-rank').title.replace('Provisional · ','')]")
+    await p.route("**/share.js", lambda route: route.abort()); await p.click("#pgProfile [data-act=share]"); await p.wait_for_selector("#progressDialog[open]")
+    check("share: without a connection it says so, and works once there is one", "No connection" in await p.inner_text("#progressMessage")); await p.click("#closeProgressDialog"); await p.unroute("**/share.js")
     await p.click("#pgProfile [data-act=share]"); await ready(); drawn = await p.evaluate("drawn")
     check("share: score, level, XP and rank are those of the Dashboard", all(text in drawn for text in (dashboard[0], dashboard[1].split()[-1], "LEVEL", dashboard[2], dashboard[3].upper())) and "90-DAY SCORE" in drawn, f"{dashboard} {drawn}")
     check("share: the days too", "120 DAYS LOGGED" in drawn, str(drawn))
