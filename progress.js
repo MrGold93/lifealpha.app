@@ -225,10 +225,9 @@ function levelCard(xp, count, end, rating = '') {
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
   ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
-  ${rating}
   <div class="pg-actions"><small>Click to salute · Drag to turn</small></div></div>
   ${rankBadge(end)}
-  <canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></section>`
+  <div class="pg-figure"><canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas>${rating}</div></section>`
 }
 
 // ---------- the explorer ----------

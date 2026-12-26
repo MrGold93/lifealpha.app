@@ -2434,15 +2434,14 @@ async def test_rating_in_card(browser):
     ratings = await p.evaluate("[...document.querySelectorAll('#pgProfile .pg-ovr-stats>*')].map(n=>n.textContent)"); check("rating card: the day, 7 days and best day", "7 days" in ratings[1] and "Best day" in ratings[2], str(ratings))
     await go_to(p, "#insights"); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 4 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
     await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: not in Year in review", await p.is_visible("#pgProfile") and await plate("#pgProfile") == []); await p.click("[data-tab=overview]")
-    # The canvas is wider than the character: its sides are clear.
-    fits = "(()=>{const o=document.querySelector('#pgProfile .pg-overall'),r=o.getBoundingClientRect(),c=document.querySelector('#pgExplorer').getBoundingClientRect();return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return t.getBoundingClientRect().right<=r.right})&&(r.right<=c.left+c.width*.1||r.bottom<=c.top)&&document.documentElement.scrollWidth<=innerWidth+1})()"
+    fits = "(()=>{const o=document.querySelector('#pgProfile .pg-overall'),box=n=>n.getBoundingClientRect(),r=box(o),c=box(document.querySelector('#pgExplorer')),t=box(document.querySelector('#pgProfile .pg-hero-text')),h=box(document.querySelector('#pgProfile')),k=box(document.querySelector('.pg-rank')),head=[c.left+c.width/2-c.height*.17,c.left+c.width/2+c.height*.17];return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return box(t).right<=r.right})&&r.top>=c.bottom-1&&r.bottom<=h.bottom&&r.right<=h.right&&(t.right<=r.left||t.bottom<=c.top)&&(k.left>=head[1]||k.bottom<=c.top)&&document.documentElement.scrollWidth<=innerWidth+1})()"
     bad = []
     for language in ("en", "sl", "de", "es", "fr"):
         await p.evaluate("l=>lifeLanguage.choose(l)", language); await p.wait_for_timeout(300)
         for width in (320, 390, 700, 820, 1024, 1300):
             await p.set_viewport_size({"width": width, "height": 860}); await p.wait_for_timeout(80)
             if not await p.evaluate(fits): bad.append(f"{language} {width}")
-    check("rating card: fits every screen in every language, beside or above the character", not bad, str(bad))
+    check("rating card: below the character, clear of the text and the rank, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
 async def main():
