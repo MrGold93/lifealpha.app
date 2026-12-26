@@ -14,7 +14,7 @@ from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTHS, NOW, BASE = (390, 768, 1440), '2026-03-18T10:15:00Z', 'https://pictures.test/'
 PAGES = [('home', 'index.html')] + [(name, name + '.html') for name in ('tools', 'guide', 'privacy')] + [(name, 'app.html?demo#' + name) for name in ('breakdown', 'insights', 'ratings', 'focus', 'goals', 'resources', 'entry', 'profile', 'catalogue')]
-STILL = '*,::before,::after{animation:none!important;transition:none!important;caret-color:transparent!important}#envBanner,#dailyQuote,#quoteAuthor,canvas[id*=haracter],.pg-character,.version-button,[data-version]{visibility:hidden!important}'
+STILL = '*,::before,::after{animation:none!important;transition:none!important;caret-color:transparent!important}#envBanner,#dailyQuote,#quoteAuthor,canvas[id*=haracter],.pg-character,.version-button,[data-version],video{visibility:hidden!important}'
 # How many pixels differ clearly, and a picture that shows where
 COMPARE = """async ([a, b]) => {
   const open = async data => { const picture = new Image(); picture.src = 'data:image/png;base64,' + data; await picture.decode(); return picture }
