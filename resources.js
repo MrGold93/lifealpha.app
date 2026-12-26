@@ -459,7 +459,7 @@ window.lifeAlphaResources = {
     const title = role.title.toLowerCase()
     return matchOrder.find(key => resourceFields[key].match.test(title)) ?? matchOrder.find(key => roleWords(key).some(word => title.includes(word))) ?? 'general'
   },
-  render(root, { role, goals, names, library = this.readLibrary(), save = () => {} }) {
+  render(root, { role, goals, weak = null, names, library = this.readLibrary(), save = () => {} }) {
     const key = this.fieldFor(role), mine = myList(library, key ? resourceFields[key].name : 'not set yet', save)
     const shop = query => {
       const url = new URL('/s', affiliate.amazonStore)
@@ -530,6 +530,14 @@ window.lifeAlphaResources = {
         : key === 'general' && !role.field ? 'There is no list for this role yet, so these fit any profession. You can choose the closest field in Goals.'
           : 'Matched to: ' + resourceFields[key].name))
     intro.append(words, change); root.append(intro, mine.box)
+    // One book for the area that is furthest from its goal, with how far it is.
+    if (weak && goalBooks[weak.id]) {
+      const box = el('section', '', 'card weak-area'), side = el('div'), bar = el('div', '', 'weak-bar'), fill = el('i'), mark = el('u'), most = Math.max(weak.now, weak.goal) * 1.04, hours = n => (Math.round(2 * n) / 2).toLocaleString('en-GB', { minimumFractionDigits: 1 })
+      box.id = 'weakArea'; bar.dataset.limit = !!weak.limit; fill.style.width = 100 * weak.now / most + '%'; mark.style.left = 100 * weak.goal / most + '%'; bar.append(fill, mark)
+      bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `${hours(weak.now)} h a week, ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`)
+      side.append(el('p', weak.limit ? 'Furthest over your limit' : 'Furthest from your goal', 'small'), el('h2', weak.name), bar, el('p', `${hours(weak.now)} h a week · ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`, 'small'))
+      box.append(side, book(goalBooks[weak.id])); root.append(box)
+    }
     const field = resourceFields[key ?? 'general']
     // Books for the person's time goals: one that is on the list already only gets the goal's name.
     const books = field.books.map(pick => ({ pick, goal: '' }))

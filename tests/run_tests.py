@@ -2646,13 +2646,29 @@ async def test_lucky_links(browser):
     check("luck: more habits need a clearer link", abs(one - 1.96) < .01 and 3.1 < thirty < 3.2, f"{one} {thirty}")
     check("no page errors (luck)", not errors, "; ".join(errors))
 
+
+async def test_weak_area(browser):
+    """Resources starts with the area furthest from its goal, and leaves it out when there is none or too few days."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "weak@example.com")
+    letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
+    of = lambda code: chr(65 + letters.index(code))
+    await go_to(p, "#resources"); await p.wait_for_timeout(700)
+    check("weak area: nothing is shown without days", not await p.locator("#weakArea").count())
+    day = of("3.01") * 16 + of("1.03") * 16 + of("2.01") * 6 + of("1.05") * 3 + of("1.02") * 3 + of("2.05") * 4
+    await fill_days(p, "i=>i>0&&i<40?'" + day + "':null"); await go_to(p, "#resources"); await p.wait_for_timeout(700)
+    words = await p.inner_text("#weakArea")
+    check("weak area: no sport at all comes first, with its book", "Sport" in words and "Spark" in words and "0.0 h a week" in words, words)
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
+    check("weak area: fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (weak area)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_better_medals, test_lucky_links, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_better_medals, test_lucky_links, test_weak_area, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

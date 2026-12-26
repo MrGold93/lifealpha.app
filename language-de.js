@@ -2363,4 +2363,10 @@ Habit broken => Gewohnheit durchbrochen
 # weeks with a quarter less screens and gaming than your eight weeks before => {1} {1|Woche|Wochen} mit einem Viertel weniger Bildschirm und Gaming als in deinen acht Wochen davor
 Many habits at once => Viele Gewohnheiten zugleich
 Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Wer 30 Gewohnheiten vergleicht, findet leicht eine, die nur durch Zufall hilfreich aussieht. Je mehr verglichen werden, desto deutlicher muss ein Zusammenhang deshalb sein. Aufeinanderfolgende Tage ähneln sich und zählen weniger als einzelne Tage.
+Furthest from your goal => Am weitesten von deinem Ziel entfernt
+Furthest over your limit => Am weitesten über deinem Limit
+# h a week · goal # h => {1} h pro Woche · Ziel {2} h
+# h a week · limit # h => {1} h pro Woche · Limit {2} h
+# h a week, goal # h => {1} h pro Woche, Ziel {2} h
+# h a week, limit # h => {1} h pro Woche, Limit {2} h
 `)

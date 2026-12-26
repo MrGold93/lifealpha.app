@@ -2363,4 +2363,10 @@ Habit broken => Prekinjena navada
 # weeks with a quarter less screens and gaming than your eight weeks before => {1} {1|teden|tedna|tedne|tednov} s četrtino manj zaslonov in iger kot v osmih tednih prej
 Many habits at once => Veliko navad hkrati
 Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Če primerjaš 30 navad, je lahko katera videti koristna po naključju. Zato mora biti povezava tem bolj jasna, čim več navad se primerja. Zaporedni dnevi so si podobni in štejejo manj kot ločeni dnevi.
+Furthest from your goal => Najdlje od tvojega cilja
+Furthest over your limit => Najbolj čez tvojo mejo
+# h a week · goal # h => {1} h na teden · cilj {2} h
+# h a week · limit # h => {1} h na teden · meja {2} h
+# h a week, goal # h => {1} h na teden, cilj {2} h
+# h a week, limit # h => {1} h na teden, meja {2} h
 `)
