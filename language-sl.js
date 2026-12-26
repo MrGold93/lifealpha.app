@@ -2659,4 +2659,11 @@ Kinds of day => Vrste dni
 averages of the last 365 days => povprečja zadnjih 365 dni
 Holiday => Dopust
 Mark holidays, rest, travel and sick days in the time log, and they get their own bars after # days. => Označi dopust, počitek, potovanja in bolniške dni v dnevniku časa. Po {1} dneh dobijo svoje stolpce.
+How it felt => Kako je bilo
+{}, the last twelve weeks => {1}, zadnjih dvanajst tednov
+Not answered => Brez odgovora
+no full day => brez polnega dne
+Rest => Počitek
+not answered => brez odgovora
+Family time was good in weeks of # h a day, and less good in weeks of # h. => Čas z družino je bil dober v tednih s {1} h na dan in slabši v tednih s {2} h.
 `)

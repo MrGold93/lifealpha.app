@@ -2659,4 +2659,11 @@ Kinds of day => Types de jour
 averages of the last 365 days => moyennes des 365 derniers jours
 Holiday => Vacances
 Mark holidays, rest, travel and sick days in the time log, and they get their own bars after # days. => Marque vacances, repos, voyages et jours de maladie dans le journal. Après {1} jours, ils ont leurs propres barres.
+How it felt => Ton ressenti
+{}, the last twelve weeks => {1}, les douze dernières semaines
+Not answered => Sans réponse
+no full day => aucun jour complet
+Rest => Repos
+not answered => sans réponse
+Family time was good in weeks of # h a day, and less good in weeks of # h. => Le temps en famille était bon les semaines à {1} h par jour, et moins bon les semaines à {2} h.
 `)
