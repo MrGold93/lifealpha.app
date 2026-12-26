@@ -385,7 +385,6 @@ Optional => Opcional
 Save picture => Guardar imagen
 90-day score => Media de 90 días
 Provisional rank => Rango provisional
-full day logged => día completo registrado
 # days in a row at best => Mejor racha: {1} {1|día|días}
 Log one full day to get your 90-day score. => Registra un día completo para obtener tu media de 90 días.
 Shows your character with its medals, rank, level, XP and 90-day score. Never what you did. => Muestra tu personaje con sus medallas, rango, nivel, XP y media de 90 días. Nunca lo que hiciste.
