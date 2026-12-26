@@ -2191,7 +2191,7 @@ async def test_energy(browser):
     await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#insights'"); await p.wait_for_timeout(700)
     text = await p.inner_text("#energyDetail")
     check("energy: Insights shows the averages and the days", "Morning 3.0" in text and "Evening 3.0" in text and await p.locator("#energyGraph circle").count() == 48, text)
-    check("energy: compares mornings after enough and little sleep", "4.0 (12 days). With less: 2.0 (12 days)" in text, text)
+    check("energy: compares mornings after enough and little sleep", re.search(r"or more\s+4\.0\s+12 days\s+Less than [\d.]+ h of sleep\s+2\.0\s+12 days\s+Morning energy is 2\.0 higher with enough sleep", text), text)
     await p.evaluate("location.hash='#breakdown'"); await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300); await p.click("#openCheckin")
     check("phone: the energy rows fit", await p.evaluate("document.querySelector('#checkinDialog').scrollWidth<=document.querySelector('#checkinDialog').clientWidth+1"))
     check("no page errors (energy)", not errors, "; ".join(errors))

@@ -3121,7 +3121,7 @@ function renderWeekSplit(cur,prev){
     const hours=weekParts.map(([,,codes])=>7*reportHours(days,codes()));
     return {name,hours:[...hours,Math.max(0,168-hours.reduce((sum,h)=>sum+h,0))]};
   });
-  const names=[...weekParts.map(([name,key])=>[name,key]),['Everything else','rest']],key=element('p',undefined,'week-key');
+  const names=[...weekParts.map(([name,key])=>[name,key]),['Rest of the week','rest']],key=element('p',undefined,'week-key');
   key.append(...names.map(([name,part])=>{const item=element('span',name);item.dataset.part=part;return item;}),element('small','hours a week'));
   box.replaceChildren(key,...rows.flatMap(({name,hours})=>{
     const bar=element('div',undefined,'week-bar');
