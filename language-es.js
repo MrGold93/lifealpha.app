@@ -2434,4 +2434,6 @@ I didn’t see the use => No le veía la utilidad
 I needed a break => Necesitaba un descanso
 Thank you. => Gracias.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Solo el número de segundos, el tiempo desde tu cuenta nueva hasta tu primer día completo, y el archivo y la línea de un error. Nunca tus entradas.
+A short film of the app: log a day, see the result, learn what helps the next day => Un vídeo corto de la app: registra un día, mira el resultado, aprende qué ayuda al día siguiente
+See it in 17 seconds. Filmed in the demo, without sound. => Míralo en 17 segundos. Grabado en la demo, sin sonido.
 `)
