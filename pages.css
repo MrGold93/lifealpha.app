@@ -29,3 +29,5 @@ h2{display:flex;align-items:center;gap:10px}.ico{display:inline-flex}.ico svg{wi
 .mini{display:grid;gap:10px;margin-top:14px}.mini div{display:grid;grid-template-columns:66px 1fr;gap:10px;align-items:center;font-size:13px}.mini u{height:10px;border-radius:10px;background:#e9eee5;overflow:hidden}.mini i{display:block;height:100%;border-radius:10px;background:#6fa3ea}.mini .won i{background:#2f9a62}.mini .low i{background:#d9713c}
 @media(max-width:740px){.guide{grid-template-columns:1fr}}
 .guide .card:last-child{grid-column:1/-1}@media(max-width:740px){.fields{grid-template-columns:1fr 1fr}}
+.keys b{font-weight:600}header [data-language]{margin-left:0}
+@media(max-width:740px){header nav{order:3}header [data-language]{margin-left:auto}}
