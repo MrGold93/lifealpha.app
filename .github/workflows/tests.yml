@@ -6,7 +6,30 @@ on:
   push:
   pull_request:
 
+# The tests only read the code.
+permissions:
+  contents: read
+
 jobs:
+  rules:
+    name: Access rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Test who can read and write what
+        working-directory: tests/rules
+        run: |
+          npm install --no-audit --no-fund
+          cp ../../firestore.rules .
+          npm test
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
@@ -22,3 +45,28 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run tests
         run: python tests/run_tests.py
+  pictures:
+    name: Pictures of every page, before and after
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tools
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Compare with the branch this goes into
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: python tests/compare_pictures.py "origin/$BASE_BRANCH" pictures-compared | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures-compared
+          path: pictures-compared
+          retention-days: 14

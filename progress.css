@@ -1,6 +1,6 @@
 /* Progress sections of the Dashboard, plus the weekly challenges on the Goals page. Colours follow the app's themes. */
-#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#weekDetail{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
-body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#weekDetail){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
+#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#shareDialog,#weekDetail{--pg-accent:#24664e;--pg-gold:#855a10;--pg-soft:#f6f8f5;--pg-track:#e4ebe3;--pg-fill:#2f7d59;--pg-full:#cfe8d8;--pg-full-ink:#17432f;--pg-adjacent:#d3e4f1;--pg-adjacent-ink:#1c4560;--pg-partial:#f6e3b8;--pg-partial-ink:#5b430c}
+body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkinDialog,#shareDialog,#weekDetail){--pg-accent:#a5dfbb;--pg-gold:#ffdc91;--pg-soft:var(--surface);--pg-track:#34463a;--pg-fill:#7cc79a;--pg-full:#326452;--pg-full-ink:#dcffea;--pg-adjacent:#264858;--pg-adjacent-ink:#d9f1ff;--pg-partial:#725833;--pg-partial-ink:#fff0d2}
 #progressContent{display:grid;gap:18px;margin-top:18px}
 .pg-slot small,#progressContent small,#challengeForm small{color:var(--muted);font-size:12px}
 .pg-slot .card>p,#progressContent :is(.card>p,article p),#progressDialog p{margin-top:8px;font-size:13px}
@@ -33,8 +33,9 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-hero{position:relative;isolation:isolate;overflow:hidden;min-height:250px;padding:26px 30px;border-radius:var(--radius);background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
 :is(.pg-slot,#progressContent) .pg-hero small,.pg-hero p{color:#d6e8df}
 .pg-hero h2{margin:5px 0 12px;font:400 36px Georgia,serif}.pg-hero p{font-size:13px}
-.pg-rank{position:absolute;z-index:2;top:20px;right:22px;width:112px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 8px #0007)}.pg-rank:hover{transform:scale(1.05)}.rank-badge{display:block;width:100%;height:auto}
+.pg-rank{position:absolute;z-index:2;top:38px;right:38px;width:96px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 8px #0007)}.pg-rank:hover{transform:scale(1.05)}.rank-badge{display:block;width:100%;height:auto}
 .pg-ranks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}.pg-ranks>div{padding:4px;border-radius:8px}.pg-ranks .current{outline:3px solid var(--pg-fill)}
+.pg-share{min-height:36px;padding:6px 16px;border:1px solid #ffffff59;border-radius:9px;background:#ffffff1f;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.pg-share:hover{background:#ffffff38}
 .pg-hero-text{width:55%}.pg-hero .pg-actions{margin-top:12px}
 .pg-hero .pg-bar{background:#0b1c1880}.pg-hero .pg-bar i{background:#ffdc91}
 /* Recent XP in lighter shades. Each recent part stays wide enough to see at high levels. */
@@ -48,14 +49,27 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 .pg-tag{color:#ffdc91;font-size:12px;font-weight:650}
 .pg-link{padding:0;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .pg-art,.pg-art::before,.pg-art::after{position:absolute;inset:0;z-index:-1;content:""}
-.pg-art{background:radial-gradient(circle at 81% 46%,#ffdf9e 0 42px,#ffe0a32b 43px,transparent 125px);mask-image:linear-gradient(to right,transparent 35%,#000 68%)}
+.pg-art{mask-image:linear-gradient(to right,transparent 35%,#000 68%)}
 .pg-art::before{background:#327165;clip-path:polygon(25% 100%,61% 40%,66% 55%,71% 21%,79% 63%,88% 40%,92% 48%,100% 12%,100% 100%)}
 .pg-art::after{background:linear-gradient(140deg,#318573,#0e302b);clip-path:polygon(36% 100%,60% 48%,68% 69%,75% 47%,83% 75%,93% 36%,100% 58%,100% 100%)}
-#pgExplorer,#summaryCharacter canvas{position:absolute;right:3%;bottom:0;height:100%;max-width:45%;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
+/* The character, and below it the plate with the daily rating. */
+.pg-figure{position:absolute;right:3%;top:0;bottom:0;width:40%;display:flex;flex-direction:column;container-type:inline-size}
+.pg-hero:has(.pg-overall){display:flex;align-items:center;min-height:460px}.pg-hero .pg-figure{top:20px;bottom:20px;right:20px;gap:10px}
+/* The character in the frame of the picture to share: dark, in the metal of the 90-day score. The metals are those of share.js. */
+.portrait{--shade:#27302c;--metal:#5f6f67;--light:#a3b3ab;--shine:#eef4f1;position:relative;flex:1;min-height:0;display:flex;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--metal) 46%,#070809),color-mix(in srgb,var(--shade) 55%,#070809) 38%,#070809 82%);box-shadow:0 10px 26px #0006}
+.portrait.gold{--shade:#4a3209;--metal:#a87a22;--light:#e3bd5b;--shine:#fff2c2}.portrait.silver{--shade:#3b4249;--metal:#8b96a0;--light:#cdd5da;--shine:#fff}.portrait.bronze{--shade:#42210f;--metal:#9a5a34;--light:#d99a6c;--shine:#ffe2ca}
+.portrait::after{content:"";position:absolute;inset:8px;padding:1px;border-radius:8px;background:linear-gradient(135deg,var(--shine),var(--metal) 22%,var(--light) 45%,var(--shine) 55%,var(--metal) 76%,var(--light));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.dial{position:absolute;inset:12px 9px 9px;width:calc(100% - 18px);height:calc(100% - 21px);fill:none;stroke:var(--light);stroke-width:1.5;mask-image:linear-gradient(#000 58%,transparent 72%)}.dial g{opacity:.16}.dial path{stroke:var(--shine);stroke-width:2.6}.dial .off{stroke:var(--metal);opacity:.55}
+.portrait canvas{position:relative;margin:12px 9px 9px;width:calc(100% - 18px)!important;filter:drop-shadow(0 0 1px var(--light)) drop-shadow(0 0 12px var(--metal))!important;mask-image:linear-gradient(#000 80%,transparent)}
+/* In a narrow card the rank is above the character and not beside it. */
+.pg-slot[data-part=level],#progressContent,#summaryCharacter{container-type:inline-size}
+@media(min-width:621px){@container(max-width:860px){.pg-rank{top:20px;right:20px}.pg-hero{min-height:360px}.pg-hero:has(.pg-overall){min-height:480px}.pg-hero .pg-figure{top:92px;width:44%}.pg-hero:has(.pg-overall) .pg-hero-text{width:51%}}}
+#pgExplorer,#summaryCharacter canvas{flex:1;width:100%;min-height:0;object-fit:contain;object-position:bottom;cursor:grab;touch-action:pan-y;filter:drop-shadow(3px 7px 10px #0e292877)}
 
 /* Streaks: one line each */
 .pg-streak{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 118px;gap:4px 20px;align-items:center;padding:9px 0}.pg-streak+.pg-streak{border-top:1px solid var(--line)}#pgStreaks h2{margin-bottom:6px}
 .pg-streak-days{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px}.pg-streak-days i{height:14px;border-radius:2px;background:var(--pg-track)}.pg-streak-days .on{background:var(--pg-fill)}
+@media(min-width:861px){html:not([lang=en]) .pg-streak{grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 146px}}
 .pg-streak-count{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap}.pg-streak-count strong{font-size:18px}.pg-streak-count strong span{font-size:12px;font-weight:400}
 #streaks[data-width=half] .pg-streak{grid-template-columns:minmax(0,1fr) auto}#streaks[data-width=half] .pg-streak-days{grid-row:2;grid-column:1/-1}
 .streak-choice button{width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:18px;cursor:pointer}.streak-choice button:hover{background:var(--line);color:var(--ink)}
@@ -105,22 +119,26 @@ body[data-theme=dark] :is(#dashboardView,#progressDialog,#challengeForm,#checkin
 @media(max-width:860px){.pg-streak{grid-template-columns:minmax(0,1fr) auto}.pg-streak-days{grid-row:2;grid-column:1/-1}.pg-streak-days i{height:10px}.pg-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
   .pg-rank{top:42px;right:18px;width:82px}.pg-hero{padding:18px 18px 0}.pg-hero-text{width:100%}.pg-art{opacity:.35}
-  #pgExplorer,#summaryCharacter canvas{position:relative;right:auto;display:block;height:200px;max-width:100%;margin:8px auto 0}
+  .pg-hero:has(.pg-overall){display:block}.pg-hero{padding-bottom:18px}.pg-hero .pg-figure{position:relative;inset:auto;width:100%;margin-top:14px}
+  #pgExplorer,#summaryCharacter canvas{flex:none;height:260px}
   .pg-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
   #pgWeekly :is(th,td){padding:8px 4px;font-size:12px;white-space:normal}
 }
 
 #dashboardSections{margin-top:18px}
 
-/* Overall score below the Goal balance graph */
+/* The daily rating, on a plate in the card with the character */
 .pg-overall{display:flex;align-items:center;gap:18px;width:min(100%,370px);margin:10px auto 0;padding:14px 20px;border-radius:16px;color:#20262b;background:linear-gradient(135deg,#dfe5e9,#b3bec6 55%,#e8edf0);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 10px #0002}
 .pg-overall.gold{background:linear-gradient(135deg,#f6e3a1,#d4a93c 55%,#f9ebb8);color:#33270a}
 .pg-overall.bronze{background:linear-gradient(135deg,#edc9a8,#bd8155 55%,#f2d6bd);color:#321c0c}
-.pg-overall small,#pgRadar .pg-overall small{display:block;color:inherit;opacity:.85}
+.pg-overall small,#pgRadar .pg-overall small,:is(.pg-slot,#progressContent,#summaryCharacter) .pg-hero .pg-overall small{display:block;color:inherit;opacity:.85}
 .pg-ovr{text-align:center;padding-right:18px;border-right:1px solid currentColor}
 .pg-ovr strong{display:block;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .pg-ovr small{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .pg-ovr-stats{display:flex;gap:18px;margin-top:8px}.pg-ovr-stats strong{font-size:19px}
+.pg-hero .pg-overall{flex:none;width:fit-content;max-width:100%;margin:0 auto}
+@container(max-width:350px){.pg-hero .pg-overall{gap:12px;padding:12px 14px}.pg-hero .pg-ovr{padding-right:12px}.pg-hero .pg-ovr strong{font-size:40px}.pg-hero .pg-ovr small{letter-spacing:.03em}.pg-hero .pg-ovr-stats{gap:12px}}
+@container(max-width:290px){.pg-hero .pg-overall{gap:9px;padding:12px 10px}.pg-hero .pg-ovr{padding-right:9px}.pg-hero .pg-ovr strong{font-size:34px}.pg-hero .pg-ovr-stats{gap:9px}}
 #starRows .pg-row{flex-wrap:nowrap;padding:9px 0;margin:0}#starRows .pg-row+.pg-row{border-top:1px solid var(--line)}#starRows .pg-row>div:first-child{flex:1;min-width:0}#starRows .pg-actions{flex:none}#starRows small{display:block}#starRows .pg-actions label{display:flex;align-items:center;gap:8px}#starRows input{width:72px;padding:6px 8px}#starRows .pg-actions label{white-space:nowrap}#starForm .buttons{margin-top:14px}
 .opens-page{touch-action:manipulation}   /* a double tap opens the page instead of zooming */
 .pg-open{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -153,9 +171,30 @@ body[data-theme=dark] #checkinDialog .pg-ring strong{background:var(--surface)}
 }
 @media(prefers-reduced-motion:reduce){.checkin-head .pg-ring{animation:none}}
 .card-found{animation:card-found 1.8s ease-out}@keyframes card-found{0%,45%{box-shadow:0 0 0 3px #4f9b78}}
-.week-numbers .table-scroll{margin-top:14px}.week-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}.week-words dt{color:var(--muted);font-weight:650}.week-words dd{margin:0}
+.week-numbers .table-scroll{margin-top:14px}.week-pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 34px;margin-top:14px}.week-pictures h3{margin:0 0 8px;font-size:14px}.week-pictures .results-bars>div{grid-template-columns:minmax(80px,110px) minmax(0,1fr) 40px 76px}.week-pictures .met i{background:#2f9a62}.week-pictures .results-bars div:not(.met)>span>i{background:#8fa79a}
+.day-columns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.day-columns b{font-weight:500}.day-columns span{display:flex;align-items:end;height:84px;border-bottom:1px solid var(--line)}.day-columns i{display:block;width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,#479979 45%,var(--card))}.day-columns .best i{background:#479979}.day-columns .best b{font-weight:700}.day-columns small{color:var(--muted)}
 form.checkin-step{align-items:flex-start;cursor:default}form.checkin-step>i{margin-top:2px}
 .checkin-values{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:8px}.checkin-values label{flex:1;min-width:84px;color:var(--muted);font-size:12px;font-weight:600}
 .checkin-values input{display:block;width:100%;height:38px;margin-top:3px;padding:0 10px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}.checkin-values .btn{height:38px}
 /* Data quality of the graph in Goals */
 .pg-quality{padding:4px 10px;border:1px solid var(--line);border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}.pg-quality::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3c8c5a}.pg-quality.low::before{background:#d59a2b}
+/* The goals of a week with their time budget */
+#starRows .pg-row:has(.goal-line){display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,1.3fr) 178px;gap:4px 20px;align-items:center}
+.goal-line{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:13px}.goal-line em{font-style:normal;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}.goal-line>span{position:relative;height:10px;border-radius:10px;background:var(--line)}
+.goal-line i{display:block;height:100%;border-radius:10px;background:#7fb79a;transition:width .2s}.goal-line u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}.goal-line[data-state=met] i{background:#2f9a62}.goal-line[data-state=ok] i{background:#8fa79a}.goal-line[data-state=over] i{background:#d9713c}
+.goal-week{display:flex;gap:2px;height:22px;margin:14px 0 10px;border-radius:8px;overflow:hidden}.goal-week div{background:var(--part)}.goal-week .rest{background:var(--line)}
+.goal-parts{display:flex;flex-wrap:wrap;gap:5px 18px;margin-bottom:16px;font-size:13px}.goal-parts span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--part)}
+.goal-rates{display:grid;grid-template-columns:auto minmax(80px,1fr) auto;gap:6px 14px;align-items:center;margin-bottom:12px;font-size:13px}.goal-rates strong{grid-column:1/-1}.goal-rates i{height:12px;border-radius:12px;background:var(--line);overflow:hidden}.goal-rates u{display:block;height:100%;border-radius:12px;background:#2f9a62;transition:width .2s}.goal-rates i:last-of-type u{background:#8fa79a}.goal-over{margin:0 0 12px;color:#b4512a;font-weight:650}body[data-theme=dark] .goal-over{color:#f0a07c}
+@media(max-width:740px){#starRows .pg-row:has(.goal-line){grid-template-columns:minmax(0,1fr) auto}.goal-line{grid-column:1/-1;grid-row:2}}
+/* Early warnings */
+#outlookState{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-left:6px;padding:0 6px;border-radius:12px;color:#fff;background:#2f9a62;font-size:13px;vertical-align:middle}#outlookState.warns{background:#c0602c}
+.warnings{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;align-items:start}.warnings li{padding:14px 16px;border:1px solid var(--line);border-radius:14px}.warnings li.warns{order:-1;border:2px solid #c0602c}
+.warnings li>div:first-child{display:flex;align-items:center;gap:8px;font-size:13px}.warnings li>div:first-child svg{width:20px;flex:none;fill:none;stroke:#2f9a62;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.warnings .warns>div:first-child svg{stroke:#c0602c}.warnings strong{margin-left:auto;font-size:22px;letter-spacing:-.02em}
+.warnings li>svg{display:block;width:100%;height:auto;margin:8px 0 6px}.warnings li>svg rect{fill:#2f9a62;opacity:.16}.warnings .usual{stroke:var(--muted);stroke-dasharray:4 4}.warnings .drop{fill:#d9713c;opacity:.2}.warnings .low,.warnings .span{fill:none;stroke:#d9713c;stroke-width:2;stroke-linecap:round}.warnings polyline{fill:none;stroke:#2f9a62;stroke-width:2;stroke-linejoin:round}.warnings circle{fill:#2f9a62;stroke:var(--card);stroke-width:1.5}.warnings .warns polyline{stroke:#c0602c}.warnings .warns circle{fill:#c0602c}
+.warnings small{color:var(--muted);font-size:12px}.warnings small i{margin-right:8px;font-style:normal;font-weight:700}.warnings [data-change=good] i{color:#23784b}.warnings [data-change=bad] i{color:#b4512a}body[data-theme=dark] .warnings [data-change=good] i{color:#7fd3a0}body[data-theme=dark] .warnings [data-change=bad] i{color:#f0a07c}
+.warnings li>b{display:block;margin-top:10px;font-size:14px}.warnings p{margin:2px 0 8px;font-size:13px}.record{display:flex;align-items:center;gap:8px;font-size:12px}.record i{display:flex;gap:3px;margin-left:auto}.record u{width:9px;height:9px;border-radius:50%;background:var(--line)}.record .hit{background:#c0602c}
+
+/* The picture to share, seen before it goes anywhere. */
+#shareDialog .small{margin:8px 0 0}#shareDialog h2{margin:0 0 12px}.share-stage{display:grid;place-items:center;height:min(46vh,400px);padding:10px;border-radius:12px;background:#0b1c18}.share-stage img{max-width:100%;max-height:100%;min-height:0;border-radius:8px}
+.share-shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.share-shapes [aria-pressed=true]{outline:2px solid var(--pg-fill);outline-offset:-1px;font-weight:700}
+.share-name{display:grid;gap:4px;margin-bottom:8px;font-weight:600}.share-name input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}

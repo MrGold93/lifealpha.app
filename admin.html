@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/ https://docs.google.com/spreadsheets/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://*.googleusercontent.com; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="own-window.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin · LifeAlpha</title>
 <meta name="robots" content="noindex">
@@ -36,6 +38,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .ladder{margin-top:18px}#ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:12px}#ladder>div{text-align:center;font-size:12px;color:var(--muted)}#ladder b{display:block;color:var(--ink);font-size:13px}.rank-badge{display:block;width:100%;height:auto}td .rank-badge{width:62px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}.filters select{padding:8px 10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);font:inherit}.review{padding:10px 0;border-top:1px solid #e7ece6}.review p{white-space:pre-wrap;overflow-wrap:anywhere}
 #setupNow{margin-top:6px;color:var(--muted)}#setupSections{columns:2;gap:24px;margin:10px 0 0;padding-left:22px}#setupPaste textarea{display:block;width:100%;margin:10px 0;padding:10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);color:var(--ink);font:12px/1.4 ui-monospace,monospace;resize:vertical}#setupPaste button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.use-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:8px 0;border-top:1px solid #e7ece6;font-size:14px;overflow-wrap:anywhere}.use-row u{grid-column:1/-1;height:7px;border-radius:7px;background:#e7ece6;overflow:hidden}.use-row i{display:block;height:100%;background:#2f7d59}#useTab .pair{margin-top:18px}
 [hidden]{display:none!important}
 @media(max-width:760px){#ladder{grid-template-columns:repeat(3,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1fr)}.reasons ul{columns:1}}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -46,6 +49,7 @@ dialog{padding:0;border:1px solid var(--line);border-radius:16px;max-width:calc(
 dialog h2{font-size:20px;letter-spacing:-.025em}dialog h3,dialog p{margin:0}dialog .small{color:var(--muted);font-size:12px}
 dialog .btn{min-height:34px;padding:6px 11px;border-color:var(--line);border-radius:8px;color:var(--ink);font-size:13px}dialog .btn.primary{background:#215c46;border-color:#215c46;color:#fff}dialog .btn:hover{background:#eef4ea}dialog .btn.primary:hover{background:#164332}
 body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;background:#25332b}body[data-theme=dark] dialog .btn:not(.primary):hover{background:#304b3d}
+.mail{padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-align:left;cursor:pointer;min-height:0}.mail:hover{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="celebrations.css">
 </head>
@@ -56,7 +60,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 </div></header>
 <main>
   <h1>Admin</h1>
-  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="use">Use</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
   <div id="state" class="state">Loading…</div>
   <div id="content" hidden>
     <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
@@ -69,14 +73,14 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
     <div class="card">
       <div class="tools"><h2>Users</h2><input type="search" id="search" placeholder="Search name or email" aria-label="Search users"></div>
       <div class="scroll"><table>
-        <thead><tr><th>User</th><th>Sign-in</th><th>Joined</th><th>Last active</th><th>Rank</th><th class="num">Fully logged days</th><th>Data through</th></tr></thead>
+        <thead><tr><th>User</th><th>Sign-in</th><th>Joined</th><th>Last active</th><th>Rank</th><th class="num">Fully logged days</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <p class="note">Counts come from each user's own app when they use it. Time entries stay private to each account.</p>
     </div>
   </div>
   <form id="requirementsForm" hidden>
-    <section class="card overall"><h2>Overall rating colours</h2><p>The card below Goals on the Dashboard takes its colour from the overall rating, the 90-day average. Ratings run from 0 to 200.</p>
+    <section class="card overall"><h2>Overall rating colours</h2><p>The daily rating in the character card on the Dashboard takes its colour from the overall rating, the 90-day average. Ratings run from 0 to 200.</p>
       <div class="colours"><div class="bronze"><b>Bronze</b><span>below <output id="bronzeBelow"></output></span></div>
       <div class="silver"><b>Silver</b><label>from <input required type="number" id="overall-0" min="1" max="199" step="1"></label></div>
       <div class="gold"><b>Gold</b><label>from <input required type="number" id="overall-1" min="2" max="200" step="1"></label></div></div></section>
@@ -100,6 +104,13 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
     <div class="card save"><button type="submit" id="setupSave" disabled>Use my setup for new users</button><button type="button" id="setupCopy" disabled>Copy my setup</button><span id="setupFeedback" role="status"></span></div>
     <form class="card" id="setupPaste" style="margin-top:18px"><h2>Paste a setup</h2><p class="note">Copied from another LifeAlpha site, such as the live one. It changes the look and settings of your account here, and new users here get it too. Logged days stay as they are.</p>
       <textarea id="setupText" rows="4" required aria-label="Copied setup"></textarea><button type="submit">Use this setup here</button></form>
+  </section>
+  <section id="useTab" hidden>
+    <p class="sub">Do people start, and do they stay? Counted from the accounts. Logging time and errors come only from people who switched that on in Profile.</p>
+    <div class="pair"><section class="card"><h2>From account to habit</h2><div id="useFunnel"></div></section><section class="card"><h2>Logging</h2><div id="useTime"></div></section></div>
+    <div class="pair"><section class="card"><h2>Has it helped to decide differently?</h2><div id="useHelped"></div></section><section class="card"><h2>What makes logging hard</h2><div id="useHard"></div></section></div>
+    <div class="pair"><section class="card"><h2>What it would be worth a month</h2><div id="useWorth"></div></section><section class="card"><h2>Why people were away</h2><div id="useAway"></div></section></div>
+    <div class="pair"><section class="card"><h2>In their words</h2><div id="useTexts"></div></section><section class="card"><h2>Errors</h2><div id="useErrors"></div></section></div>
   </section>
   <section id="resourcesTab" hidden>
     <p class="sub" id="libraryNote">Loading…</p>
@@ -131,6 +142,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 <script src="versions.js"></script>
 <script src="celebrations.js"></script>
 <script src="rules.js"></script>
+<script src="help-improve.js"></script>
 <script src="ranks.js"></script>
 <script src="resource-library.js"></script>
 <script src="resources.js"></script>
@@ -178,7 +190,7 @@ async function setUpRequirements(uid) {
   $('badgeRules').innerHTML = badgeRules().map(([name, , description, , weekly], i) => {
     const hours = description.startsWith('hours');
     const max = weekly ? (hours ? (weekly === 'average' ? 24 : 168) : 7) : undefined;
-    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : 'Days', 1, max)}</div></div>`;
+    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : description.startsWith('weeks') ? 'Weeks' : 'Days', 1, max)}</div></div>`;
   }).join('');
   $('reasons').innerHTML = REASONS.map(([name, detail]) => `<li><b>${name}.</b> ${detail}</li>`).join('');
   const fill = rules => { for (const key of ['xp', 'days', 'badges', 'overall']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); showBronze(); };
@@ -264,7 +276,7 @@ async function setUpStart(uid) {
   const names = { level: 'Level', streaks: 'Streaks', goalBalance: 'Goals', challenges: 'Weekly challenges', weekReview: 'Week over week', dailyRatingsCard: 'Daily ratings chart',
     disciplineCard: 'Daily discipline chart', ratingTrendCard: 'Daily ratings trend', weekdayRatings: 'Average rating by weekday' };
   const show = setup => {
-    $('setupNow').textContent = setup ? `${{ original: 'Light', slate: 'Slate', warm: 'Warm', dark: 'Dark' }[setup.layout.theme] ?? 'Light'} theme, and this Dashboard:` : 'The usual LifeAlpha setup. Nothing of yours is used yet.';
+    $('setupNow').textContent = setup ? `${{ original: 'Light', slate: 'Slate', warm: 'Warm', dark: 'Dark' }[setup.layout.theme] ?? 'Light'} theme, and this Dashboard:` : 'The built-in setup, a copy of your live Dashboard of 26 December 2026.';
     $('setupSections').replaceChildren(...(setup?.layout.sections ?? []).filter(s => Object.hasOwn(names, s?.id) && s.show !== false).map(s => { const li = document.createElement('li'); li.textContent = names[s.id]; return li; }));
   };
   let text = '';   // ready before the tap, because phones copy only right after one
@@ -408,12 +420,13 @@ else {
     $('logout').onclick = async () => { await be.signOut(); location.assign('./'); };
     let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
     const showTab = () => {
-      const tab = ['requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
+      const tab = ['use', 'requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
       for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
       $('requirementsForm').hidden = tab !== 'requirements';
       $('ranksForm').hidden = tab !== 'ranks';
       $('resourcesTab').hidden = tab !== 'resources';
       $('setupTab').hidden = tab !== 'setup';
+      $('useTab').hidden = tab !== 'use';
       $('celebrationsTab').hidden = tab !== 'celebrations';
       $('content').hidden = tab !== 'accounts' || !!accounts;
       $('state').hidden = tab !== 'accounts' || !accounts;
@@ -429,25 +442,28 @@ else {
     try {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
       showLibrary(users);
+      window.lifeHelp.showAdmin(users);
       const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       const ago = days => Date.now() - days * 86400000;
       $('tUsers').textContent = users.length;
       $('tActive').textContent = users.filter(u => u.lastActive && Date.parse(u.lastActive) > ago(7)).length;
       $('tNew').textContent = users.filter(u => u.createdAt && Date.parse(u.createdAt) > ago(30)).length;
       $('tDays').textContent = users.reduce((n, u) => n + (u.stats?.fullDays || 0), 0).toLocaleString();
+      // Addresses are covered until they are needed, so that nobody reads them over a shoulder or in a screenshot.
+      const hidden = email => (email || '').replace(/^(.)[^@]*(@.*)$/, '$1•••$2');
       const render = () => {
         const q = $('search').value.trim().toLowerCase();
         $('rows').replaceChildren(...users.filter(u => !q || `${u.name} ${u.email}`.toLowerCase().includes(q)).map(u => {
           const tr = document.createElement('tr');
           const who = document.createElement('td'), box = document.createElement('div'), av = document.createElement('span'), text = document.createElement('div');
           box.className = 'who'; av.className = 'av';
-          if (u.photo) av.style.backgroundImage = `url("${u.photo}")`; else av.textContent = (u.name || u.email || '?')[0].toUpperCase();
-          const name = document.createElement('strong'); name.textContent = u.name || (u.email || '').split('@')[0];
+          av.textContent = (u.name || u.email || '?')[0].toUpperCase();
+          const name = document.createElement('strong'); name.textContent = u.name || hidden(u.email);
           if (isAdminEmail(u.email)) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'Admin'; name.append(t); }
-          const mail = document.createElement('div'); mail.textContent = u.email || ''; mail.style.cssText = 'color:var(--muted);font-size:12px';
+          const mail = document.createElement('button'); mail.type = 'button'; mail.className = 'mail'; mail.textContent = hidden(u.email); mail.title = 'Show the address'; mail.onclick = () => { mail.textContent = u.email || ''; };
           text.append(name, mail); box.append(av, text); who.append(box);
           tr.append(who);
-          for (const [value, cls] of [[u.provider || '—'], [fmt(u.createdAt)], [fmt(u.lastActive)], [(u.stats?.fullDays ?? 0).toLocaleString(), 'num'], [u.stats?.through || '—']]) {
+          for (const [value, cls] of [[u.provider || '—'], [fmt(u.createdAt)], [fmt(u.lastActive)], [(u.stats?.fullDays ?? 0).toLocaleString(), 'num']]) {
             const td = document.createElement('td'); td.textContent = value; if (cls) td.className = cls; tr.append(td);
           }
           const rank = document.createElement('td'); rank.innerHTML = window.lifeRanks.badge(rankOf(u)); tr.children[4].before(rank);

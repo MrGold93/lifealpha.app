@@ -1,7 +1,7 @@
 // The demo: the real app with a made-up person's log, opened with app.html?demo. No account, no server, and nothing is kept.
 const DAYS = 300
 // Letters of the default activities, in the order app.html lists them.
-const [MINDSET, LEARNING, WORK, SPORT, READING, CREATION, FAMILY, LOVE, NATURE, GAMING, SCREEN, SOCIAL, MUSIC, SLEEP, MEALS, ERRANDS, DRIVING, PREPARATION] = 'ABCDEFGHIJKLMNOPQR'
+const [MINDSET, LEARNING, WORK, SPORT, READING, CREATION, FAMILY, LOVE, , GAMING, SCREEN, SOCIAL, MUSIC, SLEEP, MEALS, ERRANDS, DRIVING, PREPARATION] = 'ABCDEFGHIJKLMNOPQR'
 const user = { uid: 'demo', email: 'Demo', name: 'Demo', photo: '', provider: 'None, this is the demo', verified: false, created: '' }
 
 // The same numbers on every visit, so that the demo always tells the same story.
@@ -20,7 +20,7 @@ function makeDay(random, weekend, form) {
   add(MEALS, 1)
   if (weekend) {
     add(ERRANDS, between(1, 3)); add(FAMILY, between(3, 6)); add(MEALS, 2)
-    if (chance(.6)) add(NATURE, between(2, 4))
+    if (chance(.6)) add(SPORT, between(2, 4))   // a walk or a hike
     if (chance(.4)) add(CREATION, between(2, 4))
     add(FAMILY, between(1, 3))
   } else {
@@ -51,13 +51,27 @@ export function exampleState(now = new Date()) {
     const day = today - DAYS + i, form = i / DAYS, weekend = [0, 6].includes(new Date(day * 86400000).getUTCDay())
     slots[day] = makeDay(random, weekend, form)
     const points = () => Math.round((45 + 40 * form + 30 * (random() - .5)) / 5) * 5
-    focusEdits[day] = [points(), null, points()]
+    // A day carries on into the next: sport gives a fresher one with more learning, gaming a slower morning.
+    const before = slots[day - 1] ?? '', fresh = before.includes(SPORT)
+    if (fresh) slots[day] = slots[day].replace(SCREEN.repeat(3), SCREEN + LEARNING + LEARNING)
+    focusEdits[day] = [Math.max(0, points() + (fresh ? 10 : 0) - (before.includes(GAMING) ? 15 : 0)), null, points()]
   }
   const passed = now.getHours() * 2 + Math.floor(now.getMinutes() / 30)
   slots[today] = slots[today].slice(0, passed) + '-'.repeat(48 - passed)
   focusEdits[today][2] = null
   if (!passed) delete slots[today]
-  return JSON.stringify({ slots, focusEdits, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  // One finished experiment and one that is running.
+  const experiments = [{ id: 'a', name: 'No screens after 22:00', start: today - 70, days: 28, measure: 'screens' }, { id: 'b', name: 'Sport in the morning', start: today - 9, days: 14, measure: 'productive' }]
+  // Energy follows the sleep of the night before.
+  // How much got done: best on days of a middle length.
+  const results = {}
+  for (let back = 60; back > 0; back--) { const hours = [...slots[today - back] ?? ''].filter(slot => slot === WORK).length / 2; results[today - back] = Math.max(0, Math.min(4, Math.round(3.3 - Math.abs(hours - 6) * .35 + (random() - .5) * 1.8))) }
+  const energy = {}
+  for (let back = 60; back >= 0; back--) {
+    const night = [...slots[today - back] ?? ''].filter(slot => slot === SLEEP).length / 2, level = n => Math.max(1, Math.min(5, Math.round(n)))
+    energy[today - back] = [level(3.5 + (night - 7.5) * .9 + (random() - .5) * 1.6), back ? level(2.9 + (random() - .5) * 2.4) : null]
+  }
+  return JSON.stringify({ slots, focusEdits, experiments, results, energy, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {

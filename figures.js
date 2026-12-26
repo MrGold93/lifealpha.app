@@ -116,7 +116,7 @@ function portraitRenderer(){
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
   }}
 }
-// look: { uniform, sex, tone, hair }, read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
+// look: { uniform, sex, tone, hair, scale }, scale only for a picture of its own size. All are read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
 // Returns a function that draws the character again after look changes.
 function mountCharacter(canvas,look,pins,arriving){
   const ctx=canvas.getContext('2d')
@@ -125,7 +125,7 @@ function mountCharacter(canvas,look,pins,arriving){
   // Project a lit mesh of elliptical cross sections. Each limb has its own local axis.
   function draw(pose){
     // Match the canvas to the pixels it covers on this screen.
-    const scale=Math.min(4,Math.max(1,(canvas.clientHeight||290)/580*(window.devicePixelRatio||1)*1.5))
+    const scale=look.scale??Math.min(4,Math.max(1,(canvas.clientHeight||290)/580*(window.devicePixelRatio||1)*1.5))
     if(canvas.width!==Math.round(720*scale)){
       canvas.width=Math.round(720*scale)
       canvas.height=Math.round(580*scale)
@@ -380,14 +380,23 @@ function starGraph(axes) {
   const polygon = r => axes.map((_, i) => point(i, r).join(',')).join(' ')
   const scores = axes.map(([, n, t]) => t ? n / t : 0)
   const tip = i => axes[i][0] + ' · ' + (axes[i][2] ? Math.round(scores[i] * 100) + '% · ' : 'No data · ') + axes[i][3]   // shown when pointing at the graph
-  return `<svg viewBox="0 0 420 350" role="img" aria-label="Progress toward each goal: ${escapeText(axes.map((_, i) => tip(i)).join('; '))}">
+  return `<svg viewBox="0 0 420 350" overflow="visible" role="img" aria-label="Progress toward each goal: ${escapeText(axes.map((_, i) => tip(i)).join('; '))}">
   ${[30, 60, 90, 120].map(r => `<polygon points="${polygon(r)}" class="pg-web"/>`).join('')}
   ${axes.map(([name], i) => {
-    const [x, y] = point(i, 146)
-    return `<polyline points="210,175 ${point(i, 120)}" class="pg-web"/><text x="${x}" y="${y + 4}" text-anchor="middle">${escapeText(name.length > 16 ? name.slice(0, 14) + '…' : name)}<title>${escapeText(tip(i))}</title></text>`
+    const side = Math.sin(i * 2 * Math.PI / axes.length), beside = Math.abs(side) > .3   // beside the graph a long name grows outwards
+    const [x, y] = point(i, beside ? 130 : 146)
+    return `<polyline points="210,175 ${point(i, 120)}" class="pg-web"/><text x="${x}" y="${y + 4}" text-anchor="${!beside ? 'middle' : side > 0 ? 'start' : 'end'}">${escapeText(name.length > 16 ? name.slice(0, 14) + '…' : name)}<title>${escapeText(tip(i))}</title></text>`
   }).join('')}
   <polygon points="${scores.map((s, i) => point(i, s * 120).join(',')).join(' ')}" class="pg-shape"/>
   ${scores.map((s, i) => { const [x, y] = point(i, s * 120); return `<circle cx="${x}" cy="${y}" r="4"><title>${escapeText(tip(i))}</title></circle>` }).join('')}</svg>`
 }
-return { uniforms, characters, tones, hairstyles, hairOf, mountCharacter, starGraph }
+// The frame of the character, as on the picture to share (share.js): the dial of a watch, whose bezel fills up on the way to the
+// next level. In the coordinates of the character's canvas, so that both stay together in every size. The colours are in the CSS.
+function dial(progress) {
+  const x = 360, y = 252, r = 235, at = (a, d) => (x + Math.sin(a) * d).toFixed(1) + ' ' + (y - Math.cos(a) * d).toFixed(1), marks = { on: '', off: '' }
+  for (let i = 0; i < 120; i++) marks[i / 120 <= progress ? 'on' : 'off'] += 'M' + at(i * Math.PI / 60, r - (i % 10 ? 7 : 12)) + 'L' + at(i * Math.PI / 60, r)
+  const rings = Array.from({ length: 24 }, (_, i) => { const [cx, cy] = at(i * Math.PI / 12, 108).split(' '); return `<circle cx="${cx}" cy="${cy}" r="109"/>` }).join('')
+  return `<svg class="dial" viewBox="0 0 720 580" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g>${rings}</g><circle cx="${x}" cy="${y}" r="217"/><path class="off" d="${marks.off}"/><path d="${marks.on}"/></svg>`
+}
+return { uniforms, characters, tones, hairstyles, hairOf, mountCharacter, starGraph, dial }
 })()

@@ -4,7 +4,7 @@ window.lifeCelebrations = (() => {
 'use strict'
 document.currentScript.insertAdjacentHTML('beforebegin', `<dialog id="loggingReward" class="logging-reward" aria-labelledby="loggingRewardTitle" aria-describedby="loggingRewardDetails">
   <div class="day-stage" id="dayStage" aria-hidden="true"></div>
-  <div class="dialog-inner"><p class="day-date" id="loggingRewardDetails"></p><h2 id="loggingRewardTitle"></h2>
+  <div class="dialog-inner"><p class="day-date" id="loggingRewardDetails"></p><h2 id="loggingRewardTitle"></h2><p id="loggingRewardFirst" hidden></p>
   <p class="day-streak"><span aria-hidden="true">🔥</span> <b id="loggingRewardRun"></b></p>
   <div class="day-stats" id="loggingRewardStats"></div>
   <div class="day-level"><div><b>Level <span id="loggingRewardLevel"></span></b><strong class="reward-xp" id="loggingRewardXp"></strong></div><div class="day-bar"><i></i></div><small id="loggingRewardLeft"></small></div>
@@ -16,7 +16,7 @@ const el = id => document.getElementById(id)
 const number = n => n.toLocaleString('en-GB', { maximumFractionDigits: 1 })
 const oneDecimal = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const escapeText = value => String(value).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
-const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭']
+const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭','🛌','📈','⛓️']
 
 // ---------- a fully logged day ----------
 // The day itself is the picture: its 48 half hours, each in the colour of its activity, fill a ring that then bursts.

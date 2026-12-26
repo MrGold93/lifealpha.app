@@ -11,10 +11,13 @@ window.progressRules = (() => {
   const nightDone = (focus, day) => [day - 1, day].some(d => (focus.get(d)?.values[2] ?? null) !== null)
   const disciplineDone = (focus, day) => focus.get(day)?.values.slice(0, 2).every(v => v !== null) === true && nightDone(focus, day)
   // name, target, description, value of one day, weekly (true: total per week, 'average': mean of a full week)
+  // Before this half hour of the day a start counts as early. 09:00, unless someone's working day begins at another time.
+  let early = 18
+  const setEarly = slot => { early = Number.isInteger(slot) && slot >= 2 && slot <= 46 ? slot : 18 }
   function badgeRules() {
     return [
       ...[['Bronze',100],['Silver',365],['Gold',1000],['Diamond',2000],['Legacy',3650]].map(([name, n]) => [name, n, 'complete logs', () => true]),
-      ['Early advantage', 30, 'days starting productive work before 09:00', r => r.firstSlot >= 0 && r.firstSlot < 18],
+      ['Early advantage', 30, `days starting productive work before ${String(early >> 1).padStart(2, '0')}:${early % 2 ? '30' : '00'}`, r => r.firstSlot >= 0 && r.firstSlot < early],
       ['Deep focus', 2, 'hours on average for the longest daily focus block (7 complete days)', r => r.longest / 60, 'average'],
       ['Active lifestyle', 3, 'days with 30+ minutes of sport', r => r.sport >= .5, true],
       ['Family time', 14, 'hours with family', r => r.family, true],
@@ -28,12 +31,15 @@ window.progressRules = (() => {
       ['Discipline', 7, 'fully logged days with J.R., Focus and N.R. recorded', (r, focus) => disciplineDone(focus, r.day)],
       ['Rested focus', 3, 'days with 7+ hours of sleep and a 90-minute focus block', r => r.sleep >= 7 && r.longest >= 90, true],
       ['Learn and create', 2, 'days with 30+ minutes of learning and 1+ hour of creation', r => r.learning >= .5 && r.workCreation - r.work >= 1, true],
-      ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true]
+      ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true],
+      ['Rested week', 7, 'nights that reach your own sleep goal', (r, focus, own) => r.sleep >= own.sleepGoal, true],
+      ['Getting better', 4, 'weeks rated higher than your four weeks before', (r, focus, own) => own.better.has(r.day)],
+      ['Habit broken', 3, 'weeks with a quarter less screens and gaming than your eight weeks before', (r, focus, own) => own.lessScreen.has(r.day)]
     ]
   }
   const defaults = {
     xp: thresholds, days: thresholds.map(() => 0), badges: badgeRules().map(rule => rule[1]),
-    overall: [60, 75],   // the overall rating at which the card in Goals on the Dashboard turns silver and gold; bronze below
+    overall: [60, 75],   // the overall rating at which the daily rating in the character card turns silver and gold; bronze below
     hours: challenges.map(c => c[2]), frequency: challenges.map(c => c[3])
   }
   function validRules(candidate) {
@@ -51,11 +57,11 @@ window.progressRules = (() => {
   // The rules from the account's saved `progress` object, or the defaults.
   function readRules(saved) {
     const rules = { ...defaults, ...saved?.rules }
-    // The list of challenges has changed over time: keep the saved values for those that remain.
-    for (const key of ['hours', 'frequency']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
+    // The lists of challenges and badges have changed over time: keep the saved values for those that remain.
+    for (const key of ['hours', 'frequency', 'badges']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
     return validRules(rules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, rules[key]])) : defaults
   }
-  return { challenges, defaults, badgeRules, nightDone, disciplineDone, validRules, readRules }
+  return { challenges, defaults, badgeRules, setEarly, nightDone, disciplineDone, validRules, readRules }
 })()
 // The setup new accounts start with: the look and the settings of the admin's own account, never what was logged.
 window.startingSetup = (() => {
@@ -81,5 +87,20 @@ window.startingSetup = (() => {
       layout: { ...setup.layout, savedAt: now }
     }
   }
-  return { valid, from, apply }
+  // What every new account starts with, until an admin saves another setup in Admin: [section, width, hidden].
+  const section = ([id, width = 'full', show = true]) => ({ id, show, width })
+  const usual = {
+    format: 'lifealpha-setup',
+    layout: {
+      theme: 'dark', density: 'comfortable', locked: true,
+      sections: [['profile'], ['level'], ['goalBalance', 'centered'], ['weekReview'], ['dailyRatingsCard', 'half'], ['disciplineCard', 'half'], ['ratingTrendCard', 'half'], ['weekdayRatings', 'half'],
+        ['streaks'], ['challenges', 'half', false], ['ratings', 'centered'], ['focus', 'centered'], ['insights'], ['resources'], ['goals'], ['entry'], ['catalogue'], ['connections']].map(section)
+    },
+    state: {
+      groupColours: { productive: '#00d624', leisure: '#eeff00', other: '#e69100', 'category-5': '#ff0000' },
+      groupNames: { productive: 'Productive Work', leisure: 'Productive Leisure' }, extraCategories: ['Unproductive Leisure'],
+      moves: { '2.04': '5.02', '2.05': '5.01', '4.02': '1.08', '4.04': '1.07' }
+    }
+  }
+  return { valid, from, apply, usual }
 })()

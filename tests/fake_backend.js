@@ -5,6 +5,8 @@
   const L = localStorage, get = (k, d) => JSON.parse(L.getItem(k) || JSON.stringify(d)), put = (k, v) => L.setItem(k, JSON.stringify(v));
   const ADMIN = window.__TEST_ADMIN__;
   const err = code => Object.assign(new Error(code), { code });
+  // Tests start with a plain setup, so that they don't depend on the look new accounts get. window.__builtInSetup asks for the real one.
+  const plainSetup = { format: 'lifealpha-setup', layout: { theme: 'original', density: 'comfortable', locked: true, sections: [] }, state: {} };
   const me = () => { const uid = L.getItem('fake:session'); return uid ? Object.values(get('fake:accounts', {})).find(a => a.uid === uid) : null; };
   const shape = a => a && { uid: a.uid, email: a.email, name: a.name, photo: '', provider: a.provider, verified: a.verified, created: a.created };
   const listeners = [];
@@ -21,20 +23,35 @@
       const a = { uid: 'u' + Math.random().toString(36).slice(2, 9), email, pw, name, provider: 'Email and password', verified: false, created: new Date().toISOString() };
       accounts[email] = a; put('fake:accounts', accounts); return login(a);
     },
-    async signIn(email, pw) { const a = get('fake:accounts', {})[email]; if (!a || a.pw !== pw) throw err('auth/invalid-credential'); return login(a); },
+    async signIn(email, pw) { const a = get('fake:accounts', {})[email]; if (!a || a.pw !== pw) throw err('auth/invalid-credential');
+      if (a.step) await (await import(new URL('/second-step.js', location))).askCode(async code => { if (code !== '123456') throw err('auth/invalid-verification-code'); });
+      return login(a); },
     async signInGoogle() {
       const email = window.__fakeGoogleEmail; const accounts = get('fake:accounts', {});
       const a = accounts[email] || { uid: 'g' + Math.random().toString(36).slice(2, 9), email, name: 'Google User', provider: 'Google', verified: true, created: new Date().toISOString() };
       accounts[email] = a; put('fake:accounts', accounts); return login(a);
     },
     async resetPassword() {},
+    // The second step, when a test asks for it. The right code is always 123456.
+    get secondStep() {
+      const change = on => { const u = me(), accounts = get('fake:accounts', {}); accounts[u.email].step = on; put('fake:accounts', accounts); };
+      return L.getItem('fake:secondStep') ? { on: () => !!me()?.step, start: async () => ({ key: 'ABCDEFGH23456789', link: 'otpauth://totp/LifeAlpha', finish: async code => { if (code !== '123456') throw err('auth/invalid-verification-code'); change(true); } }), stop: async () => change(false) } : null;
+    },
     async signOut() { L.removeItem('fake:session'); listeners.forEach(f => f(null)); },
+    async deleteAccount(password) {
+      const u = me(), accounts = get('fake:accounts', {}), d = db();
+      if (u.pw && u.pw !== password) throw err('auth/invalid-credential');
+      delete d['ledger/' + u.uid]; for (const k of Object.keys(d)) if (k.startsWith('restore/' + u.uid)) delete d[k]; delete d['user/' + u.uid]; delete accounts[u.email];
+      save(d); put('fake:accounts', accounts); L.removeItem('fake:session');
+    },
     async loadLedger(uid) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); return db()['ledger/' + uid] || null; },
     async saveLedger(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['ledger/' + uid] = { ...(d['ledger/' + uid] || {}), ...data }; save(d); },
+    async loadRestorePoints(uid) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); return Object.entries(db()).filter(([k]) => k.startsWith('restore/' + uid + '/')).map(([k, v]) => ({ ...v, name: k.split('/')[2] })); },
+    async saveRestorePoint(uid, name, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['restore/' + uid + '/' + name] = data; save(d); },
     async saveProfile(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['user/' + uid] = { ...(d['user/' + uid] || {}), ...data, lastActive: new Date().toISOString() }; save(d); },
     async loadRankCurve() { if (!me()) throw err('permission-denied'); return db()['settings/ranks'] || null; },
     async saveRankCurve(curve) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/ranks'] = curve; save(d); },
-    async loadSetup() { if (!me()) throw err('permission-denied'); return db()['settings/setup'] || null; },
+    async loadSetup() { if (!me()) throw err('permission-denied'); return db()['settings/setup'] || (location.pathname.endsWith('app.html') && !window.__builtInSetup ? plainSetup : null); },
     async saveSetup(setup) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/setup'] = setup; save(d); },
     async listUsers() { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied');
       return Object.entries(db()).filter(([k]) => k.startsWith('user/')).map(([k, v]) => ({ uid: k.slice(5), ...v })); },
