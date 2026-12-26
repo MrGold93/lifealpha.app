@@ -863,7 +863,7 @@ async def test_drivers(browser):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
     await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
-    more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess", "#driverNote")]
+    more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess")] + [await p.text_content("#driverNote")]
     check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
     check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
     check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
@@ -871,14 +871,14 @@ async def test_drivers(browser):
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
     check("insights: another period changes the summary", "Week over week" in (await p.inner_text("#insightReportDate")) and await p.get_attribute("#insightPeriods button >> nth=1", "aria-pressed") == "true")
     focus = await p.inner_text("#execFocus")
-    check("insights: one KPI to focus on, with its worth in rating points", "Your one focus" in focus and re.search(r"(Cut|Raise) from [\d.]+.* to [\d.]+", focus) and re.search(r"about \+[1-9]\d* rating points", focus) and await p.locator("#execFocus strong").count() == 1, focus)
+    check("insights: one KPI to focus on, with its worth in rating points", "Your one focus" in focus and re.search(r"[\d.]+ (h|days)/wk\s+→\s+[\d.]+", focus) and re.search(r"about \+[1-9]\d* rating points", focus) and await p.locator("#execFocus strong").count() == 1, focus)
     best = await p.inner_text("#topRatedYears"); note = await p.inner_text("#bestPeriod")
-    check("insights: best days by year, and the best 30 days", best.startswith("2022") and "of 200" in best and "Your best 30 days were" in note, best + note)
+    check("insights: best days by year, and the best 30 days", best.startswith("2022") and "of 200" in best and "Best 30 days" in await p.inner_text("#bestBars") and "best" in note, best + note)
     ranges = await p.locator("#insightRange option").all_inner_texts()
     check("insights: every quarter and year with data can be chosen", ranges == ["Quarter or year", "2022", "Q3 2022", "Q2 2022", "Q1 2022"], str(ranges))
     await p.select_option("#insightRange", "2022-Q2"); await p.wait_for_timeout(400)
-    table = await p.inner_text("#rangeCompare"); heads = await p.locator("#rangeCompare thead th").all_inner_texts()
-    check("insights: a quarter is side by side with the one before", heads == ["Average", "Q1 2022", "Q2 2022"] and table.count("\n") == 10 + 1 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.inner_text("#summaryCharacter"), str(heads) + table)
+    table = await p.inner_text("#rangeCompare"); heads = await p.locator("#rangeCompare .range-tile:first-child .range-columns small").all_inner_texts()
+    check("insights: a quarter is side by side with the one before", heads == ["Q1 2022", "Q2 2022"] and await p.locator(".range-tile").count() == 10 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.inner_text("#summaryCharacter"), str(heads) + table)
     title = await p.evaluate("dispatchEvent(new Event('beforeprint')),document.title"); await p.evaluate("dispatchEvent(new Event('afterprint'))")
     check("insights: the PDF is named after the quarter", title == "LifeAlpha executive summary Q2 2022", title)
     await p.click("#insightLatest"); await p.wait_for_timeout(300)
@@ -1011,7 +1011,7 @@ async def test_week_columns(browser):
     check("weeks: the legend names the weeks", (await p.locator(".pg-week-key span").all_inner_texts())[-1].startswith("22") and await p.locator(".pg-week-key span").count() == 4)
     check("weeks: the Dashboard has only the graph", not await p.locator("#pgWeekly :is(p,table,details,h3,a)").count())
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(400)
-    check("weeks: Insights shows the graph first, and the rest is closed", await p.locator("#weekDetail .pg-week-columns").count() == 10 and await p.is_visible("#weekDetail .pg-clusters") and not await p.is_visible("#weekDetail table") and not await p.is_visible("#weekDetail dl"))
+    check("weeks: Insights shows the graph first, and the rest is closed", await p.locator("#weekDetail .pg-week-columns").count() == 10 and await p.is_visible("#weekDetail .pg-clusters") and not await p.is_visible("#weekDetail table") and not await p.is_visible("#weekDetail .week-pictures"))
     colours = await p.evaluate("[...document.querySelectorAll('#weekDetail .pg-week-columns i')].map(n=>getComputedStyle(n).backgroundColor)")
     check("weeks: the columns in Insights have their colours", "rgba(0, 0, 0, 0)" not in colours and len(set(colours)) == 4, str(set(colours)))
     await p.click("#weekDetail summary"); detail = await p.inner_text("#weekDetail")
@@ -2332,7 +2332,7 @@ async def test_fair(browser):
     more, less = await p.inner_text("#driversMore"), await p.inner_text("#driversLess")
     check("fair: sport, which makes the rest of the day better, is advice", "Sport" in more, more)
     check("fair: work, which only counts itself, is not", "Work" not in more and "Productive work" not in more, more)
-    check("fair: the page says what is compared", "without the hours of the activity itself" in await p.inner_text("#driverNote") and "without its sleep" in await p.text_content("#ratingScatterCharts"))
+    check("fair: the page says what is compared", "without the hours of the activity itself" in await p.text_content("#driverNote") and "without its sleep" in await p.text_content("#ratingScatterCharts"))
     note = await p.text_content("#disciplineCorrelationNote"); r = re.search(r"r = (-?[\d.]+)", note); check("fair: discipline has no built-in link with the rating", "Work and Creation" in note and r and abs(float(r.group(1))) < .25, note)
     check("no page errors (fair)", not errors, "; ".join(errors))
 
@@ -2407,6 +2407,32 @@ async def test_results(browser):
     check("no page errors (results)", not errors, "; ".join(errors))
 
 
+async def test_insight_graphics(browser):
+    """Insights shows every finding as a graphic first and then says it in one line, and the two agree."""
+    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500); await go_to(p, "#insights"); await p.wait_for_timeout(700)
+    week = await p.evaluate("[...document.querySelectorAll('#execWeek .week-bar')].map(b=>[...b.children].map(s=>[parseFloat(s.title.split(': ')[1]),s.getBoundingClientRect().width]))")
+    check("graphics: the week adds up to 168 hours, now and before", len(week) == 2 and all(abs(sum(h for h, _ in bar) - 168) < .3 for bar in week), str(week))
+    check("graphics: the parts of the week are in proportion", all(abs(w / h - week[0][0][1] / week[0][0][0]) < .1 for h, w in week[0]), str(week[0]))
+    said = re.search(r"Productive time is (up|down) ([\d.]+) h a week|as before", await p.inner_text("#execHeadline")); change = round(week[0][0][0] - week[1][0][0], 1)
+    check("graphics: the headline says what the bars show", said and (abs(change) < .05 if not said.group(1) else abs(change - float(said.group(2)) * (1 if said.group(1) == "up" else -1)) < .01), f"{change} {said}")
+    order = await p.evaluate("""[['#execWeek','#execHeadline'],['.step-rows','.focus-line'],['#energySleep','#energyFinding'],['#resultsBars','#resultsNote'],['#bestBars','#bestPeriod'],['#disciplineCorrelation','#disciplineFinding'],
+      ...[...document.querySelectorAll('#ratingScatterCharts .card')].map(c=>[c.querySelector('svg'),c.querySelector('.finding')])].map(pair=>pair.map(x=>typeof x==='string'?document.querySelector(x):x)).map(([a,b])=>a.offsetParent===null&&!(a instanceof SVGElement)?'hidden':b.textContent&&a.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1?'':a.id||a.className)""")
+    check("graphics: first the graphic, then the words", len(order) == 9 and not any(order), str(order))
+    energy = [float(x) for x in await p.locator("#energySleep b").all_inner_texts()]; lift = float(re.search(r"[\d.]+", await p.inner_text("#energyFinding")).group())
+    check("graphics: energy with and without enough sleep", len(energy) == 2 and abs(energy[0] - energy[1] - lift) < .01, f"{energy} {lift}")
+    check("graphics: the length of day that gets the most done stands out", await p.locator("#resultsBars [data-best]").count() == 1 and (await p.inner_text("#resultsBars [data-best] span")).lower() in await p.inner_text("#resultsNote"))
+    rings = await p.evaluate("[...document.querySelectorAll('#execMatrix .ring')].map(r=>[r.textContent,r.querySelector('circle+circle').getAttribute('stroke-dasharray')])")
+    check("graphics: every life area has its ring", len(rings) == 6 and all(abs(int(a[:-1]) - int(b.split()[0])) <= 1 for a, b in rings), str(rings))
+    check("graphics: a goal that is not reached is not shown as 100%", not await p.evaluate("[...document.querySelectorAll('.exec-cell:is(.act,.building) .ring b')].some(b=>b.textContent==='100%')"))
+    await p.click("#weekDetail summary"); columns = await p.locator(".day-columns b").all_inner_texts()
+    check("graphics: the best day of the week is marked", len(columns) == 7 and float(await p.inner_text(".day-columns .best b")) == max(float(c) for c in columns if c != "–"), str(columns))
+    await p.click("#ratingScatterCharts .graph-note summary"); check("graphics: how a graph is made is one click away", "Each dot is one fully logged day" in await p.inner_text("#ratingScatterCharts .graph-note"))
+    await p.select_option("#insightRange", index=1); await p.wait_for_timeout(400)
+    check("graphics: a whole year has a small graph for each measure", await p.locator(".range-tile").count() == 10 and "NaN" not in await p.inner_text("#rangeCompare"))
+    await p.set_viewport_size({"width": 360, "height": 800}); await p.wait_for_timeout(300); check("phone: the graphics fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (graphics)", not errors, "; ".join(errors)); await p.close()
+
+
 async def test_reminder(browser):
     """A reminder for the calendar, a picture that gives nothing away, and an early start for other working hours."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "reminder@example.com")
@@ -2430,7 +2456,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_insight_graphics, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
