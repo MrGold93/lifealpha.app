@@ -587,14 +587,38 @@ function ownProgress(history) {
     // Less than an hour a day is no habit to break.
     if (two.length >= 28 && average(two, screens) >= 1 && average(week, screens) <= .75 * average(two, screens)) lessScreen.add(day)
   }
-  return { sleepGoal: sleepGoal(), better, lessScreen }
+  // Something finished on My list counts on the first full log from that day on.
+  const finished = new Map(); let next = 0
+  for (const day of ledger.finishedDays()) {
+    while (next < history.length && history[next].day < day) next++
+    if (next < history.length) finished.set(history[next].day, (finished.get(history[next].day) ?? 0) + 1)
+  }
+  // How many nights in a row, up to this one, began within the same hour. And how many full days in a row since a break.
+  const steady = new Map(), comeback = new Map(); let nights = [], run = 0, returned = false
+  history.forEach(({ day }, i) => {
+    const gap = i ? day - history[i - 1].day - 1 : 0, bedtime = byDay.has(day - 1) ? ledger.bedtime(day) : null
+    nights = bedtime === null ? [] : [...nights, bedtime]
+    while (nights.length && Math.max(...nights) - Math.min(...nights) > 1) nights.shift()
+    steady.set(day, nights.length)
+    if (gap) { run = 0; returned = gap >= 3 }
+    comeback.set(day, returned ? ++run : 0)
+  })
+  return { sleepGoal: sleepGoal(), better, lessScreen, finished, steady, comeback, allDone: day => ledger.result(day) === resultNames.length - 1 }
 }
 function badgeStats(history, end, since = -Infinity) {
   const focus = ledger.focus(), own = ownProgress(history)
   return badgeRules().map(([name, , description, value, weekly = false], i) => {
     const target = settings.rules.badges[i]
-    let total = 0, last, level = 0, weekStart, days = 0
+    const inARow = weekly === 'run' || weekly === 'once'
+    let total = 0, last, level = 0, weekStart, days = 0, earned = -Infinity
     for (const row of history) {
+      if (inARow) {
+        // A long run earns the badge again after as many new days.
+        const run = value(row, focus, own) || 0
+        total = weekly === 'run' ? Math.min(run, row.day - earned) : run
+        if (total === target) { earned = row.day; if (row.day >= since) { level++; last = row.day } }
+        continue
+      }
       if (weekly) {
         const start = bounds(row.day, 1)[0]
         if (start !== weekStart) { total = 0; days = 0; weekStart = start }
@@ -605,20 +629,22 @@ function badgeStats(history, end, since = -Infinity) {
       const crossed = weekly === 'average' ? Number(days === 7 && total >= 7 * target) : weekly ? Number(prior < target && total >= target) : Math.floor(total / target) - Math.floor(prior / target)
       if (crossed && row.day >= since) { level += crossed; last = row.day }
     }
-    if (weekly && weekStart !== bounds(end, 1)[0]) { total = 0; days = 0 }
+    if (inARow) { if (!history.length || history.at(-1).day < end - 1) total = 0 }
+    else if (weekly && weekStart !== bounds(end, 1)[0]) { total = 0; days = 0 }
     if (weekly === 'average' && days) total /= days
     return { name, description, target, total, last, level, weekly, days, icon: badgeIcons[i] }
   })
 }
 function awards(badges) {
   const group = (title, id, list) => `<section class="card" id="${id}"><h2>${title} · ${list.length}</h2><div class="pg-tiles">${list.map(({ name, description, target, total, last, level, icon, weekly, days }) => {
-    const hours = description.startsWith('hours'), unit = hours ? ' h' : description.startsWith('weeks') ? ' weeks' : ' days', amount = hours ? oneDecimal : number
+    const hours = description.startsWith('hours'), inARow = weekly === 'run' || weekly === 'once'
+    const unit = hours ? ' h' : ' ' + (description.match(/^(weeks|things|nights)/)?.[0] ?? 'days'), amount = hours ? oneDecimal : number
     const status = weekly === 'average' && days < 7 ? days + '/7 days logged' : total >= target ? 'Achieved' : amount(target - total) + (target - total === 1 ? unit.replace(/s$/, '') : unit) + ' left'
     const progress = weekly ? Math.min(total, target) : total % target
     return `<article><div class="pg-row"><div class="pg-medal ${level ? 'earned' : ''}">${icon}</div><b class="${level ? 'pg-good' : ''}">${level ? '✓ Level ' + number(level) : 'In progress'}</b></div>
-    <h3>${name}</h3><p>${weekly ? 'Badge for ' : 'Every '}${number(target)} ${description}${weekly && weekly !== 'average' ? ' in a week' : ''}</p>
+    <h3>${name}</h3><p>${weekly ? 'Badge for ' : 'Every '}${number(target)} ${description}${weekly === true ? ' in a week' : ''}</p>
     ${level ? '<p>' + number(level) + ' earned · Latest ' + ledger.fmt(last) + '</p>' : ''}
-    ${bar(progress / target)}<small>${weekly ? 'This week · ' + (weekly === 'average' && !days ? '—' : amount(total) + unit + (weekly === 'average' ? ' avg' : '')) + ' · ' + status : 'Level ' + (level + 1) + ' · ' + amount(progress) + ' of ' + amount(target) + (hours ? ' hours' : ' days')}</small></article>`
+    ${bar(progress / target)}<small>${inARow ? amount(total) + unit + ' in a row · ' + status : weekly ? 'This week · ' + (weekly === 'average' && !days ? '—' : amount(total) + unit + (weekly === 'average' ? ' avg' : '')) + ' · ' + status : 'Level ' + (level + 1) + ' · ' + amount(progress) + ' of ' + amount(target) + (hours ? ' hours' : unit)}</small></article>`
   }).join('')}</div></section>`
   return group('Earned', 'pgEarned', badges.filter(b => b.level)) + group('In progress', 'pgRemaining', badges.filter(b => !b.level))
 }

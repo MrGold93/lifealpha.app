@@ -10,7 +10,8 @@ window.progressRules = (() => {
   // N.R. is finished just before bed, so a day asks for the one of the day before. N.R. of the day itself counts as well.
   const nightDone = (focus, day) => [day - 1, day].some(d => (focus.get(d)?.values[2] ?? null) !== null)
   const disciplineDone = (focus, day) => focus.get(day)?.values.slice(0, 2).every(v => v !== null) === true && nightDone(focus, day)
-  // name, target, description, value of one day, weekly (true: total per week, 'average': mean of a full week)
+  // name, target, description, value of one day, period (true: total per week, 'average': mean of a full week,
+  // 'run': the value is how many days in a row it has been so, 'once': the same, but a run earns the badge only once)
   // Before this half hour of the day a start counts as early. 09:00, unless someone's working day begins at another time.
   let early = 18
   const setEarly = slot => { early = Number.isInteger(slot) && slot >= 2 && slot <= 46 ? slot : 18 }
@@ -21,10 +22,10 @@ window.progressRules = (() => {
       ['Deep focus', 2, 'hours on average for the longest daily focus block (7 complete days)', r => r.longest / 60, 'average'],
       ['Active lifestyle', 3, 'days with 30+ minutes of sport', r => r.sport >= .5, true],
       ['Family time', 14, 'hours with family', r => r.family, true],
-      ['Recovery', 365, 'days with 7+ sleep hours', r => r.sleep >= 7],
+      ['Recovery', 365, 'days that reach your own sleep goal', (r, focus, own) => r.sleep >= own.sleepGoal],
       ['Bookworm', 100, 'hours of reading', r => r.reading],
       ['Lifelong learner', 7, 'hours of learning', r => r.learning, true],
-      ['Creator', 40, 'hours of Work', r => r.work, true],
+      ['Creator', 5, 'hours of Creation', r => r.workCreation - r.work, true],
       ['Productive week', 25, 'hours of productive activity', r => r.productive, true],
       ['Reading habit', 2, 'hours of reading', r => r.reading, true],
       ['Balanced day', 10, 'days with 3+ productive hours, 7+ hours of sleep and 2+ family hours', r => r.productive >= 3 && r.sleep >= 7 && r.family >= 2],
@@ -34,7 +35,11 @@ window.progressRules = (() => {
       ['Work first', 4, 'days with work before gaming or work without gaming', r => r.firstWork >= 0 && (r.firstGaming < 0 || r.firstWork < r.firstGaming), true],
       ['Rested week', 7, 'nights that reach your own sleep goal', (r, focus, own) => r.sleep >= own.sleepGoal, true],
       ['Getting better', 4, 'weeks rated higher than your four weeks before', (r, focus, own) => own.better.has(r.day)],
-      ['Habit broken', 3, 'weeks with a quarter less screens and gaming than your eight weeks before', (r, focus, own) => own.lessScreen.has(r.day)]
+      ['Habit broken', 3, 'weeks with a quarter less screens and gaming than your eight weeks before', (r, focus, own) => own.lessScreen.has(r.day)],
+      ['Finisher', 5, 'things finished on My list', (r, focus, own) => own.finished.get(r.day)],
+      ['What mattered', 5, 'days with everything that mattered done', (r, focus, own) => own.allDone(r.day), true],
+      ['Steady bedtime', 7, 'nights in a row, asleep within the same hour', (r, focus, own) => own.steady.get(r.day), 'run'],
+      ['Comeback', 7, 'fully logged days in a row after a break of 3 days or more', (r, focus, own) => own.comeback.get(r.day), 'once']
     ]
   }
   const defaults = {
@@ -57,6 +62,8 @@ window.progressRules = (() => {
   // The rules from the account's saved `progress` object, or the defaults.
   function readRules(saved) {
     const rules = { ...defaults, ...saved?.rules }
+    // Creator counted hours of Work until there were 27 badges. A requirement saved for that says nothing about Creation.
+    if (Array.isArray(rules.badges) && rules.badges.length < 27) rules.badges = rules.badges.map((value, i) => i === 12 ? defaults.badges[12] : value)
     // The lists of challenges and badges have changed over time: keep the saved values for those that remain.
     for (const key of ['hours', 'frequency', 'badges']) if (Array.isArray(rules[key])) rules[key] = defaults[key].map((value, i) => rules[key][i] ?? value)
     return validRules(rules) ? Object.fromEntries(Object.keys(defaults).map(key => [key, rules[key]])) : defaults

@@ -359,6 +359,7 @@ function finished(items, end = Infinity) {
   for (const { kind, status, day = 0 } of items) if (status === 'done' && finishXp[kind] && day <= end) { count++; days.set(day, (days.get(day) ?? 0) + finishXp[kind]) }
   return { count, xp: [...days].reduce((sum, [, xp]) => sum + Math.min(finishLimit, xp), 0) }
 }
+const finishedDays = items => items.filter(({ kind, status }) => status === 'done' && finishXp[kind]).map(({ day = 0 }) => day).sort((a, b) => a - b)
 const itemKey = ({ kind, name }) => kind + '|' + name.trim().toLowerCase()
 // The items recommended on this page. One that a person typed in gets the same spelling.
 const recommended = new Map()
@@ -499,7 +500,7 @@ function myList(library, fieldName, save, today) {
 
 window.lifeAlphaResources = {
   addLibrary: addResourceLibrary,
-  kinds, itemKey, readItems, finished,
+  kinds, itemKey, readItems, finished, finishedDays,
   // For the Admin page: every programme, how many recommendations it covers, and if its links are set up.
   programmes() {
     const lists = Object.values(resourceFields), addresses = new Set(lists.flatMap(f => ['courses', 'certs', 'tools', 'news'].flatMap(list => f[list].map(item => item[3]))))
