@@ -1,0 +1,377 @@
+// The chosen day, kinds of day and streaks, and everything about discipline and its graphs.
+// One of the parts that app.html joins into one program, in the order of its script tags. They share their names.
+(window.appParts ??= []).push(function () {
+function localToday(){
+  const now=new Date();
+  return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/dayMS;
+}
+let entryDay=localToday(),entryCursor=0,entrySelection=null,entryDrag=null,entryUndo=null;
+// The times tapped on a touch screen. They need not be next to each other, unlike a range in entrySelection.
+const entryPicked=new Set();
+const slotButtons=[];
+function daySlots(day){return countedSlots(savedSlots[day]??dataset.slots[day]??'-'.repeat(48));}
+function clock(index){
+  return String(Math.floor(index/2)).padStart(2,'0')+':'+(index%2?'30':'00');
+}
+function selectedSlots(){
+  if(entryPicked.size)return [...entryPicked].sort((a,b)=>a-b);
+  if(!entrySelection)return [];
+  const start=Math.min(entrySelection.start,entrySelection.end),end=Math.max(entrySelection.start,entrySelection.end);
+  return Array.from({length:end-start+1},(_,i)=>start+i);
+}
+function clearSelection(){entrySelection=null;entryPicked.clear();}
+// "06:00–07:30, 09:00–09:30"
+function slotTimes(slots){
+  return slots.filter((slot,i)=>slots[i-1]!==slot-1).map(start=>{
+    let end=start;
+    while(slots.includes(end+1))end++;
+    return clock(start)+'–'+clock(end+1);
+  }).join(', ');
+}
+function slotLength(count){
+  return [count>1?Math.floor(count/2)+' h':'',count%2?'30 min':''].filter(Boolean).join(' ');
+}
+function renderEntrySelection(){
+  const chosen=new Set(selectedSlots());
+  for(const [i,slot] of slotButtons.entries()){
+    const selected=chosen.has(i);
+    slot.classList.toggle('selected',selected);
+    slot.setAttribute('aria-pressed',String(selected));
+    slot.tabIndex=i===entryCursor?0:-1;
+  }
+  $('entryPicked').hidden=!entryPicked.size;
+  $('entryPickedText').textContent=entryPicked.size?slotLength(entryPicked.size)+' selected':'';
+}
+const dayOff=day=>Object.hasOwn(dayTypes,day);
+function setDayType(day,type){
+  if(Object.hasOwn(dayTypeNames,type))dayTypes[day]=type;else delete dayTypes[day];
+  persistLedger();
+}
+const dayTypeOptions=day=>[['','Ordinary day'],...Object.entries(dayTypeNames)].map(([type,name])=>{
+  const option=element('option',name);option.value=type;option.selected=(dayTypes[day]??'')===type;return option;
+});
+function showLoggingReward(day){
+  if(progress.plain())return;
+  const today=localToday();
+  const throughDay=new Set(completeDates.filter(d=>d<=day));
+  let run=0;
+  for(let d=day;throughDay.has(d)||dayOff(d);d--)run+=Number(throughDay.has(d));
+  const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
+  // In the first week the message also says what the day shows, before there are enough days for Insights.
+  const early=complete.length<=window.lifeFirstWeek.WEEK&&completeDates.at(-1)===day?window.lifeFirstWeek.insight(firstRows().at(-1),null,progress.sleepGoal()):null;
+  $('loggingRewardFirst').hidden=!early;
+  if(early)$('loggingRewardFirst').textContent=early.lines.slice(0,2).join(' ')+' '+early.next;
+  window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
+}
+$('dayType').addEventListener('change',()=>{setDayType(entryDay,$('dayType').value);renderEntry();});
+const focusInputs=['focusJR','focusNR'].map($);
+let focusFormDay=null;
+const focusNumber=new Intl.NumberFormat('en-GB',{maximumFractionDigits:3});
+function focusPoints(){return calculate.focusPoints({...focusBase,...focusEdits},currentDays,activities);}
+function focusRows(){return calculate.focusRows({...focusBase,...focusEdits},focusPoints());}
+const focusAverageFormat=new Intl.NumberFormat('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1});
+const focusWeekdayFormat=new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'UTC'});
+function focusHeat(value,min,max){
+  const position=max===min?.5:(value-min)/(max-min);
+  return 'hsl('+Math.round(125*position)+' 62% '+(position<.5?75:78)+'%)';
+}
+function heatBadge(label,value,scale){
+  const badge=element('span',label,'rolling-band');
+  badge.style.backgroundColor=focusHeat(clamp(value,...scale),...scale);
+  badge.style.color='#142117';
+  return badge;
+}
+function renderFocusEntry(){
+  const points=focusPoints().get(entryDay);
+  $('focusScore').textContent=points===undefined?'—':focusNumber.format(points);
+  if(focusFormDay===entryDay)return;
+  focusFormDay=entryDay;
+  const values=focusEdits[entryDay]??focusBase[entryDay]??[null,null,null];
+  focusInputs.forEach((input,i)=>{input.value=cleanFocusValue(values[i*2])??'';});
+  $('focusEntryDate').textContent=fmt(entryDay)+' · Focus is calculated from your time log: 5 points for every half-hour block of Work or Creation. Leave J.R. or N.R. blank to clear it.';
+  $('focusStatus').textContent='';
+}
+$('focusForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const values=focusInputs.map(input=>input.value===''?null:input.valueAsNumber);
+  if(values.some(value=>value!==null&&!Number.isFinite(value)))return;
+  const stored=(focusEdits[entryDay]??focusBase[entryDay])?.[1]??null;
+  focusEdits[entryDay]=[values[0],stored,values[1]].map(cleanFocusValue);
+  focusFormDay=null;
+  renderFocusEntry();
+  $('focusStatus').textContent=persistLedger()?'Discipline values saved.':'Could not save this change.';
+});
+const openFocusWeeks=new Set(),openRatingWeeks=new Set();
+function recordWeek(day){return day-(date(day).getUTCDay()+6)%7;}
+function recordWeekRows(days,collapse,openWeeks){
+  if(!collapse)return days.map(day=>({day}));
+  const weeks=new Map();
+  for(const day of days){
+    const week=recordWeek(day);
+    if(!weeks.has(week))weeks.set(week,[]);
+    weeks.get(week).push(day);
+  }
+  const latestWeek=weeks.keys().next().value;
+  return [...weeks].flatMap(([week,dates])=>{
+    const expandable=week!==latestWeek&&dates.length>1;
+    const expanded=openWeeks.has(week);
+    return (expandable&&!expanded?dates.slice(0,1):dates).map((day,index)=>({
+      day,week,expanded,toggle:expandable&&index===0
+    }));
+  });
+}
+function decorateRecordDate(row,heading,record,openWeeks,rerender){
+  const {day,week,expanded,toggle}=record;
+  const weekday=date(day).getUTCDay();
+  if(weekday===0||weekday===6)row.classList.add('record-weekend');
+  const layout=element('span',undefined,'record-date-layout');
+  const slot=element('span');
+  layout.append(slot,heading.firstElementChild,element('span',focusWeekdayFormat.format(date(day)),'record-weekday'));
+  heading.append(layout);
+  if(!toggle)return;
+  const table=heading.closest('table');
+  const control=button(expanded?'−':'+','btn record-week-toggle',()=>{
+    if(expanded)openWeeks.delete(week);else openWeeks.add(week);
+    rerender();
+    table?.querySelector('[data-record-week="'+week+'"]')?.focus();
+  });
+  control.dataset.recordWeek=String(week);
+  control.setAttribute('aria-expanded',String(expanded));
+  control.setAttribute('aria-label',(expanded?'Collapse':'Expand')+' week ending '+fmt(week+6));
+  slot.append(control);
+}
+function renderFocusHistory(){
+  const rows=focusRows();
+  const days=[...rows.keys()].sort((a,b)=>b-a);
+  const averages=new Map(days.map(day=>[day,focusRolling(rows,day)]));
+  const totals=days.map(day=>rows.get(day).total);
+  const scales=[[...averages.values()],totals].map(series=>[Math.min(...series),Math.max(...series)]);
+  $('focusHistoryCount').textContent=rows.size+' '+(rows.size===1?'day':'days')+' with recorded values';
+  const body=$('focusHistory').tBodies[0];
+  body.replaceChildren();
+  const fractions=days.some(day=>rows.get(day).values.some(value=>value%1));   // one entry with a decimal gives all of them one
+  for(const record of recordWeekRows(days,$('focusWeeks').checked,openFocusWeeks)){
+    const {day}=record;
+    const {values,total}=rows.get(day),row=body.insertRow(),heading=element('th');
+    heading.scope='row';
+    const link=element('a',fmt(day));
+    link.href='#entry';
+    link.addEventListener('click',()=>setEntryDay(day));
+    heading.append(link);
+    row.append(heading);
+    decorateRecordDate(row,heading,record,openFocusWeeks,renderFocusHistory);
+    for(const [column,value] of [averages.get(day),total,...values].entries()){
+      const label=(column===0||fractions?focusAverageFormat:focusNumber).format(value??0);
+      const cell=element('td',undefined,'num');
+      if(column<2)cell.append(heatBadge(label,value,scales[column]));
+      else cell.textContent=label;
+      row.append(cell);
+    }
+  }
+  drawDisciplineTrend();
+}
+$('focusWeeks').addEventListener('change',renderFocusHistory);
+function disciplineAxis(min,max){
+  const rawStep=(max-min)/5;
+  const unit=Math.max(10,10**Math.floor(Math.log10(Math.max(1,rawStep))));
+  const step=Math.max(unit,Math.ceil(rawStep/unit)*unit);
+  const lower=Math.floor(min/step)*step,upper=Math.max(lower+step,Math.ceil(max/step)*step);
+  const ticks=Array.from({length:Math.round((upper-lower)/step)+1},(_,i)=>lower+i*step);
+  return {lower,upper,ticks};
+}
+function disciplinePlot(canvas,axis,yLabel,xLabel,formatY){
+  if(!canvas.clientWidth)return null;
+  const {ctx,width,height}=canvasFrame(canvas);
+  const left=64,right=width-24,top=16,bottom=height-50;
+  const style=getComputedStyle(canvas);
+  const ink=style.getPropertyValue('--ink').trim();
+  const y=value=>bottom-(value-axis.lower)/(axis.upper-axis.lower)*(bottom-top);
+  ctx.font='11px system-ui';ctx.fillStyle=ink;ctx.strokeStyle=style.getPropertyValue('--line').trim()||'#9aa99e';
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  for(const value of axis.ticks){
+    const pos=y(value);
+    ctx.beginPath();ctx.moveTo(left,pos);ctx.lineTo(right,pos);ctx.stroke();
+    ctx.fillText(formatY(value),left-7,pos);
+  }
+  ctx.textAlign='center';
+  ctx.fillText(xLabel,(left+right)/2,height-10);
+  ctx.save();ctx.translate(10,(top+bottom)/2);ctx.rotate(-Math.PI/2);ctx.fillText(yLabel,0,0);ctx.restore();
+  const tick=(label,x)=>{ctx.fillStyle=ink;ctx.fillText(label,x,bottom+15);};
+  return {ctx,left,right,top,bottom,y,tick};
+}
+const disciplineSeries=[
+  ['J.R.','#087f79','#22b8aa'],
+  ['Focus','#2e60b4','#6495ef'],
+  ['N.R.','#4c937d','#a6e5ca']
+];
+function disciplineLineColor(){return chartTone('#7042a2','#f9e3a8');}
+function drawDisciplineTrend(suffix=''){
+  const canvas=$('disciplineTrend'+suffix);
+  if(!canvas.clientWidth)return;
+  const rows=focusRows(),days=[...rows.keys()].sort((a,b)=>a-b);
+  const end=days.at(-1),scope=$('disciplineTrendPeriod'+suffix).value;
+  const start=scope==='all'?days[0]:Math.max(days[0],end-Number(scope)+1);
+  const visible=days.filter(day=>day>=start);
+  $('disciplineTrendNote'+suffix).textContent=visible.length?dateRange(start,end)+' · Latest 7-day average '+focusAverageFormat.format(focusRolling(rows,end))+' points':'No discipline values recorded.';
+  const series=disciplineSeries.map(([name,light,dark])=>[name,chartTone(light,dark)]);
+  const averageColor=chartTone('#293342','#f1f5f9');
+  $('disciplineTrendLegend'+suffix).replaceChildren(...[...series,['7-day avg',averageColor]].map(([name,color])=>{
+    const item=element('span');
+    item.append(dot(color),' '+name);
+    return item;
+  }));
+  const averages=visible.map(day=>focusRolling(rows,day));
+  const stacks=visible.map(day=>{
+    let positive=0,negative=0;
+    return rows.get(day).values.map(value=>{
+      const amount=value??0;
+      const from=amount<0?negative:positive;
+      const to=from+amount;
+      if(amount<0)negative=to;
+      else positive=to;
+      return {from,to};
+    });
+  });
+  const values=stacks.flatMap(stack=>stack.map(({to})=>to)).concat(averages);
+  const axis=disciplineAxis(Math.min(0,...values),Math.max(1,...values));
+  const plot=disciplinePlot(canvas,axis,'Points','Date',focusNumber.format);
+  if(!plot||!visible.length)return;
+  const {ctx,left,right,y,tick}=plot,step=(right-left)/(end-start+1);
+  const x=day=>left+(day-start+.5)*step,barWidth=Math.min(24,step*.76);
+  for(const [index,day] of visible.entries()){
+    stacks[index].forEach(({from,to},i)=>{
+      if(from===to)return;
+      ctx.fillStyle=series[i][1];
+      ctx.fillRect(x(day)-barWidth/2,Math.min(y(from),y(to)),barWidth,Math.abs(y(to)-y(from)));
+    });
+  }
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  visible.forEach((day,i)=>{
+    if(i===0||day!==visible[i-1]+1)ctx.moveTo(x(day),y(averages[i]));
+    else ctx.lineTo(x(day),y(averages[i]));
+  });
+  ctx.strokeStyle=chartTone('#ffffff','#101b16');ctx.lineWidth=6;ctx.stroke();
+  ctx.strokeStyle=averageColor;ctx.lineWidth=3;ctx.stroke();
+  ctx.restore();
+  disciplineDateTicks(start,end,left,right,x,tick);
+}
+function disciplineDateTicks(start,end,left,right,x,tick){
+  const dayLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  const ticks=Math.min(end-start+1,Math.max(1,Math.floor((right-left)/66)));
+  for(let i=0;i<ticks;i++){
+    const day=start+Math.round((end-start)*i/Math.max(1,ticks-1));
+    tick(dayLabel.format(date(day)),clamp(x(day),left+14,right-14));
+  }
+}
+function drawRatingHistoryQuarterTicks(start,end,plot,x){
+  const {ctx,left,right,top,bottom}=plot;
+  const firstYear=date(start).getUTCFullYear(),lastYear=date(end).getUTCFullYear();
+  const quarterWidth=(right-left)*90/(end-start+1);
+  ctx.save();
+  ctx.fillStyle=chartTone('#526256','#c3d3c7');
+  ctx.strokeStyle=chartTone('#9aa99e','#889d90');
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let year=firstYear;year<=lastYear;year++){
+    const yearStart=Date.UTC(year,0,1)/dayMS,yearEnd=Date.UTC(year+1,0,1)/dayMS;
+    if(yearStart>start){
+      const boundary=x(yearStart);
+      ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(boundary,top);ctx.lineTo(boundary,bottom);ctx.stroke();ctx.setLineDash([]);
+    }
+    ctx.font='600 11px system-ui';
+    const mid=(x(Math.max(start,yearStart))+x(Math.min(end+1,yearEnd)))/2;
+    ctx.fillText(String(year),clamp(mid,left+14,right-14),bottom+30);
+    ctx.font=quarterWidth<22?'9px system-ui':'11px system-ui';
+    for(let quarter=0;quarter<4;quarter++){
+      const from=Math.max(start,Date.UTC(year,quarter*3,1)/dayMS);
+      const to=Math.min(end+1,Date.UTC(year,(quarter+1)*3,1)/dayMS);
+      if(from>=to)continue;
+      const tickX=x(from);
+      ctx.beginPath();ctx.moveTo(tickX,bottom);ctx.lineTo(tickX,bottom+4);ctx.stroke();
+      const label='Q'+(quarter+1);
+      if(x(to)-tickX>=ctx.measureText(label).width+2)ctx.fillText(label,(tickX+x(to))/2,bottom+14);
+    }
+  }
+  ctx.restore();
+}
+function drawDailyRatingsChart(suffix=''){
+  const canvas=$('dailyRatingsChart'+suffix);
+  if(!canvas.clientWidth||!dailyRatings)return;
+  const records=[...dailyRatings.values()].filter(r=>r.logged===48).sort((a,b)=>a.day-b.day);
+  const end=records.at(-1)?.day,scope=$('dailyRatingsChartPeriod'+suffix).value;
+  const start=scope==='all'?records[0]?.day:Math.max(records[0]?.day,end-Number(scope)+1);
+  const days=records.filter(r=>r.day>=start);
+  const barColor=chartSeriesColor('#438c71'),lineColor=disciplineLineColor();
+  $('dailyRatingsChartNote'+suffix).textContent=days.length?dateRange(start,end)+' · Latest 7-day average '+ratingText(rollingRating(end).value)+' · Fully logged days':'No complete daily ratings.';
+  $('dailyRatingsChartLegend'+suffix).replaceChildren(...[['Daily rating',barColor],['7-day average',lineColor]].map(([label,color])=>{
+    const key=element('span');key.append(dot(color),' '+label);return key;
+  }));
+  const averages=days.map(r=>rollingRating(r.day).value);
+  const values=days.map(r=>r.score).concat(averages);
+  const axis=disciplineAxis(Math.min(0,...values),Math.max(10,...values));
+  const plot=disciplinePlot(canvas,axis,'Rating',scope==='all'?'':'Date',ratingText);
+  const {ctx,left,right,y,tick}=plot;
+  if(!days.length)return;
+  const step=(right-left)/(end-start+1),barWidth=Math.min(24,step*.76);
+  const x=day=>left+(day-start+.5)*step;
+  ctx.fillStyle=barColor;
+  for(const {day,score} of days)ctx.fillRect(x(day)-barWidth/2,Math.min(y(score),y(0)),barWidth,Math.abs(y(score)-y(0)));
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  days.forEach(({day},i)=>{
+    if(i===0||day!==days[i-1].day+1)ctx.moveTo(x(day),y(averages[i]));
+    else ctx.lineTo(x(day),y(averages[i]));
+  });
+  ctx.strokeStyle=chartTone('#ffffff','#101b16');ctx.lineWidth=6;ctx.stroke();
+  ctx.strokeStyle=lineColor;ctx.lineWidth=3;ctx.stroke();ctx.restore();
+  if(scope==='all')drawRatingHistoryQuarterTicks(start,end,plot,day=>x(day)-step/2);
+  else disciplineDateTicks(start,end,left,right,x,tick);
+}
+function disciplineFit(pairs){
+  if(pairs.length<2)return null;
+  const meanX=pairs.reduce((sum,[x])=>sum+x,0)/pairs.length;
+  const meanY=pairs.reduce((sum,[,y])=>sum+y,0)/pairs.length;
+  let xx=0,yy=0,xy=0;
+  for(const [x,y] of pairs){xx+=(x-meanX)**2;yy+=(y-meanY)**2;xy+=(x-meanX)*(y-meanY);}
+  return xx&&yy?{r:clamp(xy/Math.sqrt(xx*yy),-1,1),predict:x=>meanY+(x-meanX)*xy/xx}:null;
+}
+function drawDisciplineCorrelation(){
+  const canvas=$('disciplineCorrelation');
+  if(!canvas.clientWidth||!dailyRatings)return;
+  // Work and Creation earn discipline points and rating points at once, so they are left out of the rating here.
+  ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
+  const focused=withoutActivities('1.03','1.06');
+  const matched=[...focusRows()].flatMap(([day,{total}])=>{
+    const score=dailyRatings.get(day)?.logged===48?ratingWithout(day,focused):null;
+    return score===null?[]:[{day,total,score}];
+  });
+  const pairs=matched.map(({total,score})=>[total,score]);
+  const dates=matched.map(({day})=>day);
+  const card=canvas.closest('.card');
+  const link=window.lifeQuotes.trend(pairs);
+  $('disciplineFinding').textContent=findingOf(link,'More discipline points, better days.','More discipline points, lower ratings.');
+  if(link==='+')card.dataset.finding='Discipline +';else delete card.dataset.finding;
+  placeQuotes();
+  const scope=dates.length?'All history · '+dateRange(Math.min(...dates),Math.max(...dates)):'All history';
+  const fit=disciplineFit(pairs);
+  const direction=fit?(Math.abs(fit.r)<.1?'little linear association':(Math.abs(fit.r)<.4?'weak ':Math.abs(fit.r)<.7?'moderate ':'strong ')+(fit.r>0?'positive':'negative')+' association'):'';
+  $('disciplineCorrelationNote').textContent=scope+' · '+integers.format(pairs.length)+' days with both a Discipline entry and a complete daily rating. Rated without Work and Creation, which earn points on both sides'+(fit?' · '+direction+' (Pearson r = '+fit.r.toFixed(2)+')':'')+'. Each dot is one day.';
+  const yMin=pairs.length?Math.min(...pairs.map(([,y])=>y))-3:0;
+  const yMax=pairs.length?Math.max(...pairs.map(([,y])=>y))+3:100;
+  const xAxis=disciplineAxis(Math.min(0,...pairs.map(([x])=>x)),Math.max(200,...pairs.map(([x])=>x)));
+  const yAxis=disciplineAxis(yMin,yMax);
+  const plot=disciplinePlot(canvas,yAxis,'Daily rating','Discipline points',wholeRating);
+  if(!plot)return;
+  const {ctx,left,right,y,tick}=plot;
+  const x=value=>left+6+(right-left-12)*(value-xAxis.lower)/(xAxis.upper-xAxis.lower);
+  for(const value of xAxis.ticks){
+    tick(focusNumber.format(value),x(value));
+  }
+  ctx.fillStyle=chartSeriesColor('#438c71');ctx.globalAlpha=.55;
+  for(const [points,rating] of pairs){ctx.beginPath();ctx.arc(x(points),y(rating),3,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(fit){
+    const scores=pairs.map(([points])=>points),a=Math.min(...scores),b=Math.max(...scores);
+    ctx.strokeStyle=disciplineLineColor();ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(x(a),y(fit.predict(a)));ctx.lineTo(x(b),y(fit.predict(b)));ctx.stroke();
+  }
+}
+})
