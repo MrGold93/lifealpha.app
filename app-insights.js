@@ -696,6 +696,7 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+const kindDays=3;   // a kind of day is shown from this many full days on
 function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
@@ -728,6 +729,22 @@ function renderEnergy(end){
 // so that nothing is compared with itself.
 // Hours say how long, this says how much came of it: the share of what mattered that got done, by the length of the productive day.
 // It is entered by hand, so it does not follow from the hours the way the daily rating does.
+// Weekdays and weekends without a mark, and every kind of day off, side by side over the last year.
+function renderDayKinds(end){
+  const rows=lifeFacts.rows(end).filter(row=>row.day>end-365),kindOf=row=>dayTypes[row.day]??([0,6].includes(date(row.day).getUTCDay())?'weekend':'weekday');
+  const kinds=[['weekday','Weekdays'],['weekend','Weekends'],...Object.entries(dayTypeNames)].map(([key,name])=>({key,name,rows:rows.filter(row=>kindOf(row)===key)})).filter(kind=>kind.rows.length>=kindDays);
+  $('kindsDetail').hidden=kinds.length<2;
+  if(kinds.length<2)return;
+  const measures=[['Daily rating',row=>row.rating,v=>Math.round(v)+'%'],['Productive',row=>row.productive],['Sleep',row=>row.sleep],['Family',row=>row.family],['Screens + gaming',row=>row.screens],['Morning energy',row=>energy[row.day]?.[0],v=>focusAverageFormat.format(v)+' of 5']];
+  $('kindsGraphs').replaceChildren(...measures.flatMap(([name,value,text=v=>focusAverageFormat.format(v)+' h'])=>{
+    const found=kinds.map(kind=>{const list=kind.rows.map(value).filter(Number.isFinite);return {...kind,count:list.length,mean:list.reduce((a,b)=>a+b,0)/list.length};}).filter(kind=>kind.count>=kindDays);
+    if(found.length<2)return [];
+    const most=Math.max(...found.map(kind=>kind.mean))||1,part=element('div'),bars=element('div',undefined,'results-bars');
+    bars.append(...found.map(kind=>{const row=reportRow(kind.name,kind.mean/most,text(kind.mean),integers.format(kind.count)+' days');row.dataset.kind=kind.key;return row;}));
+    part.append(element('h3',name),bars);return [part];
+  }));
+  $('kindsNote').textContent=kinds.some(kind=>Object.hasOwn(dayTypeNames,kind.key))?'':'Mark holidays, rest, travel and sick days in the time log, and they get their own bars after '+kindDays+' days.';
+}
 function renderResults(end){
   const days=driverDays(end).filter(d=>d.day>end-90&&results[d.day]!==undefined).map(d=>({...d,done:25*results[d.day],hours:behaviourDay(d.day).productive}));
   $('resultsDetail').hidden=days.length<3;
@@ -833,6 +850,7 @@ function renderInsights(){
   window.lifeOutlook.render(lifeFacts,asOf);
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
   renderEnergy(asOf);
+  renderDayKinds(asOf);
   renderDayBefore(asOf);
   renderResults(asOf);
   progress.renderWeek(asOf);

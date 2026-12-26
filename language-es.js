@@ -2496,4 +2496,8 @@ Each item with its points. What you tick adds up to {} => Cada elemento con sus 
 M.R. · Morning routine => M.R. · Rutina de mañana
 N.R. · Night routine => N.R. · Rutina de noche
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Enfoque + N.R. M.R. es tu rutina de mañana y N.R. tu rutina de noche: marca lo que hiciste o escribe los puntos. El Enfoque son 5 puntos por cada media hora de Trabajo o Creación.
+Kinds of day => Tipos de día
+averages of the last 365 days => medias de los últimos 365 días
+Holiday => Vacaciones
+Mark holidays, rest, travel and sick days in the time log, and they get their own bars after # days. => Marca vacaciones, descanso, viajes y días de enfermedad en el registro. Tras {1} días tendrán sus propias barras.
 `)
