@@ -3109,60 +3109,43 @@ function renderEnergy(end){
 }
 // The daily rating is made of the same hours as the factors above. Here every factor is of one day and the result of the next,
 // so that nothing is compared with itself.
-function dayBeforeResults(){
-  const productive=activities.flatMap((a,i)=>pointWeights[0].ids.has(a.id)?[i+2]:[]),discipline=focusRows();
-  const results=[
-    [['More productive hours tomorrow','Fewer productive hours tomorrow'],'h',d=>productive.reduce((sum,i)=>sum+(d.row[i]??0),0)/2],
-    [['A better J.R. tomorrow morning','A lower J.R. tomorrow morning'],'points',d=>discipline.get(d.day)?.values[0]??NaN]
-  ];
-  if(typeof energy!=='undefined')results.push([['More energy tomorrow morning','Less energy tomorrow morning'],'of 5',d=>energy[d.day]?.[0]??NaN]);
-  return results;
-}
 function renderDayBefore(end){
   const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
   // The night belongs to the next day's record: its bedtime is that of the evening before.
   const pairs=all.flatMap(next=>{const before=byDay.get(next.day-1);return before?[{...next,before}]:[];});
   const factors=[...driverFactors().filter(f=>f.name!=='In bed before midnight').map(f=>({...f,value:d=>f.value(d.before)})),{name:'In bed before midnight',value:d=>d.bed}];
-  // Four results times all factors are many questions, so a link must stand out more than usual (t 3.5) to be shown.
-  const found=dayBeforeResults().map(([words,unit,value])=>{
-    const links=window.lifeDrivers.find(pairs,factors,value,3.5),known=pairs.map(value).filter(Number.isFinite),usual=known.reduce((sum,v)=>sum+v,0)/known.length;
-    // The two averages are cleared of season and weekend, and set on the usual level again, so they read as real hours or points.
-    const digits=unit==='points'?0:1,round=v=>Number(v.toFixed(digits)),shown=links.map(l=>{
-      const without=round(Math.max(0,usual+l.lowMean)),much=round(Math.max(0,usual+l.highMean));return {...l,without,with:much,change:round(much-without)};
-    }).filter(l=>l.change);
-    return {words,unit,digits,links:[...shown.filter(l=>l.change>0).slice(0,3),...shown.filter(l=>l.change<0&&!l.factor.keep).reverse().slice(0,2)]};
-  }).filter(result=>result.links.length);
+  // The many factors are many questions, so a link must stand out more than usual (t 3.5) to be shown.
+  const rating=d=>dailyRatings.get(d.day)?.score??NaN,known=pairs.map(rating).filter(Number.isFinite),usual=known.reduce((sum,v)=>sum+v,0)/known.length,round=v=>Number(Math.max(0,v).toFixed(1));
+  // The two averages are cleared of season and weekend, and set on the usual level again, so they read as real ratings.
+  const found=window.lifeDrivers.find(pairs,factors,rating,3.5).map(l=>({...l,with:round(usual+l.highMean),without:round(usual+l.lowMean)})).filter(l=>Math.abs(l.with-l.without)>=1);
   const factorName=({factor,side})=>factor.name+(factor.hours?' · '+focusAverageFormat.format(side.high)+' h or more':'');
-  const amount=(v,{unit,digits},signed)=>(signed?signedHours(v,digits):v.toFixed(digits))+' '+unit;
   $('dayBefore').hidden=pairs.length<60;
-  // One habit: its name, how much the next day changes, and the next day after it and without it as two bars.
-  const show=(tag,l,result)=>{
-    const item=element(tag),head=element('div',undefined,'before-row'),bars=element('div',undefined,'before-bars'),change=element('strong',amount(l.change,result,true)),most=Math.max(l.with,l.without);
-    item.dataset.sign=l.change>0?'more':'less';
-    head.append(element('span',factorName(l)),change);
+  // One habit: its name, how much the rating of the next day changes, and that rating after it and without it as two bars.
+  const show=(tag,l)=>{
+    const item=element(tag),head=element('div',undefined,'before-row'),bars=element('div',undefined,'before-bars'),most=Math.max(l.with,l.without);
+    item.dataset.sign=l.with>l.without?'more':'less';
+    head.append(element('span',factorName(l)),element('strong',signedHours(l.with-l.without,1)+' points'));
     for(const [label,value] of [['After a day with it',l.with],['After a day without it',l.without]]){
       const track=element('span'),fill=element('i');fill.style.width=100*value/most+'%';track.append(fill);
-      bars.append(element('small',label),track,element('b',amount(value,result)));
+      bars.append(element('small',label),track,element('b',value.toFixed(1)+'%'));
     }
     item.title=integers.format(l.much)+' days with, '+integers.format(l.little)+' without';
     item.append(head,bars);return item;
   };
-  const best=found.find(result=>result.links[0].change>0);
+  const up=found.filter(l=>l.with>l.without).slice(0,4),down=found.filter(l=>l.with<l.without&&!l.factor.keep).reverse().slice(0,3),best=up.shift();
   $('dayBeforeBest').hidden=!best;
   delete $('dayBeforeBest').dataset.finding;
   if(best){
-    const box=show('div',best.links[0],best);
-    box.querySelector('strong').after(element('em',best.words[0]));
+    const box=show('div',best);
+    box.querySelector('strong').after(element('em','Average daily rating tomorrow'));
     $('dayBeforeBest').replaceChildren(element('small','Best step for today'),...box.childNodes);
     $('dayBeforeBest').title=box.title;$('dayBeforeBest').dataset.sign='more';$('dayBeforeBest').dataset.finding='Today +';
   }
-  $('dayBeforeLinks').replaceChildren(...found.flatMap(result=>[1,-1].flatMap(way=>{
-    const links=result.links.filter(l=>l.change*way>0&&l!==best?.links[0]);
-    if(!links.length)return [];
+  $('dayBeforeLinks').replaceChildren(...[['Also raises tomorrow’s rating',up],['Lowers tomorrow’s rating',down]].filter(([,links])=>links.length).map(([title,links])=>{
     const column=element('div'),list=element('ul');
-    list.append(...links.map(l=>show('li',l,result)));
-    column.append(element('h3',result.words[way>0?0:1]),list);return [column];
-  })));
+    list.append(...links.map(l=>show('li',l)));
+    column.append(element('h3',title),list);return column;
+  }));
   $('dayBeforeNote').textContent=found.length?'Averages of the next day, from '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
     'Nothing in your '+integers.format(pairs.length)+' pairs of days stands out clearly yet.';
 }

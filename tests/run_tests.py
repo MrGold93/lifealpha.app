@@ -2030,12 +2030,12 @@ async def test_day_before(browser):
           for(let i=400;i>=1;i--){const work=Math.round(12+r()*4+(linked&&sport?5:0));sport=r()<.5;s.slots[t-i]='N'.repeat(16)+'C'.repeat(work)+(sport?'DD':'OO')+'O'.repeat(30-work)}s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", linked)
         await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#insights'"); await p.wait_for_timeout(900)
         return await p.inner_text("#dayBefore")
-    text = await log(True); best = p.locator("#dayBeforeBest"); hours = re.search(r"Sport.*?\+([\d.]+) h", await best.inner_text(), re.S)
-    check("day before: finds that sport comes before a better day", hours and 2 <= float(hours.group(1)) <= 3, text)
+    text = await log(True); best = p.locator("#dayBeforeBest"); gain = re.search(r"Sport.*?\+([\d.]+) points", await best.inner_text(), re.S)
+    check("day before: finds that sport comes before a better day", gain and float(gain.group(1)) > 3, text)
     check("day before: says how many days it rests on", re.search(r"\d+ days with, \d+ without", await best.get_attribute("title")) and "399 pairs" in text, text)
-    said = [float(n) for n in re.search(r"with it\s+([\d.]+) h\s+After a day without it\s+([\d.]+) h", await best.inner_text()).groups()]
-    check("day before: the two averages differ by exactly the change shown", hours and abs(said[0] - said[1] - float(hours.group(1))) < .01, str(said))
-    check("day before: the best step for today stands on top", re.search(r"Best step for today\s+Sport.*More productive hours tomorrow", await best.inner_text(), re.S), text)
+    said = [float(n) for n in re.search(r"with it\s+([\d.]+)%\s+After a day without it\s+([\d.]+)%", await best.inner_text()).groups()]
+    check("day before: the two averages differ by exactly the change shown", gain and abs(said[0] - said[1] - float(gain.group(1))) < .01, str(said))
+    check("day before: the best step for today stands on top", re.search(r"Best step for today\s+Sport.*Average daily rating tomorrow", await best.inner_text(), re.S), text)
     check("day before: the best step is not repeated below", "Sport" not in await p.inner_text("#dayBeforeLinks"))
     text = await log(False)
     check("day before: claims nothing without a link", "Nothing in your 399 pairs" in text, text)
