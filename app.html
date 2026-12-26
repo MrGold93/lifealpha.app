@@ -223,6 +223,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .sidebar .side-link{background:transparent;text-decoration:none}
 body[data-theme=dark] .slot time{color:var(--ink)}
 #stepKey{display:block;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:600 16px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}#stepCode{letter-spacing:.25em}
+.calendar-row span{flex:1 1 120px;min-width:0;overflow-wrap:anywhere;order:-1}.calendar-row small{color:var(--muted)}#calendarFile{max-width:100%;margin-top:8px}#calendarStatus{margin:8px 0 0}
 .balance-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 30px;align-items:center;margin-bottom:16px}.balance-number{display:grid;justify-items:center;gap:4px}.balance-ring{position:relative;display:grid;place-items:center;width:128px;height:128px;text-align:center}.balance-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.balance-ring circle{fill:none;stroke:var(--line);stroke-width:3}.balance-ring circle+circle{stroke:#479979}.balance-number strong{font:400 44px/1 Georgia,serif;letter-spacing:-.04em}.balance-number small{display:block;color:var(--muted)}.balance-number b{color:#1d6a40}.balance-number b[data-up=false]{color:#a84f22}body[data-theme=dark] .balance-number b{color:#8fe3b2}body[data-theme=dark] .balance-number b[data-up=false]{color:#ffb48a}
 .balance-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 26px}.balance-parts div{display:grid;grid-template-columns:92px 1fr 40px;gap:10px;align-items:center;font-size:13px}.balance-parts i{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.balance-parts u{display:block;height:100%;border-radius:9px;background:#479979}.balance-parts b{text-align:right}
 .week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
@@ -517,6 +518,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="dayTemplate" aria-label="Templates"></select></div>
       <details class="quick-log" id="quickLog"><summary>Quick entry for a busy day</summary><p class="small">A few blocks are enough. They fill open times only.</p><div id="quickRows"></div>
         <div class="buttons"><button type="button" class="btn primary" id="quickFill">Fill in</button><button type="button" class="btn" id="quickAdd">+ Block</button></div></details>
+      <details class="quick-log" id="calendarLog"><summary>Fill in from my calendar</summary><p class="small">Choose a calendar file (.ics) from Google, Apple or Outlook. It is read on this device and not kept.</p>
+        <input type="file" id="calendarFile" accept=".ics,text/calendar" aria-label="Calendar file">
+        <div id="calendarEvents"></div>
+        <div class="buttons" id="calendarActions" hidden><button type="button" class="btn primary" id="calendarFill">Fill open times</button><button type="button" class="btn" id="calendarUndo" hidden>Undo</button></div><p class="small" id="calendarStatus" role="status"></p></details>
       <form class="quick-log" id="templateForm" hidden><label>Name of the template<input id="templateName" maxlength="40" autocomplete="off" placeholder="For example, office day"></label><div class="buttons"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="cancelTemplate">Cancel</button></div></form>
       <div class="entry-copy"><label for="dayType">Kind of day</label><select id="dayType"></select><span id="dayTypeNote" hidden>Your streaks wait for you.</span></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
@@ -939,6 +944,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
 <script src="quick-log.js"></script>
+<script src="calendar-file.js"></script>
 <script src="outlook.js"></script>
 <script src="review.js"></script>
 <script src="help-improve.js"></script>
@@ -2081,6 +2087,49 @@ $('quickAdd').addEventListener('click',()=>addQuickRow('',40,42));
 $('quickFill').addEventListener('click',()=>{
   const list=[...$('quickRows').children].map(row=>{const [what,from,to]=row.querySelectorAll('select');return {letter:String.fromCharCode(65+activities.findIndex(a=>a.id===what.value)),from:Number(from.value),to:Number(to.value)};});
   if(fillFrom(quickLog.blocks(list),'your blocks'))$('quickLog').open=false;
+});
+// Events of a calendar file. Each title gets one activity, and only open times of the last 30 days are filled.
+let calendarEvents=[],calendarBefore=null;
+const calendarDays=30,calendarTitles=20;
+$('calendarFile').addEventListener('change',async()=>{
+  const file=$('calendarFile').files[0],now=new Date();
+  $('calendarEvents').replaceChildren();$('calendarActions').hidden=true;calendarEvents=[];calendarBefore=null;
+  if(!file){$('calendarStatus').textContent='';return;}
+  try{calendarEvents=window.lifeCalendar.between(window.lifeCalendar.read(await file.text()),new Date(now.getFullYear(),now.getMonth(),now.getDate()-calendarDays+1).getTime(),now.getTime());}
+  catch(error){$('calendarStatus').textContent=error.message;return;}
+  const hours=new Map();
+  for(const event of calendarEvents)hours.set(event.title,(hours.get(event.title)??0)+(event.to-event.from)/36e5);
+  const titles=[...hours].sort((a,b)=>b[1]-a[1]).slice(0,calendarTitles);
+  $('calendarStatus').textContent=titles.length?'Check what each event is. Nothing is saved yet.':'No events with a time in the last '+calendarDays+' days.';
+  $('calendarEvents').append(...titles.map(([title,sum])=>{
+    const row=element('label',undefined,'quick-row calendar-row'),what=element('select'),name=element('span',title),guess=closestActivity(title)?.id;name.translate=false;
+    const choice=(value,text)=>{const node=element('option',text);node.value=value;return node;};
+    what.append(choice('','Leave out'),...activities.filter(a=>!a.deleted).map(a=>choice(a.id,a.name)));what.value=guess??'';what.dataset.title=title;
+    row.append(what,name,element('small',focusAverageFormat.format(sum)+' h'));return row;
+  }));
+  $('calendarActions').hidden=!titles.length;$('calendarFill').hidden=false;$('calendarUndo').hidden=true;
+});
+$('calendarFill').addEventListener('click',()=>{
+  const chosen=new Map([...$('calendarEvents').querySelectorAll('select')].filter(what=>what.value).map(what=>[what.dataset.title,String.fromCharCode(65+activities.findIndex(a=>a.id===what.value))]));
+  const today=localToday();let filled=0;
+  calendarBefore=[];
+  for(let day=today-calendarDays+1;day<=today;day++){
+    const [y,m,d]=iso(day).split('-').map(Number),before=daySlots(day);
+    const after=quickLog.fill(before,window.lifeCalendar.slots(calendarEvents,i=>new Date(y,m-1,d,0,30*i).getTime(),title=>chosen.get(title)),passedSlots(day),usableSlot);
+    if(after===before)continue;
+    filled+=[...after].filter((c,i)=>c!==before[i]).length;calendarBefore.push([day,before,after]);
+  }
+  if(!calendarBefore.length){$('calendarStatus').textContent='Nothing to fill in: no open time matches.';return;}
+  for(const [day,,after] of calendarBefore)saveDay(day,after);
+  clearSelection();entryUndo=null;rebuildLedger();updateDateControls();renderEntry();render();
+  $('calendarStatus').textContent='Filled '+slotLength(filled)+' on '+calendarBefore.length+(calendarBefore.length===1?' day.':' days.');
+  $('calendarFill').hidden=true;$('calendarUndo').hidden=false;
+});
+$('calendarUndo').addEventListener('click',()=>{
+  // Only what the calendar filled in is taken back. A time changed since then stays.
+  for(const [day,before,after] of calendarBefore)saveDay(day,[...daySlots(day)].map((c,i)=>before[i]!==after[i]&&c===after[i]?before[i]:c).join(''));
+  calendarBefore=null;rebuildLedger();updateDateControls();renderEntry();render();
+  $('calendarStatus').textContent='Taken back.';$('calendarFill').hidden=false;$('calendarUndo').hidden=true;
 });
 // After three days or more away. It names no missed days as a failure, and offers the two quickest ways on.
 let backBefore=null;

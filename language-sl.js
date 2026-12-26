@@ -2410,4 +2410,15 @@ Confirm your email address first, with the link we sent you. => Najprej potrdi s
 On. From now on, signing in also asks for a code. => Vklopljeno. Od zdaj prijava zahteva tudi kodo.
 Off. Your password alone is enough again. => Izklopljeno. Spet zadošča samo geslo.
 Last 365 days => Zadnjih 365 dni
+Fill in from my calendar => Izpolni iz mojega koledarja
+Choose a calendar file (.ics) from Google, Apple or Outlook. It is read on this device and not kept. => Izberi datoteko koledarja (.ics) iz Googla, Appla ali Outlooka. Prebere se na tej napravi in se ne shrani.
+Calendar file => Datoteka koledarja
+Fill open times => Izpolni proste termine
+Leave out => Izpusti
+Check what each event is. Nothing is saved yet. => Preveri, kaj je vsak dogodek. Nič še ni shranjeno.
+No events with a time in the last # days. => V zadnjih {1} dneh ni dogodkov z uro.
+This is not a calendar file. => To ni datoteka koledarja.
+Taken back. => Razveljavljeno.
+Filled {} on # day. => Izpolnjeno: {1}, dnevi: {2}.
+Filled {} on # days. => Izpolnjeno: {1}, dnevi: {2}.
 `)
