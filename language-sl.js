@@ -2496,4 +2496,5 @@ Each item with its points. What you tick adds up to {} => Vsaka stvar s svojimi 
 M.R. · Morning routine => M.R. · Jutranja rutina
 N.R. · Night routine => N.R. · Večerna rutina
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Fokus + N.R. M.R. je tvoja jutranja rutina, N.R. pa večerna: označi, kar je opravljeno, ali vpiši točke. Fokus je 5 točk za vsake pol ure Dela ali Ustvarjanja.
+as last time => kot zadnjič
 `)
