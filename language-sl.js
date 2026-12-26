@@ -2,8 +2,6 @@
 // "English @@ selector" is for a text that means something else inside that element.
 window.lifeLanguage.add('sl', String.raw`
 // ---------- home page ----------
-LifeAlpha · Find out what makes your best days => LifeAlpha · Odkrij, kaj naredi tvoje najboljše dni
-[Staging] LifeAlpha · Find out what makes your best days => [Staging] LifeAlpha · Odkrij, kaj naredi tvoje najboljše dni
 [Staging] My ledger · LifeAlpha => [Staging] Moj dnevnik · LifeAlpha
 [Staging] Privacy · LifeAlpha => [Staging] Zasebnost · LifeAlpha
 STAGING · test version with test data · the live site is lifealpha.app => STAGING · testna različica s testnimi podatki · prava stran je lifealpha.app
@@ -14,7 +12,6 @@ Admin => Skrbnik
 Log out => Odjava
 Open my ledger => Odpri moj dnevnik
 Personal performance, from your own data => Osebna uspešnost iz tvojih lastnih podatkov
-Find out what makes your best days. => Odkrij, kaj naredi tvoje najboljše dni.
 Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less. => Beleži svoj dan po pol ure. LifeAlpha oceni vsak dan, pokaže, kaj imajo tvoji najboljši dnevi skupnega, in ti pove, česa početi več in česa manj.
 Create your free account => Ustvari brezplačen račun
 Try the demo => Preizkusi demo
@@ -1924,8 +1921,6 @@ Occasionally successful investing requires inactivity. => Uspešno vlaganje vča
 Contrive day’s business, and take the resolution of the day => Načrtuj delo dneva in sprejmi dnevni sklep
 
 // ---------- deleting the account, storage, days off, priorities and energy ----------
-LifeAlpha · Time tracker that shows what makes your best days => LifeAlpha · Beleženje časa, ki pokaže, kaj naredi tvoje najboljše dni
-[Staging] LifeAlpha · Time tracker that shows what makes your best days => [Staging] LifeAlpha · Beleženje časa, ki pokaže, kaj naredi tvoje najboljše dni
 Delete my account => Izbriši moj račun
 Removes your account and everything in it: time log, goals, settings and profile. This can't be undone, so download a backup first if you want to keep your data. => Odstrani tvoj račun in vse v njem: časovni dnevnik, cilje, nastavitve in profil. Tega ni mogoče razveljaviti, zato najprej prenesi varnostno kopijo, če želiš obdržati svoje podatke.
 Delete your account? => Želiš izbrisati svoj račun?
@@ -2472,4 +2467,7 @@ Thank you. => Hvala.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Samo število sekund, čas od novega računa do prvega polnega dne ter datoteka in vrstica napake. Nikoli tvoji vnosi.
 A short film of the app: log a day, see the result, learn what helps the next day => Kratek film o aplikaciji: zabeleži dan, poglej rezultat, spoznaj, kaj pomaga naslednjemu dnevu
 See it in 17 seconds. Filmed in the demo, without sound. => Oglej si v 17 sekundah. Posneto v demu, brez zvoka.
+Understand your time. Improve your life. => Razumi svoj čas. Izboljšaj svoje življenje.
+LifeAlpha · Understand your time. Improve your life. => LifeAlpha · Razumi svoj čas. Izboljšaj svoje življenje.
+[Staging] LifeAlpha · Understand your time. Improve your life. => [Staging] LifeAlpha · Razumi svoj čas. Izboljšaj svoje življenje.
 `)

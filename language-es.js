@@ -2,8 +2,6 @@
 // "English @@ selector" is for a text that means something else inside that element.
 window.lifeLanguage.add('es', String.raw`
 // ---------- home page ----------
-LifeAlpha · Find out what makes your best days => LifeAlpha · Descubre qué hace tus mejores días
-[Staging] LifeAlpha · Find out what makes your best days => [Staging] LifeAlpha · Descubre qué hace tus mejores días
 [Staging] My ledger · LifeAlpha => [Staging] Mi diario · LifeAlpha
 [Staging] Privacy · LifeAlpha => [Staging] Privacidad · LifeAlpha
 STAGING · test version with test data · the live site is lifealpha.app => STAGING · versión de prueba con datos de prueba · el sitio real es lifealpha.app
@@ -14,7 +12,6 @@ Admin => Administración
 Log out => Cerrar sesión
 Open my ledger => Abrir mi diario
 Personal performance, from your own data => Rendimiento personal a partir de tus propios datos
-Find out what makes your best days. => Descubre qué hace tus mejores días.
 Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less. => Registra tu día en medias horas. LifeAlpha puntúa cada día, muestra qué tienen en común tus mejores días y te dice qué hacer más y qué hacer menos.
 Create your free account => Crea tu cuenta gratis
 Try the demo => Probar la demo
@@ -1924,8 +1921,6 @@ Occasionally successful investing requires inactivity. => A veces, invertir con 
 Contrive day’s business, and take the resolution of the day => Planifica el trabajo del día y toma la resolución del día
 
 // ---------- deleting the account, storage, days off, priorities and energy ----------
-LifeAlpha · Time tracker that shows what makes your best days => LifeAlpha · Registro de tiempo que muestra qué hace tus mejores días
-[Staging] LifeAlpha · Time tracker that shows what makes your best days => [Staging] LifeAlpha · Registro de tiempo que muestra qué hace tus mejores días
 Delete my account => Eliminar mi cuenta
 Removes your account and everything in it: time log, goals, settings and profile. This can't be undone, so download a backup first if you want to keep your data. => Elimina tu cuenta y todo lo que contiene: registro de tiempo, objetivos, ajustes y perfil. No se puede deshacer, así que descarga antes una copia si quieres conservar tus datos.
 Delete your account? => ¿Eliminar tu cuenta?
@@ -2472,4 +2467,7 @@ Thank you. => Gracias.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Solo el número de segundos, el tiempo desde tu cuenta nueva hasta tu primer día completo, y el archivo y la línea de un error. Nunca tus entradas.
 A short film of the app: log a day, see the result, learn what helps the next day => Un vídeo corto de la app: registra un día, mira el resultado, aprende qué ayuda al día siguiente
 See it in 17 seconds. Filmed in the demo, without sound. => Míralo en 17 segundos. Grabado en la demo, sin sonido.
+Understand your time. Improve your life. => Entiende tu tiempo. Mejora tu vida.
+LifeAlpha · Understand your time. Improve your life. => LifeAlpha · Entiende tu tiempo. Mejora tu vida.
+[Staging] LifeAlpha · Understand your time. Improve your life. => [Staging] LifeAlpha · Entiende tu tiempo. Mejora tu vida.
 `)

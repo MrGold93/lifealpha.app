@@ -2,8 +2,6 @@
 // "English @@ selector" is for a text that means something else inside that element.
 window.lifeLanguage.add('fr', String.raw`
 // ---------- home page ----------
-LifeAlpha · Find out what makes your best days => LifeAlpha · Découvre ce qui fait tes meilleures journées
-[Staging] LifeAlpha · Find out what makes your best days => [Staging] LifeAlpha · Découvre ce qui fait tes meilleures journées
 [Staging] My ledger · LifeAlpha => [Staging] Mon journal · LifeAlpha
 [Staging] Privacy · LifeAlpha => [Staging] Confidentialité · LifeAlpha
 STAGING · test version with test data · the live site is lifealpha.app => STAGING · version de test avec des données de test · le vrai site est lifealpha.app
@@ -14,7 +12,6 @@ Admin => Admin
 Log out => Se déconnecter
 Open my ledger => Ouvrir mon journal
 Personal performance, from your own data => Performance personnelle, à partir de tes propres données
-Find out what makes your best days. => Découvre ce qui fait tes meilleures journées.
 Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less. => Note ta journée par demi-heures. LifeAlpha évalue chaque jour, montre ce que tes meilleures journées ont en commun et te dit quoi faire plus et quoi faire moins.
 Create your free account => Créer ton compte gratuit
 Try the demo => Essayer la démo
@@ -1924,8 +1921,6 @@ Occasionally successful investing requires inactivity. => Réussir ses investiss
 Contrive day’s business, and take the resolution of the day => Prévois le travail du jour et prends la résolution du jour
 
 // ---------- deleting the account, storage, days off, priorities and energy ----------
-LifeAlpha · Time tracker that shows what makes your best days => LifeAlpha · Suivi du temps qui montre ce qui fait tes meilleures journées
-[Staging] LifeAlpha · Time tracker that shows what makes your best days => [Staging] LifeAlpha · Suivi du temps qui montre ce qui fait tes meilleures journées
 Delete my account => Supprimer mon compte
 Removes your account and everything in it: time log, goals, settings and profile. This can't be undone, so download a backup first if you want to keep your data. => Supprime ton compte et tout ce qu’il contient : journal de temps, objectifs, réglages et profil. C’est irréversible, alors télécharge d’abord une sauvegarde si tu veux garder tes données.
 Delete your account? => Supprimer ton compte ?
@@ -2472,4 +2467,7 @@ Thank you. => Merci.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Seulement le nombre de secondes, le temps entre ton nouveau compte et ton premier jour complet, ainsi que le fichier et la ligne d’une erreur. Jamais tes entrées.
 A short film of the app: log a day, see the result, learn what helps the next day => Un court film de l’app : note une journée, vois le résultat, apprends ce qui aide le lendemain
 See it in 17 seconds. Filmed in the demo, without sound. => À voir en 17 secondes. Filmé dans la démo, sans son.
+Understand your time. Improve your life. => Comprends ton temps. Améliore ta vie.
+LifeAlpha · Understand your time. Improve your life. => LifeAlpha · Comprends ton temps. Améliore ta vie.
+[Staging] LifeAlpha · Understand your time. Improve your life. => [Staging] LifeAlpha · Comprends ton temps. Améliore ta vie.
 `)
