@@ -161,7 +161,6 @@ form.checkin-step{align-items:flex-start;cursor:default}form.checkin-step>i{marg
 .checkin-values input{display:block;width:100%;height:38px;margin-top:3px;padding:0 10px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}.checkin-values .btn{height:38px}
 /* Data quality of the graph in Goals */
 .pg-quality{padding:4px 10px;border:1px solid var(--line);border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}.pg-quality::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3c8c5a}.pg-quality.low::before{background:#d59a2b}
-<<<<<<< HEAD
 /* The goals of a week with their time budget */
 #starRows .pg-row:has(.goal-line){display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,1.3fr) 178px;gap:4px 20px;align-items:center}
 .goal-line{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:13px}.goal-line em{font-style:normal;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}.goal-line>span{position:relative;height:10px;border-radius:10px;background:var(--line)}
@@ -177,10 +176,8 @@ form.checkin-step{align-items:flex-start;cursor:default}form.checkin-step>i{marg
 .warnings li>svg{display:block;width:100%;height:auto;margin:8px 0 6px}.warnings li>svg rect{fill:#2f9a62;opacity:.16}.warnings li>svg rect.dip{opacity:.55}.warnings polyline{fill:none;stroke:#2f9a62;stroke-width:2;stroke-linejoin:round}.warnings circle{fill:#2f9a62;stroke:var(--card);stroke-width:1.5}.warnings .warns polyline{stroke:#c0602c}.warnings .warns circle{fill:#c0602c}
 .warnings small{color:var(--muted);font-size:12px}.warnings small i{margin-right:8px;font-style:normal;font-weight:700}.warnings [data-change=good] i{color:#23784b}.warnings [data-change=bad] i{color:#b4512a}body[data-theme=dark] .warnings [data-change=good] i{color:#7fd3a0}body[data-theme=dark] .warnings [data-change=bad] i{color:#f0a07c}
 .warnings li>b{display:block;margin-top:10px;font-size:14px}.warnings p{margin:2px 0 8px;font-size:13px}.record{display:flex;align-items:center;gap:8px;font-size:12px}.record i{display:flex;gap:3px;margin-left:auto}.record u{width:9px;height:9px;border-radius:50%;background:var(--line)}.record .hit{background:#c0602c}
-=======
 
 /* The picture to share, seen before it goes anywhere. */
 #shareDialog h2{margin:0 0 12px}.share-stage{display:grid;place-items:center;height:min(46vh,400px);padding:10px;border-radius:12px;background:#0b1c18}.share-stage img{max-width:100%;max-height:100%;min-height:0;border-radius:8px}
 .share-shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.share-shapes [aria-pressed=true]{outline:2px solid var(--pg-fill);outline-offset:-1px;font-weight:700}
 .share-name{display:grid;gap:4px;margin-bottom:8px;font-weight:600}.share-name input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}
->>>>>>> origin/version/104-share-profile
