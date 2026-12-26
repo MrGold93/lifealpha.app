@@ -39,7 +39,8 @@ window.progressRules = (() => {
       ['Finisher', 5, 'things finished on My list', (r, focus, own) => own.finished.get(r.day)],
       ['What mattered', 5, 'days with everything that mattered done', (r, focus, own) => own.allDone(r.day), true],
       ['Steady bedtime', 7, 'nights in a row, asleep within the same hour', (r, focus, own) => own.steady.get(r.day), 'run'],
-      ['Comeback', 7, 'fully logged days in a row after a break of 3 days or more', (r, focus, own) => own.comeback.get(r.day), 'once']
+      ['Comeback', 7, 'fully logged days in a row after a break of 3 days or more', (r, focus, own) => own.comeback.get(r.day), 'once'],
+      ['Experimenter', 3, 'experiments seen through to the end', (r, focus, own) => own.experiments.get(r.day)]
     ]
   }
   const defaults = {

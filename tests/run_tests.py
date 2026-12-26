@@ -118,7 +118,7 @@ async def test_accounts(browser):
     check("homepage shows pictures of the app in the chosen language", await p.evaluate("(async()=>{const all=[...document.querySelectorAll('.shot img')];all.forEach(i=>i.loading='eager');await Promise.all(all.map(i=>i.decode()));return all.length===3&&all.every(i=>i.naturalWidth>600&&i.naturalWidth*i.height-i.naturalHeight*i.width<i.naturalWidth*2&&i.src.endsWith('-en.webp'))})()"))
     check("homepage shows the star graph", await p.evaluate("document.querySelectorAll('#homeStar circle').length") == 8)
     check("homepage shows a rank badge", await p.locator("#homeRank svg").count() == 1 and await p.get_attribute("#homeRank", "title") in await p.evaluate("lifeRanks.ranks.map(r=>r.name)"))
-    score = await p.evaluate("[document.querySelector('#homeOverall .pg-ovr strong').textContent,String(Math.round([...document.querySelectorAll('#homeRatings rect')].reduce((a,r)=>a+Number(r.getAttribute('height')),0)/90))]")
+    score = await p.evaluate("[document.querySelector('#homeOverall .card-score strong').textContent,String(Math.round([...document.querySelectorAll('#homeRatings rect')].reduce((a,r)=>a+Number(r.getAttribute('height')),0)/90))]")
     check("homepage score is the average of the 90 ratings shown", score[0] == score[1], str(score))
     check("homepage shows 90 daily ratings", await p.evaluate("document.querySelectorAll('#homeRatings rect').length") == 90)
     await p.locator("#homeCharacter").scroll_into_view_if_needed(); await p.wait_for_timeout(2500)   # the salute on arrival ends
@@ -387,7 +387,7 @@ async def test_ranks(browser):
     check("phone: the badge covers no text", free)
     # The colour of the overall rating follows the limits from Admin while the Dashboard stays open.
     admin = await p.context.new_page(); await admin.goto(BASE + "admin.html#requirements"); await admin.wait_for_timeout(1500)
-    card = "[document.querySelector('#pgOverall .pg-ovr strong').textContent,document.querySelector('#pgOverall').classList[1]]"
+    card = "[document.querySelector('#pgOverall .card-score strong').textContent,document.querySelector('#pgOverall').classList[1]]"
     score = int((await p.evaluate(card))[0]); colours = []
     async def limits(silver, gold):
         await admin.fill("#overall-0", str(silver)); await admin.fill("#overall-1", str(gold)); await admin.click("#requirementsForm [type=submit]"); await admin.wait_for_timeout(500)
@@ -1186,10 +1186,11 @@ async def test_progress(browser):
     check("goal balance: only the graph", await p.evaluate("[...document.querySelector('#pgRadar .pg-radar').children].map(n=>n.id||n.tagName).join()") == "svg")
     check("progress: uses the weekly challenges from the Goals page", "of 24.5 h" in week and "of 5.3 h" in week and "Sport" not in week, week)
     check("overall: daily rating is no challenge and no part of the graph", "Daily rating" not in week and "Daily rating" not in await p.text_content("#pgRadar svg"), week)
-    score = await p.evaluate("Number(document.querySelector('#pgOverall .pg-ovr strong').textContent)")
-    stats = await p.evaluate("[...document.querySelectorAll('.pg-ovr-stats strong')].map(n=>Number(n.textContent))")
+    score = await p.evaluate("Number(document.querySelector('#pgOverall .card-score strong').textContent)")
     recap = float(re.search(r"7-day average ([\d.]+)%", await p.inner_text("#dailyRatingsChartNoteBreakdown")).group(1))
-    check("overall: the daily rating is in the character card, once", await p.evaluate("document.querySelectorAll('#dashboardView .pg-overall').length===1&&!!document.querySelector('#pgProfile #pgOverall')"))
+    check("overall: the daily rating is in the character card, once", await p.evaluate("document.querySelectorAll('#dashboardView :is(.card-ratings,.pg-overall)').length===1&&!!document.querySelector('#pgProfile #pgOverall')"))
+    # Without the character the plate also has the last day, 7 days and the best day.
+    await go("profile"); await p.click("#showGame"); await go("breakdown"); stats = await p.evaluate("[...document.querySelectorAll('.pg-ovr-stats strong')].map(n=>Number(n.textContent))")
     check("overall: agrees with the seven-day average", stats[1] == round(recap) and 0 < score < 100 and stats[2] >= score, f"{score} {stats} {recap}")
     # The day after the sample is not logged, so the card falls back to the last rated day and names it.
     first = "document.querySelector('.pg-ovr-stats>*').textContent"
@@ -1197,11 +1198,12 @@ async def test_progress(browser):
     rated = await p.evaluate(first); await pick_day(p, "#progressNext"); await pick_day(p, "#progressNext"); await p.wait_for_timeout(200)
     fallback = await p.evaluate(first); last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     check("overall: an incomplete day shows the rating of the last complete day", "This day" in rated and fallback == rated.replace("This day", f"{last.day} {last:%b}"), f"{rated} {fallback}")
+    await go("profile"); await p.click("#showGame"); await go("breakdown")
     # The graph covers 14 days and the overall score 90, both ending on the shown day.
     last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     async def after(days):
         await open_dates(p); await p.fill("#progressDay", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#progressDay", "change"); await p.wait_for_timeout(150)
-        return (await p.inner_text("#pgQuality")).split(" days")[0], await p.inner_text("#pgOverall small >> nth=1")
+        return (await p.inner_text("#pgQuality")).split(" days")[0], await p.get_attribute("#pgOverallScore", "title")
     check("goal balance: the graph covers 14 days", (await p.inner_text("#pgRadar")).split() == ["Goals"] + (await p.inner_text("#pgQuality")).split() + (await p.inner_text("#pgRadar .pg-radar")).split() and [(await after(n))[0] for n in (0, 13, 14)] == ["14 of 14", "1 of 14", "0 of 14"], str([await after(n) for n in (0, 13, 14)]))
     check("overall: covers 90 days", [(await after(n))[1] for n in (0, 89, 90)] == [f"90-day average · {min(SAMPLE_DAYS, 90)} complete", "90-day average · 1 complete", "No complete days in the last 90"], str([await after(n) for n in (0, 89, 90)]))
     await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
@@ -2070,8 +2072,11 @@ async def test_help_improve(browser):
     await p.evaluate("dispatchEvent(new ErrorEvent('error',{message:'secret text',filename:'https://x.test/progress.js?a=secret',lineno:12,error:Object.assign(new TypeError('secret text'),{stack:'TypeError: secret text\\n    at f (https://x.test/progress.js?a=secret:12:3)'})}))"); await p.wait_for_timeout(300)
     d = await profile(); check("help: an error is only its place", d["errors"] == ["TypeError in progress.js:12"] and "secret" not in str(d), str(d["errors"]))
     await p.click("#helpForm .primary"); check("help: empty feedback is not sent", "first" in await p.inner_text("#helpStatus") and not (await profile()).get("feedback"))
-    await p.check("[name=helped][value=yes]", force=True); await p.check("[name=hard][value=forget]", force=True); await p.fill("#helpForm textarea", "<img src=x onerror=boom()> fine"); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
-    check("help: feedback is sent once", "Thank you" in await p.inner_text("#helpStatus") and (await profile())["feedback"]["hard"] == "forget" and not await p.is_visible("#helpAsk"))
+    await p.check("[name=ease][value=easy]", force=True); await p.check("[name=parts][value=none]", force=True); await p.check("[name=parts][value=log]", force=True); await p.check("[name=parts][value=insights]", force=True)
+    check("help: a part of the site takes back None of them", not await p.is_checked("[name=parts][value=none]") and await p.is_checked("[name=parts][value=log]"))
+    await p.fill("#helpForm [name=text]", "Shorter pages"); await p.fill("#helpForm [name=like]", "<img src=x onerror=boom()> fine"); await p.check("#helpForm [name=quote]"); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
+    check("quotes: permission is sent with the words, and asked again next time", (await profile())["feedback"]["quote"] is True and not await p.is_checked("#helpForm [name=quote]"))
+    check("help: feedback is sent once", "Thank you" in await p.inner_text("#helpStatus") and (await profile())["feedback"]["parts"] == ["log", "insights"] and not await p.is_visible("#helpAsk"))
     await p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('fake:db')),day=n=>new Date(Date.now()-n*864e5).toISOString();
       s['user/a']={createdAt:day(40),lastActive:day(2),stats:{fullDays:20}};s['user/b']={createdAt:day(40),lastActive:day(39),stats:{fullDays:0}};s['user/c']={createdAt:day(10),lastActive:day(9),stats:{fullDays:1}};localStorage.setItem('fake:db',JSON.stringify(s))}""")
     await p.uncheck("#helpShare"); await p.wait_for_timeout(300); d = await profile(); check("help: switching off deletes what was shared", d["usage"] is None and d["errors"] == [])
@@ -2079,8 +2084,12 @@ async def test_help_improve(browser):
     await p.evaluate("()=>{const a=JSON.parse(localStorage.getItem('fake:accounts'));a[window.__TEST_ADMIN__]={uid:'boss',email:window.__TEST_ADMIN__,name:'Boss',verified:true,created:new Date().toISOString(),pw:'x',provider:'Google'};localStorage.setItem('fake:accounts',JSON.stringify(a));localStorage.setItem('fake:session','boss')}")
     await p.goto(BASE + "admin.html#use"); await p.wait_for_timeout(700); text = await p.inner_text("#useTab")
     check("admin: from account to habit", "Logged 7 full days\n1 of 3 (33%)" in text and "after 30 days or later\n1 of 2 (50%)" in text, text[:700])
-    check("admin: feedback as plain text, without a name", "<img src=x" in text and "helper@" not in text and "65 s" in text and await p.locator("#useTab img").count() == 0, text[-500:])
+    check("admin: feedback as plain text, without a name", "<img src=x" in text and "may be quoted" in text and "helper@" not in text and "65 s" in text and await p.locator("#useTab img").count() == 0, text[-500:])
+    check("admin: how easy, what is hard, what to change and what they like", "Easy\n1" in text and "Logging the day\n1" in text and "Insights\n1" in text and "Goals\n0" in text and "Shorter pages" in await p.inner_text("#useChange") and "fine" in await p.inner_text("#useLike"), await p.inner_text("#useParts"))
     await p.goto(BASE + "privacy.html"); check("privacy: says what sharing covers", "Only if you switch it on" in await p.inner_text("table"))
+    await p.goto(BASE + "?home"); await p.wait_for_timeout(400); check("quotes: no place for them without quotes", not await p.is_visible("#quotes"))
+    await p.evaluate("showHomeQuotes([{text:'one'},{text:'two'}])"); two = await p.is_visible("#quotes")
+    await p.evaluate("showHomeQuotes([{text:'<b>one</b>'},{text:'two'},{text:'three'}])"); check("quotes: shown from three on, as plain text", not two and "“<b>one</b>”" in await p.inner_text("#quotes"))
     check("no page errors (help)", not errors, "; ".join(errors))
 
 
@@ -2114,9 +2123,9 @@ async def test_languages(browser):
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE); await p.wait_for_timeout(500)
     english = await p.inner_text("main")
-    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Find out what makes your best days." in english)
+    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "The time tracker that shows you how to level up your life." in english.replace("\n", " "))
     await pick_language(p, ".language", "sl"); await p.wait_for_timeout(500)
-    check("home page changes to Slovenian", "Odkrij, kaj naredi tvoje najboljše dni." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
+    check("home page changes to Slovenian", "Beleženje časa, ki ti pokaže, kako svoje življenje dvigniti na višjo raven." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
     await p.fill("#emailInput", "nobody"); await p.fill("#passwordInput", "x"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
     check("messages are in Slovenian too", await p.inner_text("#authMsg") == "Vnesi veljaven e-poštni naslov.", await p.inner_text("#authMsg"))
     await p.set_viewport_size({"width": 390, "height": 844})
@@ -2187,7 +2196,7 @@ async def test_languages(browser):
     check("the arrow keys go through the languages", await q.evaluate("document.activeElement.value") == "fr")
     await q.keyboard.press("Escape")
     check("Escape closes the list", await q.locator(".language-menu").count() == 0 and await q.evaluate("document.activeElement.matches('.language')"))
-    for code, words, date in (("de", "Finde heraus", "24. Dez. 2026"), ("es", "Descubre", "24 dic 2026"), ("fr", "Découvre", "24 déc. 2026")):
+    for code, words, date in (("de", "Die Zeiterfassung, die dir zeigt", "24. Dez. 2026"), ("es", "El registro de tiempo que te enseña", "24 dic 2026"), ("fr", "Le suivi du temps qui te montre", "24 déc. 2026")):
         await q.goto(BASE); await q.wait_for_timeout(300)
         await pick_language(q, ".language", code); await q.wait_for_timeout(400)
         check(f"home page changes to {code}", words in await q.inner_text("h1"), await q.inner_text("h1"))
@@ -2200,7 +2209,7 @@ async def test_languages(browser):
 
     ctx = await browser.new_context(locale="sl-SI"); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
     q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(600)
-    check("a Slovenian browser starts in Slovenian", "Odkrij" in await q.inner_text("h1"))
+    check("a Slovenian browser starts in Slovenian", "Beleženje časa" in await q.inner_text("h1"))
     await ctx.close()
 
 
@@ -2613,7 +2622,7 @@ async def test_share_profile(browser):
     await fill_days(p, "i=>i>0&&i<121?'N'.repeat(16)+'C'.repeat(i<60?14:6)+'K'.repeat(4)+'H'.repeat(i<60?14:22):null"); await p.evaluate("navigator.canShare=undefined")
     size = lambda: p.evaluate("(async()=>{const i=document.getElementById('sharePicture');await i.decode();return [i.naturalWidth,i.naturalHeight]})()")
     ready = lambda: p.wait_for_selector("#shareSave:enabled")
-    await go_to(p, "#breakdown"); dashboard = await p.evaluate("[document.querySelector('.pg-ovr strong').textContent,document.querySelector('#pgProfile h2').textContent,document.querySelector('#pgProfile .pg-row b').textContent,document.querySelector('.pg-rank').title.replace('Provisional · ','')]")
+    await go_to(p, "#breakdown"); dashboard = await p.evaluate("[document.querySelector('.card-score strong').textContent,document.querySelector('#pgProfile h2').textContent,document.querySelector('#pgProfile .pg-row b').textContent,document.querySelector('.pg-rank').title.replace('Provisional · ','')]")
     await p.route("**/share.js", lambda route: route.abort()); await p.click("#pgProfile [data-act=share]"); await p.wait_for_selector("#progressDialog[open]")
     check("share: without a connection it says so, and works once there is one", "No connection" in await p.inner_text("#progressMessage")); await p.click("#closeProgressDialog"); await p.unroute("**/share.js")
     await p.click("#pgProfile [data-act=share]"); await ready(); drawn = await p.evaluate("drawn")
@@ -2633,7 +2642,7 @@ async def test_share_profile(browser):
     tiers = await p.evaluate("""(async()=>{const r=progressRules.readRules().overall,open=lifeShare.open,seen=[];let s;lifeShare.open=d=>{s=d};document.querySelector('#shareCard').click();await new Promise(r=>setTimeout(r));lifeShare.open=open;return [s.score,s.tier,s.silver,s.gold,r]})()""")
     check("share: the colour follows the score", tiers[1] == ("gold" if tiers[0] >= tiers[3] else "silver" if tiers[0] >= tiers[2] else "bronze") and tiers[2:4] == tiers[4] and f"silver from {tiers[2]}, gold from {tiers[3]}" in await p.inner_text("#shareColour"), str(tiers))
     check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape).join()") == "post,story,wide,shareName,closeShare,shareSave,shareSend")
-    check("share: in the typefaces of the picture", await p.evaluate("[...document.fonts].filter(f=>f.family.includes('LifeAlpha')&&f.status==='loaded').length") == 4)
+    check("share: in the typefaces of the picture", await p.evaluate("[...document.fonts].filter(f=>f.family.includes('LifeAlpha')&&!f.family.includes('Digits')&&f.status==='loaded').length") == 4)
     await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
     check("phone: the picture and its buttons fit", await p.evaluate("(d=>{const b=d.getBoundingClientRect(),s=document.querySelector('#shareSend').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&d.scrollWidth<=d.clientWidth+1&&s.bottom<=innerHeight})(document.querySelector('#shareDialog'))"))
     await p.evaluate("lifeLanguage.choose('sl')"); await p.wait_for_timeout(500); await p.evaluate("drawn.length=0;lifeLanguage.missing.clear()"); await p.fill("#shareName", "Reading"); await ready()
@@ -2646,24 +2655,24 @@ async def test_share_profile(browser):
 
 
 async def test_rating_in_card(browser):
-    """The whole daily rating is in the character card: overall, the day, 7 days and best day."""
+    """The character, its rank, 90-day score and level are one card."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "rating-card@example.com")
     await fill_days(p, "i=>i>0&&i<121?'N'.repeat(16)+'C'.repeat(i%7+6)+'K'.repeat(4)+'H'.repeat(22-i%7):null"); await go_to(p, "#breakdown")
-    plate = lambda where: p.evaluate("q=>[...document.querySelectorAll(q+' .pg-overall strong')].map(n=>n.textContent)", where)
-    shown = await plate("#pgProfile"); check("rating card: four numbers, on the Dashboard once", len(shown) == 4 and all(n.isdigit() for n in shown) and await p.locator("#dashboardView .pg-overall").count() == 1, str(shown))
-    ratings = await p.evaluate("[...document.querySelectorAll('#pgProfile .pg-ovr-stats>*')].map(n=>n.textContent)"); check("rating card: the day, 7 days and best day", "7 days" in ratings[1] and "Best day" in ratings[2], str(ratings))
-    metal = "q=>{const r=document.querySelector(q+' .pg-overall'),f=document.querySelector(q+' .portrait');return ['gold','silver','bronze'].filter(m=>f.classList.contains(m)&&r.classList.contains(m)).length===1&&!!f.querySelector('.dial')&&!!f.querySelector('canvas')}"
+    plate = lambda where: p.evaluate("q=>[...document.querySelectorAll(q+' .card-ratings strong')].map(n=>n.textContent)", where)
+    shown = await plate("#pgProfile"); check("rating card: only the 90-day score, on the Dashboard once", len(shown) == 1 and all(n.isdigit() for n in shown) and await p.locator("#dashboardView :is(.card-ratings,.pg-overall)").count() == 1, str(shown))
+    check("rating card: the rank and the level of the page are on it", await p.evaluate("(q=>q('.card-level b').textContent===q('h2').textContent.match(/\\d+/)[0]&&q('.pg-rank').title.endsWith(q('.pg-rank small').textContent))(x=>document.querySelector('#pgProfile '+x))"))
+    metal = "q=>{const r=document.querySelector(q+' .card-ratings'),f=document.querySelector(q+' .trading-card');return ['gold','silver','bronze'].filter(m=>f.classList.contains(m)&&r.classList.contains(m)).length===1&&!!f.querySelector('.dial')&&!!f.querySelector('canvas')}"
     check("portrait: the character's frame has the metal of the rating", await p.evaluate(metal, "#pgProfile"))
-    await go_to(p, "#insights"); check("portrait: the same frame in Insights", await p.evaluate(metal, "#summaryCharacter")); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 4 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
+    await go_to(p, "#insights"); check("portrait: the same frame in Insights", await p.evaluate(metal, "#summaryCharacter")); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 1 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
     await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: not in Year in review", await p.is_visible("#pgProfile") and await plate("#pgProfile") == []); await p.click("[data-tab=overview]")
-    fits = "(()=>{const o=document.querySelector('#pgProfile .pg-overall'),box=n=>n.getBoundingClientRect(),r=box(o),c=box(document.querySelector('#pgExplorer')),t=box(document.querySelector('#pgProfile .pg-hero-text')),h=box(document.querySelector('#pgProfile')),k=box(document.querySelector('.pg-rank')),head=[c.left+c.width/2-c.height*.17,c.left+c.width/2+c.height*.17];return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return box(t).right<=r.right})&&r.top>=c.bottom-1&&r.bottom<=h.bottom&&r.right<=h.right&&(t.right<=r.left||t.bottom<=c.top)&&(k.left>=head[1]||k.bottom<=c.top)&&document.documentElement.scrollWidth<=innerWidth+1})()"
+    fits = "(()=>{const o=document.querySelector('#pgProfile .card-ratings'),box=n=>n.getBoundingClientRect(),r=box(o),c=box(document.querySelector('#pgExplorer')),t=box(document.querySelector('#pgProfile .pg-hero-text')),h=box(document.querySelector('#pgProfile')),k=box(document.querySelector('#pgProfile .pg-rank')),d=box(document.querySelector('#pgProfile .trading-card')),l=box(document.querySelector('#pgProfile .card-level')),m=box(document.querySelector('#pgProfile .card-score strong'));return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return box(t).right<=r.right})&&r.top>=c.bottom-1&&r.bottom<=h.bottom&&r.right<=h.right&&(t.right<=d.left||t.bottom<=d.top)&&[c,r,k,l].every(b=>b.left>=d.left-1&&b.right<=d.right+1&&b.top>=d.top&&b.bottom<=d.bottom)&&k.top>=c.bottom-1&&k.right<=m.left&&m.right<=l.left&&document.documentElement.scrollWidth<=innerWidth+1})()"
     bad = []
     for language in ("en", "sl", "de", "es", "fr"):
         await p.evaluate("l=>lifeLanguage.choose(l)", language); await p.wait_for_timeout(300)
         for width in (320, 390, 700, 820, 1024, 1300):
             await p.set_viewport_size({"width": width, "height": 860}); await p.wait_for_timeout(80)
             if not await p.evaluate(fits): bad.append(f"{language} {width}")
-    check("rating card: below the character, clear of the text and the rank, on every screen in every language", not bad, str(bad))
+    check("rating card: one card with the character, rank, score and level, clear of the text, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
 async def test_routines(browser):
@@ -2717,7 +2726,7 @@ async def test_better_medals(browser):
     check("medals: less screen time than before counts", "weeks" in broken and ("earned" in broken or "0 of 3" not in broken), broken)
     await p.evaluate("(()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid;const s=JSON.parse(localStorage.getItem(k));s.progress={...s.progress,rules:{badges:Array(20).fill(5)}};s.savedAt=Date.now()+9000;localStorage.setItem(k,JSON.stringify(s))})()")
     saved = await p.evaluate("progressRules.readRules({rules:{badges:Array(20).fill(5)}}).badges")
-    check("medals: requirements saved before keep their values", saved[:12] == [5] * 12 and saved[12] == 5 and saved[20:] == [7, 4, 3, 5, 5, 7, 7], str(saved))
+    check("medals: requirements saved before keep their values", saved[:12] == [5] * 12 and saved[12] == 5 and saved[20:] == [7, 4, 3, 5, 5, 7, 7, 3], str(saved))
     check("no page errors (better medals)", not errors, "; ".join(errors))
 
 async def test_more_medals(browser):
@@ -2954,21 +2963,21 @@ async def test_calendar_file(browser):
     check("calendar: can be taken back", "C" not in (await p.evaluate(saved)).get(str(today - 2), ""))
     check("no page errors (calendar)", not errors, "; ".join(errors))
 async def test_user_questions(browser):
-    """What it is worth, why someone was away, and the time to the first full day. Nothing is sent without a tap or the switch."""
+    """Why someone was away and the time to the first full day. Nothing is sent without a tap or the switch."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "asked@example.com")
     profile = lambda: p.evaluate("(d=>d['user/'+ledgerCloud.uid])(JSON.parse(localStorage.getItem('fake:db')))")
     await p.evaluate("()=>{lifeHelp.logging(9,'-'+'C'.repeat(47));lifeHelp.logging(9,'C'.repeat(48))}")
     first = await p.evaluate("lifeHelp.state.first"); check("questions: minutes to the first full day, kept here", first in (0, 1) and not (await profile()).get("usage"), str(first))
     await p.evaluate("()=>{lifeHelp.state.first=95}"); await go_to(p, "#profile"); await p.check("#helpShare"); await p.wait_for_timeout(300)
     check("questions: shared after switching it on", (await profile())["usage"]["firstDay"] == 95)
-    await p.check("[name=worth][value='6']", force=True); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
-    check("questions: the worth is sent", (await profile())["feedback"]["worth"] == "6")
+    await p.check("[name=ease][value=veryHard]", force=True); await p.click("#helpForm .primary"); await p.wait_for_timeout(300)
+    check("questions: one answer is enough, and nothing may be quoted without a yes", (await profile())["feedback"]["ease"] == "veryHard" and (await profile())["feedback"]["quote"] is False)
     await p.wait_for_timeout(2700); await fill_days(p, "i=>i>5&&i<20?'C'.repeat(48):null"); await go_to(p, "#breakdown")
     check("questions: asked after a break, nothing sent yet", await p.is_visible("#awayAsk") and not (await profile()).get("away"))
     await p.click("#awayReasons button:nth-child(2)"); await p.wait_for_timeout(300)
     check("questions: one tap answers it", (await profile())["away"]["reason"] == "forgot" and not await p.is_visible("#awayReasons"))
-    text = await p.evaluate("""()=>{const s=lifeHelp.summary(Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>u));return JSON.stringify([s.worth.find(w=>w.n)?.name,s.away.find(w=>w.n)?.name,s.firstDay])}""")
-    check("questions: added up for the Admin page", text == '["Up to €6","I forgot",95]', text)
+    text = await p.evaluate("""()=>{const s=lifeHelp.summary(Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>u));return JSON.stringify([s.ease.find(w=>w.n)?.name,s.away.find(w=>w.n)?.name,s.firstDay])}""")
+    check("questions: added up for the Admin page", text == '["Very hard","I forgot",95]', text)
     check("no page errors (questions)", not errors, "; ".join(errors))
 async def test_home_film(browser):
     """The short film on the home page is there in every language and loads only when it is played."""
@@ -3023,6 +3032,17 @@ async def test_smaller_saves(browser):
     await p.reload(); await p.wait_for_timeout(1800); again = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots")
     check("saves: a complete state wins over older years", again == after)
     check("no page errors (saves)", not errors, "; ".join(errors))
+async def test_experimenter(browser):
+    """Three experiments seen through earn the medal, whatever came out. Running ones and those without enough days don't."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "tries@example.com")
+    state = "(()=>{const f=i=>i>0&&i<=70?'N'.repeat(16)+'C'.repeat(32):null;f.state=t=>({experiments:%s.map(([start,days],k)=>({id:'e'+k,name:'Try '+k,start:t-start,days,measure:'sleep'}))});return f})()"
+    async def medal():
+        await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="achievements"]'); await p.wait_for_timeout(400)
+        return await p.locator(".pg-tiles article").filter(has=p.locator("h3:text-is('Experimenter')")).first.inner_text()
+    await fill_days(p, state % "[[50,7],[40,14],[3,7],[69,28]]"); text = await medal()
+    check("experimenter: a running one, and one without days before it, do not count", "2 of 3 experiments" in text and "earned" not in text, text)
+    await fill_days(p, state % "[[50,7],[40,14],[20,7]]"); text = await medal(); check("experimenter: the third one earns it", "1 earned" in text, text)
+    check("no page errors (experimenter)", not errors, "; ".join(errors))
 
 async def main():
     sample_files()
@@ -3030,7 +3050,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_smaller_saves, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_smaller_saves, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_experimenter):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
