@@ -225,6 +225,9 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .week-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}.week-columns span{display:flex;align-items:end;height:56px;border-radius:7px;background:var(--surface,#eef3ef);overflow:hidden}.week-columns i{display:block;width:100%;background:#479979}.week-columns small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;white-space:nowrap}
 .balance-more{margin-top:12px}.balance-more summary{cursor:pointer;font-weight:600}.balance-weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}.balance-weights label{display:grid;gap:4px;font-size:13px}.balance-weights input{width:100%;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 @media(max-width:740px){.balance-top{grid-template-columns:1fr}.week-columns div:nth-child(-n+6){display:none}.week-columns{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.warnings{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}.warnings li{display:grid;gap:3px;padding:12px 14px;border:1px solid #dfb08f;border-left:4px solid #c0602c;border-radius:12px;background:#fdf3ec;color:#4a2a16}.warnings li.calm{border-color:#bcd9c6;border-left-color:#2f7d59;background:#eef7f0;color:#1c4631}.warnings small{opacity:.85}body[data-theme=dark] .warnings li{background:#3c2a20;color:#f6dccb;border-color:#7d523a;border-left-color:#e08a56}body[data-theme=dark] .warnings li.calm{background:#1d3a2a;color:#cfeeda;border-color:#3d6b52;border-left-color:#5bbd88}
+.usual-table{width:100%;border-collapse:collapse;font-size:13px}.usual-table :is(th,td){padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.usual-table th:first-child{text-align:left}.usual-table caption{caption-side:bottom;text-align:left;padding-top:8px;color:var(--muted);font-size:12px}
+.outlook-facts{display:grid;gap:8px;margin:14px 0}.outlook-facts div{display:grid;grid-template-columns:150px 1fr;gap:12px;font-size:13px}.outlook-facts dt{font-weight:650}.outlook-facts dd{margin:0}@media(max-width:740px){.outlook-facts div{grid-template-columns:1fr;gap:2px}}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -647,6 +650,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <details class="balance-more"><summary>What counts how much</summary><p class="small">Unlike the daily rating, sleep counts for you here, up to your goal. Parts without data don't count, and the others share their weight.</p>
       <form id="balanceForm"><div id="balanceWeights" class="balance-weights"></div><div class="buttons"><button class="btn primary" type="submit">Save weights</button><button class="btn" type="button" id="balanceUsual">Usual weights</button><span class="small" id="balanceStatus" role="status"></span></div></form></details>
     </section>
+    <section class="exec-block" id="outlook" aria-labelledby="outlookTitle" hidden>
+      <h2 id="outlookTitle">Early warnings <span class="small">measured against your own earlier days</span></h2>
+      <ul class="warnings" id="warnings"></ul>
+      <div class="table-scroll"><table class="usual-table" id="benchmarks"></table></div>
+      <dl class="outlook-facts" id="outlookFacts"></dl>
+      <div class="table-scroll"><table class="usual-table" id="leads" hidden></table></div>
+    </section>
     <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
     </section>
@@ -808,6 +818,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
 <script src="balance.js"></script>
+<script src="outlook.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -3200,6 +3211,7 @@ function renderInsights(){
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
+  window.lifeOutlook.render(lifeFacts,asOf);
   renderEnergy(asOf);
   renderDayBefore(asOf);
   progress.renderWeek(asOf);
