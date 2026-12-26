@@ -2400,13 +2400,27 @@ async def test_fair(browser):
     note = await p.text_content("#disciplineCorrelationNote"); r = re.search(r"r = (-?[\d.]+)", note); check("fair: discipline has no built-in link with the rating", "Work and Creation" in note and r and abs(float(r.group(1))) < .25, note)
     check("no page errors (fair)", not errors, "; ".join(errors))
 
+
+async def test_provisional_rank(browser):
+    # A rank from too few recent days says so, and a new account sees where its rank would start.
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "provisional@example.com"); badge = lambda: p.get_attribute("#pgProfile .pg-rank", "title")
+    day = "'N'.repeat(16)+'C'.repeat(24)+'H'.repeat(8)"
+    await fill_days(p, f"i=>i>0&&i<4?{day}:null"); await go_to(p, "#breakdown"); early = await badge()
+    check("provisional: after three days the badge shows where the rank would start", early.startswith("Provisional · ") and "No rank" not in early and await p.is_visible(".pg-rank-note"), early)
+    check("provisional: it is not a rank yet", await p.evaluate("window.currentRank()") == 0 and not await p.evaluate("document.querySelector('#rankChange').open"))
+    await p.click(".pg-rank"); check("provisional: the list says how many days are missing", "3 of 14 fully logged days until your first rank" in await p.inner_text("#progressMessage") and "provisional" in await p.inner_text("#progressMessage"))
+    await fill_days(p, f"i=>i>0&&i<40?{day}:null"); await go_to(p, "#breakdown"); check("provisional: a rank from full weeks is certain", "Provisional" not in await badge() and await badge() == early.replace("Provisional · ", ""), await badge())
+    await fill_days(p, f"i=>i>9&&i<40?{day}:null"); await go_to(p, "#breakdown"); await p.click(".pg-rank"); text = await p.inner_text("#progressMessage")
+    check("provisional: too few recent days", "Provisional" in await badge() and "only 4 of the last 14 days are fully logged" in text, text[:300])
+    check("no page errors (provisional)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_every_screen, test_fair, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_public_pages, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
