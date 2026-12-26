@@ -458,12 +458,12 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
   <div id="weekReview"><div class="pg-slot" data-part="weekReview"></div></div>
 <section class="card chart-card" id="dailyRatingsCard" aria-labelledby="dailyRatingsChartTitleBreakdown">
-    <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p></div><label>Chart period <select id="dailyRatingsChartPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p></div><label>Period <select id="dailyRatingsChartPeriodBreakdown" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
     <canvas id="dailyRatingsChartBreakdown" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNoteBreakdown dailyRatingsChartLegendBreakdown"></canvas>
     <div class="entry-top small" id="dailyRatingsChartLegendBreakdown"></div>
   </section>
 <section class="card chart-card" id="disciplineCard" aria-labelledby="disciplineTrendTitleBreakdown">
-    <div class="heading"><div><h2 id="disciplineTrendTitleBreakdown">Daily discipline and 7-day average</h2><p id="disciplineTrendNoteBreakdown"></p></div><label>Chart period <select id="disciplineTrendPeriodBreakdown"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="disciplineTrendTitleBreakdown">Daily discipline and 7-day average</h2><p id="disciplineTrendNoteBreakdown"></p></div><label>Period <select id="disciplineTrendPeriodBreakdown" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
     <canvas id="disciplineTrendBreakdown" class="discipline-plot" role="img" aria-label="Daily stacked J.R., Focus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNoteBreakdown disciplineTrendLegendBreakdown"></canvas>
     <div class="entry-top small" id="disciplineTrendLegendBreakdown"></div>
   </section>
@@ -531,7 +531,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <header class="hero"><div><h1>Discipline</h1></div><a class="btn" href="#entry">Log values</a></header>
   <div class="stack">
   <section class="card" aria-labelledby="disciplineTrendTitle">
-    <div class="heading"><div><h2 id="disciplineTrendTitle">Daily discipline and 7-day average</h2><p id="disciplineTrendNote"></p></div><label>Chart period <select id="disciplineTrendPeriod"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="disciplineTrendTitle">Daily discipline and 7-day average</h2><p id="disciplineTrendNote"></p></div><label>Period <select id="disciplineTrendPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
     <canvas id="disciplineTrend" class="discipline-plot" role="img" aria-label="Daily stacked J.R., Focus and N.R. columns with a rolling-average line" aria-describedby="disciplineTrendNote disciplineTrendLegend"></canvas>
     <div class="entry-top small" id="disciplineTrendLegend"></div>
   </section>
@@ -583,7 +583,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     <div id="goalStreaks"></div>
     <section class="card" aria-labelledby="goalProgressTitle">
       <div class="heading"><div><h2 id="goalProgressTitle">Goal vs. actual</h2><p id="goalProgressDates"></p></div>
-      <label>Period <select id="goalPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
+      <label>Period <select id="goalPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
       <p class="small" id="goalStatus" role="status"></p><div class="stack" id="goalResults"></div>
     </section>
     <form class="card" id="challengeForm" aria-labelledby="challengeTitle">
@@ -810,7 +810,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <header class="hero"><div><h1>Daily ratings</h1></div><div class="buttons"><button type="button" class="btn how-open">How it is calculated</button><a class="btn entry-link" href="#weekdayRatings">Weekday averages</a></div></header>
   <div class="stack">
   <section class="card" aria-labelledby="dailyRatingsChartTitle">
-    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNote"></p></div><label>Chart period <select id="dailyRatingsChartPeriod"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNote"></p></div><label>Period <select id="dailyRatingsChartPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
     <canvas id="dailyRatingsChart" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNote dailyRatingsChartLegend"></canvas>
     <div class="entry-top small" id="dailyRatingsChartLegend"></div>
   </section>
@@ -1910,8 +1910,6 @@ function drawRatingHistoryQuarterTicks(start,end,plot,x){
   }
   ctx.restore();
 }
-$('disciplineTrendPeriod').addEventListener('change',()=>drawDisciplineTrend());
-$('disciplineTrendPeriodBreakdown').addEventListener('change',()=>drawDisciplineTrend('Breakdown'));
 function drawDailyRatingsChart(suffix=''){
   const canvas=$('dailyRatingsChart'+suffix);
   if(!canvas.clientWidth||!dailyRatings)return;
@@ -1944,8 +1942,6 @@ function drawDailyRatingsChart(suffix=''){
   if(scope==='all')drawRatingHistoryQuarterTicks(start,end,plot,day=>x(day)-step/2);
   else disciplineDateTicks(start,end,left,right,x,tick);
 }
-$('dailyRatingsChartPeriod').addEventListener('change',()=>drawDailyRatingsChart());
-$('dailyRatingsChartPeriodBreakdown').addEventListener('change',()=>drawDailyRatingsChart('Breakdown'));
 function disciplineFit(pairs){
   if(pairs.length<2)return null;
   const meanX=pairs.reduce((sum,[x])=>sum+x,0)/pairs.length;
@@ -3593,6 +3589,16 @@ function renderInsights(){
   drawDisciplineCorrelation();
   drawChart();
 }
+// One period for the graphs of ratings and discipline and for the goals: chosen on one page, it holds on the others, also at the next visit.
+const periodSelects=[...document.querySelectorAll('[data-period]')],periodKey='life-alpha-period:'+window.ledgerCloud.uid;
+function usePeriod(value){for(const select of periodSelects)if([...select.options].some(option=>option.value===value))select.value=value;}
+try{usePeriod(localStorage.getItem(periodKey)??'90');}catch{/* Without storage the usual 90 days apply. */}
+for(const select of periodSelects)select.addEventListener('change',()=>{
+  usePeriod(select.value);
+  try{localStorage.setItem(periodKey,select.value);}catch{/* It then holds until the page closes. */}
+  for(const suffix of ['','Breakdown']){drawDisciplineTrend(suffix);drawDailyRatingsChart(suffix);}
+  renderGoals();
+});
 $('insightDate').addEventListener('change',()=>{
   const value=parse($('insightDate').value);
   if(Number.isFinite(value))insightAsOf=clamp(value,first,last);
@@ -4343,7 +4349,7 @@ function renderGoals(){
   progress.renderStarGoals();progress.renderStreaks();
   const root=$('goalResults');
   root.replaceChildren();
-  const end=last,start=end-Number($('goalPeriod').value)+1;
+  const end=last,scope=$('goalPeriod').value,start=scope==='all'?first:Math.max(first,end-Number(scope)+1);
   $('goalProgressDates').textContent=goals.length?dateRange(start,end):'';
   if(!goals.length){root.append(element('p','Add a goal to see how your actual time compares.','small'));return;}
   const sleepSlots=new Set(activities.flatMap((activity,i)=>activity.group.key==='sleep'?[String.fromCharCode(65+i)]:[]));
@@ -4403,7 +4409,6 @@ $('starRows').addEventListener('click',event=>{const edit=event.target.closest('
 $('cancelGoal').addEventListener('click',closeGoalForm);
 $('goalType').addEventListener('change',updateGoalFields);
 $('goalDirection').addEventListener('change',updateGoalFields);
-$('goalPeriod').addEventListener('change',renderGoals);
 $('goalForm').addEventListener('submit',event=>{
   event.preventDefault();
   const type=$('goalType').value,schedule=$('goalSchedule').value;
@@ -5376,7 +5381,7 @@ async function start(user) {
       try { await saving; await be.deleteAccount(password); }
       catch (error) { deleted = false; throw new Error(errorText(error) || 'Nothing was deleted. Try again.'); }
       pending = pendingLayout = null;
-      try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid]) localStorage.removeItem(key); } catch {}
+      try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid, 'life-alpha-period:' + user.uid]) localStorage.removeItem(key); } catch {}
       location.replace('./');
     }),
     restorePoints: () => be.loadRestorePoints(user.uid),

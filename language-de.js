@@ -2409,4 +2409,5 @@ Sign out and in again first, to be sure it is you. => Melde dich zuerst ab und w
 Confirm your email address first, with the link we sent you. => Bestätige zuerst deine E-Mail-Adresse mit dem Link, den wir dir geschickt haben.
 On. From now on, signing in also asks for a code. => Eingeschaltet. Ab jetzt fragt die Anmeldung auch nach einem Code.
 Off. Your password alone is enough again. => Ausgeschaltet. Dein Passwort allein reicht wieder.
+Last 365 days => Letzte 365 Tage
 `)

@@ -2409,4 +2409,5 @@ Sign out and in again first, to be sure it is you. => Déconnecte-toi puis recon
 Confirm your email address first, with the link we sent you. => Confirme d’abord ton adresse e-mail avec le lien que nous t’avons envoyé.
 On. From now on, signing in also asks for a code. => Activé. Désormais, la connexion demande aussi un code.
 Off. Your password alone is enough again. => Désactivé. Ton mot de passe suffit de nouveau.
+Last 365 days => 365 derniers jours
 `)
