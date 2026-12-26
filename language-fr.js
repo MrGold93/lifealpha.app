@@ -385,6 +385,7 @@ Name on the picture => Nom sur l’image
 Optional => Facultatif
 Save picture => Enregistrer l’image
 90-day score => Score sur 90 jours
+The colour is earned with the 90-day score: bronze below #, silver from #, gold from #. => La couleur se gagne avec le score sur 90 jours : bronze en dessous de {1}, argent à partir de {2}, or à partir de {3}.
 Provisional rank => Rang provisoire
 # days in a row at best => Meilleure série : {1} {1|jour|jours}
 Log one full day to get your 90-day score. => Note une journée entière pour obtenir ton score sur 90 jours.
