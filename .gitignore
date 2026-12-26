@@ -1,0 +1,6 @@
+tests/rules/node_modules/
+tests/rules/package-lock.json
+tests/rules/firestore.rules
+tests/rules/*.log
+pictures-compared/
+__pycache__/
