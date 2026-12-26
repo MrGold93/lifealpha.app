@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeAlpha · Time tracker that shows what makes your best days</title>
 <meta name="description" content="Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less.">
@@ -222,6 +223,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
             <label id="nameRow" hidden>Name<input id="nameInput" autocomplete="name"></label>
             <label>Email<input id="emailInput" type="email" autocomplete="email" required></label>
             <label>Password<input id="passwordInput" type="password" autocomplete="current-password" required></label>
+            <p class="small" id="acceptTerms" hidden>By creating an account you accept the <a href="terms.html" target="_blank">terms of use</a>.</p>
             <button class="btn primary" type="submit" id="submitBtn">Sign in</button>
             <button class="linkish" type="button" id="forgotBtn">Forgot password?</button>
             <p class="msg" id="authMsg" role="status"></p>
@@ -238,7 +240,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
 
 <script src="versions.js"></script>
 <script src="figures.js"></script>
@@ -288,6 +290,7 @@ let mode = 'signin';
 function setMode(next) {
   mode = next;
   const up = mode === 'signup';
+  $('acceptTerms').hidden = !up;
   $('tabSignin').setAttribute('aria-selected', String(!up)); $('tabSignup').setAttribute('aria-selected', String(up));
   $('nameRow').hidden = !up; $('forgotBtn').hidden = up;
   $('submitBtn').textContent = up ? 'Create account' : 'Sign in';

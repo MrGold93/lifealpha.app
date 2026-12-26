@@ -567,8 +567,25 @@ function milestones(track) {
     return `<div title="${ledger.fmt(a)} – ${ledger.fmt(b)} · All 48 slots per day"><div class="pg-row"><b>${name}</b><small>${n}/${target}${n === target ? ' ✓' : ''}</small></div>${bar(n / target)}<p class="pg-total"><b>${number(track.totals[i])}</b> ${periodNames[i][track.totals[i] === 1 ? 0 : 1]} completed</p></div>`
   }).join('')}</div></section>`
 }
+// What a person is measured against for the badges about getting better: only their own goal and their own earlier weeks.
+// A week counts on its Sunday, when all its days are logged, against at least 14 logged days before it.
+function ownProgress(history) {
+  const byDay = new Map(history.map(row => [row.day, row])), better = new Set(), lessScreen = new Set()
+  const before = (sunday, weeks) => Array.from({ length: 7 * weeks }, (_, i) => byDay.get(sunday - 7 - i)).filter(Boolean)
+  const average = (list, value) => list.reduce((sum, row) => sum + value(row), 0) / list.length
+  const rating = row => row.rating, screens = row => row.screenTime + row.gaming
+  for (const { day } of history) {
+    if (ledger.date(day).getUTCDay() !== 0) continue
+    const week = Array.from({ length: 7 }, (_, i) => byDay.get(day - i)).filter(Boolean), month = before(day, 4), two = before(day, 8)
+    if (week.length < 7) continue
+    if (month.length >= 14 && average(week, rating) > average(month, rating)) better.add(day)
+    // Less than an hour a day is no habit to break.
+    if (two.length >= 28 && average(two, screens) >= 1 && average(week, screens) <= .75 * average(two, screens)) lessScreen.add(day)
+  }
+  return { sleepGoal: sleepGoal(), better, lessScreen }
+}
 function badgeStats(history, end, since = -Infinity) {
-  const focus = ledger.focus()
+  const focus = ledger.focus(), own = ownProgress(history)
   return badgeRules().map(([name, , description, value, weekly = false], i) => {
     const target = settings.rules.badges[i]
     let total = 0, last, level = 0, weekStart, days = 0
@@ -579,7 +596,7 @@ function badgeStats(history, end, since = -Infinity) {
       }
       const prior = total
       days++
-      total += Number(value(row, focus) || 0)
+      total += Number(value(row, focus, own) || 0)
       const crossed = weekly === 'average' ? Number(days === 7 && total >= 7 * target) : weekly ? Number(prior < target && total >= target) : Math.floor(total / target) - Math.floor(prior / target)
       if (crossed && row.day >= since) { level += crossed; last = row.day }
     }
@@ -590,8 +607,8 @@ function badgeStats(history, end, since = -Infinity) {
 }
 function awards(badges) {
   const group = (title, id, list) => `<section class="card" id="${id}"><h2>${title} · ${list.length}</h2><div class="pg-tiles">${list.map(({ name, description, target, total, last, level, icon, weekly, days }) => {
-    const hours = description.startsWith('hours'), unit = hours ? ' h' : ' days', amount = hours ? oneDecimal : number
-    const status = weekly === 'average' && days < 7 ? days + '/7 days logged' : total >= target ? 'Achieved' : amount(target - total) + (target - total === 1 ? unit.replace('days', 'day') : unit) + ' left'
+    const hours = description.startsWith('hours'), unit = hours ? ' h' : description.startsWith('weeks') ? ' weeks' : ' days', amount = hours ? oneDecimal : number
+    const status = weekly === 'average' && days < 7 ? days + '/7 days logged' : total >= target ? 'Achieved' : amount(target - total) + (target - total === 1 ? unit.replace(/s$/, '') : unit) + ' left'
     const progress = weekly ? Math.min(total, target) : total % target
     return `<article><div class="pg-row"><div class="pg-medal ${level ? 'earned' : ''}">${icon}</div><b class="${level ? 'pg-good' : ''}">${level ? '✓ Level ' + number(level) : 'In progress'}</b></div>
     <h3>${name}</h3><p>${weekly ? 'Badge for ' : 'Every '}${number(target)} ${description}${weekly && weekly !== 'average' ? ' in a week' : ''}</p>

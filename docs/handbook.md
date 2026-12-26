@@ -24,6 +24,16 @@ How LifeAlpha is run: releases, incidents, data, costs, features and looks. How 
 
 Write down each incident: when, what people noticed, the cause, and the test that now catches it.
 
+## Switching on the second step at sign-in
+
+The app is ready for codes from an authenticator app, but Profile shows it only when `SECOND_STEP` in `firebase-config.js` is `true`. First, for staging and then for the live project:
+
+1. Firebase console, Authentication, Settings: upgrade to Identity Platform. Check the price for the number of active people first.
+2. Switch on TOTP as a second factor for the project, as in [Google's guide](https://firebase.google.com/docs/auth/web/totp-mfa).
+3. Set `SECOND_STEP` for that project to `true`, sign in with a test account, set it up, sign out and in again, and switch it off.
+
+It works only for confirmed email addresses. When someone loses their phone and their key, an administrator removes the second factor in the Firebase console, after making sure who is asking.
+
 ## How long data is kept
 
 | Data | Kept |
@@ -50,6 +60,16 @@ Not included: data transfer above 10 GiB a month, a domain, email, and anything 
 **Alerts to set in the Google Cloud console:** a budget of 5 USD a month with mails at 50%, 90% and 100%, and an alert when daily writes pass 15,000.
 
 **Before charging money:** GitHub Pages is [not meant for commercial online services, nor for sending passwords](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), and has a soft limit of 100 GB of traffic a month. Firebase Hosting is a natural next home, and it can also send security headers, which GitHub Pages cannot.
+
+## Moving to Firebase Hosting
+
+`firebase.json` is ready. It leaves out tests and documents, and sends headers that GitHub Pages cannot: the site can't be shown inside another page, the browser loads code only from LifeAlpha and Google, and connections are always encrypted. The tests open the app with these headers.
+
+1. `npm install -g firebase-tools`, `firebase login`, then `firebase deploy --only hosting --project time-ledger-staging`. Sign in there with Google and with a password, and look at the browser console: nothing may be blocked.
+2. Do the same for the live project, on its `web.app` address first.
+3. Firebase console, Hosting: add `lifealpha.app` and `www.lifealpha.app`, and put the records it shows into the domain's DNS. The old address works until they arrive.
+4. Authentication, Settings, Authorised domains: check that `lifealpha.app` is still there.
+5. Way back: put the old DNS records back. Nothing on GitHub Pages is removed.
 
 ## Which features stay
 

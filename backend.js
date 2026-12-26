@@ -1,7 +1,8 @@
 // LifeAlpha sign-in and storage, on Firebase Authentication + Cloud Firestore.
 // Each user's time data lives at users/{uid}/private/ledger and only that user can read it.
 // users/{uid} holds account details and summary counts, readable by the user and admins.
-import { firebaseConfig, ADMIN_EMAILS, environment } from './firebase-config.js';
+import { firebaseConfig, ADMIN_EMAILS, environment, SECOND_STEP } from './firebase-config.js';
+import { askCode } from './second-step.js';
 export { environment };
 
 // Staging shows a fixed banner so it is never mistaken for the live site.
@@ -33,6 +34,9 @@ const ERRORS = {
   'auth/network-request-failed': 'No connection. Check your internet and try again.',
   'auth/account-exists-with-different-credential': 'This email already signs in another way. Try the other sign-in option.',
   'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
+  'auth/requires-recent-login': 'Sign out and in again first, to be sure it is you.',
+  'auth/unverified-email': 'Confirm your email address first, with the link we sent you.',
+  'auth/invalid-verification-code': 'That code is not right. Wait for the next one and try again.',
   'auth/user-mismatch': 'That is another Google account. Choose the one you use for LifeAlpha.',
   'auth/operation-not-allowed': 'This sign-in option isn\u2019t switched on yet.',
   'permission-denied': 'You don\u2019t have access to this.',
@@ -71,6 +75,16 @@ export async function backend() {
     provider: u.providerData[0]?.providerId === 'google.com' ? 'Google' : 'Email and password',
     verified: u.emailVerified, created: u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''
   };
+  // Any sign-in of an account with a second step stops with an error that knows how to go on: ask for the code, then finish.
+  const signingIn = async work => {
+    try { return await work(); }
+    catch (error) {
+      if (error.code !== 'auth/multi-factor-auth-required') throw error;
+      const resolver = A.getMultiFactorResolver(auth, error), app = resolver.hints.find(hint => hint.factorId === A.TotpMultiFactorGenerator.FACTOR_ID);
+      if (!app) throw error;
+      return askCode(code => resolver.resolveSignIn(A.TotpMultiFactorGenerator.assertionForSignIn(app.uid, code)));
+    }
+  };
   // Copies of the ledger to go back to: one a week, the last four, and one from before an import or a restore.
   const restoreRef = (uid, name) => F.doc(db, 'users', uid, 'private', name);
   const ledgerRef = uid => F.doc(db, 'users', uid, 'private', 'ledger');
@@ -82,7 +96,7 @@ export async function backend() {
     async signInGoogle() {
       const provider = new A.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      return shape((await A.signInWithPopup(auth, provider)).user);
+      return shape((await signingIn(() => A.signInWithPopup(auth, provider))).user);
     },
     async signUp(name, email, password) {
       const cred = await A.createUserWithEmailAndPassword(auth, email, password);
@@ -90,14 +104,24 @@ export async function backend() {
       try { await A.sendEmailVerification(cred.user); } catch { /* optional */ }
       return shape(auth.currentUser);
     },
-    async signIn(email, password) { return shape((await A.signInWithEmailAndPassword(auth, email, password)).user); },
+    async signIn(email, password) { return shape((await signingIn(() => A.signInWithEmailAndPassword(auth, email, password))).user); },
     resetPassword: email => A.sendPasswordResetEmail(auth, email),
     signOut: () => A.signOut(auth),
+    // The second step: on or off, a new key for an authenticator app, and the first code from it. null when the project does not have it.
+    secondStep: SECOND_STEP ? {
+      on: () => A.multiFactor(auth.currentUser).enrolledFactors.length > 0,
+      async start() {
+        const secret = await A.TotpMultiFactorGenerator.generateSecret(await A.multiFactor(auth.currentUser).getSession());
+        return { key: secret.secretKey, link: secret.generateQrCodeUrl(auth.currentUser.email, 'LifeAlpha'),
+          finish: code => A.multiFactor(auth.currentUser).enroll(A.TotpMultiFactorGenerator.assertionForEnrollment(secret, code), 'Authenticator app') };
+      },
+      async stop() { const user = A.multiFactor(auth.currentUser); for (const factor of [...user.enrolledFactors]) await user.unenroll(factor); }
+    } : null,
     // Deletes everything of this person. Firebase only allows it right after a sign-in, so that comes first: when it fails, nothing is gone.
     async deleteAccount(password) {
       const user = auth.currentUser;
-      if (user.providerData[0]?.providerId === 'google.com') await A.reauthenticateWithPopup(user, new A.GoogleAuthProvider());
-      else await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, password));
+      if (user.providerData[0]?.providerId === 'google.com') await signingIn(() => A.reauthenticateWithPopup(user, new A.GoogleAuthProvider()));
+      else await signingIn(() => A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, password)));
       await F.deleteDoc(ledgerRef(user.uid));
       for (const name of RESTORE) await F.deleteDoc(restoreRef(user.uid, name));
       await F.deleteDoc(F.doc(db, 'users', user.uid));

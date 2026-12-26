@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin · LifeAlpha</title>
 <meta name="robots" content="noindex">
@@ -47,6 +48,7 @@ dialog{padding:0;border:1px solid var(--line);border-radius:16px;max-width:calc(
 dialog h2{font-size:20px;letter-spacing:-.025em}dialog h3,dialog p{margin:0}dialog .small{color:var(--muted);font-size:12px}
 dialog .btn{min-height:34px;padding:6px 11px;border-color:var(--line);border-radius:8px;color:var(--ink);font-size:13px}dialog .btn.primary{background:#215c46;border-color:#215c46;color:#fff}dialog .btn:hover{background:#eef4ea}dialog .btn.primary:hover{background:#164332}
 body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;background:#25332b}body[data-theme=dark] dialog .btn:not(.primary):hover{background:#304b3d}
+.mail{padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-align:left;cursor:pointer;min-height:0}.mail:hover{text-decoration:underline}
 </style>
 <link rel="stylesheet" href="celebrations.css">
 </head>
@@ -70,7 +72,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
     <div class="card">
       <div class="tools"><h2>Users</h2><input type="search" id="search" placeholder="Search name or email" aria-label="Search users"></div>
       <div class="scroll"><table>
-        <thead><tr><th>User</th><th>Sign-in</th><th>Joined</th><th>Last active</th><th>Rank</th><th class="num">Fully logged days</th><th>Data through</th></tr></thead>
+        <thead><tr><th>User</th><th>Sign-in</th><th>Joined</th><th>Last active</th><th>Rank</th><th class="num">Fully logged days</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <p class="note">Counts come from each user's own app when they use it. Time entries stay private to each account.</p>
@@ -186,7 +188,7 @@ async function setUpRequirements(uid) {
   $('badgeRules').innerHTML = badgeRules().map(([name, , description, , weekly], i) => {
     const hours = description.startsWith('hours');
     const max = weekly ? (hours ? (weekly === 'average' ? 24 : 168) : 7) : undefined;
-    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : 'Days', 1, max)}</div></div>`;
+    return `<div class="rule"><div><b>${name}</b><small>${weekly ? 'Per week · ' : ''}${description}</small></div><div class="fields">${field('badges', i, hours ? 'Hours' : description.startsWith('weeks') ? 'Weeks' : 'Days', 1, max)}</div></div>`;
   }).join('');
   $('reasons').innerHTML = REASONS.map(([name, detail]) => `<li><b>${name}.</b> ${detail}</li>`).join('');
   const fill = rules => { for (const key of ['xp', 'days', 'badges', 'overall']) rules[key].forEach((value, i) => { $(key + '-' + i).value = value; }); showBronze(); };
@@ -445,19 +447,21 @@ else {
       $('tActive').textContent = users.filter(u => u.lastActive && Date.parse(u.lastActive) > ago(7)).length;
       $('tNew').textContent = users.filter(u => u.createdAt && Date.parse(u.createdAt) > ago(30)).length;
       $('tDays').textContent = users.reduce((n, u) => n + (u.stats?.fullDays || 0), 0).toLocaleString();
+      // Addresses are covered until they are needed, so that nobody reads them over a shoulder or in a screenshot.
+      const hidden = email => (email || '').replace(/^(.)[^@]*(@.*)$/, '$1•••$2');
       const render = () => {
         const q = $('search').value.trim().toLowerCase();
         $('rows').replaceChildren(...users.filter(u => !q || `${u.name} ${u.email}`.toLowerCase().includes(q)).map(u => {
           const tr = document.createElement('tr');
           const who = document.createElement('td'), box = document.createElement('div'), av = document.createElement('span'), text = document.createElement('div');
           box.className = 'who'; av.className = 'av';
-          if (u.photo) av.style.backgroundImage = `url("${u.photo}")`; else av.textContent = (u.name || u.email || '?')[0].toUpperCase();
-          const name = document.createElement('strong'); name.textContent = u.name || (u.email || '').split('@')[0];
+          av.textContent = (u.name || u.email || '?')[0].toUpperCase();
+          const name = document.createElement('strong'); name.textContent = u.name || hidden(u.email);
           if (isAdminEmail(u.email)) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'Admin'; name.append(t); }
-          const mail = document.createElement('div'); mail.textContent = u.email || ''; mail.style.cssText = 'color:var(--muted);font-size:12px';
+          const mail = document.createElement('button'); mail.type = 'button'; mail.className = 'mail'; mail.textContent = hidden(u.email); mail.title = 'Show the address'; mail.onclick = () => { mail.textContent = u.email || ''; };
           text.append(name, mail); box.append(av, text); who.append(box);
           tr.append(who);
-          for (const [value, cls] of [[u.provider || '—'], [fmt(u.createdAt)], [fmt(u.lastActive)], [(u.stats?.fullDays ?? 0).toLocaleString(), 'num'], [u.stats?.through || '—']]) {
+          for (const [value, cls] of [[u.provider || '—'], [fmt(u.createdAt)], [fmt(u.lastActive)], [(u.stats?.fullDays ?? 0).toLocaleString(), 'num']]) {
             const td = document.createElement('td'); td.textContent = value; if (cls) td.className = cls; tr.append(td);
           }
           const rank = document.createElement('td'); rank.innerHTML = window.lifeRanks.badge(rankOf(u)); tr.children[4].before(rank);
