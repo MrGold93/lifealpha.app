@@ -16,7 +16,7 @@ const el = id => document.getElementById(id)
 const number = n => n.toLocaleString('en-GB', { maximumFractionDigits: 1 })
 const oneDecimal = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const escapeText = value => String(value).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
-const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭','🛌','📈','⛓️']
+const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','👪','🌙','📖','🎓','🛠️','🚀','📚','⚖️','🛡️','🌤️','💡','🧭','🛌','📈','⛓️','🏁','✅','🛏️','🔁']
 
 // ---------- a fully logged day ----------
 // The day itself is the picture: its 48 half hours, each in the colour of its activity, fill a ring that then bursts.
@@ -70,7 +70,7 @@ const messages = {
   // before: the best streak until now, or 0 when this one is the same streak that keeps growing
   streak: (name, icon, days, before) => ({ icon, title: 'Record streak · ' + name, text: `${number(days)} days in a row. ` + (before ? `Your best before was ${number(before)}. You came back and went further.` : 'Showing up every day is what built it.') }),
   period: (one, many, count) => ({ icon: '📅', title: `Full ${one} logged`, text: `${number(count)} ${count === 1 ? one : many} completed, one day at a time.` }),
-  badge: ({ name, icon, level, target, description, weekly }) => ({ icon, title: `${name} · Level ${number(level)}`, text: `You reached ${weekly ? 'the weekly target of ' : 'another '}${number(target)} ${description}.` }),
+  badge: ({ name, icon, level, target, description, weekly }) => ({ icon, title: `${name} · Level ${number(level)}`, text: `You reached ${weekly === 'run' || weekly === 'once' ? '' : weekly ? 'the weekly target of ' : 'another '}${number(target)} ${description}.` }),
   week: (before, now) => ({ icon: '📈', title: 'Better than last week', text: `Your average rating went from ${oneDecimal(before)}% to ${oneDecimal(now)}%. What helped? Keep that for next week.` })
 }
 let timer = null
