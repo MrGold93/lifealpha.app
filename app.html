@@ -4092,7 +4092,7 @@ const lifeFacts={
   goal:key=>progress.goalFor(key),sleepGoal:()=>progress.sleepGoal(),disciplineGoal:()=>progress.disciplineGoal(),
   // These belong to updates of their own, so they can be missing.
   energy:day=>typeof energy==='undefined'?null:energy[day]?.[0]??null,
-  priorities:day=>typeof priorities==='undefined'?[]:(priorities[day]??[]).filter(Boolean),
+  result:day=>typeof results==='undefined'?null:results[day]??null,
   dayOff:day=>typeof dayTypes!=='undefined'&&Object.hasOwn(dayTypes,day)
 };
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
