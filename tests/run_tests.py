@@ -1765,6 +1765,8 @@ async def test_demo(browser):
     await p.click("#tryDemo"); await p.wait_for_timeout(2500)
     check("demo: opens from the homepage without an account", "app.html?demo" in p.url and await p.is_visible("#demoBar") and await p.is_visible("#pgProfile"), p.url)
     check("demo: is full of example data", int((await profile_days(p)).replace(",", "")) >= 300 and not await p.is_visible("#importCard") and not await p.is_visible("#logoutSide"))
+    order = await p.evaluate("[...document.querySelectorAll('#dashboardSections > *')].filter(n => !n.hidden).map(n => n.id)")
+    check("demo: has the look of a new account", await p.evaluate("document.body.dataset.theme === window.startingLayout.theme") and [i for i in await p.evaluate("window.startingLayout.sections.filter(s => s.show).map(s => s.id)") if i in order] == order, str(order))
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
     check("demo: Insights has its KPIs and advice", await p.locator("#execKpis .exec-tile").count() == 4 and await p.locator("#driversMore li").count() > 0 and await p.locator("#driversLess li").count() > 0)
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryPrev")
