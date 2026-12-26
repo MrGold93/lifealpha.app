@@ -2357,4 +2357,6 @@ So long until your rating is back to usual. => Lo que tarda tu puntuación en vo
 So long until your rating is back to usual. Now: day #. => Lo que tarda tu puntuación en volver a lo habitual. Ahora: día {1}.
 Many habits at once => Muchos hábitos a la vez
 Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Si comparas 30 hábitos, alguno puede parecer útil por casualidad. Por eso, cuantos más se comparan, más clara debe ser una relación para mostrarse. Los días seguidos se parecen y cuentan menos que los días separados.
+Name, email, how you sign in, when you joined and were last active => Nombre, correo, forma de acceso, fecha de alta y última actividad
+Your rank and how many days you logged in full => Tu rango y cuántos días registraste por completo
 `)
