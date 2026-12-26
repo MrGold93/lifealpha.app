@@ -2355,4 +2355,10 @@ What to do today, and what it does to the next day => Qué hacer hoy y qué camb
 After a drop => Tras un bajón
 So long until your rating is back to usual. => Lo que tarda tu puntuación en volver a lo habitual.
 So long until your rating is back to usual. Now: day #. => Lo que tarda tu puntuación en volver a lo habitual. Ahora: día {1}.
+Furthest from your goal => Lo más lejos de tu objetivo
+Furthest over your limit => Lo que más supera tu límite
+# h a week · goal # h => {1} h por semana · objetivo {2} h
+# h a week · limit # h => {1} h por semana · límite {2} h
+# h a week, goal # h => {1} h por semana, objetivo {2} h
+# h a week, limit # h => {1} h por semana, límite {2} h
 `)

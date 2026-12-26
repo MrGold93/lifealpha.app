@@ -2355,4 +2355,10 @@ What to do today, and what it does to the next day => Was heute zu tun ist und w
 After a drop => Nach einem Tief
 So long until your rating is back to usual. => So lange dauert es, bis deine Bewertung wieder normal ist.
 So long until your rating is back to usual. Now: day #. => So lange dauert es, bis deine Bewertung wieder normal ist. Jetzt: Tag {1}.
+Furthest from your goal => Am weitesten von deinem Ziel entfernt
+Furthest over your limit => Am weitesten über deinem Limit
+# h a week · goal # h => {1} h pro Woche · Ziel {2} h
+# h a week · limit # h => {1} h pro Woche · Limit {2} h
+# h a week, goal # h => {1} h pro Woche, Ziel {2} h
+# h a week, limit # h => {1} h pro Woche, Limit {2} h
 `)
