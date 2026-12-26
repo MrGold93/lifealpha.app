@@ -5375,7 +5375,7 @@ async function start(user) {
   const showOther = () => { $('otherDevice').hidden = false; };
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
-  const forget = () => { try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid]) localStorage.removeItem(key); } catch {} };
+  const forget = () => { try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid], 'life-alpha-period:' + user.uid]) localStorage.removeItem(key); } catch {} };
   let deleted = false;   // nothing may be saved any more, or the data would come back
   // A copy of the account to go back to. Without a full day there is nothing worth keeping.
   const fullDays = saved => {
@@ -5457,7 +5457,6 @@ async function start(user) {
     flush,
     saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
     backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state, layout: localLayout() }, null, 1); },
-    async logout() { try { await flush(); } catch {} await be.signOut(); location.assign('./'); },
     secondStep: be.secondStep ?? null, errorText,
     async logout() {
       try { await flush(); await pushLayout(); } catch {}
@@ -5471,7 +5470,6 @@ async function start(user) {
       try { await saving; await be.deleteAccount(password); }
       catch (error) { deleted = false; throw new Error(errorText(error) || 'Nothing was deleted. Try again.'); }
       pending = pendingLayout = null;
-      try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid, 'life-alpha-period:' + user.uid]) localStorage.removeItem(key); } catch {}
       forget();
       location.replace('./');
     }),

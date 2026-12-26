@@ -2678,6 +2678,7 @@ async def test_better_medals(browser):
 async def test_weak_area(browser):
     """Resources starts with the area furthest from its goal, and leaves it out when there is none or too few days."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "weak@example.com")
+    letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
     of = lambda code: chr(65 + letters.index(code))
     await go_to(p, "#resources"); await p.wait_for_timeout(700)
     check("weak area: nothing is shown without days", not await p.locator("#weakArea").count())
@@ -2718,22 +2719,6 @@ async def test_lucky_links(browser):
     check("luck: a habit that really helps is found", real >= .95, str(real))
     check("luck: more habits need a clearer link", abs(one - 1.96) < .01 and 3.1 < thirty < 3.2, f"{one} {thirty}")
     check("no page errors (luck)", not errors, "; ".join(errors))
-
-
-async def test_weak_area(browser):
-    """Resources starts with the area furthest from its goal, and leaves it out when there is none or too few days."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "weak@example.com")
-    letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
-    of = lambda code: chr(65 + letters.index(code))
-    await go_to(p, "#resources"); await p.wait_for_timeout(700)
-    check("weak area: nothing is shown without days", not await p.locator("#weakArea").count())
-    day = of("3.01") * 16 + of("1.03") * 16 + of("2.01") * 6 + of("1.05") * 3 + of("1.02") * 3 + of("2.05") * 4
-    await fill_days(p, "i=>i>0&&i<40?'" + day + "':null"); await go_to(p, "#resources"); await p.wait_for_timeout(700)
-    words = await p.inner_text("#weakArea")
-    check("weak area: no sport at all comes first, with its book", "Sport" in words and "Spark" in words and "0.0 h a week" in words, words)
-    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
-    check("weak area: fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
-    check("no page errors (weak area)", not errors, "; ".join(errors))
 
 
 async def test_screen_reader(browser):
@@ -2845,6 +2830,8 @@ async def test_headers(browser):
     names = ("index.html", "app.html", "admin.html", "privacy.html", "tools.html")
     check("headers: the pages refuse plug-ins on any host", all("object-src 'none'" in (ROOT / n).read_text(encoding="utf-8")[:1400] for n in names))
     check("no page errors (headers)", not errors, "; ".join(errors))
+
+
 async def test_one_period(browser):
     """The period chosen on one page holds on the others, and at the next visit."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "period@example.com"); await fill_days(p, "i=>'C'.repeat(20)+'P'.repeat(28)")
@@ -2925,55 +2912,6 @@ async def test_home_film(browser):
         check(f"film: {code} has its own film and picture", source == f"pictures/tour-{code}.mp4" and 50_000 < (ROOT / source).stat().st_size < 1_500_000 and (ROOT / poster).is_file(), source)
     check("no page errors (film)", not errors, "; ".join(errors))
 
-
-async def test_lucky_links(browser):
-    """Habits that have nothing to do with the result are not recommended, however many are compared; a real one is found."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "luck@example.com")
-    run = """()=>{let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,wave=(n,keep)=>{let v=0;return Array.from({length:n},()=>v=keep*v+rnd()-.5)};
-      let lucky=0,real=0;const rounds=60;
-      for(let k=0;k<rounds;k++){const habits=Array.from({length:30},()=>wave(300,.8)),result=wave(300,.8),good=wave(300,.3);
-        const days=result.map((y,i)=>({day:i,period:String(Math.floor(i/90)),y:y+1.2*good[i]})),factors=habits.map((h,j)=>({name:'h'+j,value:d=>h[d.day]}));
-        const found=lifeDrivers.find(days,[...factors,{name:'good',value:d=>good[d.day]}],d=>d.y);
-        lucky+=found.some(l=>l.factor.name!=='good');real+=found.some(l=>l.factor.name==='good'&&l.difference>0);}
-      return [lucky/rounds,real/rounds,lifeDrivers.clearFor(1),lifeDrivers.clearFor(30)]}"""
-    lucky, real, one, thirty = await p.evaluate(run)
-    check("luck: 30 habits without a link are rarely recommended (it was almost always, before)", lucky <= .2, str(lucky))
-    check("luck: a habit that really helps is found", real >= .95, str(real))
-    check("luck: more habits need a clearer link", abs(one - 1.96) < .01 and 3.1 < thirty < 3.2, f"{one} {thirty}")
-    check("no page errors (luck)", not errors, "; ".join(errors))
-async def test_screen_reader(browser):
-    """What a screen reader gets: names for everything that can be used, one order of headings, the page that opened, and readable contrast."""
-    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1800)
-    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
-    nameless = """()=>[...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=img],canvas[role]')].filter(n=>n.offsetParent&&!n.closest('[aria-hidden=true]')&&n.type!=='hidden').filter(n=>{
-      const text=(n.getAttribute('aria-label')||n.title||(n.getAttribute('aria-labelledby')||'').split(' ').map(i=>document.getElementById(i)?.textContent).join('')||[...(n.labels??[])].map(l=>l.textContent).join('')||n.textContent||[...n.querySelectorAll('img')].map(i=>i.alt).join('')||n.placeholder||'').trim();return !text}).map(n=>n.outerHTML.slice(0,120))"""
-    missing = []; titles = {}
-    for page in ("breakdown", "insights", "ratings", "goals", "entry", "profile", "resources", "focus", "catalogue"):
-        await go_to(p, "#" + page); await p.wait_for_timeout(250)
-        missing += [page + ": " + x for x in await p.evaluate(nameless)]; titles[page] = await p.title()
-    check("screen reader: every button, field and picture has a name", not missing, "; ".join(missing[:4]))
-    check("screen reader: the tab names the page", len(set(titles.values())) == len(titles) and titles["goals"] == "Goals · LifeAlpha", str(titles))
-    await go_to(p, "#insights")
-    check("screen reader: the page that opened is read out", await p.inner_text("#pageName") == "Insights", await p.inner_text("#pageName"))
-    lists = await p.evaluate("[...document.querySelectorAll('[role=list]')].every(l=>[...l.children].every(c=>c.getAttribute('role')==='listitem'))&&!document.querySelector('[role=cell]')")
-    check("screen reader: lists hold list items only", lists)
-    pale = await p.evaluate("""()=>{const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
-      const back=n=>{for(;n;n=n.parentElement){const b=getComputedStyle(n).backgroundColor;if(!/, 0\\)$|transparent/.test(b))return b}return 'rgb(255,255,255)'};
-      return [...document.querySelectorAll('.focus-line b,.results-bars [data-few=true] :is(b,small)')].filter(n=>n.offsetParent).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(back(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.textContent]}).filter(([r])=>r<4.5)}""")
-    check("screen reader: pale words can be read", not pale, str(pale))
-    check("no page errors (screen reader)", not errors, "; ".join(errors))
-async def test_terms(browser):
-    """The terms of use open from the home page and from creating an account, in the chosen language."""
-    errors = []; p = await new_page(browser, errors); await p.goto(BASE); await p.wait_for_timeout(400)
-    check("terms: signing in does not ask for them", not await p.is_visible("#acceptTerms"))
-    await p.click("#tabSignup"); check("terms: creating an account names them", await p.is_visible("#acceptTerms a[href='terms.html']"))
-    await p.click("footer a[href='terms.html']"); await p.wait_for_timeout(400)
-    words = await p.inner_text("main")
-    check("terms: say whose the data is and how to leave", "What you log is yours" in words and "at least 30 days before" in words and await p.locator("main h2").count() == 8, words[:200])
-    await p.evaluate("lifeLanguage.choose('sl')"); await p.wait_for_timeout(500)
-    left = [t for t in await p.evaluate("[...lifeLanguage.missing]") if t not in ("LifeAlpha", "akorsic")]
-    check("terms: every sentence is translated", "Kar vneseš, je tvoje" in await p.inner_text("main") and not left, str(left))
-    check("no page errors (terms)", not errors, "; ".join(errors))
 
 async def main():
     sample_files()

@@ -1,9 +1,8 @@
 // LifeAlpha sign-in and storage, on Firebase Authentication + Cloud Firestore.
 // Each user's time data lives at users/{uid}/private/ledger and only that user can read it.
 // users/{uid} holds account details and summary counts, readable by the user and admins.
-import { firebaseConfig, ADMIN_EMAILS, environment, SECOND_STEP } from './firebase-config.js';
+import { firebaseConfig, ADMIN_EMAILS, environment, SECOND_STEP, APP_CHECK_KEY } from './firebase-config.js';
 import { askCode } from './second-step.js';
-import { firebaseConfig, ADMIN_EMAILS, environment, APP_CHECK_KEY } from './firebase-config.js';
 export { environment };
 
 // Staging shows a fixed banner so it is never mistaken for the live site.
