@@ -2472,4 +2472,10 @@ Thank you. => Danke.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Nur die Zahl der Sekunden, die Zeit von deinem neuen Konto bis zum ersten vollen Tag und Datei und Zeile eines Fehlers. Nie deine Einträge.
 A short film of the app: log a day, see the result, learn what helps the next day => Ein kurzer Film der App: einen Tag eintragen, das Ergebnis sehen, lernen, was dem nächsten Tag hilft
 See it in 17 seconds. Filmed in the demo, without sound. => In 17 Sekunden gezeigt. In der Demo gefilmt, ohne Ton.
+What people say after using it. => Was Menschen sagen, die es nutzen.
+Sent from the app and shown with permission, without names. => Aus der App gesendet und mit Erlaubnis gezeigt, ohne Namen.
+My words may be quoted on the home page, without my name => Meine Worte dürfen auf der Startseite zitiert werden, ohne meinen Namen
+Feedback you send from Profile => Feedback, das du aus dem Profil sendest
+Yes, without your name beside it => Ja, ohne deinen Namen daneben
+Your words, only if you allow it, without your name => Deine Worte, nur wenn du es erlaubst, ohne deinen Namen
 `)

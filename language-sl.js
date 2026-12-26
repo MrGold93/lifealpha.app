@@ -2472,4 +2472,10 @@ Thank you. => Hvala.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Samo število sekund, čas od novega računa do prvega polnega dne ter datoteka in vrstica napake. Nikoli tvoji vnosi.
 A short film of the app: log a day, see the result, learn what helps the next day => Kratek film o aplikaciji: zabeleži dan, poglej rezultat, spoznaj, kaj pomaga naslednjemu dnevu
 See it in 17 seconds. Filmed in the demo, without sound. => Oglej si v 17 sekundah. Posneto v demu, brez zvoka.
+What people say after using it. => Kaj pravijo ljudje, ki ga uporabljajo.
+Sent from the app and shown with permission, without names. => Poslano iz aplikacije in objavljeno z dovoljenjem, brez imen.
+My words may be quoted on the home page, without my name => Moje besede so lahko objavljene na domači strani, brez mojega imena
+Feedback you send from Profile => Mnenje, ki ga pošlješ iz Profila
+Yes, without your name beside it => Da, brez tvojega imena zraven
+Your words, only if you allow it, without your name => Tvoje besede, samo z dovoljenjem in brez tvojega imena
 `)
