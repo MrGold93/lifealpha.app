@@ -2361,4 +2361,6 @@ Getting better => Immer besser
 # weeks rated higher than your four weeks before => {1} {1|Woche|Wochen} mit besserer Bewertung als deine vier Wochen davor
 Habit broken => Gewohnheit durchbrochen
 # weeks with a quarter less screens and gaming than your eight weeks before => {1} {1|Woche|Wochen} mit einem Viertel weniger Bildschirm und Gaming als in deinen acht Wochen davor
+Many habits at once => Viele Gewohnheiten zugleich
+Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Wer 30 Gewohnheiten vergleicht, findet leicht eine, die nur durch Zufall hilfreich aussieht. Je mehr verglichen werden, desto deutlicher muss ein Zusammenhang deshalb sein. Aufeinanderfolgende Tage ähneln sich und zählen weniger als einzelne Tage.
 `)

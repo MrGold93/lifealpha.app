@@ -2361,4 +2361,6 @@ Getting better => De mieux en mieux
 # weeks rated higher than your four weeks before => {1} {1|semaine|semaines} mieux {1|notée|notées} que tes quatre semaines précédentes
 Habit broken => Habitude vaincue
 # weeks with a quarter less screens and gaming than your eight weeks before => {1} {1|semaine|semaines} avec un quart d’écrans et de jeux en moins que pendant tes huit semaines précédentes
+Many habits at once => Beaucoup d’habitudes à la fois
+Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Si tu compares 30 habitudes, l’une d’elles peut sembler utile par hasard. Plus on en compare, plus un lien doit donc être net pour être affiché. Les jours qui se suivent se ressemblent et comptent moins que des jours séparés.
 `)

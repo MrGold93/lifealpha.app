@@ -2361,4 +2361,6 @@ Getting better => Vedno bolje
 # weeks rated higher than your four weeks before => {1} {1|teden|tedna|tedne|tednov} z boljšo oceno od štirih tednov prej
 Habit broken => Prekinjena navada
 # weeks with a quarter less screens and gaming than your eight weeks before => {1} {1|teden|tedna|tedne|tednov} s četrtino manj zaslonov in iger kot v osmih tednih prej
+Many habits at once => Veliko navad hkrati
+Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days. => Če primerjaš 30 navad, je lahko katera videti koristna po naključju. Zato mora biti povezava tem bolj jasna, čim več navad se primerja. Zaporedni dnevi so si podobni in štejejo manj kot ločeni dnevi.
 `)
