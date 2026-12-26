@@ -1983,4 +1983,30 @@ usually # of 5 => običajno {1} od 5
 # days with, # without => {1} {1|dan|dneva|dnevi|dni} s tem, {2} brez
 Nothing in your # pairs of days stands out clearly yet. => V tvojih parih dni ({1}) še nič jasno ne izstopa.
 Show levels, medals, ranks and the character => Prikaži stopnje, medalje, range in lik
+
+// ---------- quotes in insights ----------
+Early to bed, and early to rise, makes a man healthy, wealthy and wise. => Zgodaj spat in zgodaj vstati, to človeku da zdravje, bogastvo in pamet.
+There is a time for many words and there is a time for sleep. => Je čas za veliko besed in je čas za spanje.
+The early bird catches the worm. => Rana ura, zlata ura.
+Business before pleasure. => Najprej delo, potem zabava.
+Effective executives do first things first and they do one thing at a time. => Učinkoviti vodje začnejo z najpomembnejšim in delajo eno stvar naenkrat.
+Lost time is never found again. => Izgubljenega časa ne najdeš nikoli več.
+Dost thou love life, then do not squander time, for that’s the stuff life is made of. => Če ljubiš življenje, ne zapravljaj časa, saj je življenje narejeno iz njega.
+Diligence is the mother of good luck. => Marljivost je mati sreče.
+Little strokes fell great oaks. => Majhni udarci podrejo velike hraste.
+Plans are worthless, but planning is everything. => Načrti niso vredni nič, načrtovanje pa je vse.
+Knowledge itself is power. => Znanje je moč.
+Reading is to the mind, what exercise is to the body. => Branje je za duha to, kar je telovadba za telo.
+Such as are thy habitual thoughts, such also will be the character of thy mind. => Kakršne so tvoje običajne misli, takšen bo tudi tvoj duh.
+A sound mind in a sound body. => Zdrav duh v zdravem telesu.
+In every walk with Nature one receives far more than he seeks. => Na vsakem sprehodu z naravo človek dobi veliko več, kot išče.
+It redoubleth joys, and cutteth griefs in halves. => Podvoji radosti in prepolovi žalosti.
+Without music life would be a mistake. => Brez glasbe bi bilo življenje zmota.
+One cannot think well, love well, sleep well, if one has not dined well. => Človek ne more dobro misliti, dobro ljubiti in dobro spati, če ni dobro jedel.
+We are what we repeatedly do. Excellence, then, is not an act but a habit. => Smo to, kar vedno znova počnemo. Odličnost torej ni dejanje, ampak navada.
+— English proverb => — pregovor
+— Francis Bacon, on friendship => — Francis Bacon o prijateljstvu
+— Marcus Aurelius => — Mark Avrelij
+— Homer => — Homer
+— Juvenal => — Juvenal
 `)
