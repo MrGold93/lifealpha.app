@@ -1639,7 +1639,7 @@ async def test_copy_day(browser):
     day = lambda n: p.evaluate("d=>JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).slots[d]", str(n))
     yesterday, week_ago = "N" * 16 + "C" * 20 + "K" * 12, "N" * 14 + "F" * 34
     await begin({str(today - 1): yesterday, str(today - 7): week_ago, str(today): "D" * 4 + "-" * 44})
-    copies = p.locator(".entry-copy button")
+    copies = p.locator(".entry-copy [data-back]")
     check("copy: offers the day before and the same weekday", await copies.all_inner_texts() == ["Yesterday", "Last Friday"], str(await copies.all_inner_texts()))
     await copies.nth(0).click(); await p.wait_for_timeout(200); got = await day(today)
     check("copy: fills only open times, and today only until now", got == "D" * 4 + "N" * 12 + "C" * 13 + "-" * 19, got)
@@ -1862,6 +1862,40 @@ async def test_experiments(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: the experiments fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (experiments)", not errors, "; ".join(errors))
+
+
+
+async def test_faster_logging(browser):
+    """The usual weekday, templates and blocks fill open times only, and can be undone."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "fast@example.com")
+    usual = "N" * 16 + "C" * 16 + "O" * 16
+    slots = lambda back: p.evaluate("n=>{const s=JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots,d=new Date();return s[Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5-n]??''}", back)
+    await fill_days(p, "i=>i>1&&i<60?'N'.repeat(16)+'C'.repeat(16)+(i%14<7?'O':'K').repeat(4)+'O'.repeat(12):null"); await go_to(p, "#entry"); await p.click("#entryPrev")
+    await p.click(".slot[data-slot='20']"); await p.fill("#activitySearch", "Sport"); await p.click("#activityOptions button"); await p.wait_for_timeout(200)
+    await p.click("#fillUsual"); await p.wait_for_timeout(300); got = await slots(1); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check("fast: the usual weekday fills what is open", got[:16] == "N" * 16 and got[20] == "D" and got[16:20] == "CCCC" and got[36:] == "O" * 12, got)
+    await p.click("#entryUndo"); check("fast: can be undone", (await slots(1)).count("-") == 47, await slots(1))
+    # A template of the day before, used on this one.
+    await p.click("#entryPrev"); await p.select_option("#dayTemplate", "save"); await p.fill("#templateName", "Office <day>"); await p.click("#templateForm [type=submit]"); await p.click("#entryNext")
+    await p.select_option("#dayTemplate", label="Office <day>"); await p.wait_for_timeout(300); got = await slots(1); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check("fast: a template fills the day", "-" not in got and got[20] == "D" and got[:16] == "N" * 16, got)
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#entry")
+    check("fast: templates are kept", "Office <day>" in await p.inner_text("#dayTemplate"))
+    await p.select_option("#dayTemplate", label="Remove Office <day>"); check("fast: templates can be removed", "Office" not in await p.inner_text("#dayTemplate"))
+    # Blocks, also over midnight, on a day long ago.
+    await p.evaluate("(()=>{const d=document.querySelector('#entryDate');d.value='2020-05-05';d.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    await p.click("#quickLog summary"); await p.click("#quickFill"); await p.wait_for_timeout(300)
+    got = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots['18387']")
+    check("fast: blocks fill a day, sleep on both ends", got == "N" * 14 + "----" + "C" * 6 + "--" + "C" * 8 + "--" + "GGGG" + "------" + "NN", got)
+    # Back after five days.
+    await fill_days(p, "i=>i>5&&i<60?'%s':null" % usual); await go_to(p, "#breakdown")
+    check("fast: welcomes back without blame", await p.is_visible("#welcomeBack") and "Good to see you again" in await p.inner_text("#welcomeBack"))
+    await p.click("#backFill"); await p.wait_for_timeout(500)
+    check("fast: fills the open days", [await slots(n) for n in (1, 5)] == [usual, usual] and await slots(0) == "" and "Filled 5 days" in await p.inner_text("#welcomeBack"), await p.inner_text("#welcomeBack"))
+    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await p.click("#backUndo"); check("fast: and takes that back", await slots(1) == "")
+    await p.set_viewport_size({"width": 390, "height": 844}); await go_to(p, "#entry"); await p.click("#quickLog summary")
+    check("phone: quick entry fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (fast)", not errors, "; ".join(errors))
 
 
 def language_files():
@@ -2211,7 +2245,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_early_warnings, test_time_budget, test_steps_first, test_experiments, test_faster_logging, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
