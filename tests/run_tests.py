@@ -2666,6 +2666,47 @@ async def test_weak_area(browser):
     check("no page errors (weak area)", not errors, "; ".join(errors))
 
 
+
+async def test_second_step(browser):
+    """The second step at sign-in: hidden until the project has it, set up in Profile, asked for at the next sign-in, and switched off again."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "step@example.com", "step-pass-123")
+    await go_to(p, "#profile"); check("second step: off, and out of reach while the project does not have it", await p.is_visible("#stepSwitch") and await p.is_disabled("#stepSwitch") and not await p.is_checked("#stepSwitch") and "Not available yet" in await p.inner_text("#stepCard"))
+    await p.evaluate("localStorage.setItem('fake:secondStep','1')"); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#profile")
+    check("second step: off by default", not await p.is_checked("#stepSwitch"))
+    await p.click("#stepSwitch"); await p.wait_for_timeout(200); await p.click("#stepSwitch"); await p.wait_for_timeout(200)
+    check("second step: can be left before the first code", not await p.is_checked("#stepSwitch") and not await p.is_visible("#stepForm"))
+    await p.click("#stepSwitch"); await p.wait_for_timeout(200)
+    check("second step: shows a key to copy", await p.inner_text("#stepKey") == "ABCD EFGH 2345 6789", await p.inner_text("#stepKey"))
+    await p.fill("#stepCode", "000000"); await p.click("#stepForm button"); await p.wait_for_timeout(200)
+    check("second step: a wrong code does not switch it on", "not right" in await p.inner_text("#stepStatus") and await p.is_visible("#stepForm"))
+    await p.fill("#stepCode", "123456"); await p.click("#stepForm button"); await p.wait_for_timeout(200)
+    check("second step: on", await p.is_checked("#stepSwitch") and not await p.is_visible("#stepForm"), await p.inner_text("#stepStatus"))
+    await p.click("#profileLogout"); await p.wait_for_timeout(1000)
+    async def sign_in():
+        await p.fill("#emailInput", "step@example.com"); await p.fill("#passwordInput", "step-pass-123"); await p.click("#submitBtn"); await p.wait_for_selector("#codeInput", timeout=5000)
+    await sign_in(); await p.click("#codeDialog button[type=button]"); await p.wait_for_timeout(200)
+    check("second step: the password alone does not sign in", "app.html" not in p.url and await p.is_enabled("#submitBtn"))
+    await sign_in(); await p.fill("#codeInput", "999999"); await p.keyboard.press("Enter"); await p.wait_for_timeout(200)
+    check("second step: a wrong code can be corrected", "not right" in await p.inner_text("#codeDialog"))
+    await p.fill("#codeInput", "123456"); await p.keyboard.press("Enter"); await p.wait_for_timeout(1800)
+    check("second step: the right code signs in", "app.html" in p.url, p.url)
+    await go_to(p, "#profile"); await p.click("#stepSwitch"); await p.wait_for_timeout(200)
+    check("second step: off again", not await p.is_checked("#stepSwitch") and "Off." in await p.inner_text("#stepStatus"))
+    # The real backend, with small stand-ins for Google's files: the code goes to the right place.
+    sdk = {"app": "export const initializeApp=()=>({})", "firestore": "export const getFirestore=()=>({})", "auth": """
+      const user={uid:'x',email:'x@example.com',providerData:[],metadata:{}};export const indexedDBLocalPersistence=0,browserLocalPersistence=0,browserPopupRedirectResolver=0;
+      export const initializeAuth=()=>({}),onAuthStateChanged=(a,f)=>{setTimeout(()=>f(null));return ()=>{}};
+      export const signInWithEmailAndPassword=async()=>{throw Object.assign(new Error('x'),{code:'auth/multi-factor-auth-required'})};
+      export const TotpMultiFactorGenerator={FACTOR_ID:'totp',assertionForSignIn:(uid,code)=>uid+':'+code};
+      export const getMultiFactorResolver=()=>({hints:[{factorId:'phone',uid:'p'},{factorId:'totp',uid:'t'}],resolveSignIn:async a=>{window.__assertion=a;return {user}}});"""}
+    async def serve(route): await route.fulfill(status=200, content_type="text/javascript", headers={"Access-Control-Allow-Origin": "*"}, body=sdk[re.search(r"firebase-(\w+)\.js", route.request.url).group(1)])
+    await p.route("https://www.gstatic.com/**", serve)
+    asked = p.evaluate("(async()=>{const fake=window.__ledgerFakeBackend;window.__ledgerFakeBackend=undefined;try{const be=await (await import('/backend.js?real')).backend();return (await be.signIn('a','b')).uid+' '+window.__assertion}finally{window.__ledgerFakeBackend=fake}})()")
+    asked = asyncio.ensure_future(asked); await p.wait_for_selector("#codeInput"); await p.fill("#codeInput", "654321"); await p.keyboard.press("Enter")
+    check("second step: Firebase gets the code for the authenticator app", await asked == "x t:654321")
+    check("no page errors (second step)", not errors, "; ".join(errors))
+
+
 async def test_lucky_links(browser):
     """Habits that have nothing to do with the result are not recommended, however many are compared; a real one is found."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "luck@example.com")
@@ -2721,7 +2762,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_better_medals, test_weak_area, test_lucky_links, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_terms, test_screen_reader, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_better_medals, test_weak_area, test_second_step, test_lucky_links, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_terms, test_screen_reader, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

@@ -23,13 +23,20 @@
       const a = { uid: 'u' + Math.random().toString(36).slice(2, 9), email, pw, name, provider: 'Email and password', verified: false, created: new Date().toISOString() };
       accounts[email] = a; put('fake:accounts', accounts); return login(a);
     },
-    async signIn(email, pw) { const a = get('fake:accounts', {})[email]; if (!a || a.pw !== pw) throw err('auth/invalid-credential'); return login(a); },
+    async signIn(email, pw) { const a = get('fake:accounts', {})[email]; if (!a || a.pw !== pw) throw err('auth/invalid-credential');
+      if (a.step) await (await import(new URL('/second-step.js', location))).askCode(async code => { if (code !== '123456') throw err('auth/invalid-verification-code'); });
+      return login(a); },
     async signInGoogle() {
       const email = window.__fakeGoogleEmail; const accounts = get('fake:accounts', {});
       const a = accounts[email] || { uid: 'g' + Math.random().toString(36).slice(2, 9), email, name: 'Google User', provider: 'Google', verified: true, created: new Date().toISOString() };
       accounts[email] = a; put('fake:accounts', accounts); return login(a);
     },
     async resetPassword() {},
+    // The second step, when a test asks for it. The right code is always 123456.
+    get secondStep() {
+      const change = on => { const u = me(), accounts = get('fake:accounts', {}); accounts[u.email].step = on; put('fake:accounts', accounts); };
+      return L.getItem('fake:secondStep') ? { on: () => !!me()?.step, start: async () => ({ key: 'ABCDEFGH23456789', link: 'otpauth://totp/LifeAlpha', finish: async code => { if (code !== '123456') throw err('auth/invalid-verification-code'); change(true); } }), stop: async () => change(false) } : null;
+    },
     async signOut() { L.removeItem('fake:session'); listeners.forEach(f => f(null)); },
     async deleteAccount(password) {
       const u = me(), accounts = get('fake:accounts', {}), d = db();
