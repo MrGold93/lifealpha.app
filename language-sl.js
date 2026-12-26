@@ -2355,4 +2355,5 @@ What to do today, and what it does to the next day => Kaj narediti danes in kaj 
 After a drop => Po padcu
 So long until your rating is back to usual. => Toliko traja, da je tvoja ocena spet običajna.
 So long until your rating is back to usual. Now: day #. => Toliko traja, da je tvoja ocena spet običajna. Zdaj: {1}. dan.
+Last 365 days => Zadnjih 365 dni
 `)

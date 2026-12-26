@@ -2355,4 +2355,5 @@ What to do today, and what it does to the next day => Que faire aujourd’hui, e
 After a drop => Après un creux
 So long until your rating is back to usual. => Le temps que ta note revienne à la normale.
 So long until your rating is back to usual. Now: day #. => Le temps que ta note revienne à la normale. Maintenant : jour {1}.
+Last 365 days => 365 derniers jours
 `)
