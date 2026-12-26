@@ -112,3 +112,4 @@
 135 | 2026-12-26 | Terms of use | One short page says what you get, that your data stays yours, what is not allowed, and what happens if LifeAlpha ever closes. The home page links to it, and so does creating an account.
 136 | 2026-12-26 | Second step at sign-in | Prepared: a code from an authenticator app can protect an account as well as the password. The card in Profile appears once the second step is switched on in Firebase.
 137 | 2026-12-26 | Safer pages, and ready to move | Pages refuse embedded plug-ins and forms that send data elsewhere. The settings for a move to Firebase Hosting are ready, with the security headers that GitHub Pages can't send.
+138 | 2026-12-26 | One period for all graphs | Choose 7, 30, 90 or 365 days or all history once. The graphs of ratings and discipline and your goals then show the same period, on every page and at your next visit.

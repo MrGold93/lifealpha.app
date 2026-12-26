@@ -2409,4 +2409,5 @@ Sign out and in again first, to be sure it is you. => Najprej se odjavi in znova
 Confirm your email address first, with the link we sent you. => Najprej potrdi svoj e-poštni naslov s povezavo, ki smo ti jo poslali.
 On. From now on, signing in also asks for a code. => Vklopljeno. Od zdaj prijava zahteva tudi kodo.
 Off. Your password alone is enough again. => Izklopljeno. Spet zadošča samo geslo.
+Last 365 days => Zadnjih 365 dni
 `)
