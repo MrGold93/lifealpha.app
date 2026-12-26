@@ -536,7 +536,7 @@ window.lifeAlphaResources = {
       box.id = 'weakArea'; bar.dataset.limit = !!weak.limit; fill.style.width = 100 * weak.now / most + '%'; mark.style.left = 100 * weak.goal / most + '%'; bar.append(fill, mark)
       bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `${hours(weak.now)} h a week, ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`)
       side.append(el('p', weak.limit ? 'Furthest over your limit' : 'Furthest from your goal', 'small'), el('h2', weak.name), bar, el('p', `${hours(weak.now)} h a week · ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`, 'small'))
-      box.append(side, book(goalBooks[weak.id])); root.append(box)
+      box.append(side, book(goalBooks[weak.id])); mine.box.before(box)
     }
     const field = resourceFields[key ?? 'general']
     // Books for the person's time goals: one that is on the list already only gets the goal's name.
