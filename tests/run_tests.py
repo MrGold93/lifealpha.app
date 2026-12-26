@@ -266,14 +266,14 @@ async def test_daily_shares(browser):
     check("shares: days in progress are coloured like finished days", badges == [[True] * 4] * 2, str(badges))
     check("shares: together they give the daily rating", rating.startswith("91.7"), rating)
     # The points in the catalogue are the ones the ratings use, also after an activity is moved.
-    weights = {"+1": ["Productivity", {"1.01", "1.02", "1.03", "1.04", "1.05", "1.06", "2.01", "2.07", "4.02", "4.04"}], "0": ["Neutral", {"2.02", "2.03", "4.01", "4.03"}]}
+    weights = {"+1": ["Productivity", {"1.01", "1.02", "1.03", "1.04", "1.05", "1.06", "2.01", "2.07", "4.02", "4.04"}], "0": ["Neutral", {"2.02", "4.01", "4.03"}]}
     async def catalogue():
         await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(300)
         return await p.evaluate("Object.fromEntries([...document.querySelectorAll('.catalogue-drag-row')].map(r=>[r.querySelector('[data-edit-id]').dataset.editId,[r.querySelector('.catalogue-points').firstChild.textContent,r.querySelector('.catalogue-points small').textContent,r.querySelector('.activity-code').textContent]]))")
     await p.evaluate("document.getElementById('loggingReward').close()")
     shown = await catalogue()
     expected = {i: [n, name] for n, (name, ids) in weights.items() for i in ids} | {i: ["\u22121", "Entertainment"] for i in ("2.04", "2.05", "2.06")} | {"3.01": ["\u22121", "Sleep"]}
-    check("points: the catalogue shows the Excel weight of all 18 activities", {i: v[:2] for i, v in shown.items()} == expected, str(shown))
+    check("points: the catalogue shows the Excel weight of all 17 activities", {i: v[:2] for i, v in shown.items()} == expected, str(shown))
     await p.click("[data-edit-id='2.04']"); await p.select_option("#catalogueGroup", index=0); await p.click("#catalogueForm [type=submit]"); await p.wait_for_timeout(300)
     moved = (await catalogue())["2.04"]
     check("points: a moved activity keeps its weight", moved[:2] == ["\u22121", "Entertainment"] and moved[2] != "2.04", str(moved))
@@ -855,9 +855,9 @@ async def test_drivers(browser):
     letter = {a["code"]: chr(65 + i) for i, a in enumerate(activities)}; codes = [chr(65 + i) for i in range(len(activities))]
     rnd = random.Random(3); slots = {}
     for d in range(19000, 19200):
-        game, nature = rnd.random() < .5, rnd.random() < .5   # both take time from work, but only gaming may be suggested to cut
-        work = 20 - 10 * game - 8 * nature + rnd.randint(0, 2)
-        slots[str(d)] = (letter["3.01"] * 16 + letter["1.03"] * work + letter["2.04"] * 8 * game + letter["2.03"] * 6 * nature).ljust(48, letter["2.05"])
+        game, love = rnd.random() < .5, rnd.random() < .5   # both take time from work, but only gaming may be suggested to cut
+        work = 20 - 10 * game - 8 * love + rnd.randint(0, 2)
+        slots[str(d)] = (letter["3.01"] * 16 + letter["1.03"] * work + letter["2.04"] * 8 * game + letter["2.02"] * 6 * love).ljust(48, letter["2.05"])
     ledger = json.dumps({"activities": activities, "days": [[int(d), 1] + [s.count(c) for c in codes] for d, s in slots.items()], "slots": slots})
     (TMP / "drivers.html").write_text(f'<!doctype html><script type="application/json" id="portableLedger">{{"savedAt":0}}</script><script type="application/json" id="focusWorkbookData">{{}}</script><script type="application/json" id="ledgerData">{ledger}</script>')
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(300)
@@ -866,7 +866,7 @@ async def test_drivers(browser):
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess")] + [await p.text_content("#driverNote")]
     check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
     check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
-    check("drivers: never suggests to cut nature or sleep, and stays short", "Nature" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
+    check("drivers: never suggests to cut love or sleep, and stays short", "Love" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
     check("insights: another period changes the summary", "Week over week" in (await p.inner_text("#insightReportDate")) and await p.get_attribute("#insightPeriods button >> nth=1", "aria-pressed") == "true")
@@ -1723,7 +1723,7 @@ async def test_closest_activity(browser):
     wanted = {"slep": "Sleep", "wrok": "Work", "Gamming": "Gaming", "lerning": "Learning / research", "socializing": "Socialising", "familly": "Family", "drivng": "Driving", "screan": "Screen activity", "reserch": "Learning / research",
         "gym": "Sport", "lunch": "Meals", "yutube": "Screen activity", "Shoping": "Errands", "creatoin": "Creation", "m\u00fasik": "Music",
         "teaching": "Learning / research", "teachng": "Learning / research", "teach": "Learning / research", "teaching kids": "Learning / research", "breathing": "Mindset", "coding": "Creation", "netflix": "Screen activity", "groceries": "Errands", "doctor": "Errands",
-        "walk the dog": "Nature", "instagram": "Screen activity", "coffee with friends": "Socialising", "train": "Driving", "football": "Sport", "dinner": "Meals", "wife": "Love", "shower": "Preparation"}
+        "walk the dog": "Sport", "instagram": "Screen activity", "coffee with friends": "Socialising", "train": "Driving", "football": "Sport", "dinner": "Meals", "wife": "Love", "shower": "Preparation"}
     wrong = {text: got for text, name in wanted.items() if (got := await shown(text)) != [["Did you mean"], [name]]}
     check("closest: a typo or another word suggests one activity", not wrong, str(wrong))
     exact = await shown("read"); check("closest: a match is shown as before", "Did you mean" not in exact[0] and "Reading" in exact[1], str(exact))
@@ -1731,6 +1731,26 @@ async def test_closest_activity(browser):
     await p.fill("#activitySearch", "slep"); await p.click("#activityOptions button"); await p.wait_for_timeout(300)
     check("closest: the suggestion can be chosen", "Sleep" in await p.get_attribute(".slot[data-slot='4']", "title"))
     check("no page errors (closest)", not errors, "; ".join(errors))
+
+async def test_nature_is_sport(browser):
+    """Time in nature counts as sport, on past days too, and what was saved stays as it was."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "nature@example.com")
+    # 8 h of sleep, 2 h in nature, 1 h of sport and 13 h of meals; every other day with sport in its place
+    goal = "Object.assign(i=>i&&i<40?'N'.repeat(16)+(i%2?'I':'D').repeat(4)+'DD'+'O'.repeat(26):null,{state:()=>({goals:[{type:'activity',activityId:'2.03',direction:'min',schedule:'daily',target:90}],dayTemplates:[{name:'Walk',codes:Array(48).fill('2.03')}]})})"
+    await fill_days(p, goal)
+    await go_to(p, "#ratings"); rated = re.findall(r"\t([\d.]+%)\t12.5%\t0.0%\t", await p.inner_text("#ratingTable")); check("nature: days with a walk are rated like days with sport", len(rated) >= 7 and set(rated) == {"79.2%"}, str(rated))
+    saved = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots"); check("nature: the saved days are untouched", sum("I" in day for day in saved.values()) == 20, str(len(saved)))
+    await go_to(p, "#goals"); text = await p.inner_text("#goalResults"); check("nature: a goal for nature is a goal for sport, and a walk meets it", "Sport" in text and "Nature" not in text and "180 min" in text and "Met" in text, text[:300])
+    await go_to(p, "#catalogue"); check("nature: gone from the list, also from the deleted ones", "Nature" not in await p.inner_text("#catalogueView") and await p.is_hidden("#deletedActivities"))
+    await go_to(p, "#entry"); await p.click(".slot[data-slot='4']"); await p.wait_for_timeout(300)
+    for word in ("nature", "walk", "hiking"):
+        await p.fill("#activitySearch", word); check(f"nature: typing {word} finds sport", (await p.inner_text("#activityOptions")).strip().endswith("Sport"), await p.inner_text("#activityOptions"))
+    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await p.click("#entryPrev"); await p.wait_for_timeout(300)
+    check("nature: a past walk shows as sport", "Sport" in await p.get_attribute(".slot[data-slot='17']", "title"), await p.get_attribute(".slot[data-slot='17']", "title"))
+    # Someone who gave Nature a name of their own keeps it.
+    await fill_days(p, "Object.assign(i=>i&&i<5?'N'.repeat(16)+'I'.repeat(32):null,{state:()=>({goals:[],edits:{'2.03':{name:'Garden shop',screen:'Screen off',points:0}}})})")
+    await go_to(p, "#catalogue"); check("nature: an activity with a name of its own stays apart", "Garden shop" in await p.inner_text("#catalogueView"))
+    check("no page errors (nature)", not errors, "; ".join(errors))
 
 async def test_copy_day(browser):
     """Open times can be filled from the day before or the same weekday, and logged times never change."""
@@ -1833,7 +1853,7 @@ async def test_how_calculated(browser):
     check("how: the example has the rating the app gives that day", example in shown, f"{example} {shown}")
     check("how: opens at the top", await p.evaluate("document.querySelector('#howDialog').scrollTop") == 0)
     points = await p.locator("#howPoints dd").all_inner_texts()
-    check("how: lists every activity by what it adds", "Work" in points[0] and "Gaming" in points[1] and "Sleep" in points[1] and "Meals" in points[2] and sum(len(x.split(", ")) for x in points) == 18, str(points))
+    check("how: lists every activity by what it adds", "Work" in points[0] and "Gaming" in points[1] and "Sleep" in points[1] and "Meals" in points[2] and sum(len(x.split(", ")) for x in points) == 17, str(points))
     ranks, drivers = (ROOT / "ranks.js").read_text(), (ROOT / "drivers.js").read_text()
     check("how: the numbers of days are the ones in the code", "const placement = 14 " in ranks and "14 full days" in text and "const GROUP = 30 " in drivers and "At least 30 days" in text and "1 fully logged day" in text)
     check("how: says that a link is no cause", "not what causes what" in text)
@@ -2201,8 +2221,8 @@ async def test_reliability(browser):
     errors = []; p = await new_page(browser, errors); inside = await open_inside(p); await sign_up(p, "decade@example.com")
     app = (ROOT / "app.html").read_text(encoding="utf-8")
     activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", app).group(1))
-    # The rule of the original spreadsheet, written down here on its own. Everything else is worth 0.
-    plus, minus = ("Mindset", "Learning / research", "Work", "Sport", "Reading", "Creation", "Family", "Music", "Errands", "Preparation"), ("Gaming", "Screen activity", "Socialising", "Sleep")
+    # The rule of the original spreadsheet, written down here on its own. Everything else is worth 0. Nature counts as Sport.
+    plus, minus = ("Mindset", "Learning / research", "Work", "Sport", "Nature", "Reading", "Creation", "Family", "Music", "Errands", "Preparation"), ("Gaming", "Screen activity", "Socialising", "Sleep")
     points = [(a["name"] in plus) - (a["name"] in minus) for a in activities]
     rnd, today = random.Random(7), (datetime.date.today() - datetime.date(1970, 1, 1)).days
     days = {str(today - n): "".join(rnd.choice("ABCDEFGHIJKLMNOPQR") for _ in range(48)) for n in range(1, 3651)}
@@ -2216,6 +2236,7 @@ async def test_reliability(browser):
     wrong = [(d, first["ratings"].get(d), v) for d, v in expected.items() if first["ratings"].get(d) != v]
     check("formula: all 3,650 ratings equal the ones calculated here", first["complete"] == 3650 and not wrong, str(wrong[:3]))
     count = [sum(s.count(chr(65 + i)) for s in days.values()) / 2 for i in range(len(activities))]
+    nature, sport = ([a["name"] for a in activities].index(n) for n in ("Nature", "Sport")); count[sport] += count[nature]; count[nature] = 0
     check("ten years: the hours of every activity add up", first["hours"] == count)
     # Fixed days with a fixed result: a later change of the formula cannot go unnoticed.
     fixed = await inside("['C'.repeat(48),'N'.repeat(48),'K'.repeat(48),'O'.repeat(48),'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(6)+'O'.repeat(10)].map(s=>rateDay([1,1,...activities.map((_,i)=>[...s].filter(c=>c.charCodeAt(0)-65===i).length)]).score)")
@@ -2596,7 +2617,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
