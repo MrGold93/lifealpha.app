@@ -24,14 +24,15 @@ function result(facts, { start, days, measure }) {
 const escape = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
 function render(facts, list, change) {
   const el = id => document.getElementById(id), one = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), today = facts.today()
-  el('experimentIdeas').innerHTML = ideas.map(idea => `<option value="${idea}"></option>`).join('')
+  // In the language of the moment: what is chosen here becomes the person's own text.
+  el('experimentName').onfocus = () => { el('experimentIdeas').innerHTML = ideas.map(idea => `<option value="${escape(window.lifeLanguage.translate(idea))}"></option>`).join('') }
   el('experimentMeasure').innerHTML = Object.entries(measures).map(([key, [name]]) => `<option value="${key}">${name}</option>`).join('')
   el('experimentList').innerHTML = [...list].reverse().map(e => {
     const [name, unit] = measures[e.measure], r = result(facts, e), lower = e.measure === 'screens', day = Math.min(e.days, Math.max(0, today - e.start))
     const good = r.difference > 0 !== lower, amount = r.difference === undefined ? '' : (r.difference > 0 ? '+' : '−') + one(Math.abs(r.difference)) + unit
     const verdict = !r.done ? `Day ${Math.min(e.days, day + 1)} of ${e.days}. The result comes at the end.` : !r.enough ? `Too few full days to tell: ${r.during} during and ${r.before} before.` :
       !r.clear ? e.days === 7 ? 'No clear difference in one week. Try it for two more, or something else.' : 'No clear difference. You can leave it, or try something else.' : good ? 'It worked. Keep it.' : 'It did not help. Leave it out.'
-    return `<li data-tone="${!r.done || !r.enough || !r.clear ? 'open' : good ? 'good' : 'bad'}"><div class="heading"><div><b>${escape(e.name)}</b><small>${facts.fmt(e.start)} – ${facts.fmt(e.start + e.days - 1)}</small></div><button type="button" class="btn quiet" data-remove="${e.id}" aria-label="Remove ${escape(e.name)}">×</button></div>
+    return `<li data-tone="${!r.done || !r.enough || !r.clear ? 'open' : good ? 'good' : 'bad'}"><div class="heading"><div><b translate="no">${escape(e.name)}</b><small>${facts.fmt(e.start)} – ${facts.fmt(e.start + e.days - 1)}</small></div><button type="button" class="btn quiet" data-remove="${e.id}" aria-label="Remove ${escape(e.name)}">×</button></div>
     ${r.done ? '' : `<div class="experiment-bar"><i style="width:${100 * day / e.days}%"></i></div>`}<p>${verdict}</p>${r.done && r.enough ? `<small>${name}: ${one(r.then)}${unit} before, ${one(r.now)}${unit} during (${amount}), from ${r.before} and ${r.during} full days.</small>` : ''}</li>`
   }).join('') || '<li class="small">Nothing tried yet. Pick one thing from Do more or Do less in Insights and test it.</li>'
   el('experimentList').onclick = event => { const id = event.target.dataset?.remove; if (id) change(list.filter(e => e.id !== id)) }
