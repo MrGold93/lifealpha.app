@@ -2671,4 +2671,5 @@ Remind me of my weekly review on => Rappelle-moi mon bilan de la semaine le
 at => à
 Review your week => Fais le bilan de ta semaine
 Log your day => Note ta journée
+Print or save as PDF => Imprimer ou enregistrer en PDF
 `)

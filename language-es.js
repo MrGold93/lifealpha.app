@@ -2671,4 +2671,5 @@ Remind me of my weekly review on => Recuérdame mi revisión semanal el
 at => a las
 Review your week => Revisa tu semana
 Log your day => Registra tu día
+Print or save as PDF => Imprimir o guardar como PDF
 `)

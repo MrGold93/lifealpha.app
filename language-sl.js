@@ -2671,4 +2671,5 @@ Remind me of my weekly review on => Opomni me na tedenski pregled:
 at => ob
 Review your week => Preglej svoj teden
 Log your day => Zabeleži svoj dan
+Print or save as PDF => Natisni ali shrani kot PDF
 `)

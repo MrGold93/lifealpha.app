@@ -2671,4 +2671,5 @@ Remind me of my weekly review on => Erinnere mich an meinen Wochenrückblick am
 at => um
 Review your week => Blick auf deine Woche
 Log your day => Trag deinen Tag ein
+Print or save as PDF => Drucken oder als PDF speichern
 `)
