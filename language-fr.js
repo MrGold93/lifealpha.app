@@ -2496,4 +2496,8 @@ Each item with its points. What you tick adds up to {} => Chaque élément avec 
 M.R. · Morning routine => M.R. · Routine du matin
 N.R. · Night routine => N.R. · Routine du soir
 M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation. => M.R. + Focus + N.R. M.R. est ta routine du matin et N.R. ta routine du soir : coche ce que tu as fait ou saisis les points. Focus vaut 5 points pour chaque demi-heure de Travail ou Création.
+Remind me of my weekly review on => Rappelle-moi mon bilan de la semaine le
+at => à
+Review your week => Fais le bilan de ta semaine
+Log your day => Note ta journée
 `)

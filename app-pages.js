@@ -658,6 +658,12 @@ $('remindSave').addEventListener('click',()=>{
   if(!$('remindAt').reportValidity())return;
   window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,location.origin+'/app.html#entry')],{type:'text/calendar'}),'lifealpha-reminder.ics');
 });
+$('reviewDay').append(...['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((name,i)=>{const option=element('option',name);option.value=(i+1)%7;return option;}));
+$('reviewDay').value=0;
+$('reviewRemind').addEventListener('click',()=>{
+  if(!$('reviewAt').reportValidity())return;
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('reviewAt').value,location.origin+'/app.html#insights',new Date(),Number($('reviewDay').value))],{type:'text/calendar'}),'lifealpha-weekly-review.ics');
+});
 $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
 $('earlyStart').value=progress.early();
 $('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));
