@@ -3014,7 +3014,7 @@ async def test_public_languages(browser):
             missing |= set(await p.evaluate("[...lifeLanguage.missing,...lifeLanguage.partly]")) - keep
             if await p.evaluate("document.documentElement.scrollWidth-innerWidth") > 1: wide.append(name)
         check(f"public pages: complete in {code}", not missing, str(sorted(missing))[:900]); check(f"public pages: fit a phone in {code}", not wide, str(wide)); await p.context.close()
-    p = await new_page(browser, errors); await p.goto(BASE + "guide.html"); await pick_language(p, "[data-language]", "sl"); await p.goto(BASE + "tools.html"); await p.wait_for_timeout(500)
+    p = await new_page(browser, errors); await p.goto(BASE + "guide.html"); await pick_language(p, "[data-language]", "sl"); await p.wait_for_function("localStorage.getItem('lifealpha-language')==='sl'"); await p.goto(BASE + "tools.html"); await p.wait_for_function("document.documentElement.lang==='sl'")
     check("public pages: the chosen language stays on the next page", await p.evaluate("document.documentElement.lang") == "sl" and "Kam gre tvoj čas?" in await p.inner_text("h1"))
     check("no page errors (public languages)", not errors, "; ".join(errors))
 
