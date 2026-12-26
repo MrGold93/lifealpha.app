@@ -125,3 +125,4 @@
 127 | 2026-12-26 | One sentence for LifeAlpha | The time tracker that shows you how to level up your life. It stands on the home page, in search results and on the picture of a shared link, in all five languages.
 128 | 2026-12-26 | Feedback about the website | Four plain questions about the whole site: how easy it is, which parts are hard or confusing, what to change and what you like most. What people like can be shown on the home page, only if they allow it and without their name.
 139 | 2026-12-26 | Experimenter medal | For every three experiments seen through to the end with enough logged days, whether or not they worked
+140 | 2026-12-26 | Your character is a trading card | The character, rank, 90-day score, level and the whole daily rating stand in one frame, in the look of the picture you can share: on the Dashboard, in Insights and in the example on the home page. The card is bronze, silver or gold, earned with the 90-day score.
