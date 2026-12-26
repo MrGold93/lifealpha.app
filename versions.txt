@@ -109,3 +109,4 @@
 132 | 2026-12-26 | A book for your weakest area | Resources starts with the area that is furthest from your goal in the last 30 full days, shown as a bar, and one book for it.
 133 | 2026-12-26 | Less about people on the Admin page | The Admin page no longer stores or shows photos and the date of the latest entry. Email addresses are covered until you click one. The privacy page says the same.
 134 | 2026-12-26 | Easier with a screen reader | A screen reader now says which page has opened, reads the life areas as a list, and the tab shows the name of the page. Pale words have more contrast, and animations rest when your device asks for less motion.
+135 | 2026-12-26 | Terms of use | One short page says what you get, that your data stays yours, what is not allowed, and what happens if LifeAlpha ever closes. The home page links to it, and so does creating an account.
