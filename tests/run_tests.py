@@ -178,6 +178,12 @@ async def test_accounts(browser):
     check("backup downloads", json.loads(backup.read_text()).get("format") == "time-ledger-backup")
     await p.goto(BASE + "admin.html"); await p.wait_for_timeout(1200)
     check("admin page lists both accounts", await p.inner_text("#tUsers") == "2")
+    table = await p.inner_text("#content")
+    check("admin page covers the addresses, and shows no date of entries", "alice@example.com" not in table and "a•••@example.com" in table and "Data through" not in table, table[:300])
+    await p.locator("#rows .mail", has_text="a•••@example").click()
+    check("a click shows one address", "alice@example.com" in await p.inner_text("#rows"))
+    kept = await p.evaluate("Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>[u.photo,u.stats?.through??''])")
+    check("no photo and no date of the latest entry are stored for the admin", all(x == ["", ""] for x in kept), str(kept))
     await p.click("#logout"); await p.wait_for_timeout(800)
     await p.fill("#emailInput", "alice@example.com"); await p.fill("#passwordInput", "alice-pass-123"); await p.click("#submitBtn"); await p.wait_for_timeout(2500)
     check("users only see their own data", (await profile_days(p)) == "0")
@@ -2106,7 +2112,7 @@ async def test_languages(browser):
     await p.fill("#emailInput", "nobody"); await p.fill("#passwordInput", "x"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
     check("messages are in Slovenian too", await p.inner_text("#authMsg") == "Vnesi veljaven e-poštni naslov.", await p.inner_text("#authMsg"))
     await p.set_viewport_size({"width": 390, "height": 844})
-    for name in ("", "privacy.html"):
+    for name in ("", "privacy.html", "terms.html"):
         await p.goto(BASE + name); await p.wait_for_timeout(500)
         wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(f"phone: {name or 'home page'} in Slovenian fits the screen", wide <= 1, f"{wide}px too wide")
@@ -2129,7 +2135,7 @@ async def test_languages(browser):
     check("days are counted the same in Slovenian", await profile_days(p) == str(SAMPLE_DAYS), await profile_days(p))
     check("a person's own name is not translated", await p.inner_text("#profileName") == "Reading Work")
     stats = await p.evaluate(f"JSON.parse(localStorage.getItem('fake:db'))['user/{uid}'].stats")
-    check("the account summary stays in English", stats["through"] == LAST_DAY and stats["fullDays"] == SAMPLE_DAYS, str(stats)[:120])
+    check("the account summary holds counts and no dates", stats["through"] == "" and stats["fullDays"] == SAMPLE_DAYS, str(stats)[:120])
 
     # Every page: nothing stays in English, except names.
     names = {"LifeAlpha", "akorsic", "Excel", "JSON API", "Open Library", "Coursera", "Udemy", "edX", "Harvard University"}
@@ -2178,7 +2184,7 @@ async def test_languages(browser):
         await pick_language(q, ".language", code); await q.wait_for_timeout(400)
         check(f"home page changes to {code}", words in await q.inner_text("h1"), await q.inner_text("h1"))
         check(f"dates in {code}", await q.evaluate("lifeLanguage.translate('24 Dec 2026')") == date, await q.evaluate("lifeLanguage.translate('24 Dec 2026')"))
-        for name in ("", "privacy.html"):
+        for name in ("", "privacy.html", "terms.html"):
             await q.goto(BASE + name); await q.wait_for_timeout(400)
             wide = await q.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             check(f"phone: {name or 'home page'} in {code} fits the screen", wide <= 1, f"{wide}px too wide")
@@ -2393,7 +2399,7 @@ async def test_search(browser):
     """Search engines and shared links get the public pages, and only those."""
     head = lambda name: (ROOT / name).read_text(encoding="utf-8").split("<style>")[0]
     listed = re.findall(r"<loc>https://lifealpha\.app/([^<]*)</loc>", (ROOT / "sitemap.xml").read_text())
-    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html"] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
+    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html", "terms.html", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html"] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
     for name in listed:
         text = head(name or "index.html")
         check(f"search: {name or 'index.html'} has its address, a description and a preview", f'rel="canonical" href="https://lifealpha.app/{name}"' in text and 'property="og:image"' in text and "noindex" not in text)
@@ -2644,13 +2650,63 @@ async def test_headers(browser):
     check("headers: the pages refuse plug-ins on any host", all("object-src 'none'" in (ROOT / n).read_text(encoding="utf-8")[:1400] for n in names))
     check("no page errors (headers)", not errors, "; ".join(errors))
 
+
+async def test_lucky_links(browser):
+    """Habits that have nothing to do with the result are not recommended, however many are compared; a real one is found."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "luck@example.com")
+    run = """()=>{let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,wave=(n,keep)=>{let v=0;return Array.from({length:n},()=>v=keep*v+rnd()-.5)};
+      let lucky=0,real=0;const rounds=60;
+      for(let k=0;k<rounds;k++){const habits=Array.from({length:30},()=>wave(300,.8)),result=wave(300,.8),good=wave(300,.3);
+        const days=result.map((y,i)=>({day:i,period:String(Math.floor(i/90)),y:y+1.2*good[i]})),factors=habits.map((h,j)=>({name:'h'+j,value:d=>h[d.day]}));
+        const found=lifeDrivers.find(days,[...factors,{name:'good',value:d=>good[d.day]}],d=>d.y);
+        lucky+=found.some(l=>l.factor.name!=='good');real+=found.some(l=>l.factor.name==='good'&&l.difference>0);}
+      return [lucky/rounds,real/rounds,lifeDrivers.clearFor(1),lifeDrivers.clearFor(30)]}"""
+    lucky, real, one, thirty = await p.evaluate(run)
+    check("luck: 30 habits without a link are rarely recommended (it was almost always, before)", lucky <= .2, str(lucky))
+    check("luck: a habit that really helps is found", real >= .95, str(real))
+    check("luck: more habits need a clearer link", abs(one - 1.96) < .01 and 3.1 < thirty < 3.2, f"{one} {thirty}")
+    check("no page errors (luck)", not errors, "; ".join(errors))
+async def test_screen_reader(browser):
+    """What a screen reader gets: names for everything that can be used, one order of headings, the page that opened, and readable contrast."""
+    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1800)
+    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    nameless = """()=>[...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=img],canvas[role]')].filter(n=>n.offsetParent&&!n.closest('[aria-hidden=true]')&&n.type!=='hidden').filter(n=>{
+      const text=(n.getAttribute('aria-label')||n.title||(n.getAttribute('aria-labelledby')||'').split(' ').map(i=>document.getElementById(i)?.textContent).join('')||[...(n.labels??[])].map(l=>l.textContent).join('')||n.textContent||[...n.querySelectorAll('img')].map(i=>i.alt).join('')||n.placeholder||'').trim();return !text}).map(n=>n.outerHTML.slice(0,120))"""
+    missing = []; titles = {}
+    for page in ("breakdown", "insights", "ratings", "goals", "entry", "profile", "resources", "focus", "catalogue"):
+        await go_to(p, "#" + page); await p.wait_for_timeout(250)
+        missing += [page + ": " + x for x in await p.evaluate(nameless)]; titles[page] = await p.title()
+    check("screen reader: every button, field and picture has a name", not missing, "; ".join(missing[:4]))
+    check("screen reader: the tab names the page", len(set(titles.values())) == len(titles) and titles["goals"] == "Goals · LifeAlpha", str(titles))
+    await go_to(p, "#insights")
+    check("screen reader: the page that opened is read out", await p.inner_text("#pageName") == "Insights", await p.inner_text("#pageName"))
+    lists = await p.evaluate("[...document.querySelectorAll('[role=list]')].every(l=>[...l.children].every(c=>c.getAttribute('role')==='listitem'))&&!document.querySelector('[role=cell]')")
+    check("screen reader: lists hold list items only", lists)
+    pale = await p.evaluate("""()=>{const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+      const back=n=>{for(;n;n=n.parentElement){const b=getComputedStyle(n).backgroundColor;if(!/, 0\\)$|transparent/.test(b))return b}return 'rgb(255,255,255)'};
+      return [...document.querySelectorAll('.focus-line b,.results-bars [data-few=true] :is(b,small)')].filter(n=>n.offsetParent).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(back(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.textContent]}).filter(([r])=>r<4.5)}""")
+    check("screen reader: pale words can be read", not pale, str(pale))
+    check("no page errors (screen reader)", not errors, "; ".join(errors))
+async def test_terms(browser):
+    """The terms of use open from the home page and from creating an account, in the chosen language."""
+    errors = []; p = await new_page(browser, errors); await p.goto(BASE); await p.wait_for_timeout(400)
+    check("terms: signing in does not ask for them", not await p.is_visible("#acceptTerms"))
+    await p.click("#tabSignup"); check("terms: creating an account names them", await p.is_visible("#acceptTerms a[href='terms.html']"))
+    await p.click("footer a[href='terms.html']"); await p.wait_for_timeout(400)
+    words = await p.inner_text("main")
+    check("terms: say whose the data is and how to leave", "What you log is yours" in words and "at least 30 days before" in words and await p.locator("main h2").count() == 8, words[:200])
+    await p.evaluate("lifeLanguage.choose('sl')"); await p.wait_for_timeout(500)
+    left = [t for t in await p.evaluate("[...lifeLanguage.missing]") if t not in ("LifeAlpha", "akorsic")]
+    check("terms: every sentence is translated", "Kar vneseš, je tvoje" in await p.inner_text("main") and not left, str(left))
+    check("no page errors (terms)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_headers, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_headers, test_lucky_links, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_terms, test_screen_reader, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
