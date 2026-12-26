@@ -1983,4 +1983,30 @@ usually # of 5 => d’habitude {1} sur 5
 # days with, # without => {1} {1|jour|jours} avec, {2} sans
 Nothing in your # pairs of days stands out clearly yet. => Rien ne ressort encore clairement de tes {1} paires de jours.
 Show levels, medals, ranks and the character => Afficher les niveaux, médailles, rangs et le personnage
+
+// ---------- quotes in insights ----------
+Early to bed, and early to rise, makes a man healthy, wealthy and wise. => Se coucher tôt et se lever tôt rend l’homme sain, riche et sage.
+There is a time for many words and there is a time for sleep. => Il y a un temps pour les longs discours et un temps pour le sommeil.
+The early bird catches the worm. => L’avenir appartient à ceux qui se lèvent tôt.
+Business before pleasure. => Le travail d’abord, le plaisir ensuite.
+Effective executives do first things first and they do one thing at a time. => Les dirigeants efficaces commencent par l’essentiel et ne font qu’une chose à la fois.
+Lost time is never found again. => Le temps perdu ne se retrouve jamais.
+Dost thou love life, then do not squander time, for that’s the stuff life is made of. => Si tu aimes la vie, ne gaspille pas le temps, car c’est l’étoffe dont la vie est faite.
+Diligence is the mother of good luck. => La diligence est la mère de la bonne fortune.
+Little strokes fell great oaks. => Les petits coups abattent les grands chênes.
+Plans are worthless, but planning is everything. => Les plans ne valent rien, mais la planification est tout.
+Knowledge itself is power. => Savoir, c’est pouvoir.
+Reading is to the mind, what exercise is to the body. => La lecture est à l’esprit ce que l’exercice est au corps.
+Such as are thy habitual thoughts, such also will be the character of thy mind. => Telles sont tes pensées habituelles, tel sera aussi ton esprit.
+A sound mind in a sound body. => Un esprit sain dans un corps sain.
+In every walk with Nature one receives far more than he seeks. => À chaque promenade avec la nature, on reçoit bien plus que ce que l’on cherche.
+It redoubleth joys, and cutteth griefs in halves. => Elle double les joies et réduit les peines de moitié.
+Without music life would be a mistake. => Sans la musique, la vie serait une erreur.
+One cannot think well, love well, sleep well, if one has not dined well. => On ne peut pas bien penser, bien aimer, bien dormir, si l’on n’a pas bien dîné.
+We are what we repeatedly do. Excellence, then, is not an act but a habit. => Nous sommes ce que nous faisons à répétition. L’excellence n’est donc pas un acte, mais une habitude.
+— English proverb => — proverbe
+— Francis Bacon, on friendship => — Francis Bacon, à propos de l’amitié
+— Marcus Aurelius => — Marc Aurèle
+— Homer => — Homère
+— Juvenal => — Juvénal
 `)

@@ -1983,4 +1983,30 @@ usually # of 5 => sonst {1} von 5
 # days with, # without => {1} {1|Tag|Tage} damit, {2} ohne
 Nothing in your # pairs of days stands out clearly yet. => In deinen {1} Tagespaaren sticht noch nichts klar heraus.
 Show levels, medals, ranks and the character => Level, Medaillen, Ränge und die Figur zeigen
+
+// ---------- quotes in insights ----------
+Early to bed, and early to rise, makes a man healthy, wealthy and wise. => Früh zu Bett und früh aufstehen macht den Menschen gesund, wohlhabend und weise.
+There is a time for many words and there is a time for sleep. => Es gibt eine Zeit für viele Worte und eine Zeit für den Schlaf.
+The early bird catches the worm. => Morgenstund hat Gold im Mund.
+Business before pleasure. => Erst die Arbeit, dann das Vergnügen.
+Effective executives do first things first and they do one thing at a time. => Effektive Führungskräfte tun das Wichtigste zuerst, und sie tun eines nach dem anderen.
+Lost time is never found again. => Verlorene Zeit findet man nie wieder.
+Dost thou love life, then do not squander time, for that’s the stuff life is made of. => Liebst du das Leben, dann vergeude keine Zeit, denn sie ist der Stoff, aus dem das Leben gemacht ist.
+Diligence is the mother of good luck. => Fleiß ist die Mutter des Glücks.
+Little strokes fell great oaks. => Kleine Streiche fällen große Eichen.
+Plans are worthless, but planning is everything. => Pläne sind nichts wert, aber Planung ist alles.
+Knowledge itself is power. => Wissen ist Macht.
+Reading is to the mind, what exercise is to the body. => Lesen ist für den Geist, was Gymnastik für den Körper ist.
+Such as are thy habitual thoughts, such also will be the character of thy mind. => Wie deine gewohnten Gedanken sind, so wird auch dein Geist sein.
+A sound mind in a sound body. => Ein gesunder Geist in einem gesunden Körper.
+In every walk with Nature one receives far more than he seeks. => Bei jedem Spaziergang mit der Natur bekommt man weit mehr, als man sucht.
+It redoubleth joys, and cutteth griefs in halves. => Sie verdoppelt die Freuden und halbiert das Leid.
+Without music life would be a mistake. => Ohne Musik wäre das Leben ein Irrtum.
+One cannot think well, love well, sleep well, if one has not dined well. => Man kann nicht gut denken, gut lieben, gut schlafen, wenn man nicht gut gegessen hat.
+We are what we repeatedly do. Excellence, then, is not an act but a habit. => Wir sind, was wir wiederholt tun. Exzellenz ist also keine Handlung, sondern eine Gewohnheit.
+— English proverb => — Sprichwort
+— Francis Bacon, on friendship => — Francis Bacon über die Freundschaft
+— Marcus Aurelius => — Mark Aurel
+— Homer => — Homer
+— Juvenal => — Juvenal
 `)
