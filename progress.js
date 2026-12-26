@@ -788,7 +788,7 @@ function renderCheckin() {
 }
 // On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.
 function welcome() {
-  if (settings.muteCheckin || location.hash === '#entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
+  if (ledger.guided() || settings.muteCheckin || location.hash === '#entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
   // One message at a time: a new rank comes first.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }

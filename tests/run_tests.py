@@ -100,6 +100,15 @@ async def profile_days(p):
     await p.evaluate("location.hash='#profile'"); await p.wait_for_timeout(400)
     return await p.inner_text("#profileDays")
 
+async def fill_days(p, js, wait=1500):
+    """Fills the account with days: js is a function that gets how many days ago and returns the 48 letters, or more of the state to save."""
+    await p.evaluate("""([body])=>{const make=eval('('+body+')'),k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;
+      s.slots={};for(let i=500;i>=0;i--){const day=make(i,t-i);if(typeof day==='string')s.slots[t-i]=day;}Object.assign(s,make.state?.(t)??{});s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""", [js])
+    await p.reload(); await p.wait_for_timeout(wait); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+async def go_to(p, page):
+    await p.evaluate("h=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash=h}", page); await p.wait_for_timeout(500)
+
 # ---------- tests ----------
 async def test_accounts(browser):
     errors = []; p = await new_page(browser, errors)
@@ -390,6 +399,7 @@ async def test_checkin_popup(browser):
     errors = []; p = await new_page(browser, errors, checkin_popup=True)
     shown = lambda: p.evaluate("document.getElementById('checkinDialog').open")
     await sign_up(p, "visit@example.com")
+    check("check-in: not on top of the first steps", not await shown()); await p.click("#firstWeekDone"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(2500)
     check("check-in: opens on a visit", await shown() and "0 of 100 XP" in await p.inner_text("#pgCheckin"))
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(150)
     check("phone: the check-in fits", await p.evaluate("(()=>{const d=document.getElementById('checkinDialog');return d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().right<=innerWidth})()"))
@@ -1452,7 +1462,7 @@ async def test_dashboard_lock(browser):
 async def test_touch_input(browser):
     errors = []; p = await new_page(browser, errors, checkin_popup=True, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     await sign_up(p, "touch@example.com")
-    await p.tap("#closeCheckin"); await p.wait_for_timeout(500); check("touch: the check-in closes with a tap", not await p.is_visible("#checkinDialog"))
+    await p.tap("#openCheckin"); await p.wait_for_timeout(400); await p.tap("#closeCheckin"); await p.wait_for_timeout(500); check("touch: the check-in closes with a tap", not await p.is_visible("#checkinDialog"))
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
     await p.wait_for_function("document.querySelector('.slot[data-slot=\"47\"]')?.title && document.querySelector('.slot[data-slot=\"47\"]').offsetWidth && document.fonts.status === 'loaded'")
     touch = await p.context.new_cdp_session(p)
@@ -2103,13 +2113,33 @@ async def test_search(browser):
     image = (ROOT / "social.png").read_bytes()
     check("search: the data is readable and the picture has the size it names", data["name"] == "LifeAlpha" and [int.from_bytes(image[i:i + 4], "big") for i in (16, 20)] == [1200, 630] and len(image) < 300000)
 
+async def test_first_week(browser):
+    """A new account is led from a goal to a first full day, and that day already says something."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "first@example.com")
+    check("first week: the Dashboard starts with four steps, not with a pop-up", await p.locator("#firstSteps>li").count() == 4 and await p.is_visible("#firstWeek") and not await p.evaluate("document.querySelector('#checkinDialog').open"))
+    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await p.click("[data-wish='0']"); await p.click("[data-wish='5']"); await p.click("[data-wish='2']"); await p.click("[data-wish='2']")
+    check("first week: a wish becomes a goal, and a second tap takes it back", await p.locator("[data-wish][aria-pressed=true]").count() == 2 and await p.locator("#firstSteps .done").count() == 1)
+    await p.click("#firstWeek [data-log]"); await p.wait_for_timeout(400); yesterday = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+    check("first week: leads to yesterday", await p.input_value("#entryDate") == yesterday and await p.is_visible("#entrySlots"), await p.input_value("#entryDate"))
+    await go_to(p, "#goals"); check("first week: the goals are in Goals", "450" in await p.inner_text("#goalsView") or "7.5" in await p.inner_text("#goalsView") or "7 h 30" in await p.inner_text("#goalsView"), (await p.inner_text("#goalsView"))[:400])
+    say = await p.evaluate("lifeFirstWeek.insight({sleep:6,longest:120,longestEnd:22,productive:5,screens:3,rating:80},{rating:90},7.5)")
+    check("first week: what a day says", say["lines"] == ["You slept 6 h, 1.5 h less than your goal of 7.5 h.", "Your longest productive stretch was 2 h, from 09:00 to 11:00.", "Screens and gaming took 3 h, against 5 h of productive time.", "Your daily rating is 10 points lower than the full day before."] and "half an hour earlier" in say["next"], str(say))
+    await fill_days(p, "i=>i===1?'N'.repeat(13)+'C'.repeat(9)+'K'.repeat(6)+'H'.repeat(20):null"); await go_to(p, "#breakdown"); text = await p.inner_text("#firstWeek")
+    check("first week: the first full day brings a result and a next step", "You slept 6.5 h" in text and "4.5 h, from 06:30 to 11:00" in text and "Next:" in text and "1 of 7 full days" in text and "NaN" not in text, text)
+    await fill_days(p, "i=>i>0&&i<8?'N'.repeat(16)+'C'.repeat(32):null"); check("first week: leaves after seven full days", not await p.is_visible("#firstWeek"))
+    q = await new_page(browser, errors); await sign_up(q, "closed@example.com"); await q.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await q.click("#firstWeekDone"); await q.wait_for_timeout(2900); await q.reload(); await q.wait_for_timeout(1500)
+    check("first week: closed for good", not await q.is_visible("#firstWeek"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await fill_days(p, "i=>i===1?'N'.repeat(16)+'C'.repeat(32):null"); await p.wait_for_timeout(300)
+    check("phone: the first week fits", await p.is_visible("#firstWeek") and await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (first week)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_first_week, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
