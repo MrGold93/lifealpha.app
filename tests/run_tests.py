@@ -1536,6 +1536,27 @@ async def test_touch_input(browser):
     check("mouse: typing works right after a click on one time too", await p.input_value("#activitySearch") == "w")
     check("no page errors (mouse)", not errors, "; ".join(errors))
 
+async def test_time_budget(browser):
+    """The goals of a week with their time budget: hours spent, hours left, and the rating such a week gives."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "budget@example.com")
+    line = lambda id: p.evaluate("id=>{const n=document.querySelector(`[data-line='${id}']`);return n.innerText.trim()+' '+n.dataset.state}", id)
+    rates = lambda: p.evaluate("[...document.querySelectorAll('.goal-rates b')].map(n=>n.textContent)")
+    parts = lambda: p.evaluate("[...document.querySelectorAll('.goal-week div')].reduce((all,n)=>all+parseFloat(n.style.flexGrow),0)")
+    await go_to(p, "#goals")
+    check("time budget: the parts make a whole week, also without data", abs(await parts() - 168) < .1 and await rates() == [], [await parts(), await rates()])
+    await fill_days(p, "i=>i&&i<40?'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(6)+'O'.repeat(10):null"); await go_to(p, "#entry"); await go_to(p, "#goals")
+    check("time budget: compares the goals with the last four weeks", (await rates())[1:] == ["88%"] and abs(await parts() - 168) < .1, [await rates(), await parts()])
+    before = int((await rates())[0][:-1]); await p.fill("#starChallenge0", "49"); after = int((await rates())[0][:-1])
+    check("time budget: the rating follows the goals while typing", after > before, [before, after])
+    await p.click("[data-week='-1']")
+    check("time budget: last week shows what was spent", await line("starChallenge1") == "56.0 h met" and await line("starLimit-screen") == "21.0 h over" and await line("starTimeLog") == "7 d met" and await p.get_attribute("[data-week='-1']", "aria-pressed") == "true", [await line("starChallenge1"), await line("starLimit-screen"), await line("starTimeLog")])
+    await p.fill("#starChallenge1", "168")
+    check("time budget: warns when the goals need more than a week", "more than the 168 h" in await p.inner_text("#goalBudget") and await rates() == [])
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("phone: the time budget fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (time budget)", not errors, "; ".join(errors))
+
+
 async def test_starting_setup(browser):
     """New accounts start with the look and settings of the admin, and a copied setup works on another site."""
     errors = []; p = await new_page(browser, errors)
@@ -2430,7 +2451,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
