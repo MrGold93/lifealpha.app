@@ -10,7 +10,8 @@ How LifeAlpha is run: releases, incidents, data, costs, features and looks. How 
 4. A new thing the Admin page can see is in the table in `privacy.html`.
 5. New texts are translated, or knowingly left in English.
 6. The release was opened on a phone and a computer on staging.
-7. After the release: open lifealpha.app, sign in, and check that the footer shows the new version and "Saved".
+7. The job "Pictures" on GitHub was opened: every page that looks different was meant to change.
+8. After the release: open lifealpha.app, sign in, and check that the footer shows the new version and "Saved".
 
 ## When something goes wrong
 
