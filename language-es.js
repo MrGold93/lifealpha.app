@@ -2355,4 +2355,6 @@ What to do today, and what it does to the next day => Qué hacer hoy y qué camb
 After a drop => Tras un bajón
 So long until your rating is back to usual. => Lo que tarda tu puntuación en volver a lo habitual.
 So long until your rating is back to usual. Now: day #. => Lo que tarda tu puntuación en volver a lo habitual. Ahora: día {1}.
+Name, email, how you sign in, when you joined and were last active => Nombre, correo, forma de acceso, fecha de alta y última actividad
+Your rank and how many days you logged in full => Tu rango y cuántos días registraste por completo
 `)

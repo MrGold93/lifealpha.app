@@ -178,6 +178,12 @@ async def test_accounts(browser):
     check("backup downloads", json.loads(backup.read_text()).get("format") == "time-ledger-backup")
     await p.goto(BASE + "admin.html"); await p.wait_for_timeout(1200)
     check("admin page lists both accounts", await p.inner_text("#tUsers") == "2")
+    table = await p.inner_text("#content")
+    check("admin page covers the addresses, and shows no date of entries", "alice@example.com" not in table and "a•••@example.com" in table and "Data through" not in table, table[:300])
+    await p.locator("#rows .mail", has_text="a•••@example").click()
+    check("a click shows one address", "alice@example.com" in await p.inner_text("#rows"))
+    kept = await p.evaluate("Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>[u.photo,u.stats?.through??''])")
+    check("no photo and no date of the latest entry are stored for the admin", all(x == ["", ""] for x in kept), str(kept))
     await p.click("#logout"); await p.wait_for_timeout(800)
     await p.fill("#emailInput", "alice@example.com"); await p.fill("#passwordInput", "alice-pass-123"); await p.click("#submitBtn"); await p.wait_for_timeout(2500)
     check("users only see their own data", (await profile_days(p)) == "0")
@@ -2129,7 +2135,7 @@ async def test_languages(browser):
     check("days are counted the same in Slovenian", await profile_days(p) == str(SAMPLE_DAYS), await profile_days(p))
     check("a person's own name is not translated", await p.inner_text("#profileName") == "Reading Work")
     stats = await p.evaluate(f"JSON.parse(localStorage.getItem('fake:db'))['user/{uid}'].stats")
-    check("the account summary stays in English", stats["through"] == LAST_DAY and stats["fullDays"] == SAMPLE_DAYS, str(stats)[:120])
+    check("the account summary holds counts and no dates", stats["through"] == "" and stats["fullDays"] == SAMPLE_DAYS, str(stats)[:120])
 
     # Every page: nothing stays in English, except names.
     names = {"LifeAlpha", "akorsic", "Excel", "JSON API", "Open Library", "Coursera", "Udemy", "edX", "Harvard University"}

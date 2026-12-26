@@ -5234,7 +5234,8 @@ async function start(user) {
     }
     await be.saveLedger(user.uid, record);
   }
-  await be.saveProfile(user.uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, createdAt: user.created });
+  // The photo stays with the sign-in and is not copied for the admin; the empty text removes one from an earlier version.
+  await be.saveProfile(user.uid, { email: user.email, name: user.name, photo: '', provider: user.provider, createdAt: user.created });
 
   // The language chosen in this account, on any device.
   window.lifeLanguage.useAccount(record.language, language => be.saveLedger(user.uid, { language }));
@@ -5276,7 +5277,7 @@ async function start(user) {
   const show = () => { const el = $('sidebarSync'), full = used(account); if (el) el.textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : ''); };
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
-    through: ($('sourceChip') ? window.lifeLanguage.source($('sourceChip')) : '').replace(/^Data through /, ''),
+    through: '',   // removes the date of the latest entry that earlier versions stored
     rank: window.currentRank?.() ?? 0,
     library: window.sharedLibrary?.() ?? { field: '', items: [] }
   });
