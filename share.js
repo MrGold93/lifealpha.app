@@ -58,17 +58,17 @@ async function draw(shape, data, name) {
 
   // ---------- the character, down to the medals ----------
   if (data.character) {
-    const person = document.createElement('canvas'), size = Math.min(1.78, (scene.h - 24) / 478)
+    const person = document.createElement('canvas'), visible = wide ? 490 : 478, size = Math.min(1.78, (scene.h - 24) / visible)
     window.figures.mountCharacter(person, { ...data.character.look, scale: size }, data.character.pins)
     ctx.save(); ctx.shadowColor = '#0007'; ctx.shadowBlur = 40
-    ctx.drawImage(person, centre - 360 * size, floor - 478 * size, 720 * size, 580 * size); ctx.restore()
+    ctx.drawImage(person, centre - 360 * size, floor - visible * size, 720 * size, 580 * size); ctx.restore()
   }
 
   // ---------- the score and the rank ----------
   const middleOf = data.character ? column.x + column.w / 2 : centre, big = data.character ? 1 : 1.7, high = data.character ? 0 : scene.h * .16
   const line = y => card.y + high + y * k * big, wideAs = data.character ? column.w : scene.w * .7
-  text(data.score === null ? '—' : String(data.score), middleOf, line(246), 232 * k * big, wideAs, { colour: slope(0, line(80), 0, line(246) - line(80), [light, middle, bright]), weight: 800, align: 'center' })
-  text('90-day score', middleOf, line(304), 37 * k * big, wideAs, { weight: 600, align: 'center' })
+  if (data.score !== null) text(String(data.score), middleOf, line(246), 232 * k * big, wideAs, { colour: slope(0, line(80), 0, line(246) - line(80), [light, middle, bright]), weight: 800, align: 'center' })
+  if (data.score !== null) text('90-day score', middleOf, line(304), 37 * k * big, wideAs, { weight: 600, align: 'center' })
   if (data.rank) {
     const w = 210 * k, image = new Image()
     box(column.x + column.w * .2, line(336), column.w * .6, 2, 1, middle)
