@@ -2611,13 +2611,35 @@ async def test_rating_in_card(browser):
     check("rating card: below the character, clear of the text and the rank, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
+async def test_headers(browser):
+    """The pages work with the security headers of firebase.json, and nothing of theirs is blocked."""
+    hosting = json.loads((ROOT / "firebase.json").read_text())["hosting"]
+    sent = {h["key"]: h["value"] for h in hosting["headers"][0]["headers"]}
+    check("headers: the ones that matter are there", {"Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options"} <= set(sent) and "frame-ancestors 'none'" in sent["Content-Security-Policy"])
+    check("headers: tests and documents stay out of the site", {"tests/**", "docs/**"} <= set(hosting["ignore"]))
+    errors = []; p = await new_page(browser, errors); blocked = []
+    async def with_headers(route):
+        path = ROOT / (route.request.url[len(BASE):].split("?")[0].split("#")[0] or "index.html")
+        if not path.is_file(): return await route.fulfill(status=404, body="")
+        await route.fulfill(status=200, body=path.read_bytes(), headers={**sent, "Content-Type": mimetypes.guess_type(str(path))[0] or "text/plain"})
+    await p.context.route(BASE + "**", with_headers)
+    p.on("console", lambda m: blocked.append(m.text[:160]) if "Content Security Policy" in m.text else None)
+    for name in ("", "tools.html", "privacy.html", "admin.html"): await p.goto(BASE + name); await p.wait_for_timeout(300)
+    await sign_up(p, "headers@example.com"); check("headers: signing up works", "app.html" in p.url, p.url)
+    for page in ("breakdown", "insights", "goals", "entry", "resources", "profile"): await go_to(p, "#" + page)
+    await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1500); await go_to(p, "#insights")
+    check("headers: nothing is blocked", not blocked, "; ".join(blocked[:3]))
+    names = ("index.html", "app.html", "admin.html", "privacy.html", "tools.html")
+    check("headers: the pages refuse plug-ins on any host", all("object-src 'none'" in (ROOT / n).read_text(encoding="utf-8")[:600] for n in names))
+    check("no page errors (headers)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_headers, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

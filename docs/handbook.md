@@ -51,6 +51,16 @@ Not included: data transfer above 10 GiB a month, a domain, email, and anything 
 
 **Before charging money:** GitHub Pages is [not meant for commercial online services, nor for sending passwords](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), and has a soft limit of 100 GB of traffic a month. Firebase Hosting is a natural next home, and it can also send security headers, which GitHub Pages cannot.
 
+## Moving to Firebase Hosting
+
+`firebase.json` is ready. It leaves out tests and documents, and sends headers that GitHub Pages cannot: the site can't be shown inside another page, the browser loads code only from LifeAlpha and Google, and connections are always encrypted. The tests open the app with these headers.
+
+1. `npm install -g firebase-tools`, `firebase login`, then `firebase deploy --only hosting --project time-ledger-staging`. Sign in there with Google and with a password, and look at the browser console: nothing may be blocked.
+2. Do the same for the live project, on its `web.app` address first.
+3. Firebase console, Hosting: add `lifealpha.app` and `www.lifealpha.app`, and put the records it shows into the domain's DNS. The old address works until they arrive.
+4. Authentication, Settings, Authorised domains: check that `lifealpha.app` is still there.
+5. Way back: put the old DNS records back. Nothing on GitHub Pages is removed.
+
 ## Which features stay
 
 Every feature answers at least one question: How am I doing? Why? What should I change? Is it working?
