@@ -2430,7 +2430,6 @@ async def test_every_screen(browser):
     p.on("response", note); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
     code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
     check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
-    check("speed: the pictures of Resources wait until they are needed", "resource-pictures.js" not in loaded)
     check("speed: the picture to share waits too", "share.js" not in loaded and "share-fonts.js" not in loaded)
     check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js"} & set(loaded))
     wide, nameless = [], []
