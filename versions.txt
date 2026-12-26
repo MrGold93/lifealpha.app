@@ -116,3 +116,4 @@
 139 | 2026-12-26 | Faster with years of data | LifeAlpha remembers what it has already worked out about a day until you change it. With ten years of days, Insights opens with about 40% less work.
 140 | 2026-12-26 | Fill in from your calendar | Daily input can read a calendar file from Google, Apple or Outlook. You say which activity each event is, and the open times of the last 30 days are filled in. The file stays on your device.
 141 | 2026-12-26 | Three questions for users | The Admin page shows what LifeAlpha would be worth to people a month, why they were away, and how long a new account takes to its first full day. People answer with one tap, or not at all.
+142 | 2026-12-26 | A short film on the home page | Visitors can watch how LifeAlpha works in 17 seconds: log a part of the day, see the result, and learn what helps the next day. In all five languages.
