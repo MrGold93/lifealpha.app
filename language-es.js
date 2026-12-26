@@ -2410,4 +2410,15 @@ Confirm your email address first, with the link we sent you. => Confirma primero
 On. From now on, signing in also asks for a code. => Activado. A partir de ahora, al entrar también se pide un código.
 Off. Your password alone is enough again. => Desactivado. Vuelve a bastar con tu contraseña.
 Last 365 days => Últimos 365 días
+Fill in from my calendar => Rellenar desde mi calendario
+Choose a calendar file (.ics) from Google, Apple or Outlook. It is read on this device and not kept. => Elige un archivo de calendario (.ics) de Google, Apple u Outlook. Se lee en este dispositivo y no se guarda.
+Calendar file => Archivo de calendario
+Fill open times => Rellenar horas libres
+Leave out => Omitir
+Check what each event is. Nothing is saved yet. => Comprueba qué es cada evento. Aún no se ha guardado nada.
+No events with a time in the last # days. => No hay eventos con hora en los últimos {1} días.
+This is not a calendar file. => Esto no es un archivo de calendario.
+Taken back. => Deshecho.
+Filled {} on # day. => Se han rellenado {1} en {2} día.
+Filled {} on # days. => Se han rellenado {1} en {2} días.
 `)

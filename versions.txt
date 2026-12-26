@@ -115,3 +115,4 @@
 117 | 2026-12-26 | Safer pages, and ready to move | Pages refuse embedded plug-ins and forms that send data elsewhere. The settings for a move to Firebase Hosting are ready, with the security headers that GitHub Pages can't send.
 138 | 2026-12-26 | One period for all graphs | Choose 7, 30, 90 or 365 days or all history once. The graphs of ratings and discipline and your goals then show the same period, on every page and at your next visit.
 139 | 2026-12-26 | Faster with years of data | LifeAlpha remembers what it has already worked out about a day until you change it. With ten years of days, Insights opens with about 40% less work.
+140 | 2026-12-26 | Fill in from your calendar | Daily input can read a calendar file from Google, Apple or Outlook. You say which activity each event is, and the open times of the last 30 days are filled in. The file stays on your device.
