@@ -2472,4 +2472,7 @@ Thank you. => Merci.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Seulement le nombre de secondes, le temps entre ton nouveau compte et ton premier jour complet, ainsi que le fichier et la ligne d’une erreur. Jamais tes entrées.
 A short film of the app: log a day, see the result, learn what helps the next day => Un court film de l’app : note une journée, vois le résultat, apprends ce qui aide le lendemain
 See it in 17 seconds. Filmed in the demo, without sound. => À voir en 17 secondes. Filmé dans la démo, sans son.
+Go to bed an hour earlier => Se coucher une heure plus tôt
+Leave out the first thing on Do less => Laisser de côté la première chose sous Faire moins
+A walk of 30 minutes a day => Marcher 30 minutes par jour
 `)

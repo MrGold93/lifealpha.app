@@ -696,6 +696,7 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}
 function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
@@ -782,7 +783,7 @@ function renderDayBefore(end){
     // From advice to a test of one's own.
     const active=window.lifeExperiments.running(experiments,localToday()),name=factorName(best);
     $('dayBeforeBest').append(active?button('See your experiment','btn',()=>showExperiments()):button('Try it for 7 days','btn primary',()=>{
-      experiments=[...experiments,window.lifeExperiments.begin(name,localToday(),7,'rating')];persistLedger();showExperiments();
+      tryForWeek(name,'rating');showExperiments();
     }));
     $('dayBeforeBest').title=box.title;$('dayBeforeBest').dataset.sign='more';$('dayBeforeBest').dataset.finding='Today +';
   }
@@ -830,7 +831,7 @@ function renderInsights(){
   renderExecutiveReport(performanceSpan);
   renderDrivers(performanceSpan.end);
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
-  window.lifeOutlook.render(lifeFacts,asOf);
+  window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
   renderEnergy(asOf);
   renderDayBefore(asOf);

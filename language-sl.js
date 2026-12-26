@@ -2472,4 +2472,7 @@ Thank you. => Hvala.
 Only the number of seconds, the time from your new account to your first full day, and the file and line of an error. Never your entries. => Samo število sekund, čas od novega računa do prvega polnega dne ter datoteka in vrstica napake. Nikoli tvoji vnosi.
 A short film of the app: log a day, see the result, learn what helps the next day => Kratek film o aplikaciji: zabeleži dan, poglej rezultat, spoznaj, kaj pomaga naslednjemu dnevu
 See it in 17 seconds. Filmed in the demo, without sound. => Oglej si v 17 sekundah. Posneto v demu, brez zvoka.
+Go to bed an hour earlier => Pojdi spat eno uro prej
+Leave out the first thing on Do less => Izpusti prvo stvar s seznama Manj tega
+A walk of 30 minutes a day => 30 minut hoje na dan
 `)
