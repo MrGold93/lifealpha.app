@@ -5,9 +5,9 @@ window.lifeHelp = (() => {
 'use strict'
 const el = id => document.getElementById(id)
 const KEEP = 14, PAUSE = 300, ERRORS = 5   // days of logging time, seconds that count as a break, errors kept
-const helped = { yes: 'Yes', some: 'A little', no: 'Not yet' }
-const hard = { time: 'It takes too long', forget: 'I forget', pages: 'Too many pages', numbers: 'I don’t understand the numbers', useful: 'I don’t see the use', nothing: 'Nothing, it works for me' }
-const worth = { free: 'Only if it is free', 3: 'Up to €3', 6: 'Up to €6', 10: 'Up to €10', more: 'More than €10' }
+const ease = { veryEasy: 'Very easy', easy: 'Easy', hard: 'Hard', veryHard: 'Very hard' }
+// The parts of the whole site that someone can call hard or confusing.
+const parts = { start: 'Home page and sign-up', dashboard: 'Dashboard', log: 'Logging the day', insights: 'Insights', goals: 'Goals', resources: 'Resources', profile: 'Profile and settings' }
 const away = { busy: 'I was busy', forgot: 'I forgot', long: 'It takes too long', use: 'I didn’t see the use', off: 'I needed a break' }
 const median = list => { const sorted = [...list].sort((a, b) => a - b); return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null }
 
@@ -38,8 +38,10 @@ function start(options) {
   ({ save, send } = options); state = read(options.saved); created = Date.parse(options.created); days = options.fullDays
   const failed = event => { const where = place(event); if (!errors.includes(where) && errors.length < ERRORS) { errors.push(where); push() } }
   addEventListener('error', failed); addEventListener('unhandledrejection', failed)
-  const taps = (name, list) => Object.entries(list).map(([key, text]) => `<label class="help-tap"><input type="radio" name="${name}" value="${key}"><span>${text}</span></label>`).join('')
-  el('helpHelped').insertAdjacentHTML('beforeend', taps('helped', helped)); el('helpHard').insertAdjacentHTML('beforeend', taps('hard', hard)); el('helpWorth').insertAdjacentHTML('beforeend', taps('worth', worth))
+  const taps = (name, list, type = 'radio') => Object.entries(list).map(([key, text]) => `<label class="help-tap"><input type="${type}" name="${name}" value="${key}"><span>${text}</span></label>`).join('')
+  el('helpEase').insertAdjacentHTML('beforeend', taps('ease', ease)); el('helpParts').insertAdjacentHTML('beforeend', taps('parts', { ...parts, none: 'None of them' }, 'checkbox'))
+  // "None of them" and a part of the site rule each other out.
+  el('helpParts').onchange = ({ target }) => { for (const box of el('helpParts').querySelectorAll('input')) if (box !== target && target.checked && (box.value === 'none' || target.value === 'none')) box.checked = false }
   el('helpShare').checked = state.share
   el('helpShare').onchange = () => {
     state.share = el('helpShare').checked; save()
@@ -48,10 +50,11 @@ function start(options) {
   }
   el('helpForm').onsubmit = async event => {
     event.preventDefault()
-    const form = el('helpForm'), text = form.elements.text.value.trim().slice(0, 500), feedback = { helped: form.elements.helped.value, hard: form.elements.hard.value, worth: form.elements.worth.value, text, at: new Date().toISOString().slice(0, 10) }
-    if (!feedback.helped && !feedback.hard && !feedback.worth && !text) { el('helpStatus').textContent = 'Choose or write something first.'; return }
+    const form = new FormData(el('helpForm')), words = name => form.get(name).trim().slice(0, 500), feedback = { ease: form.get('ease') ?? '', parts: form.getAll('parts'), text: words('text'), like: words('like'), at: new Date().toISOString().slice(0, 10) }
+    feedback.quote = !!feedback.like && form.has('quote')
+    if (!feedback.ease && !feedback.parts.length && !feedback.text && !feedback.like) { el('helpStatus').textContent = 'Choose or write something first.'; return }
     el('helpStatus').textContent = 'Sending…'
-    try { await send({ feedback }); state.answered = true; save(); form.reset(); el('helpStatus').textContent = 'Sent. Thank you!'; el('helpAsk').hidden = true }
+    try { await send({ feedback }); state.answered = true; save(); event.target.reset(); el('helpStatus').textContent = 'Sent. Thank you!'; el('helpAsk').hidden = true }
     catch { el('helpStatus').textContent = 'Not sent. Try again.' }
   }
   // After a break: one tap, or none. The answer is sent only when it is tapped.
@@ -86,7 +89,9 @@ function summary(users) {
   const places = new Map()
   for (const u of users) for (const where of Array.isArray(u.errors) ? u.errors : []) if (typeof where === 'string') places.set(where.slice(0, 100), (places.get(where.slice(0, 100)) ?? 0) + 1)
   const firsts = users.map(u => u.usage?.firstDay).filter(n => Number.isFinite(n)), times = users.map(u => u.usage?.logSeconds).filter(n => Number.isFinite(n))
-  return { helped: count(helped, 'helped'), hard: count(hard, 'hard'), worth: count(worth, 'worth'), away: Object.entries(away).map(([key, name]) => ({ name, n: users.filter(u => u.away?.reason === key).length })), firstDay: median(firsts), firsts: firsts.length, texts: users.filter(u => typeof u.feedback?.text === 'string' && u.feedback.text).map(u => ({ text: u.feedback.text.slice(0, 500), at: String(u.feedback.at ?? '').slice(0, 10) })),
+  const words = key => users.filter(u => typeof u.feedback?.[key] === 'string' && u.feedback[key]).map(u => ({ text: u.feedback[key].slice(0, 500), quote: key === 'like' && u.feedback.quote === true, at: String(u.feedback.at ?? '').slice(0, 10) }))
+  const hard = Object.entries({ ...parts, none: 'None of them' }).map(([key, name]) => ({ name, n: users.filter(u => Array.isArray(u.feedback?.parts) && u.feedback.parts.includes(key)).length }))
+  return { ease: count(ease, 'ease'), hard, change: words('text'), like: words('like'), away: Object.entries(away).map(([key, name]) => ({ name, n: users.filter(u => u.away?.reason === key).length })), firstDay: median(firsts), firsts: firsts.length,
     errors: [...places].sort((a, b) => b[1] - a[1]).slice(0, 20), seconds: median(times), sharing: times.length }
 }
 function showAdmin(users) {
@@ -96,9 +101,10 @@ function showAdmin(users) {
     return row }))
   rows('useFunnel', funnel(users).map(({ name, n, of }) => [name, of ? `${n} of ${of} (${Math.round(100 * n / of)}%)` : 'no account is old enough yet', of ? n / of : 0]))
   rows('useTime', [['Median time to log a day', s.seconds === null ? 'no data yet' : s.seconds < 90 ? s.seconds + ' s' : Math.round(s.seconds / 60) + ' min'], ['Median time from a new account to the first full day', s.firstDay === null ? 'no data yet' : s.firstDay < 120 ? s.firstDay + ' min' : s.firstDay < 2880 ? Math.round(s.firstDay / 60) + ' h' : Math.round(s.firstDay / 1440) + ' days'], ['Accounts that share this', `${s.sharing} of ${users.length}`]])
-  rows('useHelped', s.helped.map(item => [item.name, item.n])); rows('useHard', s.hard.map(item => [item.name, item.n])); rows('useWorth', s.worth.map(item => [item.name, item.n])); rows('useAway', s.away.map(item => [item.name, item.n]))
+  rows('useEase', s.ease.map(item => [item.name, item.n])); rows('useParts', s.hard.map(item => [item.name, item.n])); rows('useAway', s.away.map(item => [item.name, item.n]))
   rows('useErrors', s.errors.length ? s.errors.map(([where, n]) => [where, `${n} ${n === 1 ? 'account' : 'accounts'}`]) : [['Nothing reported', '']])
-  rows('useTexts', s.texts.length ? s.texts.map(item => [item.text, item.at]) : [['Nothing sent yet', '']])
+  const texts = list => list.length ? list.map(item => [item.text, item.quote ? item.at + ' · may be quoted' : item.at]) : [['Nothing sent yet', '']]
+  rows('useChange', texts(s.change)); rows('useLike', texts(s.like))
 }
 return { read, place, logging, start, funnel, summary, showAdmin, get state() { return state }, know: (day, full) => before.set(day, full) }
 })()
