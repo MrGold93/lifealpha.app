@@ -731,7 +731,7 @@ async def test_resources(browser):
     await p.click("#bookDetails >> text=Close"); await p.wait_for_timeout(300)
     check("resources: the book closes again", not await p.locator("#bookDetails").count())
     tabs = await p.locator(".resource-tabs button").all_inner_texts()
-    check("resources: time books are under Books", tabs == ["All", "Books", "Certifications", "Courses", "Apps", "Products", "News"] and await p.locator(".book-open[aria-label='About Getting Things Done']").count() == 1, str(tabs))
+    check("resources: time books are under Books", tabs == ["All", "Books", "Podcasts", "Films", "Certifications", "Courses", "Apps", "Products", "News"] and await p.locator(".book-open[aria-label='About Getting Things Done']").count() == 1, str(tabs))
     paid = await p.evaluate("""()=>{const L=window.resourceLibrary,p=L.programmes.find(p=>p.name==='Coursera'),root=document.createElement('div');p.link='https://imp.example.net/c/1/2/3?u={encoded}';
       window.lifeAlphaResources.render(root,{role:{title:'x',field:'data'},goals:[],names:new Map()});p.link='';
       const links=[...root.querySelectorAll('.resource-item a')];return {paid:links.filter(a=>a.rel.includes('sponsored')).map(a=>a.href),plain:links.filter(a=>/coursera/.test(a.href)&&!a.rel.includes('sponsored')).length,told:root.textContent.includes('may earn a commission')}}""")
@@ -2675,6 +2675,32 @@ async def test_better_medals(browser):
     saved = await p.evaluate("progressRules.readRules({rules:{badges:Array(20).fill(5)}}).badges")
     check("medals: requirements saved before keep their values", saved[:20] == [5] * 20 and saved[20:] == [7, 4, 3], str(saved))
     check("no page errors (better medals)", not errors, "; ".join(errors))
+async def test_weak_area(browser):
+    """Resources starts with the area furthest from its goal, and leaves it out when there is none or too few days."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "weak@example.com")
+    of = lambda code: chr(65 + letters.index(code))
+    await go_to(p, "#resources"); await p.wait_for_timeout(700)
+    check("weak area: nothing is shown without days", not await p.locator("#weakArea").count())
+    day = of("3.01") * 16 + of("1.03") * 16 + of("2.01") * 6 + of("1.05") * 3 + of("1.02") * 3 + of("2.05") * 4
+    await fill_days(p, "i=>i>0&&i<40?'" + day + "':null"); await go_to(p, "#resources"); await p.wait_for_timeout(700)
+    words = await p.inner_text("#weakArea")
+    check("weak area: no sport at all comes first, with its book", "Sport" in words and "0.0 h a week" in words and all(t in words for t in ("Spark", "Strength Running", "Free Solo", "Science of Exercise")), words)
+    # Finishing something adds XP once, whatever is chosen afterwards.
+    total = lambda: p.evaluate("(()=>{const d=JSON.parse(JSON.stringify(window.lifeAlphaResources.finished(window.lifeAlphaResources.readLibrary(JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)).library).items)));return [d.count,d.xp]})()")
+    status = lambda title, value: p.locator("#weakArea .resource-item", has=p.locator(f"h3:text-is('{title}')")).locator("select").select_option(value)
+    await status("Spark", "done"); await p.wait_for_timeout(200); await p.click("#shareList >> text=Keep private")
+    check("weak area: a finished book is 100 XP", await total() == [1, 100] and "+100 XP" in await p.inner_text(".my-list"), str(await total()))
+    await status("Spark", "now"); check("weak area: not finished after all, no XP", await total() == [0, 0])
+    await status("Spark", "done"); await status("Free Solo", "done"); check("weak area: a film is 20 XP, and the book counts once", await total() == [2, 120], str(await total()))
+    await status("Science of Exercise", "done"); check("weak area: at most 200 XP a day", await total() == [3, 200], str(await total()))
+    older = await p.evaluate("window.lifeAlphaResources.finished([{kind:'book',status:'done',day:10},{kind:'product',status:'done',day:10},{kind:'film',status:'done',day:12}],11)")
+    check("weak area: XP counts from its day, and buying earns none", older == {"count": 1, "xp": 100}, str(older))
+    await go_to(p, "#breakdown"); await p.click("[data-act=xp]"); text = await p.inner_text("dialog[open]")
+    check("weak area: How XP works names it", "Finished in My list: 3 · 200 XP" in text and "20 XP for a podcast or film" in text, text)
+    await p.keyboard.press("Escape"); await go_to(p, "#resources"); await p.wait_for_timeout(500)
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
+    check("weak area: fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (weak area)", not errors, "; ".join(errors))
 
 
 async def test_lucky_links(browser):

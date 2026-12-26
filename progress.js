@@ -120,7 +120,8 @@ function experience(history, end) {
   const disciplineDays = recorded.filter(day => disciplineDone(focus, day)).length
   const points = recorded.reduce((sum, day) => sum + disciplinePoints(focus, day), 0)
   const reviews = history.reduce((sum, row) => sum + bonus(row.day), 0)
-  return { disciplineDays, points, reviews, total: history.length * 50 + disciplineDays * 20 + points + reviews }
+  const done = ledger.finished(end)   // books, courses, podcasts and so on from My list
+  return { disciplineDays, points, reviews, done, total: history.length * 50 + disciplineDays * 20 + points + reviews + done.xp }
 }
 function levelFor(xp, count) {
   const { xp: steps, days } = settings.rules
@@ -781,8 +782,9 @@ function showGoals(row) {
 function showExperience(end) {
   const history = rows.filter(r => r.day <= end), xp = experience(history, end)
   const recent = recentXp(xp.total, end).map(r => r.label + ' · +' + number(r.gain) + ' XP').join('<br>')
-  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Focus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP</p>
-  <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>`)
+  show('Experience points', `<p>Through ${ledger.fmt(end)}</p><p>${recent}</p><p>${number(history.length)} complete logs × 50 XP<br>${number(xp.disciplineDays)} complete discipline entries × 20 XP<br>Discipline points (J.R. + Focus + N.R.) · ${number(xp.points)} XP<br>Daily reviews and goal checks · ${number(xp.reviews)} XP<br>Finished in My list: ${number(xp.done.count)} · ${number(xp.done.xp)} XP</p>
+  <p>Logging all 48 slots also earns the 20 XP daily review. Checking goals earns 10 XP once per complete day. Each discipline point is 1 XP, on top of the 100 XP a day can earn. Ratings, challenges and badges do not change XP. Selecting a past date shows your level at that point.</p>
+  <p>Finishing something in Resources, My list: 100 XP for a book, course or certification and 20 XP for a podcast or film. Each counts once, and at most 200 XP a day.</p>`)
 }
 
 // ---------- page ----------
