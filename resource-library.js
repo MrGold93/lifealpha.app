@@ -469,5 +469,125 @@ window.resourceLibrary = (() => {
     '2.05': ['The Science of Well-Being', 'Coursera', 'Habits that do more for you than a screen.', coursera('The Science of Well-Being')],
     '3.01': ['Sleep: Neurobiology, Medicine, and Society', 'Coursera', 'How sleep works and why it matters.', coursera('Sleep: Neurobiology, Medicine, and Society')]
   }
-  return { programmes, recommendations, recommendedBy, fields, time, covers, goalBooks, goalPodcasts, goalFilms, goalCourses }
+  // The main books, products and courses of every field. They stand before those of `fields`.
+  const first = {
+    general: {
+      books: [['Atomic Habits', 'James Clear', 'Build the small daily habits that carry a long-term goal.'],
+        ['Deep Work', 'Cal Newport', 'Protect focused time and get more from it.'],
+        ['So Good They Can’t Ignore You', 'Cal Newport', 'Build rare skills first, then use them to shape your career.'],
+        ['Range', 'David Epstein', 'See how broad experience helps when the path is not clear yet.']],
+      products: [['Undated daily planner', 'Plan tomorrow’s focus block the evening before.'], ['Visual timer', 'Keep focus blocks and breaks to a fixed length.']],
+      courses: [['Learning How to Learn', 'Coursera', 'Study methods that work for any subject.', coursera('Learning How to Learn')],
+        ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
+    },
+    software: {
+      books: [['The Pragmatic Programmer', 'David Thomas and Andrew Hunt', 'Working habits of strong developers.'],
+        ['A Philosophy of Software Design', 'John Ousterhout', 'Keep code simple as it grows.'],
+        ['Designing Data-Intensive Applications', 'Martin Kleppmann', 'Understand how large systems store and move data.'],
+        ['Refactoring', 'Martin Fowler', 'Improve existing code in small, safe steps.']],
+      products: [['Mechanical keyboard', 'More comfortable for long typing sessions.'], ['Adjustable laptop stand', 'Brings the screen to eye level.']],
+      courses: [['CS50: Introduction to Computer Science', 'Harvard University', 'A thorough start in programming, with free course material.', 'https://cs50.harvard.edu/x/'],
+        ['Software engineering courses', 'Coursera', 'Go deeper in one language or area.', coursera('software engineering')]]
+    },
+    data: {
+      books: [['Python for Data Analysis', 'Wes McKinney', 'Clean and analyse data with pandas.'],
+        ['Storytelling with Data', 'Cole Nussbaumer Knaflic', 'Make charts that lead to a decision.'],
+        ['Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow', 'Aurélien Géron', 'Build working models step by step.'],
+        ['Naked Statistics', 'Charles Wheelan', 'Get the ideas behind statistics without heavy maths.']],
+      products: [['Second monitor', 'Keep data and code side by side.'], ['Dotted notebook', 'Sketch charts and questions before you build them.']],
+      courses: [['Google Data Analytics Certificate', 'Coursera', 'Entry-level path from spreadsheets to SQL.', 'https://www.coursera.org/professional-certificates/google-data-analytics'],
+        ['Machine learning courses', 'Coursera', 'Learn the main methods and practise them.', coursera('machine learning')]]
+    },
+    design: {
+      books: [['The Design of Everyday Things', 'Don Norman', 'Why some things are easy to use and others are not.'],
+        ['Don’t Make Me Think', 'Steve Krug', 'A short guide to clear websites and apps.'],
+        ['Universal Principles of Design', 'William Lidwell, Kritina Holden and Jill Butler', 'A reference of proven design ideas.'],
+        ['Thinking with Type', 'Ellen Lupton', 'Use typography with confidence.']],
+      products: [['Drawing tablet', 'Sketch and edit by hand.'], ['Sketchbook', 'Try ten ideas before you pick one.']],
+      courses: [['Google UX Design Certificate', 'Coursera', 'Research, wireframes and a portfolio.', coursera('Google UX Design')],
+        ['Graphic design courses', 'Coursera', 'Layout, colour and type fundamentals.', coursera('graphic design')]]
+    },
+    fitness: {
+      books: [['Peak Performance', 'Brad Stulberg and Steve Magness', 'Balance hard work and recovery.'],
+        ['Endure', 'Alex Hutchinson', 'What sets the limits of endurance.'],
+        ['The Champion’s Mind', 'Jim Afremow', 'Mental training for competition.'],
+        ['Science and Practice of Strength Training', 'Vladimir Zatsiorsky and William Kraemer', 'The theory behind strength programmes.']],
+      products: [['Resistance bands', 'Train anywhere in 20 minutes.'], ['Foam roller', 'A simple routine for rest days.']],
+      courses: [['Sport and exercise science courses', 'Coursera', 'Training, nutrition and injury basics.', coursera('exercise science')],
+        ['Coaching courses', 'Coursera', 'Help others improve.', coursera('sports coaching')]]
+    },
+    health: {
+      books: [['The Checklist Manifesto', 'Atul Gawande', 'How simple checklists prevent mistakes.'],
+        ['How Doctors Think', 'Jerome Groopman', 'Where clinical reasoning goes right and wrong.'],
+        ['Being Mortal', 'Atul Gawande', 'What matters to patients near the end of life.'],
+        ['When Breath Becomes Air', 'Paul Kalanithi', 'A surgeon’s view from both sides of care.']],
+      products: [['Compression socks', 'For long shifts on your feet.'], ['Pocket notebook', 'Capture questions during the day and look them up later.']],
+      courses: [['IHI Open School', 'Institute for Healthcare Improvement', 'Online courses in quality and patient safety.', 'https://www.ihi.org/education/ihi-open-school'],
+        ['Healthcare courses', 'Coursera', 'Explore a specialty before you commit.', coursera('healthcare')]]
+    },
+    marketing: {
+      books: [['Influence', 'Robert Cialdini', 'The psychology of why people say yes.'],
+        ['Made to Stick', 'Chip Heath and Dan Heath', 'Make a message people remember.'],
+        ['Building a StoryBrand', 'Donald Miller', 'Explain an offer in plain words.'],
+        ['SPIN Selling', 'Neil Rackham', 'Ask better questions in larger sales.']],
+      products: [['Ring light', 'Clear video for calls and content.'], ['Wireless clip-on microphone', 'Better sound for video and interviews.']],
+      courses: [['Google Digital Marketing & E-commerce Certificate', 'Coursera', 'Search, email, stores and measurement.', 'https://www.coursera.org/professional-certificates/digital-marketing-certificate'],
+        ['Negotiation courses and seminars', 'Program on Negotiation, Harvard Law School', 'Live training, online and in person.', 'https://www.pon.harvard.edu/category/courses-and-training/courses-and-training/']]
+    },
+    finance: {
+      books: [['The Psychology of Money', 'Morgan Housel', 'How behaviour shapes money decisions.'],
+        ['Financial Intelligence', 'Karen Berman and Joe Knight', 'Read the numbers behind a business.'],
+        ['The Intelligent Investor', 'Benjamin Graham', 'The classic text on value investing.'],
+        ['Investment Banking', 'Joshua Rosenbaum and Joshua Pearl', 'Valuation and deal methods used on the job.']],
+      products: [['Financial calculator', 'Used in many finance courses and exams.'], ['Number pad', 'Faster entry in spreadsheets.']],
+      courses: [['Financial Markets', 'Yale University on Coursera', 'How markets and institutions work.', coursera('Financial Markets Yale')],
+        ['Financial accounting courses', 'Coursera', 'Read and prepare financial statements.', coursera('financial accounting')]]
+    },
+    law: {
+      books: [['Getting to Yes', 'Roger Fisher, William Ury and Bruce Patton', 'Negotiate on interests instead of positions.'],
+        ['Thinking Like a Lawyer', 'Frederick Schauer', 'An introduction to legal reasoning.'],
+        ['Legal Writing in Plain English', 'Bryan Garner', 'Write documents people understand.'],
+        ['Making Your Case', 'Antonin Scalia and Bryan Garner', 'Build and present an argument.']],
+      products: [['Book stand', 'Read heavy texts without holding them.'], ['Page flags and highlighters', 'Mark cases so you find them again.']],
+      courses: [['Negotiation courses and seminars', 'Program on Negotiation, Harvard Law School', 'Live training, online and in person.', 'https://www.pon.harvard.edu/category/courses-and-training/courses-and-training/'],
+        ['Law courses', 'Coursera', 'Introductions to different areas of law.', coursera('law')]]
+    },
+    founder: {
+      books: [['The Mom Test', 'Rob Fitzpatrick', 'Ask customers questions that give honest answers.'],
+        ['The Lean Startup', 'Eric Ries', 'Test an idea before you spend a lot on it.'],
+        ['Zero to One', 'Peter Thiel with Blake Masters', 'Think about what makes a company different.'],
+        ['The Hard Thing About Hard Things', 'Ben Horowitz', 'Decisions when there is no easy answer.']],
+      products: [['Whiteboard', 'Keep the one goal of the week in sight.'], ['Index cards', 'Sort customer interviews by theme.']],
+      courses: [['Startup School', 'Y Combinator', 'Lessons for people starting a company.', 'https://www.startupschool.org/about'],
+        ['Entrepreneurship courses', 'Coursera', 'From idea to first customers.', coursera('entrepreneurship')]]
+    },
+    teaching: {
+      books: [['Why Don’t Students Like School?', 'Daniel Willingham', 'What cognitive science means for a classroom.'],
+        ['Make It Stick', 'Peter Brown, Henry Roediger and Mark McDaniel', 'Learning methods that last.'],
+        ['Teach Like a Champion', 'Doug Lemov', 'Concrete techniques for the next lesson.'],
+        ['The Courage to Teach', 'Parker Palmer', 'Stay connected to why you teach.']],
+      products: [['Document camera', 'Show work live while you explain.'], ['Teacher planner', 'Plan lessons and follow-ups in one place.']],
+      courses: [['Learning How to Learn', 'Coursera', 'Study methods you can pass on.', coursera('Learning How to Learn')],
+        ['Teaching courses', 'Coursera', 'Lesson design and classroom practice.', coursera('teaching')]]
+    },
+    creative: {
+      books: [['The War of Art', 'Steven Pressfield', 'Get past resistance and start.'],
+        ['Bird by Bird', 'Anne Lamott', 'Write one small piece at a time.'],
+        ['Steal Like an Artist', 'Austin Kleon', 'Find your own style by learning from others.'],
+        ['On Writing', 'Stephen King', 'Part memoir, part toolbox for writers.']],
+      products: [['USB microphone', 'Record voice, music or a podcast at home.'], ['Pocket notebook', 'Keep every idea.']],
+      courses: [['Creative writing courses', 'Coursera', 'Plot, character, setting and style.', coursera('creative writing')],
+        ['Photography and video courses', 'Coursera', 'Work with light, sound and editing.', coursera('photography video')]]
+    },
+    leader: {
+      books: [['The Making of a Manager', 'Julie Zhuo', 'What to do in your first years as a manager.'],
+        ['High Output Management', 'Andrew Grove', 'Get results through a team.'],
+        ['Radical Candor', 'Kim Scott', 'Give feedback that is kind and clear.'],
+        ['The Five Dysfunctions of a Team', 'Patrick Lencioni', 'Find out why a team is stuck.']],
+      products: [['Meeting notebook', 'Keep decisions and next steps from one-to-ones.'], ['Desk whiteboard', 'Show the team’s top three priorities.']],
+      courses: [['Google Project Management Certificate', 'Coursera', 'Plan, run and close projects.', coursera('Google Project Management')],
+        ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
+    }
+  }
+  return { programmes, recommendations, recommendedBy, fields, first, time, covers, goalBooks, goalPodcasts, goalFilms, goalCourses }
 })()
