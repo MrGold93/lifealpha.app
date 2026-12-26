@@ -198,7 +198,7 @@ async def test_import_plain(browser):
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
     check("report shows 3 OKRs and a 4-part matrix", await p.evaluate("document.querySelectorAll('#execOkrs .exec-okr').length===3&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
     check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>100&&!!document.querySelector('#summaryCharacter .rank-badge')"))
-    card = "q=>{const c=document.querySelector(q).cloneNode(true);c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));c.querySelectorAll('canvas').forEach(n=>{n.removeAttribute('width');n.removeAttribute('height');n.removeAttribute('style')});return c.innerHTML.replace(/url\\(#[^)]*\\)/g,'')}"
+    card = "q=>{const c=document.querySelector(q).cloneNode(true);c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));c.querySelector('.pg-rank').remove();c.querySelectorAll('canvas').forEach(n=>{n.removeAttribute('width');n.removeAttribute('height');n.removeAttribute('style')});return c.innerHTML.replace(/url\\(#[^)]*\\)/g,'')}"
     in_report = await p.evaluate(card, "#summaryCharacter .pg-hero")
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.evaluate("document.getElementById('progressLatest').click()"); await p.wait_for_timeout(300)
     same = [await p.evaluate(card, "#pgProfile"), in_report]
@@ -2407,6 +2407,24 @@ async def test_results(browser):
     check("no page errors (results)", not errors, "; ".join(errors))
 
 
+async def test_same_rank(browser):
+    """Insights shows the rank of the Dashboard: while today is still open, and whatever tab is open there."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "rank@example.com")
+    # The day 14 days ago was far better or worse than the rest, so the rank depends on whether it is still in the average.
+    day = "i=>i>0&&i<120?(i===14?'N'.repeat(16)+'%s'.repeat(32):i>14?'N'.repeat(12)+'C'.repeat(6)+'O'.repeat(30):'N'.repeat(16)+'C'.repeat(%d)+'O'.repeat(%d)):null"
+    title = lambda q: p.get_attribute(q + " .pg-rank", "title"); seen = []
+    for letter, work in (("O", 13), ("O", 14), ("O", 15), ("O", 16), ("O", 17), ("C", 12)):
+        await fill_days(p, day % (letter, work, 32 - work), 900); await go_to(p, "#breakdown"); dashboard = await title("#pgProfile")
+        await go_to(p, "#insights"); seen.append((dashboard, await title("#summaryCharacter")))
+        await p.click("#summaryCharacter .pg-rank"); seen.append((dashboard, await p.get_attribute("#progressDialog .current", "title"))); await p.click("#closeProgressDialog")
+    check("rank: Insights shows the one of the Dashboard", all(a == b for a, b in seen), str(seen))
+    await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="year"]'); year = await title("#pgProfile"); await go_to(p, "#insights"); now = await title("#summaryCharacter")
+    check("rank: Year in review on the Dashboard does not change Insights", year != dashboard and now == dashboard, f"{year} {dashboard} {now}")
+    earlier = await p.evaluate("(d=>{d.value=new Date(new Date(d.max)-30*864e5).toISOString().slice(0,10);d.dispatchEvent(new Event('change'));return document.querySelector('#summaryCharacter .pg-rank').title})(document.getElementById('insightDate'))")
+    check("rank: an earlier day keeps the rank it had then", earlier != dashboard, f"{earlier} {dashboard}")
+    check("no page errors (rank)", not errors, "; ".join(errors)); await p.close()
+
+
 async def test_reminder(browser):
     """A reminder for the calendar, a picture that gives nothing away, and an early start for other working hours."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "reminder@example.com")
@@ -2430,7 +2448,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_same_rank, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
