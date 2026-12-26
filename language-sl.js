@@ -2655,4 +2655,8 @@ Commute => Pot na delo
 Family + friends => Družina + prijatelji
 Compare it with my real week => Primerjaj z mojim pravim tednom
 This keeps your guess in this browser and opens LifeAlpha. After seven logged days you see how close you were. => Tvoja ocena se shrani v tem brskalniku in odpre se LifeAlpha. Po sedmih zabeleženih dneh vidiš, kako blizu je bila.
+Kinds of day => Vrste dni
+averages of the last 365 days => povprečja zadnjih 365 dni
+Holiday => Dopust
+Mark holidays, rest, travel and sick days in the time log, and they get their own bars after # days. => Označi dopust, počitek, potovanja in bolniške dni v dnevniku časa. Po {1} dneh dobijo svoje stolpce.
 `)

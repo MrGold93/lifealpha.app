@@ -78,7 +78,7 @@ let helping=null;   // what this account shares to improve LifeAlpha
 let firstWeekDone=false;   // the first steps are closed for good
 const results={};   // day -> 0 to 4: how much got done of what mattered that day
 let weekGuess=null;   // a week as the person guessed it, from the 168-hour calculator
-const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
+const dayTypeNames={rest:'Rest day',holiday:'Holiday',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 let routines=window.lifeRoutines.read();   // what belongs to the morning and the night routine, with points
 let routineDone={};   // day -> what was ticked
 const energy={};   // day -> [morning, evening], each 1 to 5 or null

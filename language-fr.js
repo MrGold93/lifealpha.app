@@ -2655,4 +2655,8 @@ Commute => Trajet
 Family + friends => Famille + amis
 Compare it with my real week => Comparer avec ma vraie semaine
 This keeps your guess in this browser and opens LifeAlpha. After seven logged days you see how close you were. => Ton estimation reste dans ce navigateur et LifeAlpha s’ouvre. Après sept jours notés, tu verras si elle était proche.
+Kinds of day => Types de jour
+averages of the last 365 days => moyennes des 365 derniers jours
+Holiday => Vacances
+Mark holidays, rest, travel and sick days in the time log, and they get their own bars after # days. => Marque vacances, repos, voyages et jours de maladie dans le journal. Après {1} jours, ils ont leurs propres barres.
 `)

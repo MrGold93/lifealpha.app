@@ -130,3 +130,4 @@
 139 | 2026-12-26 | Experimenter medal | For every three experiments seen through to the end with enough logged days, whether or not they worked
 130 | 2026-12-26 | Public pages in five languages | The free calculators, the guide and the pages for professionals and entrepreneurs can be read in Slovenian, German, Spanish and French
 131 | 2026-12-26 | Your guess and your real week | Guess your 168 hours in the free calculator, and Insights shows after seven logged days how close you were
+134 | 2026-12-26 | Kinds of day | Holiday is a kind of day of its own, and Insights shows your weekdays, weekends and days off side by side
