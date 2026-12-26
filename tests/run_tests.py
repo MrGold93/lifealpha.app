@@ -2187,7 +2187,7 @@ async def test_languages(browser):
     check("the arrow keys go through the languages", await q.evaluate("document.activeElement.value") == "fr")
     await q.keyboard.press("Escape")
     check("Escape closes the list", await q.locator(".language-menu").count() == 0 and await q.evaluate("document.activeElement.matches('.language')"))
-    for code, words, date in (("de", "Finde heraus", "24. Dez. 2026"), ("es", "Descubre", "24 dic 2026"), ("fr", "Découvre", "24 déc. 2026")):
+    for code, words, date in (("de", "Verstehe deine Zeit", "24. Dez. 2026"), ("es", "Entiende tu tiempo", "24 dic 2026"), ("fr", "Comprends ton temps", "24 déc. 2026")):
         await q.goto(BASE); await q.wait_for_timeout(300)
         await pick_language(q, ".language", code); await q.wait_for_timeout(400)
         check(f"home page changes to {code}", words in await q.inner_text("h1"), await q.inner_text("h1"))
@@ -2200,7 +2200,7 @@ async def test_languages(browser):
 
     ctx = await browser.new_context(locale="sl-SI"); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
     q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(600)
-    check("a Slovenian browser starts in Slovenian", "Odkrij" in await q.inner_text("h1"))
+    check("a Slovenian browser starts in Slovenian", "Razumi" in await q.inner_text("h1"))
     await ctx.close()
 
 
