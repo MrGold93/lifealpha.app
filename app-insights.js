@@ -696,6 +696,7 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+const energyNeeded=60;   // mornings with a day before them, 30 for each side of a comparison
 function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
@@ -728,6 +729,32 @@ function renderEnergy(end){
 // so that nothing is compared with itself.
 // Hours say how long, this says how much came of it: the share of what mattered that got done, by the length of the productive day.
 // It is entered by hand, so it does not follow from the hours the way the daily rating does.
+function renderEnergyBefore(end){
+  // The morning against the day before it. The night in between has its own picture above.
+  const days=new Map(driverDays(end).map(d=>[d.day,d])),pairs=[...days.values()].flatMap(next=>{
+    const before=days.get(next.day-1),value=energy[next.day]?.[0];
+    return before&&Number.isInteger(value)?[{...next,before,energy:value}]:[];
+  });
+  $('energyBefore').hidden=!pairs.length;
+  if(!pairs.length)return;
+  const usual=pairs.reduce((sum,d)=>sum+d.energy,0)/pairs.length,round=v=>Math.round(10*Math.max(1,Math.min(5,usual+v)))/10,text=value=>focusAverageFormat.format(value);
+  const factors=driverFactors().filter(f=>f.name!=='In bed before midnight').map(f=>({...f,value:d=>f.value(d.before)}));
+  const found=pairs.length<energyNeeded?[]:window.lifeDrivers.find(pairs,factors,d=>d.energy).map(l=>({...l,with:round(l.highMean),without:round(l.lowMean)})).filter(l=>Math.abs(l.with-l.without)>=.15);
+  const row=l=>{
+    const item=element('li'),head=element('div',undefined,'before-row'),bars=element('div',undefined,'before-bars');
+    item.dataset.sign=l.with>l.without?'more':'less';
+    head.append(element('span',l.factor.name+(l.factor.hours?' · '+focusAverageFormat.format(l.side.high)+' h or more':'')),element('strong',(l.with>l.without?'+':'−')+text(Math.abs(l.with-l.without))));
+    for(const [label,value] of [['After a day with it',l.with],['After a day without it',l.without]]){
+      const track=element('span'),fill=element('i');fill.style.width=20*value+'%';track.append(fill);bars.append(element('small',label),track,element('b',text(value)));
+    }
+    item.title=integers.format(l.much)+' days with, '+integers.format(l.little)+' without';
+    item.append(head,bars);return item;
+  };
+  $('energyBeforeList').replaceChildren(...found.filter(l=>l.with>l.without).slice(0,3).map(row),...found.filter(l=>l.with<l.without).reverse().slice(0,2).map(row));
+  $('energyBeforeBar').hidden=pairs.length>=energyNeeded;$('energyBeforeBar').firstElementChild.style.width=100*Math.min(1,pairs.length/energyNeeded)+'%';
+  $('energyBeforeNote').textContent=pairs.length<energyNeeded?integers.format(pairs.length)+' of '+energyNeeded+' mornings. After that you see which days are followed by a good morning.':
+    found.length?'Morning energy from 1 to 5, from '+integers.format(pairs.length)+' mornings. A link is not proof of a cause.':'Nothing in your '+integers.format(pairs.length)+' mornings stands out clearly yet.';
+}
 function renderResults(end){
   const days=driverDays(end).filter(d=>d.day>end-90&&results[d.day]!==undefined).map(d=>({...d,done:25*results[d.day],hours:behaviourDay(d.day).productive}));
   $('resultsDetail').hidden=days.length<3;
@@ -834,6 +861,7 @@ function renderInsights(){
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
   window.lifeGuess.render(lifeFacts,weekGuess,()=>{weekGuess=null;persistLedger();renderInsights();});
   renderEnergy(asOf);
+  renderEnergyBefore(asOf);
   renderDayBefore(asOf);
   renderResults(asOf);
   progress.renderWeek(asOf);
