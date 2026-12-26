@@ -1792,7 +1792,7 @@ async def test_balance(browser):
     check("balance: less sleep and more work lower it", normal[0] > short[0] > none[0], str((normal, short, none)))
     await go_to(p, "#ratings"); check("balance: the daily rating keeps its formula", "131.3%" in await p.inner_text("#ratingTable tbody"), (await p.inner_text("#ratingTable tbody"))[:200])
     # The numbers by hand: sleep 4 of 8 h, or as the goal says.
-    sums = await p.evaluate("""()=>{const row=day=>({day,work:4,sleep:6,learning:.5,reading:.5,family:1,sport:1,discipline:100}),facts={goal:k=>({workCreation:56,learning:7,reading:7,family:14,sport:7}[k]),sleepGoal:()=>8,disciplineGoal:()=>200,energy:()=>null,priorities:()=>[],dayOff:()=>false};
+    sums = await p.evaluate("""()=>{const row=day=>({day,work:4,sleep:6,learning:.5,reading:.5,family:1,sport:1,discipline:100}),facts={goal:k=>({workCreation:56,learning:7,reading:7,family:14,sport:7}[k]),sleepGoal:()=>8,disciplineGoal:()=>200,energy:()=>null,result:()=>null,dayOff:()=>false};
       const rows=[1,2,3,4,5,6,7].map(row),w=lifeBalance.week(facts,rows,7);return [w,lifeBalance.total(w,null),lifeBalance.total(w,{execution:0,discipline:0,recovery:1,development:0,family:0,physical:0}),lifeBalance.week(facts,rows.slice(0,3),7)]}""")
     check("balance: equals the sum by hand", sums[0] == {"execution": .5, "discipline": .5, "recovery": .75, "development": .5, "family": .5, "physical": 1} and abs(sums[1] - 60) < 1e-9 and abs(sums[2] - 75) < 1e-9 and sums[3] is None, str(sums))
     await go_to(p, "#insights"); await p.click(".balance-more summary")

@@ -20,11 +20,11 @@ function week(facts, rows, end) {
   const reach = (hours, goal) => goal > 0 ? Math.min(1, mean(days.map(hours)) * 7 / goal) : null
   // On a day off nobody has to work, so those days leave the measure for execution and discipline.
   const working = days.filter(row => !facts.dayOff(row.day)), workGoal = facts.goal('workCreation')
-  const tasks = days.flatMap(row => facts.priorities(row.day)), points = working.map(row => row.discipline).filter(Number.isFinite)
+  const done = working.map(row => facts.result(row.day)).filter(n => n !== null), points = working.map(row => row.discipline).filter(Number.isFinite)
   const energy = days.map(row => facts.energy(row.day)).filter(Number.isFinite), sleep = facts.sleepGoal()
   const learning = facts.goal('learning'), reading = facts.goal('reading')
   return {
-    execution: both(working.length && workGoal > 0 ? Math.min(1, mean(working.map(row => row.work)) * 7 / workGoal) : null, tasks.length >= 3 ? mean(tasks.map(([done]) => done)) : null),
+    execution: both(working.length && workGoal > 0 ? Math.min(1, mean(working.map(row => row.work)) * 7 / workGoal) : null, done.length >= 3 ? mean(done) / 4 : null),
     discipline: points.length >= 3 ? Math.max(0, Math.min(1, mean(points) / facts.disciplineGoal())) : null,
     // Each night for itself: one long night does not make up for four short ones.
     recovery: both(sleep > 0 ? mean(days.map(row => Math.min(1, row.sleep / sleep))) : null, energy.length >= 3 ? mean(energy) / 5 : null),
