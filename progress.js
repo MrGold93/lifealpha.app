@@ -159,7 +159,7 @@ function xpBar(recent, xp, next) {
 const rankAt = (end, year) => window.lifeRanks[year ? 'measureYear' : 'measure'](ledger.dailyRatings, end, window.lifeRanks.curve)
 function rankBadge(end, year = tab === 'year') {
   const { rank: own, shown: rank = own, provisional, recent } = rankAt(end, year), name = (provisional ? 'Provisional · ' : '') + (window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet')
-  return `<button type="button" class="pg-rank${provisional ? ' provisional' : ''}" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}${provisional ? '<span class="pg-rank-note">Provisional</span>' : ''}</button>`
+  return `<button type="button" class="pg-rank${provisional ? ' provisional' : ''}" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}<small>${window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'}</small>${provisional ? '<span class="pg-rank-note">Provisional</span>' : ''}</button>`
 }
 // Tells the person when their rank has changed since the last time. A new curve from the admin changes ranks
 // without anyone's doing, so then the new rank is compared with yesterday's on the same curve.
@@ -218,9 +218,8 @@ function showRanks(end, year = tab === 'year') {
     days < placement ? `${days} of ${placement} fully logged days until your first rank.${days ? ' Until then the badge is provisional: it shows where your days so far would lead.' : ''}` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
-// `rating` is the plate with the daily rating, or nothing in Year in review, which is not about one day.
-// The frame of the character has the metal of the overall rating on that day.
-function levelCard(xp, count, end, rating = '') {
+// The level and its XP, and the trading card of the character. Year in review is not about one day, so its card has no ratings.
+function levelCard(xp, count, end, rated = true) {
   const { level, base, next, xpLeft, daysLeft } = levelFor(xp, count)
   return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
   <div class="pg-hero-text"><span class="pg-tag">${number(count)} days logged · Through ${ledger.fmt(end)}</span>
@@ -228,8 +227,8 @@ function levelCard(xp, count, end, rating = '') {
   ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
   <div class="pg-actions"><button type="button" class="pg-share" data-act="share">Share</button><small>Click to salute · Drag to turn</small></div></div>
-  ${rankBadge(end)}
-  <div class="pg-figure"><div class="portrait ${overall(end).tier}">${figures.dial((xp - base) / (next - base))}<canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></div>${rating}</div></section>`
+  <div class="trading-card ${overall(end).tier}"><div class="card-art">${figures.dial((xp - base) / (next - base))}<canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></div>
+  ${cardRatings(end, level, rated)}</div></section>`
 }
 
 // ---------- the explorer ----------
@@ -409,16 +408,27 @@ function overall(end) {
   const quarter = rows.filter(r => r.day > end - 90 && r.day <= end), score = mean(quarter, 'rating'), [silver, gold] = settings.rules.overall
   return { quarter, score, silver, gold, tier: score === null ? '' : Math.round(score) >= gold ? 'gold' : Math.round(score) >= silver ? 'silver' : 'bronze' }
 }
-// Shown like the overall score on a player card.
-function overallScore(end = selected) {
-  const span = n => rows.filter(r => r.day > end - n && r.day <= end)
+// The ratings up to a day: its overall rating, and the daily rating of the last rated day, of 7 days and of the best day.
+function ratings(end) {
   const { quarter, score, silver, gold, tier } = overall(end), whole = value => value === null ? '—' : Math.round(value)
-  // A day has a rating once all 48 slots are logged. Until then the card shows the last rated day, under its own date.
+  // A day has a rating once all 48 slots are logged. Until then the last rated day is shown, under its own date.
   const rated = rows.findLast(r => r.day <= end), day = !rated || rated.day === end ? 'This day' : ledger.fmt(rated.day).replace(/ \d{4}$/, '')
-  return `<div class="pg-overall ${tier}" id="pgOverall" title="Colour of the overall rating: bronze below ${silver}, silver from ${silver}, gold from ${gold}">
-  <div class="pg-ovr"><strong>${whole(score)}</strong><small>Overall</small></div>
-  <div><b>Daily rating</b><small>${quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90'}</small>
-  <div class="pg-ovr-stats">${stat(day, whole(rated?.rating ?? null))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`
+  return { tier, score: whole(score), title: `Colour of the overall rating: bronze below ${silver}, silver from ${silver}, gold from ${gold}`,
+    note: quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90',
+    stats: stat(day, whole(rated?.rating ?? null)) + stat('7 days', whole(mean(rows.filter(r => r.day > end - 7 && r.day <= end), 'rating'))) + stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null)) }
+}
+// The lower half of the trading card.
+function cardRatings(end, level, rated) {
+  const rank = rankBadge(end), levels = `<div class="card-level"><b>${level}</b><small>Level</small></div>`
+  if (!rated) return `<div class="card-main two">${rank}${levels}</div>`
+  const { tier, score, title, note } = ratings(end)
+  return `<div class="card-ratings ${tier}" id="pgOverall" title="${title}"><div class="card-main">${rank}<div class="card-score" id="pgOverallScore" title="${note}"><strong>${score}</strong><small>90-day score</small></div>${levels}</div></div>`
+}
+// Without the character, in plain mode, the ratings have a plate of their own.
+function ratingPlate(end = selected) {
+  const { tier, score, title, note, stats } = ratings(end)
+  return `<div class="pg-overall ${tier}" id="pgOverall" title="${title}"><div class="pg-ovr"><strong>${score}</strong><small>Overall</small></div>
+  <div><b>Daily rating</b><small>${note}</small><div class="pg-ovr-stats">${stats}</div></div></div>`
 }
 // The picture and its window are fetched the first time someone shares.
 let sharing = null
@@ -452,7 +462,7 @@ function dataQuality() {
 function goalRadar() {
   return `<section class="card" id="pgRadar"><div class="heading"><h2 title="Last 14 days">Goals</h2>${dataQuality()}</div>
   <div class="pg-radar">${starGraph(goalMetrics())}
-  ${settings.plain ? overallScore() : ''}</div></section>`
+  ${settings.plain ? ratingPlate() : ''}</div></section>`
 }
 const weekRange = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const weekMetrics = [['Productivity', 'productive'], ['Work / Creation', 'workCreation'], ['Sleep', 'sleep'], ['Family', 'family'], ['Learning', 'learning'], ['Sport', 'sport'], ['Reading', 'reading'], ['Gaming', 'gaming'], ['Screen time', 'screenTime']]
@@ -588,12 +598,16 @@ function ownProgress(history) {
     // Less than an hour a day is no habit to break.
     if (two.length >= 28 && average(two, screens) >= 1 && average(week, screens) <= .75 * average(two, screens)) lessScreen.add(day)
   }
-  // Something finished on My list counts on the first full log from that day on.
-  const finished = new Map(); let next = 0
-  for (const day of ledger.finishedDays()) {
-    while (next < history.length && history[next].day < day) next++
-    if (next < history.length) finished.set(history[next].day, (finished.get(history[next].day) ?? 0) + 1)
+  // Something finished on My list, or an experiment, counts on the first full log from that day on.
+  function onFullLogs(days) {
+    const counts = new Map(); let next = 0
+    for (const day of days) {
+      while (next < history.length && history[next].day < day) next++
+      if (next < history.length) counts.set(history[next].day, (counts.get(history[next].day) ?? 0) + 1)
+    }
+    return counts
   }
+  const finished = onFullLogs(ledger.finishedDays()), experiments = onFullLogs(ledger.experimentDays())
   // How many nights in a row, up to this one, began within the same hour. And how many full days in a row since a break.
   const steady = new Map(), comeback = new Map(); let nights = [], run = 0, returned = false
   history.forEach(({ day }, i) => {
@@ -604,7 +618,7 @@ function ownProgress(history) {
     if (gap) { run = 0; returned = gap >= 3 }
     comeback.set(day, returned ? ++run : 0)
   })
-  return { sleepGoal: sleepGoal(), better, lessScreen, finished, steady, comeback, allDone: day => ledger.result(day) === resultNames.length - 1 }
+  return { sleepGoal: sleepGoal(), better, lessScreen, finished, experiments, steady, comeback, allDone: day => ledger.result(day) === resultNames.length - 1 }
 }
 function badgeStats(history, end, since = -Infinity) {
   const focus = ledger.focus(), own = ownProgress(history)
@@ -639,7 +653,7 @@ function badgeStats(history, end, since = -Infinity) {
 function awards(badges) {
   const group = (title, id, list) => `<section class="card" id="${id}"><h2>${title} · ${list.length}</h2><div class="pg-tiles">${list.map(({ name, description, target, total, last, level, icon, weekly, days }) => {
     const hours = description.startsWith('hours'), inARow = weekly === 'run' || weekly === 'once'
-    const unit = hours ? ' h' : ' ' + (description.match(/^(weeks|things|nights)/)?.[0] ?? 'days'), amount = hours ? oneDecimal : number
+    const unit = hours ? ' h' : ' ' + (description.match(/^(weeks|things|nights|experiments)/)?.[0] ?? 'days'), amount = hours ? oneDecimal : number
     const status = weekly === 'average' && days < 7 ? days + '/7 days logged' : total >= target ? 'Achieved' : amount(target - total) + (target - total === 1 ? unit.replace(/s$/, '') : unit) + ' left'
     const progress = weekly ? Math.min(total, target) : total % target
     return `<article><div class="pg-row"><div class="pg-medal ${level ? 'earned' : ''}">${icon}</div><b class="${level ? 'pg-good' : ''}">${level ? '✓ Level ' + number(level) : 'In progress'}</b></div>
@@ -848,7 +862,7 @@ function render() {
   const history = rows.filter(r => r.day <= end), row = history.find(r => r.day === selected)
   const { track, badges, highest, next, pins } = medals(history, end, since)
   shownEnd = end
-  const level = levelCard(experience(history, end).total, history.length, end, year ? '' : overallScore())
+  const level = levelCard(experience(history, end).total, history.length, end, !year)
   if (tab === 'overview') {
     const parts = { level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
@@ -1191,7 +1205,7 @@ return {
   renderSummary(date) {
     refresh()
     const box = el('summaryCharacter'), history = rows.filter(r => r.day <= date), { total } = experience(history, date)
-    box.innerHTML = levelCard(total, history.length, date, overallScore(date)).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
+    box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
     const rankDay = date >= ledger.latest ? today : date
     box.querySelector('.pg-rank').outerHTML = rankBadge(rankDay, false)
     figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
