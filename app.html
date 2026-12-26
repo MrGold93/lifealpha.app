@@ -231,6 +231,8 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
 .budget-row{display:grid;grid-template-columns:150px 82px minmax(0,1fr) 58px;gap:12px;align-items:center;padding:4px 0;font-size:13px}.budget-row input{min-height:34px;width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}.budget-row b{text-align:right}
 .budget-bar{position:relative;height:12px;border-radius:8px;background:var(--line)}.budget-bar i{display:block;height:100%;border-radius:8px}.budget-bar u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}.budget-sum{margin:12px 0;font-weight:600}.budget-sum[data-over=true]{color:#b4462a}
 @media(max-width:740px){.budget-row{grid-template-columns:1fr 76px 52px;gap:4px 10px;padding:7px 0}.budget-bar{grid-column:1/-1;grid-row:2}}
+#dayBeforeBest .btn{justify-self:start;margin-top:8px}@media print{#dayBeforeBest .btn{display:none}}
+.experiments{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}.experiments li[data-tone]{padding:13px 15px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px}.experiments li[data-tone=good]{border-left-color:#2f7d59}.experiments li[data-tone=bad]{border-left-color:#c0602c}.experiments .heading{margin:0;flex-wrap:nowrap}.experiments small{display:block;color:var(--muted)}.experiments p{margin:7px 0 4px}.experiment-bar{height:8px;margin-top:9px;border-radius:8px;background:var(--line);overflow:hidden}.experiment-bar i{display:block;height:100%;background:#479979}#experimentForm{align-items:end}
 .btn.danger{border-color:#b4462a;color:#b4462a}.btn.danger:hover{background:#b4462a;color:#fff}body[data-theme=dark] .btn.danger{border-color:#ff9f86;color:#ff9f86}
 .checkin-kind{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:13px}
 .sidebar nav a.nav-sub{margin-left:22px;font-size:13px;padding-block:8px}.sidebar nav a[hidden]{display:none}@media(max-width:740px){.sidebar nav a.nav-sub{margin-left:0;padding-block:8px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.sidebar nav a.nav-sub.current{background:#cce7b3}}
@@ -519,6 +521,13 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
       <p id="budgetSum" class="budget-sum" role="status"></p>
       <div class="buttons"><button class="btn primary" type="submit" id="budgetSave">Save budget</button><button class="btn" type="button" id="budgetUsual">Start from my last four weeks</button><span class="small" id="budgetStatus" role="status"></span></div>
     </form>
+    <section class="card" id="experimentCard" aria-labelledby="experimentTitle">
+      <h2 id="experimentTitle">Experiments</h2><p>Change one thing for a week or longer. LifeAlpha compares that time with the same number of days before it.</p>
+      <form id="experimentForm" class="goal-fields" novalidate><label>What I try<input id="experimentName" list="experimentIdeas" maxlength="80" autocomplete="off" placeholder="For example, in bed before midnight"></label><datalist id="experimentIdeas"></datalist>
+        <label>For<select id="experimentDays"><option value="7">1 week</option><option value="14">2 weeks</option><option value="28">4 weeks</option><option value="56">8 weeks</option></select></label>
+        <label>I look at<select id="experimentMeasure"></select></label><div class="buttons"><button class="btn primary" type="submit">Start today</button></div></form>
+      <p class="small" id="experimentNote" role="status"></p><ul class="experiments" id="experimentList"></ul>
+    </section>
     <div id="goalStreaks"></div>
     <section class="card" aria-labelledby="goalProgressTitle">
       <div class="heading"><div><h2 id="goalProgressTitle">Goal vs. actual</h2><p id="goalProgressDates"></p></div>
@@ -637,6 +646,15 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   <section class="exec-block" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
   <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
+    <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
+      <h2 id="dayBeforeTitle">Do this today for a better tomorrow</h2>
+      <div class="before-best" id="dayBeforeBest"></div>
+      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
+    </section>
+    <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
+      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <p class="small" id="driverNote"></p>
+    </section>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">Goal reached</span><span style="--c:var(--short)">Not better, and short of the goal</span></p>
@@ -669,11 +687,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
     </section>
     <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><p class="small" id="energySleep"></p>
-    </section>
-    <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
-      <h2 id="dayBeforeTitle">Do this today for a better tomorrow</h2>
-      <div class="before-best" id="dayBeforeBest"></div>
-      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
@@ -830,6 +843,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 <script src="balance.js"></script>
 <script src="outlook.js"></script>
 <script src="budget.js"></script>
+<script src="experiments.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
@@ -912,6 +926,7 @@ let library=window.lifeAlphaResources.readLibrary();   // books, courses and pro
 const timedFocus=Object.create(null);
 let balanceWeights=null;   // how much each part of the balance score counts, or null for the usual shares
 let budget={};   // activity code -> planned hours a week
+let experiments=[];   // what a person tries out for a while, see experiments.js
 const dayTypeNames={rest:'Rest day',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 const energy={};   // day -> [morning, evening], each 1 to 5 or null
 const baseActivityCodes=new Set(dataset.activities.map(a=>a.code));
@@ -986,6 +1001,7 @@ try{
   }
   balanceWeights=window.lifeBalance.readWeights(stored?.balanceWeights);
   budget=window.lifeBudget.read(stored?.budget);
+  experiments=window.lifeExperiments.read(stored?.experiments);
   for(const [key,type] of Object.entries(stored?.dayTypes??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
@@ -1037,7 +1053,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {slots:savedSlots,balanceWeights,budget,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {slots:savedSlots,balanceWeights,budget,experiments,dayTypes,energy,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){
@@ -3122,6 +3138,8 @@ function renderDrivers(end){
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none()));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower your daily rating was on these days, in all '+integers.format(days.length)+' full days. A link is not proof of a cause.';
 }
+function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
+function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
 function renderEnergy(end){
   const start=end-29,known=Object.entries(energy).map(([day,values])=>[Number(day),...values]).filter(([day])=>day<=end),shown=known.filter(([day])=>day>=start);
@@ -3178,6 +3196,11 @@ function renderDayBefore(end){
     const box=show('div',best);
     box.querySelector('strong').after(element('em','Average daily rating tomorrow'));
     $('dayBeforeBest').replaceChildren(element('small','Best step for today'),...box.childNodes);
+    // From advice to a test of one's own.
+    const active=window.lifeExperiments.running(experiments,localToday()),name=factorName(best);
+    $('dayBeforeBest').append(active?button('See your experiment','btn',()=>showExperiments()):button('Try it for 7 days','btn primary',()=>{
+      experiments=[...experiments,window.lifeExperiments.begin(name,localToday(),7,'rating')];persistLedger();showExperiments();
+    }));
     $('dayBeforeBest').title=box.title;$('dayBeforeBest').dataset.sign='more';$('dayBeforeBest').dataset.finding='Today +';
   }
   $('dayBeforeLinks').replaceChildren(...[['Also raises tomorrow’s rating',up],['Lowers tomorrow’s rating',down]].filter(([,links])=>links.length).map(([title,links])=>{
@@ -4684,7 +4707,7 @@ function routeView(scroll=true){
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   if(current==='resources')window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger});
-  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();$('budgetStatus').textContent='';window.lifeBudget.render(lifeFacts,budget,next=>{budget=next;persistLedger();});}
+  else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();$('budgetStatus').textContent='';window.lifeBudget.render(lifeFacts,budget,next=>{budget=next;persistLedger();});renderExperiments();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
@@ -4756,7 +4779,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'budget', 'experiments', 'dayTypes', 'energy']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
