@@ -8,6 +8,9 @@ const median = list => { const sorted = [...list].sort((a, b) => a - b); return 
 const HEAVY = 50 // hours of work a week, from which it can count as heavy at all
 const PAST = 5   // a warning reports its record once it has come up this often
 
+// The advice of each warning as an experiment of 7 days: what to try, and the measure that tells whether it helped.
+const trials = { sleep: ['Go to bed an hour earlier', 'sleep'], load: ['One evening a week without work', 'rating'], rating: ['Leave out the first thing on Do less', 'rating'], sport: ['A walk of 30 minutes a day', 'sport'], screens: ['No screens after 22:00', 'screens'] }
+
 // Averages over a stretch of days, with running sums so that ten years stay quick.
 function averages(rows, value) {
   const sums = [0], counts = [0], first = rows[0]?.day ?? 0, last = rows.at(-1)?.day ?? -1, byDay = new Map(rows.map(row => [row.day, value(row)]))
@@ -64,7 +67,8 @@ const icons = { rating: 'M4 17l5-6 4 3 7-8', sleep: 'M19 14a8 8 0 0 1-9-9 8 8 0 
 
 const days = n => `${n} ${n === 1 ? 'day' : 'days'}`
 
-function render(facts, end) {
+// `test`: { running, start(name, measure), show }, so that advice can become an experiment with one tap
+function render(facts, end, test) {
   const el = id => document.getElementById(id), rows = facts.rows(end)
   el('outlook').hidden = rows.length < 28
   if (rows.length < 28) return
@@ -80,7 +84,7 @@ function render(facts, end) {
     const known = values.filter(v => v !== null), spread = Math.max(Math.sqrt(mean(known.map(v => (v - usual) ** 2))), key === 'rating' ? 3 : .2), change = now - usual, show = n => key === 'rating' ? Math.round(n) + unit : one(n) + unit
     const right = Math.round(10 * (past.hits ?? 0) / (past.cases || 1))
     return `<li class="${warns ? 'warns' : 'calm'}" data-sign="${sign}"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[sign]}"/></svg><span>${name}</span><strong>${show(now)}</strong></div>${trend(values, usual, spread)}
-      <small data-change="${Math.abs(change) <= spread ? 'same' : better * change > 0 ? 'good' : better * change < 0 ? 'bad' : 'same'}"><i>${change > 0 ? '▲' : '▼'} ${show(Math.abs(change))}</i> <span>Usual</span> ${show(usual)}</small>${warns ? `<b>${warning}</b><p>${step}</p>${past.cases >= PAST ? `<div class="record"><span>Right before</span><i aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<u${i < right ? ' class="hit"' : ''}></u>`).join('')}</i><span>${past.hits} / ${past.cases}</span></div>` : ''}` : ''}</li>`
+      <small data-change="${Math.abs(change) <= spread ? 'same' : better * change > 0 ? 'good' : better * change < 0 ? 'bad' : 'same'}"><i>${change > 0 ? '▲' : '▼'} ${show(Math.abs(change))}</i> <span>Usual</span> ${show(usual)}</small>${warns ? `<b>${warning}</b><p>${step}</p>${test ? `<button type="button" class="btn" data-trial="${sign}">${test.running ? 'See your experiment' : 'Try it for 7 days'}</button>` : ''}${past.cases >= PAST ? `<div class="record"><span>Right before</span><i aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<u${i < right ? ' class="hit"' : ''}></u>`).join('')}</i><span>${past.hits} / ${past.cases}</span></div>` : ''}` : ''}</li>`
   })
   const { found, since } = spells(rows, read, last), usual = median(found)
   if (found.length >= 2) {
@@ -90,9 +94,15 @@ function render(facts, end) {
       <small>${since === null ? 'So long until your rating is back to usual.' : `So long until your rating is back to usual. Now: day ${last - since + 1}.`}</small></li>`)
   }
   el('warnings').innerHTML = tiles.join('')
+  el('warnings').onclick = event => {
+    const trial = trials[event.target.dataset?.trial]
+    if (!trial) return
+    if (!test.running) test.start(...trial)
+    test.show()
+  }
   const count = tiles.filter(tile => tile.startsWith('<li class="warns"')).length
   el('outlookState').className = count ? 'warns' : 'calm'; el('outlookState').textContent = count || '✓'
   el('outlookState').setAttribute('aria-label', count ? 'Warnings: ' + count : 'No warning now')
 }
-return { averages, signs, record, spells, render }
+return { averages, trials, signs, record, spells, render }
 })()

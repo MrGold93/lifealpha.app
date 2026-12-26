@@ -6,7 +6,7 @@ window.mergeLedgers = (() => {
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const lists = new Set(['experiments', 'dayTemplates', 'checked', 'deleted', 'streaks', 'extraCategories', 'goals', 'morning', 'night'])   // each entry stands on its own
-const whole = new Set(['seenRank', 'role'])                                             // only makes sense in one piece
+const whole = new Set(['seenRank', 'role', 'weekGuess'])                                        // only makes sense in one piece
 const values = new Set(['focusEdits', 'timedFocus', 'importedExcelWeights', 'energy'])      // day -> values, such as M.R. and N.R.
 
 const choose = (base, mine, theirs) => same(mine, base) ? theirs : mine
@@ -70,5 +70,21 @@ function merge(base, mine, theirs, original) {
   }
   return result
 }
-return { merge }
+// Two saved states that differ only in the moment they were saved.
+function sameContent(a, b) {
+  if (a === b) return true
+  const { savedAt: a1, ...first } = JSON.parse(a || '{}'), { savedAt: b1, ...second } = JSON.parse(b || '{}')
+  return same(first, second)
+}
+return { merge, sameContent }
 })()
+
+// An account can hold its logged days in one piece, inside the state, or in one text per year, so that a change today does not
+// rewrite ten years. Both are read here; the app still writes one piece, until every open page can read the other form.
+// A state with days of its own is complete and wins: a page of an earlier version wrote it.
+window.wholeRecord = record => {
+  if (!record?.years) return record
+  const { years, ...rest } = record, state = JSON.parse(record.state || '{}')
+  if (!state.slots) state.slots = Object.assign({}, ...Object.keys(years).sort().map(year => JSON.parse(years[year])))
+  return { ...rest, state: JSON.stringify(state) }
+}

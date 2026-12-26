@@ -1584,7 +1584,7 @@ async def test_public_pages(browser):
     r = await fill("learning", minutes=30, days=5, goal=130); check("tools: learning", "130 hours a year" in r and "12 months" in r, r)
     r = await fill("focus", hours=8, meetings=2, breaks=12, back=10); check("tools: focus", "4 hours of focus" in r and "1 h a day, or 5 h a week" in r, r)
     r = await fill("balance", sleep=8, work=55, commute=5, duties=12); check("tools: balance", "40 hours for yourself" in r and "55 hours or more" in r, r)
-    r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start with screens" in r, r)
+    r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start here: Screens" in r, r)
     r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
     check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).length"), str(sent))
     for name in ("tools", "guide", "professionals", "entrepreneurs"):
@@ -2447,7 +2447,7 @@ async def test_every_screen(browser):
     p.on("response", note); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
     code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
     check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
-    check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js"} & set(loaded))
+    check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js", "resource-page.js"} & set(loaded))
     check("speed: the picture to share waits too", "share.js" not in loaded and "share-fonts.js" not in loaded)
     wide, nameless = [], []
     for width in (360, 768, 1024, 1440):
@@ -2608,6 +2608,12 @@ async def test_reminder(browser):
     text = Path(await (await d.value).path()).read_text(encoding="utf-8")
     check("reminder: a calendar entry for every day", all(part in text for part in ("RRULE:FREQ=DAILY", "T203000", "T204000", "BEGIN:VALARM", "END:VCALENDAR")), text)
     late = await p.evaluate("lifeReminder.calendar('23:55','x')"); check("reminder: late in the evening it ends the same day", "T235500" in late and "T235900" in late, late)
+    await p.select_option("#reviewDay", label="Friday"); await p.fill("#reviewAt", "17:15")
+    async with p.expect_download() as d: await p.click("#reviewRemind")
+    week = Path(await (await d.value).path()).read_text(encoding="utf-8"); start = datetime.datetime.strptime(re.search(r"DTSTART:(\d{8})T171500", week)[1], "%Y%m%d").date()
+    check("reminder: the weekly review on the next chosen day", "RRULE:FREQ=WEEKLY;BYDAY=FR" in week and start.weekday() == 4 and "SUMMARY:Review your week" in week and "#insights" in week and "weekly-review@" in week, week)
+    same = await p.evaluate("lifeReminder.calendar('18:00','x',new Date(2026,11,27,12),0)"); check("reminder: today when it is that day", "DTSTART:20261227T180000" in same, same)
+    later = await p.evaluate("lifeReminder.calendar('18:00','x',new Date(2026,11,28,12),0)"); check("reminder: into the next year", "DTSTART:20270103T180000" in later, later)
     medal = lambda: p.evaluate("(()=>{const r=progressRules.badgeRules().find(r=>r[0]==='Early advantage');return [r[2],r[3]({firstSlot:26})]})()")
     check("early: before 09:00 at first", await medal() == ["days starting productive work before 09:00", False], str(await medal()))
     await p.select_option("#earlyStart", label="14:00"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500)
@@ -2961,6 +2967,12 @@ async def test_calendar_file(browser):
     check("calendar: the titles are not kept", "Team meeting" not in await p.evaluate("JSON.stringify(localStorage)"))
     await p.click("#calendarUndo"); await p.wait_for_timeout(300)
     check("calendar: can be taken back", "C" not in (await p.evaluate(saved)).get(str(today - 2), ""))
+    # Chosen by hand once, and known the next time, also after a reload and written a little differently.
+    await p.select_option("#calendarEvents select[data-title=Xqzwv]", "1.04"); await p.select_option("#calendarEvents select[data-title='Team meeting']", ""); await p.click("#calendarFill"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#entry"); await p.click("#calendarLog summary")
+    await p.set_input_files("#calendarFile", {"name": "mine.ics", "mimeType": "text/calendar", "buffer": files.replace("Xqzwv", "xqzwv ").encode()}); await p.wait_for_selector("#calendarEvents select")
+    chosen = await p.evaluate("Object.fromEntries([...document.querySelectorAll('#calendarEvents select')].map(s=>[s.dataset.title,s.value]))")
+    check("calendar: chosen as last time, also what is left out", chosen == {"Team meeting": "", "xqzwv": "1.04"} and (await p.inner_text("#calendarEvents")).count("as last time") == 2, str(chosen))
+    check("calendar: still no title is kept", not re.search("team meeting|xqzwv", await p.evaluate("JSON.stringify(localStorage)"), re.I))
     check("no page errors (calendar)", not errors, "; ".join(errors))
 async def test_user_questions(browser):
     """Why someone was away and the time to the first full day. Nothing is sent without a tap or the switch."""
@@ -3020,13 +3032,158 @@ async def test_experimenter(browser):
     await fill_days(p, state % "[[50,7],[40,14],[20,7]]"); text = await medal(); check("experimenter: the third one earns it", "1 earned" in text, text)
     check("no page errors (experimenter)", not errors, "; ".join(errors))
 
+
+async def test_smaller_saves(browser):
+    """Nothing is sent when nothing changed, and days kept year by year are read, merged, copied and backed up like the others."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "saves@example.com")
+    await fill_days(p, "i=>i>0?'N'.repeat(16)+'C'.repeat(i%9+1)+'H'.repeat(31-i%9):null"); await p.wait_for_timeout(3200)
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=0;b.saveLedger=function(u,d){if('state' in d)sent++;return save.call(this,u,d)}})()")
+    async def pick(name): await p.click(".slot[data-slot='4']"); await p.fill("#activitySearch", name); await p.click("#activityOptions button"); await p.wait_for_timeout(150)
+    await go_to(p, "#entry"); start = await p.evaluate("sent")
+    await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
+    check("saves: changed and changed back sends nothing", await p.evaluate("sent") == start and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
+    await pick("Work"); await p.wait_for_timeout(3000); check("saves: a change is sent once", await p.evaluate("sent") == start + 1, str(await p.evaluate("sent")))
+    key = "'ledger/'+ledgerCloud.uid"
+    # The same account, kept year by year, in a browser that has no copy of its own.
+    before = await p.evaluate("""()=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db[%s],s=JSON.parse(r.state),days=s.slots,years={};delete s.slots;
+      for(const [day,slots] of Object.entries(days)){const y=new Date(day*864e5).getUTCFullYear();(years[y]??={})[day]=slots}
+      r.years=Object.fromEntries(Object.entries(years).map(([y,d])=>[y,JSON.stringify(d)]));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db));localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid);return days}""" % key)
+    await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check("saves: days kept year by year are all there", await profile_days(p) == str(sum(1 for s in before.values() if "-" not in s)) and len(before) > 400, await profile_days(p))
+    await go_to(p, "#entry"); await pick("Sport"); await p.wait_for_timeout(3200)
+    after = await p.evaluate("JSON.parse(JSON.parse(localStorage.getItem('fake:db'))[%s].state).slots" % key)
+    changed = [day for day in before if after.get(day) != before[day]]
+    check("saves: the next save has every day, and one change", set(before) <= set(after) and len(changed) <= 1 and len([d for d in after if after[d] != before.get(d)]) == 1, str(changed))
+    await p.reload(); await p.wait_for_timeout(1800); again = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots")
+    check("saves: a complete state wins over older years", again == after)
+    check("no page errors (saves)", not errors, "; ".join(errors))
+
+
+async def test_public_languages(browser):
+    """Every public page is complete in every language, also the results of the calculators, and fits a phone."""
+    errors = []; keep = {"LifeAlpha", "CDC", "WHO", "akorsic", "WHO and ILO, 2021"}
+    for code in ("sl", "de", "es", "fr"):
+        p = await new_page(browser, errors, locale=code, viewport={"width": 390, "height": 844}); missing, wide = set(), []
+        for name in ("tools", "guide", "professionals", "entrepreneurs"):
+            await p.goto(BASE + name + ".html"); await p.wait_for_function("document.documentElement.lang==='%s'" % code); await p.wait_for_timeout(200)
+            if name == "tools":
+                for form, values in (("week", {"work": 100}), ("assessment", {"sleep": 99}), ("assessment", {"sleep": 7, "sport": 150, "work": 40, "people": 10, "learning": 3, "screens": 2}), ("assessment", {"sleep": 4}), ("assessment", {"sleep": 7, "sport": 0}), ("assessment", {"sport": 150, "work": 70}),
+                                     ("assessment", {"work": 40, "people": 0}), ("assessment", {"people": 10, "learning": 0}), ("assessment", {"learning": 3, "screens": 9}), ("learning", {"minutes": 5, "goal": 2000}), ("learning", {"minutes": 60, "goal": 100}), ("balance", {"work": 60}), ("balance", {"work": 120, "duties": 60})):
+                    for field, value in values.items(): await p.fill(f"#{form}Form [name={field}]", str(value))
+                    await p.wait_for_timeout(50)
+            missing |= set(await p.evaluate("[...lifeLanguage.missing,...lifeLanguage.partly]")) - keep
+            if await p.evaluate("document.documentElement.scrollWidth-innerWidth") > 1: wide.append(name)
+        check(f"public pages: complete in {code}", not missing, str(sorted(missing))[:900]); check(f"public pages: fit a phone in {code}", not wide, str(wide)); await p.context.close()
+    p = await new_page(browser, errors); await p.goto(BASE + "guide.html"); await pick_language(p, "[data-language]", "sl"); await p.wait_for_function("localStorage.getItem('lifealpha-language')==='sl'"); await p.goto(BASE + "tools.html"); await p.wait_for_function("document.documentElement.lang==='sl'")
+    check("public pages: the chosen language stays on the next page", await p.evaluate("document.documentElement.lang") == "sl" and "Kam gre tvoj čas?" in await p.inner_text("h1"))
+    check("no page errors (public languages)", not errors, "; ".join(errors))
+
+
+async def test_guess(browser):
+    """A guess from the calculator reaches the account, is compared with seven full days, and goes when asked."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "guess@example.com"); await go_to(p, "#insights")
+    check("guess: nothing without a guess", not await p.is_visible("#guessBlock"))
+    await fill_days(p, "i=>i>0&&i<4?'N'.repeat(16)+'C'.repeat(20)+'K'.repeat(8)+'G'.repeat(4):null")
+    await p.goto(BASE + "tools.html"); await p.fill("#weekForm [name=screens]", "2"); await p.fill("#weekForm [name=sleep]", "8"); await p.fill("#weekForm [name=work]", "70"); await p.fill("#weekForm [name=people]", "14"); await p.click("#keepGuess"); await p.wait_for_timeout(2500)
+    await go_to(p, "#insights"); check("guess: waits for seven full days", "3 of 7 full days" in await p.inner_text("#guessBlock") and await p.evaluate("localStorage.getItem('lifealpha-guess')") is None, await p.inner_text("#guessBlock"))
+    await p.wait_for_timeout(2900); await fill_days(p, "i=>i>0&&i<9?'N'.repeat(16)+'C'.repeat(20)+'K'.repeat(8)+'G'.repeat(4):null"); await go_to(p, "#insights"); text = await p.inner_text("#guessBlock")
+    check("guess: names what was furthest off", re.search(r"Screens \+ gaming\s+\+14 h\s+more than you thought", text), text)
+    rows = await p.evaluate("Object.fromEntries([...document.querySelectorAll('.guess-rows>div')].map(n=>[n.querySelector('b').textContent,[...n.querySelectorAll('small')].map(s=>s.textContent).join()]))")
+    check("guess: hours of a week on both sides", rows["Sleep"] == "56 h,56 h" and rows["Work"] == "70 h,70 h" and rows["Family + friends"] == "14 h,14 h" and rows["Screens + gaming"] == "14 h,28 h", str(rows))
+    await p.set_viewport_size({"width": 390, "height": 844}); check("phone: the guess fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    await p.click("#guessForget"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); check("guess: removed for good", not await p.is_visible("#guessBlock"))
+    # Without an account the way leads to the sign-up, and the guess waits.
+    q = await new_page(browser, errors); await q.goto(BASE + "tools.html"); await q.click("#keepGuess"); await q.wait_for_timeout(1200); check("guess: a visitor comes to the sign-up", "app.html" not in q.url and await q.evaluate("!!localStorage.getItem('lifealpha-guess')"), q.url)
+    check("no page errors (guess)", not errors, "; ".join(errors))
+
+
+async def test_energy_before(browser):
+    """What a day is followed by the next morning: shown from 60 mornings on, and only when it is clear."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "mornings@example.com")
+    # Sport on every third day, and a morning after it that is two steps better.
+    days = "(()=>{const f=i=>i>0&&i<=%d?'N'.repeat(16)+(i%%3?'C'.repeat(4):'D'.repeat(4))+'C'.repeat(14)+'H'.repeat(14):null;f.state=t=>({energy:Object.fromEntries(Array.from({length:%d},(_,k)=>[t-k-1,[(k+2)%%3?2+k%%2:4+k%%2,null]]))});return f})()"
+    await fill_days(p, days % (40, 39)); await go_to(p, "#insights")
+    text = await p.inner_text("#energyBefore"); check("mornings: says how many are still missing", "39 of 60 mornings" in text and await p.is_visible("#energyBeforeBar") and not await p.locator("#energyBeforeList li").count(), text)
+    await fill_days(p, days % (180, 179)); await go_to(p, "#insights")
+    text = await p.inner_text("#energyBeforeList li:first-child"); values = [float(v) for v in re.findall(r"\d\.\d", text)]
+    check("mornings: sport is followed by more energy", text.startswith("Sport") and values[-2] > values[-1] + 1.5 and abs(values[-2] - values[-1] - float(re.search(r"\+([\d.]+)", text)[1])) < .05, text)
+    check("mornings: names the number of mornings, and no cause", "179 mornings" in await p.inner_text("#energyBeforeNote") and "not proof" in await p.inner_text("#energyBeforeNote"), await p.inner_text("#energyBeforeNote"))
+    await fill_days(p, (days % (180, 179)).replace("(k+2)%3?2+k%2:4+k%2", "1+(k*7+3)%5")); await go_to(p, "#insights")
+    check("mornings: chance is not shown as a link", await p.locator("#energyBeforeList li").count() == 0 and "stands out" in await p.inner_text("#energyBeforeNote"), await p.inner_text("#energyBefore"))
+    check("no page errors (mornings)", not errors, "; ".join(errors))
+
+
+async def test_warning_trial(browser):
+    """One tap turns the advice of a warning into an experiment with the measure that fits, in the person's language."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "trial@example.com")
+    days = "i=>{const day=(s,w,d)=>'N'.repeat(2*s)+'C'.repeat(2*w)+'D'.repeat(2*d)+'O'.repeat(48-2*(s+w+d));return i&&i<200?(i<4?day(6,8,1):day(8,7,1)):null}"
+    await fill_days(p, days); await go_to(p, "#insights"); saved = lambda: p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).experiments??[]")
+    check("trial: only a warning has the button", await p.evaluate("[...document.querySelectorAll('#warnings [data-trial]')].map(b=>b.dataset.trial+' '+b.textContent).join()") == "sleep Try it for 7 days", await p.inner_text("#warnings"))
+    await p.click("[data-trial=sleep]"); await p.wait_for_timeout(500); made = await saved()
+    check("trial: starts for 7 days, and shows it", len(made) == 1 and [made[0][k] for k in ("name", "days", "measure")] == ["Go to bed an hour earlier", 7, "sleep"] and "#goals" in p.url and "Go to bed an hour earlier" in await p.inner_text("#experimentList"), str(made))
+    await go_to(p, "#insights"); check("trial: one at a time", await p.inner_text("[data-trial=sleep]") == "See your experiment")
+    await p.click("[data-trial=sleep]"); await p.wait_for_timeout(300); check("trial: a second tap starts nothing", len(await saved()) == 1)
+    await p.wait_for_timeout(2800); await p.evaluate("lifeLanguage.choose('sl')"); await p.wait_for_timeout(1500); await go_to(p, "#goals")
+    await p.focus("#experimentName"); ideas = await p.evaluate("[...document.querySelectorAll('#experimentIdeas option')].map(o=>o.value)"); check("trial: the ideas are in the chosen language", "V postelji pred polnočjo" in ideas and "Sport in the morning" not in ideas, str(ideas))
+    check("no page errors (trial)", not errors, "; ".join(errors))
+
+
+async def test_day_kinds(browser):
+    """Weekdays, weekends and marked days are compared, each day counts once, and a holiday lets streaks wait."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "kinds@example.com")
+    await fill_days(p, """(()=>{const f=(i,d)=>{if(!i||i>70)return null;const w=[0,6].includes(new Date(d*864e5).getUTCDay());return i<=14&&i>9?'N'.repeat(20)+'H'.repeat(28):w?'N'.repeat(18)+'C'.repeat(4)+'H'.repeat(26):'N'.repeat(14)+'C'.repeat(18)+'H'.repeat(16)};
+      f.state=t=>({dayTypes:Object.fromEntries([10,11,12,13,14].map(i=>[t-i,'holiday']))});return f})()"""); await go_to(p, "#insights")
+    parts = await p.evaluate("Object.fromEntries([...document.querySelectorAll('#kindsGraphs>div')].map(n=>[n.querySelector('h3').textContent,[...n.querySelectorAll('.results-bars>div')].map(r=>[r.children[0].textContent,r.children[2].textContent,parseInt(r.children[3].textContent)])]))")
+    check("kinds: sleep on weekdays, weekends and holidays", [r[:2] for r in parts["Sleep"]] == [["Weekdays", "7.0 h"], ["Weekends", "9.0 h"], ["Holiday", "10.0 h"]], str(parts))
+    check("kinds: every day counts once", sum(r[2] for r in parts["Sleep"]) == 70 and parts["Sleep"][2][2] == 5, str(parts["Sleep"]))
+    check("kinds: no energy, no energy graph", "Morning energy" not in parts and not await p.is_visible("#kindsNote"))
+    await go_to(p, "#entry"); await p.select_option("#dayType", "holiday"); check("kinds: streaks wait on a holiday", await p.is_visible("#dayTypeNote"))
+    await p.wait_for_timeout(2800); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#entry"); check("kinds: the choice is kept", await p.input_value("#dayType") == "holiday")
+    await p.set_viewport_size({"width": 390, "height": 844}); await go_to(p, "#insights"); check("phone: the kinds of day fit", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (kinds)", not errors, "; ".join(errors))
+
+
+async def test_felt(browser):
+    """The last twelve weeks of family time and rest: hours as height, the answer as colour, and nothing from too few answers."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "felt@example.com")
+    # Good weeks have 4 hours of family a day, the others 2. The days are those of the week they belong to.
+    data = """(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5,m=t-(new Date(t*864e5).getUTCDay()+6)%%7,good=d=>Math.floor((m-d+6)/7)%%2;
+      const f=(i,d)=>!i||i>84?null:d<m&&good(d)?'N'.repeat(16)+'C'.repeat(24)+'G'.repeat(8):'N'.repeat(16)+'C'.repeat(28)+'G'.repeat(4);
+      f.state=()=>({reviews:Object.fromEntries(Array.from({length:%d},(_,k)=>['w'+(m-7*(k+1)),{family:(k+1)%%2?3:0,rest:1}]))});return f})()"""
+    await fill_days(p, data % 2); await go_to(p, "#insights"); check("felt: nothing from two answers", not await p.is_visible("#reviewFelt"))
+    await fill_days(p, data % 8); await go_to(p, "#insights")
+    bars = await p.evaluate("[...document.querySelectorAll('.felt-row:first-of-type i')].map(i=>[i.dataset.level,parseFloat(i.style.height)])")
+    check("felt: hours as height, the answer as colour", len(bars) == 12 and [b[0] for b in bars[3:11]] == ["0", "3"] * 4 and bars[10][1] == 100 and bars[9][1] == 50 and bars[11][0] == "", str(bars))
+    text = await p.inner_text("#reviewFelt"); check("felt: says how many hours good weeks had", "good in weeks of 4 h a day, and less good in weeks of 2 h" in text, text)
+    check("felt: every week can be read", "4 h a day · Great" in await p.get_attribute(".felt-row:first-of-type span:nth-child(11)", "title"))
+    await p.check("[name=family][value='1']", force=True); await p.click("#reviewForm .primary"); await p.wait_for_timeout(200)
+    check("felt: a saved review changes it at once", await p.get_attribute(".felt-row:first-of-type span:nth-child(11) i", "data-level") == "1" or await p.get_attribute(".felt-row:first-of-type span:nth-child(12) i", "data-level") == "1")
+    check("no page errors (felt)", not errors, "; ".join(errors))
+
+
+async def test_print_review(browser):
+    """The review alone, on one page, with what was filled in and nothing that was left open."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "print@example.com")
+    await fill_days(p, "i=>i>0&&i<40?'N'.repeat(16)+'C'.repeat(24)+'G'.repeat(8):null"); await go_to(p, "#insights")
+    await p.fill("[name=proud]", "The plan is done. " * 14); await p.check("[value=plan][name=barrier]", force=True); await p.click("#reviewForm .primary"); await p.wait_for_timeout(200)
+    await p.evaluate("window.print=()=>{window.printed=document.body.className;dispatchEvent(new Event('beforeprint'))}"); await p.click("#reviewPrint"); await p.emulate_media(media="print")
+    shown = await p.evaluate("[...document.querySelectorAll('#execReport>*')].filter(n=>n.getClientRects().length).map(n=>n.id)")
+    check("print: only the review", shown == ["reviewBlock"] and not await p.is_visible("#execHeadline") and "LifeAlpha" in await p.title(), str(shown))
+    taps = await p.evaluate("[...document.querySelectorAll('#reviewTaps span')].filter(n=>n.getClientRects().length).map(n=>n.textContent)")
+    check("print: what was chosen, and no open question", taps == ["No clear plan"] and not await p.is_visible("[name=change]") and not await p.is_visible("#reviewForm .primary"), str(taps))
+    check("print: all of the words", await p.evaluate("(a=>a.scrollHeight<=a.clientHeight+4)(document.querySelector('[name=proud]'))"))
+    pdf = await p.pdf(format="A4", prefer_css_page_size=True); check("print: one page", len(re.findall(rb"/Type\s*/Page\b", pdf)) == 1, str(len(re.findall(rb"/Type\s*/Page\b", pdf))))
+    await p.evaluate("dispatchEvent(new Event('afterprint'))"); await p.emulate_media(media="screen")
+    check("print: the page is as before", await p.is_visible("#execHeadline") and await p.is_visible("[name=change]") and await p.locator("#reviewTaps label:visible").count() == 16)
+    check("no page errors (print)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_experimenter, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_experimenter, test_smaller_saves, test_public_languages, test_guess, test_energy_before, test_warning_trial, test_day_kinds, test_felt, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

@@ -276,6 +276,7 @@
     <section class="card" id="habitCard">
       <h2>Reminder and sharing</h2>
       <div class="habit-row"><label>Remind me every day at <input type="time" id="remindAt" value="21:00" required></label><button class="btn" type="button" id="remindSave">Add to my calendar</button></div>
+      <div class="habit-row"><label>Remind me of my weekly review on <select id="reviewDay"></select></label><label>at <input type="time" id="reviewAt" value="18:00" required></label><button class="btn" type="button" id="reviewRemind">Add to my calendar</button></div>
       <p class="small">Opens in the calendar of your phone or computer. Delete the entry there to stop it.</p>
       <div class="habit-row"><label>An early start for me is before <select id="earlyStart"></select></label></div>
       <p class="small">For the Early advantage medal. Change it when you work other hours.</p>
@@ -386,21 +387,32 @@
       <h2 id="outlookTitle">Early warnings <span id="outlookState" role="img"></span></h2>
       <ul class="warnings" id="warnings"></ul>
     </section>
+    <section class="exec-block" id="guessBlock" aria-labelledby="guessTitle" hidden>
+      <h2 id="guessTitle">Your guess and your real week <span class="small" id="guessDates"></span></h2>
+      <div id="guessBody"></div>
+      <div class="buttons"><a class="btn" href="tools.html#week">Guess again</a><button class="btn quiet" type="button" id="guessForget">Remove</button></div>
+    </section>
     <section class="exec-block" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
       <div class="review-head"><h2 id="reviewTitle">Review <span class="small" id="reviewDone"></span></h2><div class="seg"><button type="button" id="reviewWeek">Week</button><button type="button" id="reviewMonth">Month</button></div>
         <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
       <div id="reviewFigures" class="review-figures"></div>
       <p class="small" id="reviewDays"></p>
       <ul id="reviewPatterns"></ul>
+      <div id="reviewFelt" class="felt"></div>
       <form id="reviewForm">
         <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label></div>
         <div id="reviewTaps"></div>
-        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><span class="small" id="reviewStatus" role="status"></span></div>
+        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><button class="btn" type="button" id="reviewPrint">Print or save as PDF</button><span class="small" id="reviewStatus" role="status"></span></div>
       </form>
       <div class="review-milestone"><span id="milestoneText"></span><div><i id="milestoneBar"></i></div></div>
     </section>
     <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><div class="results-bars energy-sleep" id="energySleep"></div><p class="finding" id="energyFinding"></p>
+      <div id="energyBefore" hidden><h3>The day before your best mornings</h3><ul class="energy-before" id="energyBeforeList"></ul><div class="energy-wait" id="energyBeforeBar"><i></i></div><p class="small" id="energyBeforeNote"></p></div>
+    </section>
+    <section class="exec-block" id="kindsDetail" aria-labelledby="kindsTitle" hidden>
+      <h2 id="kindsTitle">Kinds of day <span class="small">averages of the last 365 days</span></h2>
+      <div class="kinds-graphs" id="kindsGraphs"></div><p class="small" id="kindsNote"></p>
     </section>
     <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
       <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
@@ -562,6 +574,7 @@
 <script src="drivers.js"></script>
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
+<script src="guess.js"></script>
 <script src="balance.js"></script>
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
@@ -637,7 +650,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'weekGuess', 'eventKinds', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
@@ -652,7 +665,8 @@ function emptyLedger() {
 
 async function start(user) {
   const isAdmin = isAdminEmail(user.email) && user.verified;
-  let record = await be.loadLedger(user.uid);
+  const load = async () => window.wholeRecord(await be.loadLedger(user.uid));
+  let record = await load();
   // The look and settings the admin chose for new accounts. Without them, or offline, the built-in ones apply.
   let setup = null;
   try { setup = await be.loadSetup(); } catch (error) { console.warn('Usual setup in use', error); }
@@ -736,8 +750,10 @@ async function start(user) {
     if (!pending || deleted) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
-      const mine = getter(), saved = await be.loadLedger(user.uid), theirs = saved?.state || common;
+      const mine = getter(), saved = await load(), theirs = saved?.state || common;
       if (!saved && !be.demo) throw new Error('this account was deleted');
+      // Something was opened and closed, or changed and changed back: there is nothing to send.
+      if (theirs === common && window.mergeLedgers.sameContent(mine, common)) { try { if (!pending) localStorage.removeItem(commonKey); } catch {} if (!pendingLayout) failed = ''; return; }
       const state = theirs === common ? mine : merged(common, mine, theirs);
       if (used(state) >= 1) throw new Error('Your account is full. Download a backup in Profile.');
       await be.saveLedger(user.uid, { state });
@@ -757,7 +773,7 @@ async function start(user) {
     if (busy() || Date.now() - checkedAt < 60000) return;
     checkedAt = Date.now();
     try {
-      const saved = await be.loadLedger(user.uid);
+      const saved = await load();
       if (!saved?.state || saved.state === account) return;
       if (busy()) showOther(); else location.reload();
     } catch { /* offline: the next save or visit tries again */ }
@@ -792,13 +808,13 @@ async function start(user) {
     async restore({ ledgerData, focusData, state, layout }) {
       if (pending || saving) await flush();
       if (pending) throw new Error('Your latest changes are not saved yet.');
-      await keepCopy('restore-before', await be.loadLedger(user.uid));
+      await keepCopy('restore-before', await load());
       const now = Date.now(), dated = text => JSON.stringify({ ...JSON.parse(text), savedAt: now });   // the newest copy, for every device
       await be.saveLedger(user.uid, { ledgerData, focusData, state: dated(state), ...(layout ? { layout: dated(layout) } : {}) });
       try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
     },
     async importFile(file, password) {
-      const saved = await be.loadLedger(user.uid);
+      const saved = await load();
       const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));
       await keepCopy('restore-before', saved);
       await be.saveLedger(user.uid, next);
