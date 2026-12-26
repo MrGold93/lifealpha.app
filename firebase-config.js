@@ -27,7 +27,7 @@ const PRODUCTION_HOSTS = ['lifealpha.app', 'www.lifealpha.app'];
 export const environment = PRODUCTION_HOSTS.includes(location.hostname) ? 'production' : 'staging';
 export const firebaseConfig = environment === 'production' ? PRODUCTION : STAGING;
 
-// Whether Profile offers a second step at sign-in. Switch it on only after the project has it: docs/handbook.md says how.
+// Whether the switch for two-factor sign-in in Profile can be used. Only after the project has it: docs/handbook.md says how.
 export const SECOND_STEP = { production: false, staging: false }[environment];
 
 // Accounts that can open the admin page. Firestore rules enforce the same list.
