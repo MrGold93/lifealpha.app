@@ -1187,21 +1187,23 @@ async def test_progress(browser):
     check("progress: uses the weekly challenges from the Goals page", "of 24.5 h" in week and "of 5.3 h" in week and "Sport" not in week, week)
     check("overall: daily rating is no challenge and no part of the graph", "Daily rating" not in week and "Daily rating" not in await p.text_content("#pgRadar svg"), week)
     score = await p.evaluate("Number(document.querySelector('#pgOverall .card-score strong').textContent)")
-    stats = await p.evaluate("[...document.querySelectorAll('.card-stats strong')].map(n=>Number(n.textContent))")
     recap = float(re.search(r"7-day average ([\d.]+)%", await p.inner_text("#dailyRatingsChartNoteBreakdown")).group(1))
     check("overall: the daily rating is in the character card, once", await p.evaluate("document.querySelectorAll('#dashboardView :is(.card-ratings,.pg-overall)').length===1&&!!document.querySelector('#pgProfile #pgOverall')"))
+    # Without the character the plate also has the last day, 7 days and the best day.
+    await go("profile"); await p.click("#showGame"); await go("breakdown"); stats = await p.evaluate("[...document.querySelectorAll('.pg-ovr-stats strong')].map(n=>Number(n.textContent))")
     check("overall: agrees with the seven-day average", stats[1] == round(recap) and 0 < score < 100 and stats[2] >= score, f"{score} {stats} {recap}")
     # The day after the sample is not logged, so the card falls back to the last rated day and names it.
-    first = "document.querySelector('.card-stats>*').textContent"
+    first = "document.querySelector('.pg-ovr-stats>*').textContent"
     check("dates: another day than today is named on the button", bool(await p.inner_text("#shownDay")))
     rated = await p.evaluate(first); await pick_day(p, "#progressNext"); await pick_day(p, "#progressNext"); await p.wait_for_timeout(200)
     fallback = await p.evaluate(first); last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     check("overall: an incomplete day shows the rating of the last complete day", "This day" in rated and fallback == rated.replace("This day", f"{last.day} {last:%b}"), f"{rated} {fallback}")
+    await go("profile"); await p.click("#showGame"); await go("breakdown")
     # The graph covers 14 days and the overall score 90, both ending on the shown day.
     last = datetime.date(1970, 1, 1) + datetime.timedelta(days=20000 + SAMPLE_DAYS - 1)
     async def after(days):
         await open_dates(p); await p.fill("#progressDay", (last + datetime.timedelta(days=days)).isoformat()); await p.dispatch_event("#progressDay", "change"); await p.wait_for_timeout(150)
-        return (await p.inner_text("#pgQuality")).split(" days")[0], await p.inner_text("#pgOverallNote")
+        return (await p.inner_text("#pgQuality")).split(" days")[0], await p.get_attribute("#pgOverallScore", "title")
     check("goal balance: the graph covers 14 days", (await p.inner_text("#pgRadar")).split() == ["Goals"] + (await p.inner_text("#pgQuality")).split() + (await p.inner_text("#pgRadar .pg-radar")).split() and [(await after(n))[0] for n in (0, 13, 14)] == ["14 of 14", "1 of 14", "0 of 14"], str([await after(n) for n in (0, 13, 14)]))
     check("overall: covers 90 days", [(await after(n))[1] for n in (0, 89, 90)] == [f"90-day average · {min(SAMPLE_DAYS, 90)} complete", "90-day average · 1 complete", "No complete days in the last 90"], str([await after(n) for n in (0, 89, 90)]))
     await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
@@ -2653,16 +2655,15 @@ async def test_share_profile(browser):
 
 
 async def test_rating_in_card(browser):
-    """The whole daily rating is in the character card: overall, the day, 7 days and best day."""
+    """The character, its rank, 90-day score and level are one card."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "rating-card@example.com")
     await fill_days(p, "i=>i>0&&i<121?'N'.repeat(16)+'C'.repeat(i%7+6)+'K'.repeat(4)+'H'.repeat(22-i%7):null"); await go_to(p, "#breakdown")
     plate = lambda where: p.evaluate("q=>[...document.querySelectorAll(q+' .card-ratings strong')].map(n=>n.textContent)", where)
-    shown = await plate("#pgProfile"); check("rating card: four numbers, on the Dashboard once", len(shown) == 4 and all(n.isdigit() for n in shown) and await p.locator("#dashboardView :is(.card-ratings,.pg-overall)").count() == 1, str(shown))
+    shown = await plate("#pgProfile"); check("rating card: only the 90-day score, on the Dashboard once", len(shown) == 1 and all(n.isdigit() for n in shown) and await p.locator("#dashboardView :is(.card-ratings,.pg-overall)").count() == 1, str(shown))
     check("rating card: the rank and the level of the page are on it", await p.evaluate("(q=>q('.card-level b').textContent===q('h2').textContent.match(/\\d+/)[0]&&q('.pg-rank').title.endsWith(q('.pg-rank small').textContent))(x=>document.querySelector('#pgProfile '+x))"))
-    ratings = await p.evaluate("[...document.querySelectorAll('#pgProfile .card-stats>*')].map(n=>n.textContent)"); check("rating card: the day, 7 days and best day", "7 days" in ratings[1] and "Best day" in ratings[2], str(ratings))
     metal = "q=>{const r=document.querySelector(q+' .card-ratings'),f=document.querySelector(q+' .trading-card');return ['gold','silver','bronze'].filter(m=>f.classList.contains(m)&&r.classList.contains(m)).length===1&&!!f.querySelector('.dial')&&!!f.querySelector('canvas')}"
     check("portrait: the character's frame has the metal of the rating", await p.evaluate(metal, "#pgProfile"))
-    await go_to(p, "#insights"); check("portrait: the same frame in Insights", await p.evaluate(metal, "#summaryCharacter")); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 4 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
+    await go_to(p, "#insights"); check("portrait: the same frame in Insights", await p.evaluate(metal, "#summaryCharacter")); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 1 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
     await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: not in Year in review", await p.is_visible("#pgProfile") and await plate("#pgProfile") == []); await p.click("[data-tab=overview]")
     fits = "(()=>{const o=document.querySelector('#pgProfile .card-ratings'),box=n=>n.getBoundingClientRect(),r=box(o),c=box(document.querySelector('#pgExplorer')),t=box(document.querySelector('#pgProfile .pg-hero-text')),h=box(document.querySelector('#pgProfile')),k=box(document.querySelector('#pgProfile .pg-rank')),d=box(document.querySelector('#pgProfile .trading-card')),l=box(document.querySelector('#pgProfile .card-level')),m=box(document.querySelector('#pgProfile .card-score strong'));return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return box(t).right<=r.right})&&r.top>=c.bottom-1&&r.bottom<=h.bottom&&r.right<=h.right&&(t.right<=d.left||t.bottom<=d.top)&&[c,r,k,l].every(b=>b.left>=d.left-1&&b.right<=d.right+1&&b.top>=d.top&&b.bottom<=d.bottom)&&k.top>=c.bottom-1&&k.right<=m.left&&m.right<=l.left&&document.documentElement.scrollWidth<=innerWidth+1})()"
     bad = []
@@ -2671,7 +2672,7 @@ async def test_rating_in_card(browser):
         for width in (320, 390, 700, 820, 1024, 1300):
             await p.set_viewport_size({"width": width, "height": 860}); await p.wait_for_timeout(80)
             if not await p.evaluate(fits): bad.append(f"{language} {width}")
-    check("rating card: one card with the character, rank, score, level and ratings, clear of the text, on every screen in every language", not bad, str(bad))
+    check("rating card: one card with the character, rank, score and level, clear of the text, on every screen in every language", not bad, str(bad))
     check("no page errors (rating card)", not errors, "; ".join(errors))
 
 async def test_routines(browser):

@@ -421,9 +421,8 @@ function ratings(end) {
 function cardRatings(end, level, rated) {
   const rank = rankBadge(end), levels = `<div class="card-level"><b>${level}</b><small>Level</small></div>`
   if (!rated) return `<div class="card-main two">${rank}${levels}</div>`
-  const { tier, score, title, note, stats } = ratings(end)
-  return `<div class="card-ratings ${tier}" id="pgOverall" title="${title}"><div class="card-main">${rank}<div class="card-score"><strong>${score}</strong><small>90-day score</small></div>${levels}</div>
-  <div class="card-days"><b>Daily rating</b><div class="card-stats">${stats}</div><small id="pgOverallNote">${note}</small></div></div>`
+  const { tier, score, title, note } = ratings(end)
+  return `<div class="card-ratings ${tier}" id="pgOverall" title="${title}"><div class="card-main">${rank}<div class="card-score" id="pgOverallScore" title="${note}"><strong>${score}</strong><small>90-day score</small></div>${levels}</div></div>`
 }
 // Without the character, in plain mode, the ratings have a plate of their own.
 function ratingPlate(end = selected) {

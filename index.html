@@ -266,11 +266,10 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   // The rank and the score card follow from the same ratings, with the same rules as in the app.
   const mean=values=>values.reduce((a,b)=>a+b,0)/values.length,score=Math.round(mean(shown));
   const {rank}=lifeRanks.measure(new Map(ratings.map((v,day)=>[day,{logged:48,score:v}])),ratings.length-1,lifeRanks.defaults);
-  const card=document.getElementById('homeCard'),stat=(label,value)=>`<div><strong>${value}</strong><small>${label}</small></div>`;
+  const card=document.getElementById('homeCard');
   card.classList.add(score>=75?'gold':score>=60?'silver':'bronze');card.querySelector('.card-art').insertAdjacentHTML('afterbegin',figures.dial(.41));
   document.getElementById('homeOverall').innerHTML=`<div class="card-main"><div class="pg-rank" id="homeRank" title="${lifeRanks.ranks[rank-1].name}">${lifeRanks.badge(rank)}<small>${lifeRanks.ranks[rank-1].name}</small></div>
-    <div class="card-score"><strong>${score}</strong><small>90-day score</small></div><div class="card-level"><b>7</b><small>Level</small></div></div>
-    <div class="card-days"><b>Daily rating</b><div class="card-stats">${stat('Today',ratings.at(-1))}${stat('7 days',Math.round(average.at(-1)))}${stat('Best day',Math.max(...shown))}</div></div>`;
+    <div class="card-score"><strong>${score}</strong><small>90-day score</small></div><div class="card-level"><b>7</b><small>Level</small></div></div>`;
 })();
 </script>
 <script>
