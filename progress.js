@@ -217,13 +217,15 @@ function showRanks(end) {
     days < placement ? `${days} of ${placement} fully logged days until your first rank.${days ? ' Until then the badge is provisional: it shows where your days so far would lead.' : ''}` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
-function levelCard(xp, count, end) {
+// `rating` is the plate with the daily rating, or nothing in Year in review, which is not about one day.
+function levelCard(xp, count, end, rating = '') {
   const { level, next, xpLeft, daysLeft } = levelFor(xp, count)
   return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
   <div class="pg-hero-text"><span class="pg-tag">${number(count)} days logged · Through ${ledger.fmt(end)}</span>
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
   ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
+  ${rating}
   <div class="pg-actions"><small>Click to salute · Drag to turn</small></div></div>
   ${rankBadge(end)}
   <canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></section>`
@@ -401,11 +403,11 @@ function goalMetrics() {
   return axes
 }
 // The average daily rating of the last 90 days, shown like the overall score on a player card.
-function overallScore() {
-  const span = n => rows.filter(r => r.day > selected - n && r.day <= selected)
+function overallScore(end = selected) {
+  const span = n => rows.filter(r => r.day > end - n && r.day <= end)
   const quarter = span(90), score = mean(quarter, 'rating'), whole = value => value === null ? '—' : Math.round(value)
   // A day has a rating once all 48 slots are logged. Until then the card shows the last rated day, under its own date.
-  const rated = rows.findLast(r => r.day <= selected), day = !rated || rated.day === selected ? 'This day' : ledger.fmt(rated.day).replace(/ \d{4}$/, '')
+  const rated = rows.findLast(r => r.day <= end), day = !rated || rated.day === end ? 'This day' : ledger.fmt(rated.day).replace(/ \d{4}$/, '')
   // The colour follows the overall rating as shown, so a card that says 60 has the colour of 60.
   const [silver, gold] = settings.rules.overall, tier = score === null ? '' : whole(score) >= gold ? 'gold' : whole(score) >= silver ? 'silver' : 'bronze'
   return `<div class="pg-overall ${tier}" id="pgOverall" title="Colour of the overall rating: bronze below ${silver}, silver from ${silver}, gold from ${gold}">
@@ -421,10 +423,11 @@ function dataQuality() {
   const enough = count / due >= settings.star.timeLog / 7
   return `<span class="pg-quality${enough ? '' : ' low'}" id="pgQuality" title="Data quality: ${count} of ${due} days have all 48 slots filled. ${enough ? 'The graph shows nearly the whole picture.' : 'The missing days are not in the graph.'}">${count} of ${due} days logged</span>`
 }
+// The daily rating is in the card with the character. Without the game there is no such card, so then it is below the graph.
 function goalRadar() {
   return `<section class="card" id="pgRadar"><div class="heading"><h2 title="Last 14 days">Goals</h2>${dataQuality()}</div>
   <div class="pg-radar">${starGraph(goalMetrics())}
-  ${overallScore()}</div></section>`
+  ${settings.plain ? overallScore() : ''}</div></section>`
 }
 const weekRange = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const weekMetrics = [['Productivity', 'productive'], ['Work / Creation', 'workCreation'], ['Sleep', 'sleep'], ['Family', 'family'], ['Learning', 'learning'], ['Sport', 'sport'], ['Reading', 'reading'], ['Gaming', 'gaming'], ['Screen time', 'screenTime']]
@@ -776,7 +779,7 @@ function render() {
   const history = rows.filter(r => r.day <= end), row = history.find(r => r.day === selected)
   const { track, badges, highest, next, pins } = medals(history, end, since)
   shownEnd = end
-  const level = levelCard(experience(history, end).total, history.length, end)
+  const level = levelCard(experience(history, end).total, history.length, end, year ? '' : overallScore())
   if (tab === 'overview') {
     const parts = { level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
@@ -1063,7 +1066,7 @@ return {
   renderSummary(date) {
     refresh()
     const box = el('summaryCharacter'), history = rows.filter(r => r.day <= date), { total } = experience(history, date)
-    box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
+    box.innerHTML = levelCard(total, history.length, date, overallScore(date)).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
     figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
     box.querySelector('[data-act=rank]').onclick = () => showRanks(date)
     box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
