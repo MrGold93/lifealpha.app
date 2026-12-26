@@ -2632,6 +2632,27 @@ async def test_lucky_links(browser):
     check("luck: a habit that really helps is found", real >= .95, str(real))
     check("luck: more habits need a clearer link", abs(one - 1.96) < .01 and 3.1 < thirty < 3.2, f"{one} {thirty}")
     check("no page errors (luck)", not errors, "; ".join(errors))
+async def test_screen_reader(browser):
+    """What a screen reader gets: names for everything that can be used, one order of headings, the page that opened, and readable contrast."""
+    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1800)
+    await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    nameless = """()=>[...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=img],canvas[role]')].filter(n=>n.offsetParent&&!n.closest('[aria-hidden=true]')&&n.type!=='hidden').filter(n=>{
+      const text=(n.getAttribute('aria-label')||n.title||(n.getAttribute('aria-labelledby')||'').split(' ').map(i=>document.getElementById(i)?.textContent).join('')||[...(n.labels??[])].map(l=>l.textContent).join('')||n.textContent||[...n.querySelectorAll('img')].map(i=>i.alt).join('')||n.placeholder||'').trim();return !text}).map(n=>n.outerHTML.slice(0,120))"""
+    missing = []; titles = {}
+    for page in ("breakdown", "insights", "ratings", "goals", "entry", "profile", "resources", "focus", "catalogue"):
+        await go_to(p, "#" + page); await p.wait_for_timeout(250)
+        missing += [page + ": " + x for x in await p.evaluate(nameless)]; titles[page] = await p.title()
+    check("screen reader: every button, field and picture has a name", not missing, "; ".join(missing[:4]))
+    check("screen reader: the tab names the page", len(set(titles.values())) == len(titles) and titles["goals"] == "Goals · LifeAlpha", str(titles))
+    await go_to(p, "#insights")
+    check("screen reader: the page that opened is read out", await p.inner_text("#pageName") == "Insights", await p.inner_text("#pageName"))
+    lists = await p.evaluate("[...document.querySelectorAll('[role=list]')].every(l=>[...l.children].every(c=>c.getAttribute('role')==='listitem'))&&!document.querySelector('[role=cell]')")
+    check("screen reader: lists hold list items only", lists)
+    pale = await p.evaluate("""()=>{const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+      const back=n=>{for(;n;n=n.parentElement){const b=getComputedStyle(n).backgroundColor;if(!/, 0\\)$|transparent/.test(b))return b}return 'rgb(255,255,255)'};
+      return [...document.querySelectorAll('.focus-line b,.results-bars [data-few=true] :is(b,small)')].filter(n=>n.offsetParent).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(back(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.textContent]}).filter(([r])=>r<4.5)}""")
+    check("screen reader: pale words can be read", not pale, str(pale))
+    check("no page errors (screen reader)", not errors, "; ".join(errors))
 
 async def main():
     sample_files()
@@ -2639,7 +2660,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_lucky_links, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
+        for test in (test_accounts, test_lucky_links, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_screen_reader, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
