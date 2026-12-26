@@ -266,14 +266,14 @@ async def test_daily_shares(browser):
     check("shares: days in progress are coloured like finished days", badges == [[True] * 4] * 2, str(badges))
     check("shares: together they give the daily rating", rating.startswith("91.7"), rating)
     # The points in the catalogue are the ones the ratings use, also after an activity is moved.
-    weights = {"+1": ["Productivity", {"1.01", "1.02", "1.03", "1.04", "1.05", "1.06", "2.01", "2.07", "4.02", "4.04"}], "0": ["Neutral", {"2.02", "2.03", "4.01", "4.03"}]}
+    weights = {"+1": ["Productivity", {"1.01", "1.02", "1.03", "1.04", "1.05", "1.06", "2.01", "2.07", "4.02", "4.04"}], "0": ["Neutral", {"2.02", "4.01", "4.03"}]}
     async def catalogue():
         await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(300)
         return await p.evaluate("Object.fromEntries([...document.querySelectorAll('.catalogue-drag-row')].map(r=>[r.querySelector('[data-edit-id]').dataset.editId,[r.querySelector('.catalogue-points').firstChild.textContent,r.querySelector('.catalogue-points small').textContent,r.querySelector('.activity-code').textContent]]))")
     await p.evaluate("document.getElementById('loggingReward').close()")
     shown = await catalogue()
     expected = {i: [n, name] for n, (name, ids) in weights.items() for i in ids} | {i: ["\u22121", "Entertainment"] for i in ("2.04", "2.05", "2.06")} | {"3.01": ["\u22121", "Sleep"]}
-    check("points: the catalogue shows the Excel weight of all 18 activities", {i: v[:2] for i, v in shown.items()} == expected, str(shown))
+    check("points: the catalogue shows the Excel weight of all 17 activities", {i: v[:2] for i, v in shown.items()} == expected, str(shown))
     await p.click("[data-edit-id='2.04']"); await p.select_option("#catalogueGroup", index=0); await p.click("#catalogueForm [type=submit]"); await p.wait_for_timeout(300)
     moved = (await catalogue())["2.04"]
     check("points: a moved activity keeps its weight", moved[:2] == ["\u22121", "Entertainment"] and moved[2] != "2.04", str(moved))
@@ -1853,7 +1853,7 @@ async def test_how_calculated(browser):
     check("how: the example has the rating the app gives that day", example in shown, f"{example} {shown}")
     check("how: opens at the top", await p.evaluate("document.querySelector('#howDialog').scrollTop") == 0)
     points = await p.locator("#howPoints dd").all_inner_texts()
-    check("how: lists every activity by what it adds", "Work" in points[0] and "Gaming" in points[1] and "Sleep" in points[1] and "Meals" in points[2] and sum(len(x.split(", ")) for x in points) == 18, str(points))
+    check("how: lists every activity by what it adds", "Work" in points[0] and "Gaming" in points[1] and "Sleep" in points[1] and "Meals" in points[2] and sum(len(x.split(", ")) for x in points) == 17, str(points))
     ranks, drivers = (ROOT / "ranks.js").read_text(), (ROOT / "drivers.js").read_text()
     check("how: the numbers of days are the ones in the code", "const placement = 14 " in ranks and "14 full days" in text and "const GROUP = 30 " in drivers and "At least 30 days" in text and "1 fully logged day" in text)
     check("how: says that a link is no cause", "not what causes what" in text)
@@ -2221,8 +2221,8 @@ async def test_reliability(browser):
     errors = []; p = await new_page(browser, errors); inside = await open_inside(p); await sign_up(p, "decade@example.com")
     app = (ROOT / "app.html").read_text(encoding="utf-8")
     activities = json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", app).group(1))
-    # The rule of the original spreadsheet, written down here on its own. Everything else is worth 0.
-    plus, minus = ("Mindset", "Learning / research", "Work", "Sport", "Reading", "Creation", "Family", "Music", "Errands", "Preparation"), ("Gaming", "Screen activity", "Socialising", "Sleep")
+    # The rule of the original spreadsheet, written down here on its own. Everything else is worth 0. Nature counts as Sport.
+    plus, minus = ("Mindset", "Learning / research", "Work", "Sport", "Nature", "Reading", "Creation", "Family", "Music", "Errands", "Preparation"), ("Gaming", "Screen activity", "Socialising", "Sleep")
     points = [(a["name"] in plus) - (a["name"] in minus) for a in activities]
     rnd, today = random.Random(7), (datetime.date.today() - datetime.date(1970, 1, 1)).days
     days = {str(today - n): "".join(rnd.choice("ABCDEFGHIJKLMNOPQR") for _ in range(48)) for n in range(1, 3651)}
@@ -2236,6 +2236,7 @@ async def test_reliability(browser):
     wrong = [(d, first["ratings"].get(d), v) for d, v in expected.items() if first["ratings"].get(d) != v]
     check("formula: all 3,650 ratings equal the ones calculated here", first["complete"] == 3650 and not wrong, str(wrong[:3]))
     count = [sum(s.count(chr(65 + i)) for s in days.values()) / 2 for i in range(len(activities))]
+    nature, sport = ([a["name"] for a in activities].index(n) for n in ("Nature", "Sport")); count[sport] += count[nature]; count[nature] = 0
     check("ten years: the hours of every activity add up", first["hours"] == count)
     # Fixed days with a fixed result: a later change of the formula cannot go unnoticed.
     fixed = await inside("['C'.repeat(48),'N'.repeat(48),'K'.repeat(48),'O'.repeat(48),'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(6)+'O'.repeat(10)].map(s=>rateDay([1,1,...activities.map((_,i)=>[...s].filter(c=>c.charCodeAt(0)-65===i).length)]).score)")
