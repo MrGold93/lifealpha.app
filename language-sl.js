@@ -386,7 +386,6 @@ Optional => Neobvezno
 Save picture => Shrani sliko
 90-day score => 90-dnevna ocena
 The colour is earned with the 90-day score: bronze below #, silver from #, gold from #. => Barvo si prislužiš z 90-dnevno oceno: bron pod {1}, srebro od {2}, zlato od {3}.
-Provisional rank => Začasni rang
 # days in a row at best => Najdaljši niz: {1} {1|dan|dneva|dnevi|dni}
 Log one full day to get your 90-day score. => Zabeleži en cel dan, da dobiš 90-dnevno oceno.
 Shows your character with its medals, rank, level, XP and 90-day score. Never what you did. => Pokaže tvoj lik z medaljami, rang, stopnjo, XP in 90-dnevno oceno. Nikoli tega, s čim je bil dan zapolnjen.

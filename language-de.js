@@ -386,7 +386,6 @@ Optional => Optional
 Save picture => Bild speichern
 90-day score => 90-Tage-Wert
 The colour is earned with the 90-day score: bronze below #, silver from #, gold from #. => Die Farbe verdienst du dir mit dem 90-Tage-Wert: Bronze unter {1}, Silber ab {2}, Gold ab {3}.
-Provisional rank => Vorläufiger Rang
 # days in a row at best => Längste Serie: {1} {1|Tag|Tage}
 Log one full day to get your 90-day score. => Erfasse einen ganzen Tag, um deinen 90-Tage-Wert zu bekommen.
 Shows your character with its medals, rank, level, XP and 90-day score. Never what you did. => Zeigt deine Figur mit ihren Medaillen, Rang, Level, XP und 90-Tage-Wert. Nie, was du gemacht hast.

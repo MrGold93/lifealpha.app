@@ -414,6 +414,14 @@ function overallScore(end = selected) {
   <div><b>Daily rating</b><small>${quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90'}</small>
   <div class="pg-ovr-stats">${stat(day, whole(rated?.rating ?? null))}${stat('7 days', whole(mean(span(7), 'rating')))}${stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null))}</div></div></div>`
 }
+// The picture and its window are fetched the first time someone shares.
+let sharing = null
+const loadShare = () => sharing ??= new Promise((done, failed) => {
+  const code = document.createElement('script')
+  code.src = 'share.js'; code.onload = done
+  code.onerror = () => { sharing = null; code.remove(); failed(new Error('No connection')) }
+  document.body.append(code)
+})
 function share() {
   refresh()
   const full = rows.filter(r => r.day <= today), quarterTo = end => full.filter(r => r.day > end - 90 && r.day <= end)
@@ -424,7 +432,7 @@ function share() {
     const { total } = experience(full, today), { level, base, next, xpLeft } = levelFor(total, full.length), { rank, shown = rank, provisional = false } = rankNow()
     Object.assign(data, { character: { look: settings, pins: medals(full, today).pins }, rank: shown, provisional, level, xp: total, xpLeft, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) })
   }
-  window.lifeShare.open(data)
+  loadShare().then(() => window.lifeShare.open(data), () => show('No connection', '<p>No connection. Check your internet and try again.</p>'))
 }
 // How far the graph can be trusted: a day that is not fully logged is missing from it. This says something about the data, not about the person,
 // so it stands beside the graph and not in it. The goal for it is on the Goals page.
