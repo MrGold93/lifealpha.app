@@ -2246,7 +2246,6 @@ Log yesterday => Noter hier
 Half hours from memory are good enough. Start with sleep, then work, then the rest. => Des demi-heures de mémoire suffisent. Commence par le sommeil, puis le travail, puis le reste.
 See what your first day says => Vois ce que dit ta première journée
 Next: @@ #firstSteps => Prochaine étape :
-It appears here as soon as one day is full. => Cela apparaît ici dès qu’une journée est complète.
 Log your first week => Note ta première semaine
 # of # full days. Patterns become clear from about 30 days. => {1} jours complets sur {2}. Les tendances deviennent claires à partir d’environ 30 jours.
 Sleep enough => Dormir assez
@@ -2676,4 +2675,9 @@ Add to home screen => Ajouter à l’écran d’accueil
 Tap the share button of your browser, then Add to Home Screen. => Touche le bouton de partage du navigateur, puis Sur l’écran d’accueil.
 Open the menu of your browser, then choose Install or Add to home screen. => Ouvre le menu du navigateur, puis choisis Installer ou Ajouter à l’écran d’accueil.
 Four full days in a week, and you see how close it came to your goals. => Quatre jours complets dans une semaine, et tu vois à quel point elle s’est approchée de tes objectifs.
+Only a few blocks => Seulement quelques blocs
+From # of 48 half hours. A rating comes with a full day. => D’après {1} demi-heures sur 48. La note vient avec une journée complète.
+A first answer appears after 4 hours, the full one when a day is full. => Une première réponse apparaît après 4 heures, la réponse complète quand la journée est remplie.
+Sleep logged so far: # h. => Sommeil saisi jusqu’ici : {1} h.
+Most of the time went into {}: # h. => L’essentiel du temps est allé à {1} : {2} h.
 `)
