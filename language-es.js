@@ -2647,4 +2647,5 @@ at => a las
 Review your week => Revisa tu semana
 Log your day => Registra tu día
 Print or save as PDF => Imprimir o guardar como PDF
+Morning energy => Energía por la mañana
 `)

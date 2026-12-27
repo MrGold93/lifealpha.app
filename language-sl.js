@@ -2647,4 +2647,5 @@ at => ob
 Review your week => Preglej svoj teden
 Log your day => Zabeleži svoj dan
 Print or save as PDF => Natisni ali shrani kot PDF
+Morning energy => Jutranja energija
 `)

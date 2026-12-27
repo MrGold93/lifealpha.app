@@ -756,6 +756,7 @@ function renderEnergyBefore(end){
   $('energyBeforeNote').textContent=pairs.length<energyNeeded?integers.format(pairs.length)+' of '+energyNeeded+' mornings. After that you see which days are followed by a good morning.':
     found.length?'Morning energy from 1 to 5, from '+integers.format(pairs.length)+' mornings. A link is not proof of a cause.':'Nothing in your '+integers.format(pairs.length)+' mornings stands out clearly yet.';
 }
+let kindsMeasure='Daily rating';   // the one graph that is shown; printed, all of them are
 // Weekdays and weekends without a mark, and every kind of day off, side by side over the last year.
 function renderDayKinds(end){
   const rows=lifeFacts.rows(end).filter(row=>row.day>end-365),kindOf=row=>dayTypes[row.day]??([0,6].includes(date(row.day).getUTCDay())?'weekend':'weekday');
@@ -768,8 +769,15 @@ function renderDayKinds(end){
     if(found.length<2)return [];
     const most=Math.max(...found.map(kind=>kind.mean))||1,part=element('div'),bars=element('div',undefined,'results-bars');
     bars.append(...found.map(kind=>{const row=reportRow(kind.name,kind.mean/most,text(kind.mean),integers.format(kind.count)+' days');row.dataset.kind=kind.key;return row;}));
-    part.append(element('h3',name),bars);return [part];
+    part.dataset.measure=name;part.append(element('h3',name),bars);return [part];
   }));
+  const parts=[...$('kindsGraphs').children],show=name=>{
+    kindsMeasure=name;
+    for(const part of parts)part.classList.toggle('shown',part.dataset.measure===name);
+    for(const button of $('kindsPick').children)button.setAttribute('aria-pressed',String(button.dataset.measure===name));
+  };
+  $('kindsPick').replaceChildren(...parts.map(({dataset:{measure}})=>{const choice=element('button',measure);choice.type='button';choice.dataset.measure=measure;choice.addEventListener('click',()=>show(measure));return choice;}));
+  show(parts.some(part=>part.dataset.measure===kindsMeasure)?kindsMeasure:parts[0]?.dataset.measure);
   $('kindsNote').textContent=kinds.some(kind=>Object.hasOwn(dayTypeNames,kind.key))?'':'Mark holidays, rest, travel and sick days in the time log, and they get their own bars after '+kindDays+' days.';
 }
 function renderResults(end){
