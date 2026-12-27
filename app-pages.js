@@ -765,8 +765,10 @@ function routeView(scroll=true){
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   for(const link of $('phoneBar').children){
-    const here=link.hash==='#'+(isDashboard(current)?'breakdown':current);
-    if(here)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+    const page=isDashboard(current)?'breakdown':current,id=link.hash.slice(1);
+    if(id===page)link.setAttribute('aria-current','page');
+    else if(id===menuParents[page])link.setAttribute('aria-current','true');   // the page is one of those that belong to it
+    else link.removeAttribute('aria-current');
   }
   // The name of the page: in the tab of the browser, and read out by a screen reader when the page changes.
   const hereLink=layoutLinks.get(isDashboard(current)?'breakdown':current),here=hereLink&&window.lifeLanguage.source(hereLink).trim();
