@@ -980,6 +980,10 @@ function renderEntryRating(){
     'Daily rating '+ratingText(r.score)+' · Provisional';
 }
 let ratingPage=0;
+// A phone has room for four columns, so there the daily rating comes first and the change last.
+const ratingsOnPhone=matchMedia('(max-width:740px)');
+function ratingColumns(row){if(ratingsOnPhone.matches)row.cells[0].after(row.cells[3],row.cells[2]);}
+ratingsOnPhone.addEventListener('change',()=>{if(!$('ratingsView').hidden)renderRatings();});
 const ratingsPerPage=25;
 function excelWeightColorValue(name,value){
   return name==='Sleep'?-Math.abs(value-(-1/3)):value;
@@ -1013,6 +1017,7 @@ function renderRatings(){
   head.cells[1].title='Relative change from the previous Sunday’s 7-day average.';
   head.cells[0].setAttribute('aria-sort',byScore?'none':'descending');
   head.cells[3].setAttribute('aria-sort',byScore?'descending':'none');
+  ratingColumns(head);
   const body=table.createTBody();
   const index=ratingPage*ratingsPerPage;
   for(const record of visible.slice(index,index+ratingsPerPage)){
@@ -1048,6 +1053,7 @@ function renderRatings(){
       return cell;
     });
     tr.append(th,change,average,score,...weights);
+    ratingColumns(tr);
     decorateRecordDate(tr,th,record,openRatingWeeks,renderRatings);
   }
   $('ratingPager').textContent=visible.length?(index+1)+'–'+Math.min(index+ratingsPerPage,visible.length)+' of '+integers.format(visible.length)+' displayed days':'No logged days';
