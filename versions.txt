@@ -162,3 +162,4 @@
 151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
 151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
 161 | 2026-12-28 | Both answers are kept | When two devices change the same time, discipline value, energy or review, nothing is lost any more: LifeAlpha keeps both answers and asks which one is right. Needs version 151
+177 | 2026-12-28 | Your country on the arm | Your character wears a patch with the flag of your country on the arm. It starts with the country of your time zone. In Profile you choose another country or no patch
