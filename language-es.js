@@ -2692,4 +2692,6 @@ Energy, results, discipline, review => Energía, resultados, disciplina, revisi�
 What you leave out is never counted as zero. => Lo que dejas en blanco nunca cuenta como cero.
 A week with fewer than 4 full days => Una semana con menos de 4 días completos
 It has no bar in the goals, so it is neither reached nor missed. => No tiene barra en los objetivos, así que no cuenta como cumplida ni como fallida.
+No connection. Your entries are kept on this device and sent when it is back. => Sin conexión. Tus registros se guardan en este dispositivo y se envían cuando vuelva.
+Try again => Reintentar
 `)

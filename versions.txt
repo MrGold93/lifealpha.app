@@ -150,3 +150,4 @@
 161 | 2026-12-28 | Both answers are kept | When two devices change the same time, discipline value, energy or review, nothing is lost any more: LifeAlpha keeps both answers and asks which one is right. Needs version 151
 162 | 2026-12-28 | Stricter checks before a release | Nothing new to see: more checks that nobody else can read a time log or its copies, that the app starts quickly on a slow phone, and that the tests themselves notice mistakes
 163 | 2026-12-28 | What the rating says | How it is calculated shows the whole scale of the daily rating with your average on it, and says what happens with days that are not full. Insights says how many days of the period are fully logged
+164 | 2026-12-28 | Always see whether it is saved | The time log says whether your entries are saved, on phones too. Without a connection a bar says that they are kept on this device, and they are sent as soon as it is back

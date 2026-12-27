@@ -2692,4 +2692,6 @@ Energy, results, discipline, review => Energie, Ergebnisse, Disziplin, Rückblic
 What you leave out is never counted as zero. => Was du auslässt, zählt nie als null.
 A week with fewer than 4 full days => Eine Woche mit weniger als 4 vollen Tagen
 It has no bar in the goals, so it is neither reached nor missed. => Sie hat bei den Zielen keinen Balken und gilt weder als erreicht noch als verfehlt.
+No connection. Your entries are kept on this device and sent when it is back. => Keine Verbindung. Deine Einträge bleiben auf diesem Gerät und werden gesendet, sobald sie wieder da ist.
+Try again => Erneut versuchen
 `)

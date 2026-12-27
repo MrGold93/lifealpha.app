@@ -2692,4 +2692,6 @@ Energy, results, discipline, review => Energija, rezultati, disciplina, pregled
 What you leave out is never counted as zero. => Kar izpustiš, nikoli ne šteje kot nič.
 A week with fewer than 4 full days => Teden z manj kot 4 polnimi dnevi
 It has no bar in the goals, so it is neither reached nor missed. => V ciljih nima stolpca, zato ni ne dosežen ne zgrešen.
+No connection. Your entries are kept on this device and sent when it is back. => Ni povezave. Tvoji vnosi so shranjeni na tej napravi in se pošljejo, ko se povezava vrne.
+Try again => Poskusi znova
 `)
