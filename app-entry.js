@@ -152,7 +152,6 @@ function openDays(){
   for(let day=today-1;day>today-15;day--)if(daySlots(day)==='-'.repeat(48)){const usual=quickLog.usual(day,daySlots);if(usual&&!usual.includes('-'))days.push([day,usual]);}
   return days;
 }
-$('backToday').addEventListener('click',()=>{setEntryDay(localToday());location.hash='#entry';});
 $('backFill').addEventListener('click',()=>{
   const days=openDays();backBefore=days.map(([day])=>day);
   for(const [day,usual] of days)saveDay(day,usual);
@@ -190,9 +189,26 @@ function renderEntry(){
   }
   renderEntrySelection();
 }
+// "Log time" opens today at the first half hour that has passed and is still open, or at this half hour when none is.
+let openLog=false;
+function nextOpenSlot(){
+  const passed=passedSlots(entryDay),open=daySlots(entryDay).slice(0,passed).indexOf('-');
+  return open<0?Math.min(passed,47):open;
+}
+function showNextOpen(){
+  openLog=false;entryCursor=nextOpenSlot();renderEntrySelection();
+  const slot=slotButtons[entryCursor];
+  slot.scrollIntoView({block:'center',behavior:'instant'});slot.focus({preventScroll:true});
+  for(const other of slotButtons)other.classList.toggle('next-open',other===slot);
+}
+for(const link of document.querySelectorAll('.side-log,.phone-log,#backToday'))link.addEventListener('click',event=>{
+  event.preventDefault();setEntryDay(localToday());openLog=true;
+  if(location.hash==='#entry')showNextOpen();else location.hash='#entry';
+});
 function setEntryDay(day){
   if(!Number.isInteger(day)||day<minEntryDay||day>maxEntryDay)return;
   entryDay=day;clearSelection();entryCursor=0;
+  for(const slot of slotButtons)slot.classList.remove('next-open');
   renderEntry();
 }
 function saveDay(day,value){
