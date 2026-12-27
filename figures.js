@@ -34,6 +34,26 @@ const hairstyles = {
 // Without a choice, the hair follows the sex and the skin tone.
 const hairOf = ({ hair, sex, tone }) => hairstyles[hair] ? hair : tones[tone]?.curls ? (sex === 'female' ? 'afro' : 'curls') : sex === 'female' ? 'shoulder' : 'short'
 
+// The patch on the arm shows the flag of a country. pictures/flags.webp holds all flags in this order, 16 in a row, each 96 by 72.
+// They are from flag-icons 7.10.0, under the MIT licence in docs/flag-icons-license.txt.
+const countries = 'ADAEAFAGAIALAMAOARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGTGUGWGYHKHNHRHTHUIDIEILIMINIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUSUYUZVAVCVEVGVIVNVUWFWSXKYEYTZAZMZW'.match(/../g)
+let flags
+function flagPicture() {
+  if (!flags) { flags = new Image(); flags.src = 'pictures/flags.webp' }
+  return flags
+}
+// Resolves as soon as the character can be drawn with its patch, or at once without one. A picture that fails only leaves the patch out.
+const patchReady = look => countries.includes(look.country) ? flagPicture().decode().catch(() => {}) : Promise.resolve()
+// The country of this device's time zone, or null. Countries of the browser's languages come first, because looking through all takes a moment.
+function guessCountry() {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const near = (navigator.languages ?? []).map(language => { try { return new Intl.Locale(language).maximize().region } catch { return null } })
+  return [...near, ...countries].find(code => {
+    if (!countries.includes(code)) return false
+    try { const place = new Intl.Locale('und-' + code); return (place.getTimeZones?.() ?? place.timeZones ?? []).includes(zone) } catch { return false }
+  }) ?? null
+}
+
 let yaw=-.16
 // Shared depth buffer for smooth intersections between the face, clothing and limbs.
 let portrait
@@ -116,7 +136,7 @@ function portraitRenderer(){
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
   }}
 }
-// look: { uniform, sex, tone, hair, scale }, scale only for a picture of its own size. All are read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
+// look: { uniform, sex, tone, hair, country, scale }, country a code of `countries` for the patch on the arm, scale only for a picture of its own size. All are read again at every drawing. pins: the medals on the chest, each { name, tier, icon }.
 // Returns a function that draws the character again after look changes.
 function mountCharacter(canvas,look,pins,arriving){
   const ctx=canvas.getContext('2d')
@@ -135,7 +155,7 @@ function mountCharacter(canvas,look,pins,arriving){
     const body=characters[look.sex],female=look.sex==='female'
     if(portrait===undefined)portrait=portraitRenderer()
     const smooth=portrait?.begin(canvas.width,canvas.height,yaw)
-    const faces=[]
+    const faces=[],solids=[]
     const cos=Math.cos(yaw),sin=Math.sin(yaw)
     function project(x,y,z){
       const depth=z*cos-x*sin
@@ -143,6 +163,7 @@ function mountCharacter(canvas,look,pins,arriving){
       return [360+scale*(x*cos+z*sin),268+scale*y,depth]
     }
     function solid(x,y,z,rx,ry,rz,color,rotation=0,power=1){
+      solids.push([x,y,z,rx,ry,rz,rotation,power])
       const c=Math.cos(rotation),s=Math.sin(rotation)
       const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
       if(smooth)return portrait.solid(x,y,z,rx,ry,rz,rgb,rotation,power)
@@ -316,6 +337,7 @@ function mountCharacter(canvas,look,pins,arriving){
       ctx.fill()
       ctx.stroke()
     }
+    drawPatch(body,project,solids)
     ctx.save()
     // Each chest panel holds up to nine of the same symbols used in Achievements.
     ctx.textAlign='center'
@@ -346,6 +368,80 @@ function mountCharacter(canvas,look,pins,arriving){
     }
     ctx.restore()
   }
+  // The flag lies around the upper arm that stays down: in narrow upright strips, each where the sleeve is.
+  function drawPatch(body,project,solids){
+    const at=countries.indexOf(look.country)
+    if(at<0)return
+    const sheet=flagPicture()
+    if(!sheet.complete||!sheet.naturalWidth)return
+    const cos=Math.cos(yaw),sin=Math.sin(yaw),lean=.3,r=18.5*body.arm,along=31
+    const cx=body.shoulder+along*Math.sin(lean),cy=48+along*Math.cos(lean)
+    const bend=(n,power)=>Math.sign(n)*Math.pow(Math.abs(n),power)
+    const spot=(a,v)=>{
+      const u=r*bend(Math.sin(a),.72)
+      return [cx+u*Math.cos(lean)+v*Math.sin(lean),cy-u*Math.sin(lean)+v*Math.cos(lean),r*bend(Math.cos(a),.72)]
+    }
+    const place=(a,v)=>project(...spot(a,v))
+    // The chest, the forearm or long hair can be in front of it: look from the sleeve towards the viewer. Only the parts that can be in that line count.
+    const near=solids.filter(([x,y,z,rx,ry,rz])=>Math.abs((x-cx)*cos+z*sin)<Math.max(rx,rz)+30&&Math.abs(y-cy)<ry+rx+20)
+    const covered=(a,v)=>{
+      const [x,y,z]=spot(a,v)
+      return near.some(([sx,sy,sz,rx,ry,rz,turn,power])=>{
+        const c=Math.cos(turn),s=Math.sin(turn),dy=y-sy,n=2/power
+        for(let t=3;t<110;t+=3){
+          const dx=x-t*sin-sx,dz=z+t*cos-sz
+          if(Math.abs(dz)<rz&&Math.pow(Math.abs(dx*c+dy*s)/rx,n)+Math.pow(Math.abs(dy*c-dx*s)/ry,n)+Math.pow(Math.abs(dz)/rz,n)<1)return true
+        }
+      })
+    }
+    // How far the sleeve faces the viewer there: 1 straight on, below 0 turned away.
+    const facing=a=>{
+      const u=bend(Math.sin(a),1.28),w=bend(Math.cos(a),1.28)
+      return (w*cos-u*Math.cos(lean)*sin)/Math.hypot(u,w)
+    }
+    // Strips of the same width on the cloth, so that the flag is not stretched where the sleeve bends.
+    const wide=25*body.arm,high=wide*.75/2,edge=1.5,points=[]
+    const lengths=[0],steps=200,from=-.6,to=2.6,angle=i=>from+(to-from)*i/steps
+    for(let i=1;i<=steps;i++)lengths.push(lengths[i-1]+r*Math.hypot(bend(Math.sin(angle(i)),.72)-bend(Math.sin(angle(i-1)),.72),bend(Math.cos(angle(i)),.72)-bend(Math.cos(angle(i-1)),.72)))
+    const middle=lengths[Math.round((.62-from)/(to-from)*steps)]
+    const angleAt=length=>angle(Math.max(0,lengths.findIndex(n=>n>=middle+length)))
+    const count=24
+    for(let i=0;i<=count;i++)points.push(angleAt((i/count-.5)*wide))
+    ctx.save()
+    // What can be seen of it, in small pieces: strip, row, and the two angles and two heights of each.
+    const outer=[angleAt(-wide/2-edge),...points,angleAt(wide/2+edge)],rows=10,row=i=>(2*i/rows-1)*high,seen=[]
+    for(let i=1;i<outer.length;i++)for(let j=0;j<rows;j++){
+      const a=outer[i-1],b=outer[i],top=row(j),foot=row(j+1)
+      if(facing((a+b)/2)>.04&&!covered((a+b)/2,(top+foot)/2))seen.push([i,j,a,b,top,foot])
+    }
+    const outline=pieces=>{
+      ctx.beginPath()
+      for(const [,,a,b,top,foot] of pieces){
+        for(const [n,[x,y]] of [place(a,top),place(b,top),place(b,foot),place(a,foot)].entries())n?ctx.lineTo(x,y):ctx.moveTo(x,y)
+        ctx.closePath()
+      }
+    }
+    // The stitched edge, then the flag, then the light on the sleeve.
+    outline(seen.map(([i,j,a,b,top,foot])=>[i,j,a,b,j?top:top-edge,j<rows-1?foot:foot+edge]))
+    ctx.fillStyle=ctx.strokeStyle='#f3ead2';ctx.lineWidth=.6;ctx.fill();ctx.stroke()
+    const flag=seen.filter(([i])=>i>1&&i<outer.length-1)
+    for(const [i,j,a,b,top,foot] of flag){
+      const [x,y]=place(a,top),[x2,y2]=place(b,top),[x3,y3]=place(a,foot),w=96/count,h=72/rows
+      ctx.save()
+      ctx.transform((x2-x)/w,(y2-y)/w,(x3-x)/h,(y3-y)/h,x,y)
+      // A little wider than the piece, so that no line shows between two of them.
+      const more=i<outer.length-2?1:0,down=j<rows-1?1:0
+      ctx.drawImage(sheet,at%16*96+(i-2)*w,Math.floor(at/16)*72+j*h,w+more,h+down,0,0,w+more,h+down)
+      ctx.restore()
+    }
+    const [left,right]=[place(points[0],0),place(points[count],0)],light=ctx.createLinearGradient(left[0],left[1],right[0],right[1]),long=(right[0]-left[0])**2+(right[1]-left[1])**2
+    for(const a of points){
+      const [x,y]=place(a,0),part=((x-left[0])*(right[0]-left[0])+(y-left[1])*(right[1]-left[1]))/(long||1)
+      light.addColorStop(Math.min(1,Math.max(0,part)),`rgba(8,20,24,${(.06+.5*Math.pow(1-Math.max(0,facing(a)),1.6)).toFixed(3)})`)
+    }
+    outline(flag);ctx.fillStyle=light;ctx.fill()
+    ctx.restore()
+  }
   function salute(){
     cancelAnimationFrame(animation)
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){draw(1);setTimeout(()=>draw(0),1000);return}
@@ -368,8 +464,9 @@ function mountCharacter(canvas,look,pins,arriving){
     draw(0)
   }
   draw(0)
+  if(countries.includes(look.country)&&!flagPicture().complete)patchReady(look).then(()=>draw(0))
   if(arriving&&!matchMedia('(prefers-reduced-motion: reduce)').matches)salute()
-  return ()=>draw(0)
+  return ()=>{draw(0);patchReady(look).then(()=>draw(0))}
 }
 
 // ---------- star graph ----------
@@ -398,5 +495,5 @@ function dial(progress) {
   const rings = Array.from({ length: 24 }, (_, i) => { const [cx, cy] = at(i * Math.PI / 12, 108).split(' '); return `<circle cx="${cx}" cy="${cy}" r="109"/>` }).join('')
   return `<svg class="dial" viewBox="0 0 720 580" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g>${rings}</g><circle cx="${x}" cy="${y}" r="217"/><path class="off" d="${marks.off}"/><path d="${marks.on}"/></svg>`
 }
-return { uniforms, characters, tones, hairstyles, hairOf, mountCharacter, starGraph, dial }
+return { uniforms, characters, tones, hairstyles, hairOf, countries, guessCountry, patchReady, mountCharacter, starGraph, dial }
 })()

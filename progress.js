@@ -33,6 +33,8 @@ const settings = {
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
   hair: Object.hasOwn(hairstyles, saved?.hair) ? saved.hair : null,   // null: follows the sex and the skin tone
+  // The flag on the arm: a country, or null for no patch. Until something is saved, the country of the time zone.
+  country: figures.countries.includes(saved?.country) || saved?.country === null ? saved.country : figures.guessCountry(),
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
@@ -1120,7 +1122,7 @@ function renderCharacter() {
   const thumbnails = () => {
     for (const [setting, id, x, y, size] of [['hair', 'characterHair', 215, 0, 290], ['uniform', 'characterUniform', 170, 215, 380]]) {
       for (const button of el(id).children) {
-        figures.mountCharacter(big, { ...settings, [setting]: button.value }, [], false)
+        figures.mountCharacter(big, { ...settings, country: null, [setting]: button.value }, [], false)
         const scale = big.width / 720, small = button.firstChild
         small.getContext('2d').clearRect(0, 0, small.width, small.height)
         small.getContext('2d').drawImage(big, x * scale, y * scale, size * scale, Math.min(size, 580 - y) * scale, 0, 0, small.width, small.height * Math.min(1, (580 - y) / size))
@@ -1163,6 +1165,13 @@ function renderCharacter() {
     button.title = name
     button.setAttribute('aria-label', name)
   }))
+  // The country of the patch on the arm, named in the language of the page.
+  const names = new Intl.DisplayNames([window.lifeLanguage.code], { type: 'region' }), order = new Intl.Collator(window.lifeLanguage.code)
+  const nations = figures.countries.map(code => new Option(names.of(code), code)).sort((a, b) => order.compare(a.text, b.text))
+  for (const option of nations) option.translate = false
+  el('characterCountry').replaceChildren(new Option('No patch', ''), ...nations)
+  el('characterCountry').value = settings.country ?? ''
+  el('characterCountry').onchange = event => { settings.country = event.target.value || null; save(); redraw() }
   thumbnails()
   // The chosen one is in view, without moving the page.
   for (const id of ['characterHair', 'characterUniform']) {
