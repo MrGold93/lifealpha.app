@@ -1,5 +1,3 @@
-// The free tools. Everything is worked out in the browser: nothing that is typed here is sent. Only a guess that
-// someone wants to compare with their real week is kept, in this browser, until they open the app (guess.js).
 (() => {
 'use strict'
 const el = id => document.getElementById(id)
@@ -56,11 +54,6 @@ const tools = {
     return `<strong>${one(own)} hours for yourself</strong>${split([['Work and the way there', v.work + v.commute], ['Duties at home', v.duties], ['For yourself and others', own]], share + own)}<p>For every hour of work and duties you have ${one(own / (share || 1))} hours of your own.${v.work >= 55 ? ' Weeks of 55 hours or more are linked with more strokes and heart disease.' : ''}</p>`
   }
 }
-el('keepGuess')?.addEventListener('click', () => {
-  const guess = numbers(el('weekForm')); if (!guess) return
-  try { localStorage.setItem('lifealpha-guess', JSON.stringify({ at: Date.now(), ...guess })) } catch { /* storage is off: the app opens without it */ }
-  location.assign('app.html#insights')
-})
 const split = (parts, total) => `<div class="split" aria-hidden="true">${parts.map(([, h], i) => `<i style="width:${100 * h / (total || 1)}%;background:${colours[i]}"></i>`).join('')}</div><div class="keys">${parts.map(([name, h], i) => `<span style="--c:${colours[i]}">${name} <b>${one(h)} h</b></span>`).join('')}</div>`
 for (const [name, work] of Object.entries(tools)) {
   const form = el(name + 'Form'); if (!form) continue
