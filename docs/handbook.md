@@ -75,6 +75,8 @@ It works only for confirmed email addresses. When someone loses their phone and 
 
 LifeAlpha runs on the free plans of GitHub Pages and Firebase. Firestore gives [50,000 reads and 20,000 writes a day and 1 GiB of storage for free](https://firebase.google.com/docs/firestore/pricing), and then costs [0.03 USD per 100,000 reads and 0.09 USD per 100,000 writes](https://cloud.google.com/firestore/pricing) (looked up in December 2026).
 
+The Admin page, Use, shows this estimate for the people who are active now (`costs.js`).
+
 An estimate, assuming that an active person opens the app three times a day, saves ten times (one read and two writes each) and needs 0.6 MB with copies:
 
 | Active people a day | Reads a day | Writes a day | Database a month |

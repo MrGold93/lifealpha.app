@@ -157,3 +157,4 @@
 168 | 2026-12-28 | Advice that is checked twice | Do more and Do less only show a link that points the same way in your latest days and, separately, in the days before them
 169 | 2026-12-28 | The next step first | Insights starts with one line above the card: your best next step and what it is worth. A tap leads to the reason
 170 | 2026-12-28 | From the free assessment to a goal | The area where the free assessment says to start becomes your first goal with one tap, and waits for you in your new account
+171 | 2026-12-28 | What it costs | The Admin page estimates what LifeAlpha costs a month and per active person, and how much of the free limits is used
