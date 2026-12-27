@@ -1810,7 +1810,10 @@ async def test_demo(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(500)
     wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     check("phone: the demo fits the screen", wide <= 1, f"{wide}px too wide")
-    await p.click("#demoBar a"); await p.wait_for_timeout(700)
+    # The home page loads anew here, which takes longer on a busy machine.
+    await p.click("#demoBar a")
+    try: await p.wait_for_selector("#nameRow", state="visible", timeout=10000)
+    except Exception: pass
     check("demo: leads to creating an account", await p.is_visible("#nameRow"))
     check("no page errors (demo)", not errors, "; ".join(errors))
 
