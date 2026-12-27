@@ -2676,4 +2676,6 @@ Add to home screen => Dodaj na začetni zaslon
 Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
 Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
 Four full days in a week, and you see how close it came to your goals. => Štirje polni dnevi v tednu, in vidiš, kako blizu ciljem je bil.
+No connection. Your entries are kept on this device and sent when it is back. => Ni povezave. Tvoji vnosi so shranjeni na tej napravi in se pošljejo, ko se povezava vrne.
+Try again => Poskusi znova
 `)

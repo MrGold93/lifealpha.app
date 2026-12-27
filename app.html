@@ -52,6 +52,7 @@
 <main id="main" tabindex="-1">
 <p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><a class="btn primary entry-link" href="./#signup">Create your free account</a></aside>
+<div class="other-device save-bar" id="saveBar" role="status" hidden><span id="saveText"></span><button type="button" class="btn" id="saveAgain">Try again</button></div>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
 <div id="dashboardView">
@@ -137,6 +138,7 @@
       <div class="heading"><div><h2 id="entryTitle">Daily time log</h2><p id="entryHelp"><span class="mouse-help">Drag across 30-minute slots, then choose an activity for the selected time.</span><span class="touch-help">Tap one or more times, then choose an activity. For a longer time, hold and drag.</span></p></div>
         <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
       </div>
+      <p class="small entry-sync" id="entrySync"></p>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
       <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="dayTemplate" aria-label="Templates"></select></div>
       <details class="quick-log" id="quickLog"><summary>Quick entry for a busy day</summary><p class="small">A few blocks are enough. They fill open times only.</p><div id="quickRows"></div>
@@ -722,9 +724,22 @@ async function start(user) {
   const week = Math.floor(Date.now() / 6048e5);
   if (!be.demo && record.copiedWeek !== week) keepCopy('restore-' + week % 4, { ...record }).then(kept => kept && be.saveLedger(user.uid, { copiedWeek: week })).catch(error => console.warn('No copy made this week', error));
 
-  let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
+  let pendingLayout = null, layoutTimer = null, timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
-  const show = () => { const el = $('sidebarSync'), full = used(account); if (el) el.textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : ''); };
+  // Beside the time log and in the menu: what happens to the entries. When they can't be sent, a bar on every page says so.
+  const show = () => {
+    const full = used(account), waits = pending || saving || pendingLayout, offline = !navigator.onLine && waits;
+    $('sidebarSync').textContent = $('entrySync').textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : '');
+    $('entrySync').dataset.state = failed || offline ? 'failed' : waits ? 'waits' : 'saved';
+    $('saveBar').hidden = be.demo === true || !(failed || offline);
+    if (!$('saveBar').hidden) $('saveText').textContent = offline ? 'No connection. Your entries are kept on this device and sent when it is back.' : failed;
+  };
+  // After each failure in a row the next try waits twice as long, up to five minutes. A request without an answer counts as a failure.
+  let failures = 0;
+  const pause = () => Math.min(3e5, 1e4 * 2 ** Math.min(5, failures++));
+  const answered = (work, late = 25000) => Promise.race([work, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error(), { code: 'unavailable' })), late))]);
+  const again = () => { failures = 0; flush(); pushLayout(); };
+  $('saveAgain').addEventListener('click', again); addEventListener('online', again); addEventListener('offline', () => show());
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
     through: '',   // removes the date of the latest entry that earlier versions stored
@@ -732,17 +747,16 @@ async function start(user) {
     library: window.sharedLibrary?.() ?? { field: '', items: [] }
   });
   // Layout and theme save right away, and again after a failure until they arrive.
-  let pendingLayout = null, layoutTimer = null;
   async function pushLayout() {
     clearTimeout(layoutTimer);
     const layout = pendingLayout;
     if (!layout || deleted) return;
     try {
-      await be.saveLedger(user.uid, { layout });
+      await answered(be.saveLedger(user.uid, { layout }));
       record.layout = layout; lastSaved = new Date();
       if (pendingLayout === layout) pendingLayout = null;
       if (!pending) failed = '';
-    } catch (error) { failed = 'Not saved: ' + (errorText(error) || 'try again'); layoutTimer = setTimeout(pushLayout, 10000); }
+    } catch (error) { failed = 'Not saved: ' + (errorText(error) || 'try again'); layoutTimer = setTimeout(pushLayout, pause()); }
     show();
   }
   async function flush() {
@@ -750,19 +764,19 @@ async function start(user) {
     if (!pending || deleted) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
-      const mine = getter(), saved = await load(), theirs = saved?.state || common;
+      const mine = getter(), saved = await answered(load()), theirs = saved?.state || common;
       if (!saved && !be.demo) throw new Error('this account was deleted');
       // Something was opened and closed, or changed and changed back: there is nothing to send.
       if (theirs === common && window.mergeLedgers.sameContent(mine, common)) { try { if (!pending) localStorage.removeItem(commonKey); } catch {} if (!pendingLayout) failed = ''; return; }
       const state = theirs === common ? mine : merged(common, mine, theirs);
       if (used(state) >= 1) throw new Error('Your account is full. Download a backup in Profile.');
-      await be.saveLedger(user.uid, { state });
+      await answered(be.saveLedger(user.uid, { state }));
       if (theirs !== account) showOther();
       common = mine; account = state;
       try { if (!pending) localStorage.removeItem(commonKey); } catch {}
-      await be.saveProfile(user.uid, { stats: stats() });
-      lastSaved = new Date(); if (!pendingLayout) failed = '';
-    })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); clearTimeout(timer); timer = setTimeout(flush, 10000); }).finally(() => { saving = null; show(); });
+      await answered(be.saveProfile(user.uid, { stats: stats() }));
+      failures = 0; lastSaved = new Date(); if (!pendingLayout) failed = '';
+    })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); clearTimeout(timer); timer = setTimeout(flush, pause()); }).finally(() => { saving = null; show(); });
     return saving;
   }
   addEventListener('beforeunload', event => { if (pending || saving || pendingLayout) { flush(); pushLayout(); event.preventDefault(); event.returnValue = ''; } });

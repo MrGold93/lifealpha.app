@@ -2676,4 +2676,6 @@ Add to home screen => Zum Startbildschirm hinzufügen
 Tap the share button of your browser, then Add to Home Screen. => Tippe im Browser auf Teilen, dann auf Zum Home-Bildschirm.
 Open the menu of your browser, then choose Install or Add to home screen. => Öffne das Menü des Browsers und wähle Installieren oder Zum Startbildschirm hinzufügen.
 Four full days in a week, and you see how close it came to your goals. => Vier volle Tage in einer Woche, und du siehst, wie nah sie deinen Zielen kam.
+No connection. Your entries are kept on this device and sent when it is back. => Keine Verbindung. Deine Einträge bleiben auf diesem Gerät und werden gesendet, sobald sie wieder da ist.
+Try again => Erneut versuchen
 `)
