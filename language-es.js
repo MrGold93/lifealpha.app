@@ -2699,4 +2699,7 @@ Get well first. => Primero recupérate.
 Enjoy your day off. => Disfruta de tu día libre.
 There is nothing to catch up on. Your goals and warnings wait too. => No hay nada que recuperar. Tus objetivos y avisos también esperan.
 A day off => Un día libre
+How much of what mattered got done yesterday? => ¿Cuánto de lo importante hiciste ayer?
+# of 3 days until this compares hours with results => {1} de 3 días para comparar horas y resultados
+What mattered got done => Lo importante, hecho
 `)

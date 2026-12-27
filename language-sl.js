@@ -2699,4 +2699,7 @@ Get well first. => Najprej ozdravi.
 Enjoy your day off. => Uživaj v prostem dnevu.
 There is nothing to catch up on. Your goals and warnings wait too. => Ničesar ti ni treba nadoknaditi. Tudi cilji in opozorila počakajo.
 A day off => Prost dan
+How much of what mattered got done yesterday? => Koliko pomembnega je bilo včeraj narejeno?
+# of 3 days until this compares hours with results => {1} od 3 dni, preden to primerja ure z rezultati
+What mattered got done => Narejeno, kar je štelo
 `)

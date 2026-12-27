@@ -33,12 +33,12 @@ function period(facts, kind, back) {
   return { key: 'm' + facts.iso(from).slice(0, 7), from, to: start(1) - 1, before: [start(-1), from - 1], name: facts.date(from).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }
 }
 const measures = [
-  ['Daily rating', row => row.rating, '%'], ['Productive', row => row.productive, ' h'], ['Sleep', row => row.sleep, ' h'], ['Family', row => row.family, ' h'],
+  ['What mattered got done', (row, facts) => facts.result(row.day) === null ? NaN : 25 * facts.result(row.day), '%'], ['Daily rating', row => row.rating, '%'], ['Productive', row => row.productive, ' h'], ['Sleep', row => row.sleep, ' h'], ['Family', row => row.family, ' h'],
   ['Learning and reading', row => row.learning + row.reading, ' h'], ['Discipline', row => row.discipline, '']
 ]
-function figures(rows, span) {
+function figures(rows, span, facts = { result: () => null }) {
   const within = (from, to) => rows.filter(row => row.day >= from && row.day <= to), now = within(span.from, span.to), before = within(...span.before)
-  const list = measures.map(([name, value, unit]) => { const at = days => mean(days.map(value).filter(Number.isFinite)); return { name, unit, now: at(now), before: at(before) } })
+  const list = measures.map(([name, value, unit]) => { const at = days => mean(days.map(row => value(row, facts)).filter(Number.isFinite)); return { name, unit, now: at(now), before: at(before) } })
   return { days: now.length, list }
 }
 // A barrier that came up in three reviews or more, and in none of the last four weeks reviewed since, is behind you.
@@ -56,7 +56,7 @@ function render(facts, reviews, change) {
   const rows = facts.rows(); el('reviewBlock').hidden = !rows.length; if (!rows.length) return
   // On Sunday the week is up for review, before that the last full one is.
   const usual = kind === 'week' ? (facts.date(facts.today()).getUTCDay() === 0 ? 0 : 1) : 1
-  const at = back ?? usual, span = period(facts, kind, at), answer = reviews[span.key] ?? {}, { days, list } = figures(rows, span)
+  const at = back ?? usual, span = period(facts, kind, at), answer = reviews[span.key] ?? {}, { days, list } = figures(rows, span, facts)
   const again = (nextKind, nextBack) => { kind = nextKind; back = nextBack; render(facts, reviews, change) }
   for (const [id, name] of [['reviewWeek', 'week'], ['reviewMonth', 'month']]) { el(id).setAttribute('aria-pressed', kind === name); el(id).onclick = () => again(name, null) }
   el('reviewPeriod').textContent = span.name

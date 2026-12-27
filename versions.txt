@@ -152,3 +152,4 @@
 163 | 2026-12-28 | What the rating says | How it is calculated shows the whole scale of the daily rating with your average on it, and says what happens with days that are not full. Insights says how many days of the period are fully logged
 164 | 2026-12-28 | Always see whether it is saved | The time log says whether your entries are saved, on phones too. Without a connection a bar says that they are kept on this device, and they are sent as soon as it is back
 165 | 2026-12-28 | Days off without pressure | Rest days, holidays, travel and sick days no longer lower your rank, and on such a day Insights asks for nothing. Streaks can be switched off in Profile. The daily rating stays the same
+166 | 2026-12-28 | What got done, next to the hours | Insights shows how much of what mattered got done right after your key numbers and asks for yesterday with one tap. The weekly and monthly review start with it
