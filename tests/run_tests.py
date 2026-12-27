@@ -3276,13 +3276,31 @@ async def test_home_screen(browser):
     check("home screen: the button asks the browser, and the card goes", await p.evaluate("window.asked") == 1 and not await p.is_visible("#homeScreenCard"))
     check("no page errors (home screen)", not errors, "; ".join(errors))
 
+
+async def test_log_open_slot(browser):
+    """Log time goes to the first open half hour of today, on a phone and on a computer."""
+    errors = []
+    for width, button in ((390, "#phoneBar .phone-log"), (1200, ".side-log")):
+        p = await new_page(browser, errors, viewport={"width": width, "height": 844}); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2000)
+        await p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        await p.click(button); await p.wait_for_timeout(500)
+        got = await p.evaluate("""()=>{const all=[...document.querySelectorAll('#entrySlots .slot')],at=all.findIndex(s=>s.classList.contains('next-open')),now=new Date(),passed=now.getHours()*2+Math.floor(now.getMinutes()/30),
+          open=all.slice(0,passed).findIndex(s=>s.dataset.filled==='false'),r=all[at]?.getBoundingClientRect();
+          return {at,want:open<0?Math.min(passed,47):open,seen:!!r&&r.top>=0&&r.bottom<=innerHeight-60,focus:document.activeElement===all[at],marks:all.filter(s=>s.classList.contains('next-open')).length}}""")
+        check(f"log: opens at the next open half hour ({width})", got["at"] == got["want"] and got["seen"] and got["focus"] and got["marks"] == 1, str(got))
+        await p.evaluate("()=>scrollTo(0,0)"); await p.click(button); await p.wait_for_timeout(300)
+        check(f"log: works again on the page itself ({width})", await p.evaluate("()=>{const r=document.querySelector('.next-open').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}"))
+        await p.click("#entryPrev"); check(f"log: another day has no mark ({width})", await p.locator(".next-open").count() == 0)
+        await p.context.close()
+    check("no page errors (log)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_zoomed_graphs, test_home_screen, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_zoomed_graphs, test_home_screen, test_log_open_slot, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
