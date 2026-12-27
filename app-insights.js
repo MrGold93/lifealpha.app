@@ -873,6 +873,16 @@ function renderDayBefore(end){
   $('dayBeforeNote').textContent=shown?'Averages of the next day, from '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
     'Nothing in your '+integers.format(pairs.length)+' pairs of days stands out clearly yet.';
 }
+// One line above the card: the best step this page knows, taken from the part it leads to.
+function renderNextStep(){
+  const sources=[['dayBefore','#dayBeforeBest:not([hidden]) .before-row'],['drivers','#driversMore .timing-label'],['drivers','#driversLess .timing-label'],['execFocus','.focus-line']];
+  const found=sources.map(([id,selector])=>({part:$(id),row:$(id).hidden?null:$(id).querySelector(selector)})).find(({row})=>row);
+  $('nextStep').hidden=!found||!!insightRange;   // a past quarter has no next step
+  if(!found)return;
+  const [name,worth]=found.row.children,less=found.row.closest('#driversLess');
+  $('nextStepName').textContent=(less?'Less: ':'')+name.textContent;$('nextStepWorth').textContent=worth.textContent;
+  $('nextStep').onclick=()=>{found.part.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});found.part.tabIndex=-1;found.part.focus({preventScroll:true});};
+}
 // ---------- how it is calculated ----------
 // The lists of activities come from the catalogue, and the example is rated by the same function as every day.
 function showCalculation(){
@@ -932,6 +942,7 @@ function renderInsights(){
   advised=new Set();
   renderDayBefore(asOf);
   renderDrivers(performanceSpan.end);
+  renderNextStep();
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});

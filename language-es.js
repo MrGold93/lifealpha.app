@@ -2676,4 +2676,6 @@ Add to home screen => Añadir a la pantalla de inicio
 Tap the share button of your browser, then Add to Home Screen. => Toca el botón de compartir del navegador y luego Añadir a pantalla de inicio.
 Open the menu of your browser, then choose Install or Add to home screen. => Abre el menú del navegador y elige Instalar o Añadir a pantalla de inicio.
 Four full days in a week, and you see how close it came to your goals. => Cuatro días completos en una semana y verás lo cerca que quedó de tus objetivos.
+Next step => Siguiente paso
+Less: {} => Menos: {1}
 `)
