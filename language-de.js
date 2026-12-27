@@ -2675,6 +2675,11 @@ Add to home screen => Zum Startbildschirm hinzufügen
 Tap the share button of your browser, then Add to Home Screen. => Tippe im Browser auf Teilen, dann auf Zum Home-Bildschirm.
 Open the menu of your browser, then choose Install or Add to home screen. => Öffne das Menü des Browsers und wähle Installieren oder Zum Startbildschirm hinzufügen.
 Four full days in a week, and you see how close it came to your goals. => Vier volle Tage in einer Woche, und du siehst, wie nah sie deinen Zielen kam.
+Two devices changed the same thing. => Zwei Geräte haben dasselbe geändert.
+Compare => Vergleichen
+Which one is right? => Was stimmt?
+Both answers were kept. The marked one counts now. => Beide Antworten wurden behalten. Im Moment zählt die markierte.
+Keep all marked => Alle markierten behalten
 # of # days fully logged => {1} von {2} Tagen vollständig erfasst
 The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => Die Bewertung ist ein Index: Bei 100% beginnt ein Tag, es ist kein erreichtes Ziel. Der niedrigste Wert ist 0%, der höchste 200%.
 Your average of 90 days: #% => Dein Durchschnitt aus 90 Tagen: {1}%
@@ -2741,9 +2746,4 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Nach 7 Tagen in zwei dieser Gruppen steht hier der Vergleich.
 No clear difference between shorter and longer days so far. => Bisher kein klarer Unterschied zwischen kürzeren und längeren Tagen.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Bisher wird an längeren Tagen nicht mehr Wichtiges fertig. Beginne mit dem, was am meisten zählt.
-Two devices changed the same thing. => Zwei Geräte haben dasselbe geändert.
-Compare => Vergleichen
-Which one is right? => Was stimmt?
-Both answers were kept. The marked one counts now. => Beide Antworten wurden behalten. Im Moment zählt die markierte.
-Keep all marked => Alle markierten behalten
 `)

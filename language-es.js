@@ -2675,6 +2675,11 @@ Add to home screen => Añadir a la pantalla de inicio
 Tap the share button of your browser, then Add to Home Screen. => Toca el botón de compartir del navegador y luego Añadir a pantalla de inicio.
 Open the menu of your browser, then choose Install or Add to home screen. => Abre el menú del navegador y elige Instalar o Añadir a pantalla de inicio.
 Four full days in a week, and you see how close it came to your goals. => Cuatro días completos en una semana y verás lo cerca que quedó de tus objetivos.
+Two devices changed the same thing. => Dos dispositivos cambiaron lo mismo.
+Compare => Comparar
+Which one is right? => ¿Cuál es correcta?
+Both answers were kept. The marked one counts now. => Se guardaron las dos respuestas. Ahora cuenta la marcada.
+Keep all marked => Conservar todas las marcadas
 # of # days fully logged => {1} de {2} días registrados por completo
 The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => La valoración es un índice: 100% es donde empieza un día, no un objetivo cumplido. El mínimo es 0% y el máximo 200%.
 Your average of 90 days: #% => Tu media de 90 días: {1}%
@@ -2741,9 +2746,4 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Tras 7 días en dos de estos grupos, aquí se comparan.
 No clear difference between shorter and longer days so far. => Por ahora no hay una diferencia clara entre días más cortos y más largos.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Por ahora, en los días más largos no se termina más de lo importante. Empieza por lo que más importa.
-Two devices changed the same thing. => Dos dispositivos cambiaron lo mismo.
-Compare => Comparar
-Which one is right? => ¿Cuál es correcta?
-Both answers were kept. The marked one counts now. => Se guardaron las dos respuestas. Ahora cuenta la marcada.
-Keep all marked => Conservar todas las marcadas
 `)
