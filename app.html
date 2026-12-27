@@ -659,7 +659,11 @@ async function showVersions() {
   });
   $('closeVersions').addEventListener('click', () => $('versionsDialog').close());
 }
-showVersions().catch(() => {});
+// The list grows with every update, so it is fetched when the footer or Profile, which show the number, come into view.
+const versionPlaces = new IntersectionObserver(places => {
+  if (places.some(place => place.isIntersecting)) { versionPlaces.disconnect(); showVersions().catch(() => {}); }
+}, { rootMargin: '200px' });
+versionPlaces.observe($('openVersions').closest('footer')); versionPlaces.observe($('profileVersion').parentElement);
 
 function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt) || 0; } catch { return 0; } }
 // Importing time data keeps the customizations of this account that the file does not have itself.
