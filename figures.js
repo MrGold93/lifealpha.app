@@ -412,7 +412,7 @@ function mountCharacter(canvas,look,pins,arriving){
     const [across,down]=flagSize(look.country),unit=20/96*body.arm,wide=across*unit,high=down*unit/2,edge=.8,points=[]
     const lengths=[0],steps=200,from=-.6,to=2.6,angle=i=>from+(to-from)*i/steps
     for(let i=1;i<=steps;i++)lengths.push(lengths[i-1]+r*Math.hypot(bend(Math.sin(angle(i)),.72)-bend(Math.sin(angle(i-1)),.72),bend(Math.cos(angle(i)),.72)-bend(Math.cos(angle(i-1)),.72)))
-    const middle=lengths[Math.round((.3-from)/(to-from)*steps)]
+    const middle=lengths[Math.round((.8-from)/(to-from)*steps)]
     const angleAt=length=>angle(Math.max(0,lengths.findIndex(n=>n>=middle+length)))
     const count=24
     for(let i=0;i<=count;i++)points.push(angleAt((i/count-.5)*wide))
