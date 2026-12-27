@@ -433,27 +433,25 @@ function reportTile(root,{label,now,prior,all,target,lower,fmt,hint}){
 function renderExecutiveReport(span){
   if(!$('execReport'))return;
   const cur=reportDays(span.a,span.end),prev=reportDays(span.priorA,span.priorEnd);
-  const baseRows=reportDays(span.a-90,span.a-1),base=baseRows.length>=14?baseRows:prev;
   const H=(rows,codes)=>reportHours(rows,codes),history=reportDays(first,span.end);
   const FOCUS=productiveCodes(),DEEP=['1.03','1.06'],ACTIVE=['1.04'],SCREEN=['2.04','2.05'];
   const m={
-    focus:[H(cur,FOCUS),H(prev,FOCUS),H(base,FOCUS)],
-    deep:[H(cur,DEEP),H(prev,DEEP),H(base,DEEP)],
-    sleep:[H(cur,['3.01']),H(prev,['3.01']),H(base,['3.01'])],
-    active:[H(cur,ACTIVE),H(prev,ACTIVE),H(base,ACTIVE)],
-    screen:[H(cur,SCREEN),H(prev,SCREEN),H(base,SCREEN)],
-    gaming:[H(cur,['2.04']),H(prev,['2.04']),H(base,['2.04'])],
-    late:[reportLateShare(cur),reportLateShare(prev),reportLateShare(base)],
-    short:[reportShortSleep(cur),reportShortSleep(prev),reportShortSleep(base)]
+    focus:[H(cur,FOCUS),H(prev,FOCUS)],
+    deep:[H(cur,DEEP),H(prev,DEEP)],
+    sleep:[H(cur,['3.01']),H(prev,['3.01'])],
+    active:[H(cur,ACTIVE),H(prev,ACTIVE)],
+    screen:[H(cur,SCREEN),H(prev,SCREEN)],
+    gaming:[H(cur,['2.04']),H(prev,['2.04'])],
+    late:[reportLateShare(cur),reportLateShare(prev)],
+    short:[reportShortSleep(cur),reportShortSleep(prev)]
   };
   const all={focus:H(history,FOCUS),deep:H(history,DEEP),sleep:H(history,['3.01']),active:H(history,ACTIVE),screen:H(history,SCREEN),gaming:H(history,['2.04']),late:reportLateShare(history),short:reportShortSleep(history)};
-  const b=k=>m[k][2]??m[k][0]??0;
   // Every goal comes from the Goals page. Here it is an average day, like the numbers it is compared with.
   const T=Object.fromEntries(Object.entries({focus:'productive',deep:'workCreation',sleep:'sleep',active:'sport',screen:'screen',gaming:'gaming',late:'late',short:'short'})
     .map(([key,name])=>{const goal=progress.goalFor(name);return [key,goal===null?null:goal/7];}));
   if(!cur.length){
     $('execHeadline').textContent='Log a few complete days to see your report.';
-    for(const id of ['execKpis','execKris','execOkrs','execMatrix'])$(id).replaceChildren();
+    for(const id of ['execKpis','execKris','execMatrix'])$(id).replaceChildren();
     $('execFocus').hidden=true;$('execWeek').replaceChildren();$('execWeek').removeAttribute('aria-label');
     $('execScope').textContent='';return;
   }
@@ -476,39 +474,6 @@ function renderExecutiveReport(span){
   t(kris,'Gaming','gaming',hFmt,true);
   t(kris,'Screens after 23:00','late',reportWeekDays,true);
   t(kris,'Nights under '+progress.sleepGoal().toLocaleString('en-GB',{maximumFractionDigits:1})+' h','short',reportWeekDays,true);
-  // OKRs
-  const okrRoot=$('execOkrs');okrRoot.replaceChildren();
-  const kr=(label,k,fmt,lower)=>{
-    const now=m[k][0],start=b(k),target=T[k];
-    if(target===null)return null;
-    let p=now===null?0:lower?(start-now)/Math.max(1e-6,start-target):(now-start)/Math.max(1e-6,target-start);
-    if((lower&&now<=target)||(!lower&&now>=target)||fmt(now)===fmt(target))p=1;   // as shown: 2.2 of 2.2 is done
-    p=Math.max(0,Math.min(1,p));
-    return {label,now:fmt(now),start:fmt(start),target:fmt(target),words:label+': '+fmt(now)+' now, from '+fmt(start)+' at the start to '+fmt(target)+' as the goal',p};
-  };
-  const okrs=[
-    {o:'Reclaim time from screens',krs:[kr('Screens + gaming','screen',hFmt,true),kr('Gaming','gaming',hFmt,true),kr('Screens after 23:00','late',reportWeekDays,true)]},
-    {o:'Grow focused output',krs:[kr('Productivity','focus',hFmt,false),kr('Work / Creation','deep',hFmt,false)]},
-    {o:'Recover and move',krs:[kr('Sleep','sleep',hFmt,false),kr('Sport','active',hFmt,false)]}
-  ];
-  for(const okr of okrs){
-    okr.krs=okr.krs.filter(Boolean);
-    if(!okr.krs.length)continue;
-    const box=element('div',undefined,'exec-okr');
-    const avg=okr.krs.reduce((s,k)=>s+k.p,0)/okr.krs.length;
-    const head=element('div',undefined,'exec-okr-head');head.append(reportRing(avg),element('strong',okr.o),element('span',Math.round(avg*100)+'%','exec-okr-score'));
-    box.append(head);
-    for(const k of okr.krs){
-      const row=element('div',undefined,'exec-kr');
-      const bar=element('span',undefined,'exec-bar');const fill=element('span');fill.style.width=Math.round(k.p*100)+'%';bar.append(fill);
-      const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span','start '+k.start),element('span','goal '+k.target));
-      const top=element('span',undefined,'exec-kr-top');top.append(element('span',k.label,'exec-kr-label'),element('span','now '+k.now,'exec-kr-label'));
-      bar.setAttribute('role','img');bar.setAttribute('aria-label',k.words);row.title=k.words;
-      row.append(top,bar,ends);
-      box.append(row);
-    }
-    okrRoot.append(box);
-  }
   const focusTopic=renderFocus(m,T,span);
   // development matrix
   const cells={keep:[],watch:[],building:[],act:[]};

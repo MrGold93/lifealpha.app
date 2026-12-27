@@ -137,3 +137,4 @@
 139 | 2026-12-26 | Experimenter medal | For every three experiments seen through to the end with enough logged days, whether or not they worked
 140 | 2026-12-26 | Your character is a trading card | The character, rank, 90-day score and level stand in one frame, in the look of the picture you can share: on the Dashboard, in Insights and in the example on the home page. The card is bronze, silver or gold, earned with the 90-day score.
 149 | 2026-12-27 | Advice that gets more done | Insights never says to work less any more. Every habit and every step is named once, gaming before noon and gaming are one piece of advice, and an area short of its goal says how many minutes a day are missing. In all five languages.
+150 | 2026-12-27 | Insights without the OKRs | The OKR section repeated the numbers and goals of the KPI and KRI tiles, so it is gone. Your average of the 90 days before and the percentage of the way to each goal go away with it.
