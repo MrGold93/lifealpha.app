@@ -356,3 +356,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   .print-review textarea{overflow:hidden;border:0!important;padding:0!important;resize:none;background:none!important;color:var(--ink)}.print-review :is(fieldset.empty,label:has(textarea.empty),.review-tap:not(:has(:checked))){display:none!important}
   .print-review .review-words{grid-template-columns:1fr}body:not(.print-review) #insightsView #reviewPrint{display:none}
 }
+.goal-weeks{display:grid;grid-template-columns:150px minmax(0,1fr) 96px;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.goal-weeks:first-child{border-top:0}.goal-weeks :is(b,small){display:block}.goal-weeks small{color:var(--muted);font-size:12px}.goal-weeks>span{font-size:13px;font-weight:650;text-align:right}
+.goal-week-bars{position:relative;display:flex;align-items:flex-end;gap:3px;height:44px}.goal-week-bars::after{content:"";position:absolute;left:0;right:0;bottom:var(--goal);border-top:2px dashed var(--ink);opacity:.55}.goal-week-bars i{flex:1 1 0;min-width:1px;border-radius:3px 3px 0 0;background:#c98b3b}.goal-week-bars i[data-met=true]{background:#3f9a78}#goalWeeks:not(:empty)+#goalResults:not(:empty){margin-top:16px}
+@media(max-width:700px){.goal-weeks{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.goal-week-bars{grid-column:1/-1;grid-row:2;gap:2px}}

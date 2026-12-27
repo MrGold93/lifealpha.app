@@ -829,7 +829,6 @@ Days with all 48 slots filled. Not in the graph, shown beside it => Días con la
 Stay below => Quedarse por debajo
 Use half-hour steps, whole points and 1 to 7 days. => Usa pasos de media hora, puntos enteros y de 1 a 7 días.
 Saved. Every page uses these goals. => Guardado. Todas las páginas usan estos objetivos.
-Add a goal to see how your actual time compares. => Añade un objetivo para ver cómo se compara con tu tiempo real.
 Remove this goal? => ¿Quitar este objetivo?
 Goal removed. => Objetivo eliminado.
 Goal removed for this session. Browser storage is unavailable. => Objetivo eliminado en esta sesión. El almacenamiento del navegador no está disponible.
@@ -2647,4 +2646,5 @@ at => a las
 Review your week => Revisa tu semana
 Log your day => Registra tu día
 Print or save as PDF => Imprimir o guardar como PDF
+Four full days in a week, and you see how close it came to your goals. => Cuatro días completos en una semana y verás lo cerca que quedó de tus objetivos.
 `)
