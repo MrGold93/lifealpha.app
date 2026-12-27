@@ -2676,4 +2676,15 @@ Add to home screen => Ajouter à l’écran d’accueil
 Tap the share button of your browser, then Add to Home Screen. => Touche le bouton de partage du navigateur, puis Sur l’écran d’accueil.
 Open the menu of your browser, then choose Install or Add to home screen. => Ouvre le menu du navigateur, puis choisis Installer ou Ajouter à l’écran d’accueil.
 Four full days in a week, and you see how close it came to your goals. => Quatre jours complets dans une semaine, et tu vois à quel point elle s’est approchée de tes objectifs.
+Make it my first goal: Sleep enough => En faire mon premier objectif : dormir assez
+Make it my first goal: Move every day => En faire mon premier objectif : bouger chaque jour
+Make it my first goal: Time with family => En faire mon premier objectif : du temps en famille
+Make it my first goal: Learn something => En faire mon premier objectif : apprendre quelque chose
+Make it my first goal: Fewer screens => En faire mon premier objectif : moins d’écrans
+Your first goal is ready: Sleep enough => Ton premier objectif est prêt : dormir assez
+Your first goal is ready: Move every day => Ton premier objectif est prêt : bouger chaque jour
+Your first goal is ready: Time with family => Ton premier objectif est prêt : du temps en famille
+Your first goal is ready: Learn something => Ton premier objectif est prêt : apprendre quelque chose
+Your first goal is ready: Fewer screens => Ton premier objectif est prêt : moins d’écrans
+From your assessment. Each one becomes a goal. You can change the numbers in Goals. => D’après ton évaluation. Chaque choix devient un objectif. Tu peux changer les chiffres dans Objectifs.
 `)

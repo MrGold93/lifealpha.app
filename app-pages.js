@@ -71,9 +71,21 @@ function firstRows(){
     return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
   });
 }
+// Someone who came from the free assessment starts with the goal chosen there. An account with goals or days is left alone.
+let startedWith=false;
+function startFromAssessment(){
+  try{
+    const goal=window.lifeFirstWeek.goalFor(sessionStorage.getItem('lifealpha-first-goal'));
+    if(new URLSearchParams(location.search).has('demo'))return;
+    sessionStorage.removeItem('lifealpha-first-goal');
+    if(!goal||goals.length||complete.length||firstWeekDone)return;
+    goals.push(goal);startedWith=true;persistLedger();renderGoals();
+  }catch{/* Without storage the first week asks. */}
+}
+startFromAssessment();
 function renderFirstWeek(){
   const yesterday=localToday()-1;
-  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),
+  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),chosen:startedWith,
     toggleGoal(goal){
       const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
       if(at>=0)goals.splice(at,1);else goals.push(goal);

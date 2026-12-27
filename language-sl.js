@@ -2676,4 +2676,15 @@ Add to home screen => Dodaj na začetni zaslon
 Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
 Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
 Four full days in a week, and you see how close it came to your goals. => Štirje polni dnevi v tednu, in vidiš, kako blizu ciljem je bil.
+Make it my first goal: Sleep enough => To naj bo moj prvi cilj: dovolj spati
+Make it my first goal: Move every day => To naj bo moj prvi cilj: vsak dan se gibati
+Make it my first goal: Time with family => To naj bo moj prvi cilj: čas z družino
+Make it my first goal: Learn something => To naj bo moj prvi cilj: naučiti se nekaj novega
+Make it my first goal: Fewer screens => To naj bo moj prvi cilj: manj zaslonov
+Your first goal is ready: Sleep enough => Tvoj prvi cilj je pripravljen: dovolj spati
+Your first goal is ready: Move every day => Tvoj prvi cilj je pripravljen: vsak dan se gibati
+Your first goal is ready: Time with family => Tvoj prvi cilj je pripravljen: čas z družino
+Your first goal is ready: Learn something => Tvoj prvi cilj je pripravljen: naučiti se nekaj novega
+Your first goal is ready: Fewer screens => Tvoj prvi cilj je pripravljen: manj zaslonov
+From your assessment. Each one becomes a goal. You can change the numbers in Goals. => Iz tvoje ocene časa. Vsak postane cilj. Številke lahko spremeniš v Ciljih.
 `)
