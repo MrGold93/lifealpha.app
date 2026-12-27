@@ -78,13 +78,3 @@ function sameContent(a, b) {
 }
 return { merge, sameContent }
 })()
-
-// An account can hold its logged days in one piece, inside the state, or in one text per year, so that a change today does not
-// rewrite ten years. Both are read here; the app still writes one piece, until every open page can read the other form.
-// A state with days of its own is complete and wins: a page of an earlier version wrote it.
-window.wholeRecord = record => {
-  if (!record?.years) return record
-  const { years, ...rest } = record, state = JSON.parse(record.state || '{}')
-  if (!state.slots) state.slots = Object.assign({}, ...Object.keys(years).sort().map(year => JSON.parse(years[year])))
-  return { ...rest, state: JSON.stringify(state) }
-}

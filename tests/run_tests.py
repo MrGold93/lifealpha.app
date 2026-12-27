@@ -1889,7 +1889,7 @@ async def test_how_calculated(browser):
 
 async def test_two_devices(browser):
     """Two open copies of one account keep each other's changes, also when one of them was closed or offline."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "two@example.com")
+    errors = []; p = await by_year(browser, errors); await sign_up(p, "two@example.com")
     # The second device: the same account and the same server, but its own browser storage for everything the app itself keeps.
     q = await p.context.new_page(); q.on("pageerror", lambda e: errors.append(str(e)[:200])); q.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await q.add_init_script("""(()=>{const own={},L=Storage.prototype,[get,set,del]=[L.getItem,L.setItem,L.removeItem],mine=k=>k.startsWith('time-ledger')&&'device2:'+k;
@@ -1900,7 +1900,7 @@ async def test_two_devices(browser):
     async def log(page, slot, name):
         await page.bring_to_front(); await page.click(f".slot[data-slot='{slot}']"); await page.fill("#activitySearch", name); await page.click("#activityOptions button"); await page.wait_for_timeout(200)
     async def account():
-        return await p.evaluate("(JSON.parse(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid].state))")
+        return await p.evaluate(HELD)
     async def slots():
         return next(iter((await account())["slots"].values()), "")
     await log(p, 4, "Work"); await p.wait_for_timeout(3000); await log(q, 8, "Sport"); await q.wait_for_timeout(3000)
@@ -3089,29 +3089,46 @@ async def test_experimenter(browser):
     check("no page errors (experimenter)", not errors, "; ".join(errors))
 
 
+async def by_year(browser, errors, **device):
+    """A page whose stand-in keeps the days by year, as the real accounts do. The others keep one piece, which is easier to read in a test."""
+    p = await new_page(browser, errors, **device); await p.context.add_init_script("window.__byYear=true"); return p
+
+# What the account holds, joined from its years.
+HELD = "(async()=>{const {joined}=await import('/by-year.js');return JSON.parse(joined(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid]).state)})()"
+
 async def test_smaller_saves(browser):
-    """Nothing is sent when nothing changed, and days kept year by year are read, merged, copied and backed up like the others."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "saves@example.com")
+    """Nothing is sent when nothing changed, a change sends its own year only, and whatever an earlier version saved stays complete."""
+    errors = []; p = await by_year(browser, errors); await sign_up(p, "saves@example.com")
     await fill_days(p, "i=>i>0?'N'.repeat(16)+'C'.repeat(i%9+1)+'H'.repeat(31-i%9):null"); await p.wait_for_timeout(3200)
-    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=0;b.saveLedger=function(u,d){if('state' in d)sent++;return save.call(this,u,d)}})()")
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=[];b.saveLedger=function(u,d){if('state' in d)sent.push(d);return save.call(this,u,d)}})()")
     async def pick(name): await p.click(".slot[data-slot='4']"); await p.fill("#activitySearch", name); await p.click("#activityOptions button"); await p.wait_for_timeout(150)
-    await go_to(p, "#entry"); start = await p.evaluate("sent")
-    await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
-    check("saves: changed and changed back sends nothing", await p.evaluate("sent") == start and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
-    await pick("Work"); await p.wait_for_timeout(3000); check("saves: a change is sent once", await p.evaluate("sent") == start + 1, str(await p.evaluate("sent")))
-    key = "'ledger/'+ledgerCloud.uid"
-    # The same account, kept year by year, in a browser that has no copy of its own.
-    before = await p.evaluate("""()=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db[%s],s=JSON.parse(r.state),days=s.slots,years={};delete s.slots;
-      for(const [day,slots] of Object.entries(days)){const y=new Date(day*864e5).getUTCFullYear();(years[y]??={})[day]=slots}
-      r.years=Object.fromEntries(Object.entries(years).map(([y,d])=>[y,JSON.stringify(d)]));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db));localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid);return days}""" % key)
-    await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
-    check("saves: days kept year by year are all there", await profile_days(p) == str(sum(1 for s in before.values() if "-" not in s)) and len(before) > 400, await profile_days(p))
-    await go_to(p, "#entry"); await pick("Sport"); await p.wait_for_timeout(3200)
-    after = await p.evaluate("JSON.parse(JSON.parse(localStorage.getItem('fake:db'))[%s].state).slots" % key)
-    changed = [day for day in before if after.get(day) != before[day]]
-    check("saves: the next save has every day, and one change", set(before) <= set(after) and len(changed) <= 1 and len([d for d in after if after[d] != before.get(d)]) == 1, str(changed))
-    await p.reload(); await p.wait_for_timeout(1800); again = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots")
-    check("saves: a complete state wins over older years", again == after)
+    count = lambda: p.evaluate("sent.length"); raw = "JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid]"
+    await go_to(p, "#entry"); await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
+    check("saves: changed and changed back sends nothing", await count() == 0 and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
+    await pick("Work"); await p.wait_for_timeout(3000); last = await p.evaluate("sent.at(-1)"); kept = await p.evaluate(raw)
+    check("saves: a change is sent once, with its own year only", await count() == 1 and len(last["years"]) == 1 and json.loads(last["state"])["slots"] is None, str(list(last.get("years", {}))))
+    check("saves: the account keeps every year", len(kept["years"]) >= 2 and '"slots":null' in kept["state"], str(list(kept["years"])))
+    before = (await p.evaluate(HELD))["slots"]
+    async def reopen(): await p.evaluate("localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid)"); await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    full = lambda days: str(sum(1 for s in days.values() if "-" not in s))
+    await reopen(); check("saves: a browser without a copy opens every day", await profile_days(p) == full(before) and len(before) > 400, await profile_days(p))
+    # A colour, a goal or another setting has no days at all, and must not touch the years.
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=[];b.saveLedger=function(u,d){if('state' in d)sent.push(d);return save.call(this,u,d)}})()")
+    await go_to(p, "#goals"); await p.fill("#starRows input >> nth=0", "33"); await p.click("#starForm [type=submit]"); await p.wait_for_timeout(3200)
+    check("saves: a setting sends no days", await count() == 1 and "years" not in await p.evaluate("sent[0]") and (await p.evaluate(HELD))["slots"] == before, str(await count()))
+    # A page of an earlier version that is still open saves one piece with every day, or only with the days it knew.
+    old = "(keep=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db['ledger/'+ledgerCloud.uid],s=JSON.parse(r.state),days=%s;s.slots=Object.fromEntries(Object.entries(days).slice(-keep));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db))})" % json.dumps(before)
+    for name, keep in (("every day", 9999), ("a few days", 3), ("no days", 0)):
+        await p.evaluate(old + f"({keep or -1})" if keep else old.replace("slice(-keep)", "slice(0,0)") + "(0)"); await reopen()
+        check(f"saves: complete after an earlier version saved {name}", await profile_days(p) == full(before), await profile_days(p))
+    # The last day of a year is cleared: it stays cleared.
+    gone = await p.evaluate("""async()=>{const {savedByYear,joined,split}=await import('/by-year.js');let r={state:'{"a":1,"slots":{"10":"x","20000":"y"},"b":2}'};const calls=[];
+      const be=savedByYear({loadLedger:async()=>r,saveLedger:async(u,d)=>{calls.push(d);r={...r,...d,years:d.years?{...r.years,...d.years}:r.years}}});
+      const first=(await be.loadLedger('u')).state;await be.saveLedger('u',{state:first});const same=(await be.loadLedger('u')).state===first;
+      await be.saveLedger('u',{state:'{"a":1,"slots":{"20000":"y"},"b":2}'});return {same,left:JSON.parse((await be.loadLedger('u')).state).slots,sent:Object.keys(calls[1].years)}}""")
+    check("saves: joined again it is the same text, and a cleared year stays empty", gone == {"same": True, "left": {"20000": "y"}, "sent": ["1970"]}, str(gone))
+    copy = await p.evaluate("Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('restore/')).map(([,v])=>Object.keys(JSON.parse(v.state).slots).length)")
+    check("saves: the weekly copy has every day", bool(copy) and copy[0] >= int(full(before)), str(copy))
     check("no page errors (saves)", not errors, "; ".join(errors))
 
 
