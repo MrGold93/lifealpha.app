@@ -198,7 +198,7 @@ function nextOpenSlot(){
 function showNextOpen(){
   openLog=false;entryCursor=nextOpenSlot();renderEntrySelection();
   const slot=slotButtons[entryCursor];
-  slot.scrollIntoView({block:'center'});slot.focus({preventScroll:true});
+  slot.scrollIntoView({block:'center',behavior:'instant'});slot.focus({preventScroll:true});
   for(const other of slotButtons)other.classList.toggle('next-open',other===slot);
 }
 for(const link of document.querySelectorAll('.side-log,.phone-log,#backToday'))link.addEventListener('click',event=>{
