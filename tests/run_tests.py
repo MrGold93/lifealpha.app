@@ -684,6 +684,7 @@ async def test_versions(browser):
     await sign_up(p, "versions@example.com")
     live = "\n".join(" | ".join(l) for l in lines if int(l[0]) != max(numbers))
     await p.route("https://lifealpha.app/versions.txt", lambda r: r.fulfill(body=live, headers={"access-control-allow-origin": "*"}))
+    await p.evaluate("document.querySelector('#openVersions').closest('footer').scrollIntoView()"); await p.wait_for_selector("#openVersions:not([hidden])")
     check("versions: the footer shows the newest number", await p.inner_text("footer #openVersions") == f"Version {codes[max(numbers)]}")
     await p.click("#openVersions"); await p.wait_for_timeout(500)
     rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[n.querySelector('b').textContent,n.querySelector('.version-state')?.textContent])")
@@ -2522,6 +2523,7 @@ async def test_every_screen(browser):
             except Exception: pass
     p.on("response", note); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
     code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
+    check("speed: the list of versions waits until its number is in view", "versions.txt" not in loaded)
     check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
     check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js", "resource-page.js"} & set(loaded))
     check("speed: the picture to share waits too", "share.js" not in loaded and "share-fonts.js" not in loaded)
