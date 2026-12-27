@@ -238,9 +238,9 @@ const shortDay = day => ledger.fmt(day).replace(/ \d{4}$/, '')
 // The Daily input pop-up: every step is one button, except that discipline is typed in here. N.R. is finished just before bed,
 // so it is the one of the day before. The Data page has the values of each day.  and the big button leads to the first open one.
 let shownScore = 0
-// One tap each. The evening is entered the next day, like N.R.
+// One tap each. Both are about the day of the pop-up, and each is saved with that day.
 function energyForm() {
-  const days = [[selected, 0, selected === today ? 'This morning' : 'Morning'], [selected - 1, 1, selected === today ? 'Yesterday evening' : 'Evening before']]
+  const days = [[selected, 0, selected === today ? 'This morning' : 'Morning'], [selected, 1, selected === today ? 'This evening' : 'Evening']]
   return `<div class="energy-form"><h3>Energy</h3>${days.map(([day, i, name]) => `<fieldset class="energy-row"><legend>${name}</legend><span>${[1, 2, 3, 4, 5].map(value => `<button type="button" data-energy="${day},${i},${value}" aria-label="${value} of 5" aria-pressed="${ledger.energy(day)[i] === value}">${value}</button>`).join('')}</span></fieldset>`).join('')}</div>`
 }
 // How much of what mattered got done, whatever the hours were.

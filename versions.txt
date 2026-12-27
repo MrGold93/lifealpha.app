@@ -159,3 +159,4 @@
 172 | 2026-12-28 | Experiments that lead somewhere | A finished experiment says what was better or worse without calling it proof, names what else was different, and offers the next step: a goal, a longer test or something else
 173 | 2026-12-28 | What you learned, and a plan together | The review asks what you learned and where you used it, and for one plan with your family or friends. The plan stands in the daily input and in the next review
 174 | 2026-12-28 | Ready-made goals | Add goal offers eight goals to start with, such as focused work, learning, family and recovery. One tap sets one, a second tap takes it back
+175 | 2026-12-28 | Energy of the same day | Both energy questions in the daily input are about the day itself: this morning and this evening. Before, the second one asked about yesterday evening. Answers you already gave stay on their days
