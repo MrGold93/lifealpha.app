@@ -72,7 +72,7 @@ function firstRows(){
   });
 }
 // Someone who came from the free assessment starts with the goal chosen there. An account with goals or days is left alone.
-let startedWith=false;
+let startedWith=false,startChecked=false;
 function startFromAssessment(){
   try{
     const goal=window.lifeFirstWeek.goalFor(sessionStorage.getItem('lifealpha-first-goal'));
@@ -82,8 +82,8 @@ function startFromAssessment(){
     goals.push(goal);startedWith=true;persistLedger();renderGoals();
   }catch{/* Without storage the first week asks. */}
 }
-startFromAssessment();
 function renderFirstWeek(){
+  if(!startChecked){startChecked=true;startFromAssessment();}
   const yesterday=localToday()-1;
   window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),chosen:startedWith,
     toggleGoal(goal){
