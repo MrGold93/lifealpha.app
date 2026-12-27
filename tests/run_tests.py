@@ -2341,8 +2341,15 @@ async def test_energy(browser):
     await rows.nth(0).locator("button").nth(3).click(); await rows.nth(1).locator("button").nth(1).click()
     check("energy: two taps enter both", await pressed() == "4,2")
     await p.wait_for_timeout(2800); await p.reload(); await p.wait_for_timeout(1500); await check_in(p)
-    days = await saved(); check("energy: is kept, the evening with the day before", await pressed() == "4,2" and sorted(days.values(), key=str) == [[4, None], [None, 2]] and max(days, key=int) == next(d for d in days if days[d][0] == 4), str(days))
+    days = await saved(); check("energy: is kept, morning and evening with the same day", await pressed() == "4,2" and list(days.values()) == [[4, 2]], str(days))
+    names = await rows.locator("legend").all_inner_texts(); check("energy: both questions are about today", [n.lower() for n in names] == ["this morning", "this evening"], str(names))
     await rows.nth(1).locator("button").nth(1).click(); check("energy: a second tap takes it back", await pressed() == "4" and len(await saved()) == 1)
+    await p.keyboard.press("Escape")
+    # An evening that was answered the day after, as the pop-up asked before version 175, stays on its own day.
+    await p.evaluate("""()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),t=Object.keys(s.energy)[0];s.energy={[t-1]:[null,5]};s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""")
+    await p.reload(); await p.wait_for_timeout(1500); await check_in(p); before = await saved(); empty = await pressed()
+    await rows.nth(1).locator("button").nth(2).click(); await p.wait_for_timeout(2800); after = await saved()
+    check("energy: an earlier evening stays on its day", empty == "" and len(after) == 2 and all(after[d] == v for d, v in before.items()) and [None, 3] in after.values(), f"{before} {after}")
     await p.keyboard.press("Escape")
     await p.evaluate("""()=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;s.slots={};s.energy={};
       for(let i=1;i<=24;i++){const long=i%2;s.slots[t-i]='N'.repeat(long?16:12)+'C'.repeat(long?32:36);s.energy[t-i]=[long?4:2,3]}s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}""")
