@@ -21,10 +21,11 @@ function updateGoalFields(){
   $('goalActivity').required=!wake;$('goalMinutes').required=!wake;
   $('goalMinutes').min=$('goalDirection').value==='min'?'1':'0';
 }
-function openGoalForm(index=null){
+// `draft` fills in a new goal, for example what came out of an experiment.
+function openGoalForm(index=null,draft=null){
   editingGoal=index;
-  const goal=goals[index];
-  $('goalFormTitle').textContent=goal?'Edit goal':'Add goal';
+  const goal=goals[index]??draft;
+  $('goalFormTitle').textContent=goals[index]?'Edit goal':'Add goal';
   $('goalType').value=goal?.type??'wake';
   $('goalSchedule').value=goal?.schedule??'daily';
   $('goalTime').value=goal?.type==='wake'?goalClock(goal.target):'';
@@ -35,7 +36,7 @@ function openGoalForm(index=null){
   $('goalActivity').value=goal?.activityId??'';
   updateGoalFields();
   $('goalForm').hidden=false;
-  $('goalType').focus();
+  $('goalType').focus();if(draft)$('goalForm').scrollIntoView({block:'center',behavior:'instant'});
 }
 function closeGoalForm(){
   editingGoal=null;
