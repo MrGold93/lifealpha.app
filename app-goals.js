@@ -11,6 +11,30 @@ function goalClock(minutes){
   return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
 }
 let editingGoal=null;
+// Goals to start with, one tap each. A second tap takes one back; a goal of one's own for the same thing opens instead.
+const readyGoals=[['Focused work','90 min on weekdays',{type:'activity',schedule:'weekdays',activityId:'1.03',direction:'min',target:90}],
+  ['Learning','30 min a day',{type:'activity',schedule:'daily',activityId:'1.02',direction:'min',target:30}],
+  ['Family','60 min a day',{type:'activity',schedule:'daily',activityId:'2.01',direction:'min',target:60}],
+  ['Recovery','7.5 h of sleep a day',{type:'activity',schedule:'daily',activityId:'3.01',direction:'min',target:450}],
+  ['Movement','30 min a day',{type:'activity',schedule:'daily',activityId:'1.04',direction:'min',target:30}],
+  ['Reading','30 min a day',{type:'activity',schedule:'daily',activityId:'1.05',direction:'min',target:30}],
+  ['Fewer screens','at most 2 h a day',{type:'activity',schedule:'daily',activityId:'2.05',direction:'max',target:120}],
+  ['Regular mornings','up by 07:00 on weekdays',{type:'wake',schedule:'weekdays',target:420}]];
+function renderReadyGoals(){
+  const box=$('readyGoals');box.hidden=editingGoal!==null;
+  box.replaceChildren(...readyGoals.filter(([,,goal])=>goal.type==='wake'||activities.some(a=>a.id===goal.activityId&&!a.deleted)).map(([name,detail,goal])=>{
+    const at=goals.findIndex(g=>g.type===goal.type&&g.activityId===goal.activityId&&g.direction===goal.direction),same=at>=0&&goals[at].target===goal.target&&goals[at].schedule===goal.schedule;
+    const choice=button('','ready-goal',()=>{
+      if(at>=0&&!same){openGoalForm(at);return;}
+      if(same)goals.splice(at,1);else goals.push({...goal});
+      $('goalStatus').textContent=persistLedger()?(same?'Goal removed.':'Goal saved.'):'Goal saved for this session. Browser storage is unavailable.';
+      renderGoals();renderReadyGoals();
+      [...box.children].find(other=>other.dataset.name===name)?.focus();
+    });
+    choice.dataset.name=name;choice.setAttribute('aria-pressed',String(at>=0));
+    choice.append(element('b',name),element('small',at>=0&&!same?'You have your own':detail));return choice;
+  }));
+}
 const goalSchedules={daily:'Every day',weekdays:'Weekdays',weekends:'Weekends'};
 function goalApplies(goal,day){return calculate.goalApplies(goal,day);}
 function goalOutcome(goal,day,sleepSlots,activitySlot){return calculate.goalOutcome(goal,daySlots(day-1),daySlots(day),sleepSlots,activitySlot);}
@@ -21,10 +45,11 @@ function updateGoalFields(){
   $('goalActivity').required=!wake;$('goalMinutes').required=!wake;
   $('goalMinutes').min=$('goalDirection').value==='min'?'1':'0';
 }
-function openGoalForm(index=null){
+// `draft` fills in a new goal, for example what came out of an experiment.
+function openGoalForm(index=null,draft=null){
   editingGoal=index;
-  const goal=goals[index];
-  $('goalFormTitle').textContent=goal?'Edit goal':'Add goal';
+  const goal=goals[index]??draft;
+  $('goalFormTitle').textContent=goals[index]?'Edit goal':'Add goal';
   $('goalType').value=goal?.type??'wake';
   $('goalSchedule').value=goal?.schedule??'daily';
   $('goalTime').value=goal?.type==='wake'?goalClock(goal.target):'';
@@ -33,9 +58,9 @@ function openGoalForm(index=null){
   const available=activities.filter(activity=>!activity.deleted||activity.id===goal?.activityId);
   $('goalActivity').replaceChildren(option('','Choose an activity'),...available.map(activity=>option(activity.id,activity.name)));
   $('goalActivity').value=goal?.activityId??'';
-  updateGoalFields();
+  updateGoalFields();renderReadyGoals();
   $('goalForm').hidden=false;
-  $('goalType').focus();
+  $('goalType').focus();if(draft)$('goalForm').scrollIntoView({block:'center',behavior:'instant'});
 }
 function closeGoalForm(){
   editingGoal=null;

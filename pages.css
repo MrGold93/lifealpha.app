@@ -31,3 +31,4 @@ h2{display:flex;align-items:center;gap:10px}.ico{display:inline-flex}.ico svg{wi
 .guide .card:last-child{grid-column:1/-1}@media(max-width:740px){.fields{grid-template-columns:1fr 1fr}}
 .keys b{font-weight:600}header [data-language]{margin-left:0}
 @media(max-width:740px){header nav{order:3}header [data-language]{margin-left:auto}}
+.result .start-goal{margin-top:14px;white-space:normal;text-align:center}.result .start-goal:hover{color:#fff}

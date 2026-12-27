@@ -111,6 +111,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
   <section id="useTab" hidden>
     <p class="sub">Do people start, and do they stay? Counted from the accounts. Logging time and errors come only from people who switched that on in Profile.</p>
     <div class="pair"><section class="card"><h2>From account to habit</h2><div id="useFunnel"></div></section><section class="card"><h2>Logging</h2><div id="useTime"></div></section></div>
+    <section class="card"><h2>What it costs</h2><p class="small">An estimate, as if everyone of the last 7 days came every day. The real numbers are in the Firebase console.</p><div id="useCosts"></div></section>
     <div class="pair"><section class="card"><h2>How easy it is to use</h2><div id="useEase"></div></section><section class="card"><h2>What is hard or confusing</h2><div id="useParts"></div></section></div>
     <div class="pair"><section class="card"><h2>What to change</h2><div id="useChange"></div></section><section class="card"><h2>What they like most</h2><div id="useLike"></div></section></div>
     <div class="pair"><section class="card"><h2>Why people were away</h2><div id="useAway"></div></section><section class="card"><h2>Errors</h2><div id="useErrors"></div></section></div>
@@ -146,6 +147,8 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 <script src="celebrations.js"></script>
 <script src="rules.js"></script>
 <script src="help-improve.js"></script>
+<script src="costs.js"></script>
+<script src="help-admin.js"></script>
 <script src="ranks.js"></script>
 <script src="resource-library.js"></script>
 <script src="resources.js"></script>
@@ -446,6 +449,7 @@ else {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
       showLibrary(users);
       window.lifeHelp.showAdmin(users);
+      window.lifeCosts.show(users);
       const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       const ago = days => Date.now() - days * 86400000;
       $('tUsers').textContent = users.length;
