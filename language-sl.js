@@ -2732,4 +2732,8 @@ Go on: # weeks in all => Nadaljuj: skupaj {1} tednov
 Try it again => Poskusi znova
 Try something else => Poskusi nekaj drugega
 One comparison is not proof. => Ena primerjava še ni dokaz.
+What did you learn, and where did you use it? => Katero novo znanje je prišlo prav in kje?
+One plan with your family or friends => En načrt z družino ali prijatelji
+Planned before: => Prejšnji načrt:
+With your people this week: => S tvojimi ta teden:
 `)

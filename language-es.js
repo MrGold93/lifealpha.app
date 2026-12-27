@@ -2732,4 +2732,8 @@ Go on: # weeks in all => Seguir: {1} semanas en total
 Try it again => Probarlo otra vez
 Try something else => Probar otra cosa
 One comparison is not proof. => Una comparación no es una prueba.
+What did you learn, and where did you use it? => ¿Qué aprendiste y dónde lo usaste?
+One plan with your family or friends => Un plan con tu familia o amigos
+Planned before: => Planeado antes:
+With your people this week: => Con los tuyos esta semana:
 `)
