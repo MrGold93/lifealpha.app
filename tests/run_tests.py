@@ -1926,6 +1926,9 @@ async def test_balance(browser):
         await fill_days(p, "i=>i&&i<30?'N'.repeat(%d)+'C'.repeat(%d)+'DBEGG'+'K'.repeat(6)+'O'.repeat(%d):null" % (2 * sleep, 2 * work, 48 - 2 * sleep - 2 * work - 11))
         await go_to(p, "#insights"); return int(await p.inner_text(".balance-number strong")), await p.inner_text("#balanceScore")
     normal, short, none = await score(8, 8), await score(6, 10), await score(4, 12)
+    rows = await p.evaluate("Object.fromEntries([...document.querySelectorAll('.balance-parts>div')].map(d=>[d.querySelector('span').textContent,[d.querySelector('b').textContent,d.querySelector('small').textContent,d.dataset.reached]]))")
+    check("goals: each one with its real numbers", re.fullmatch(r"4 of [\d.]+ h a night0 of 7 nights", rows["Sleep"][1]) and rows["Sleep"][2] == "false" and re.match(r"84 of [\d.]+ h", rows["Work / Creation"][1]) and rows["Work / Creation"][0] == "100%", str(rows))
+    said = await p.inner_text("#balanceScore .finding"); check("goals: says how many are reached, and names the furthest", f"{sum(row[2] == 'true' for row in rows.values())} of {sum(row[0] != '–' for row in rows.values())} goals reached" in said and "Furthest away: " in said, said)
     check("balance: less sleep and more work lower it", normal[0] > short[0] > none[0], str((normal, short, none)))
     await go_to(p, "#ratings"); check("balance: the daily rating keeps its formula", "131.3%" in await p.inner_text("#ratingTable tbody"), (await p.inner_text("#ratingTable tbody"))[:200])
     # The numbers by hand: sleep 4 of 8 h, or as the goal says.
@@ -3105,22 +3108,6 @@ async def test_public_languages(browser):
     check("no page errors (public languages)", not errors, "; ".join(errors))
 
 
-async def test_guess(browser):
-    """A guess from the calculator reaches the account, is compared with seven full days, and goes when asked."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "guess@example.com"); await go_to(p, "#insights")
-    check("guess: nothing without a guess", not await p.is_visible("#guessBlock"))
-    await fill_days(p, "i=>i>0&&i<4?'N'.repeat(16)+'C'.repeat(20)+'K'.repeat(8)+'G'.repeat(4):null")
-    await p.goto(BASE + "tools.html"); await p.fill("#weekForm [name=screens]", "2"); await p.fill("#weekForm [name=sleep]", "8"); await p.fill("#weekForm [name=work]", "70"); await p.fill("#weekForm [name=people]", "14"); await p.click("#keepGuess"); await p.wait_for_timeout(2500)
-    await go_to(p, "#insights"); check("guess: waits for seven full days", "3 of 7 full days" in await p.inner_text("#guessBlock") and await p.evaluate("localStorage.getItem('lifealpha-guess')") is None, await p.inner_text("#guessBlock"))
-    await p.wait_for_timeout(2900); await fill_days(p, "i=>i>0&&i<9?'N'.repeat(16)+'C'.repeat(20)+'K'.repeat(8)+'G'.repeat(4):null"); await go_to(p, "#insights"); text = await p.inner_text("#guessBlock")
-    check("guess: names what was furthest off", re.search(r"Screens \+ gaming\s+\+14 h\s+more than you thought", text), text)
-    rows = await p.evaluate("Object.fromEntries([...document.querySelectorAll('.guess-rows>div')].map(n=>[n.querySelector('b').textContent,[...n.querySelectorAll('small')].map(s=>s.textContent).join()]))")
-    check("guess: hours of a week on both sides", rows["Sleep"] == "56 h,56 h" and rows["Work"] == "70 h,70 h" and rows["Family + friends"] == "14 h,14 h" and rows["Screens + gaming"] == "14 h,28 h", str(rows))
-    await p.set_viewport_size({"width": 390, "height": 844}); check("phone: the guess fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
-    await p.click("#guessForget"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); check("guess: removed for good", not await p.is_visible("#guessBlock"))
-    # Without an account the way leads to the sign-up, and the guess waits.
-    q = await new_page(browser, errors); await q.goto(BASE + "tools.html"); await q.click("#keepGuess"); await q.wait_for_timeout(1200); check("guess: a visitor comes to the sign-up", "app.html" not in q.url and await q.evaluate("!!localStorage.getItem('lifealpha-guess')"), q.url)
-    check("no page errors (guess)", not errors, "; ".join(errors))
 
 
 async def test_energy_before(browser):
@@ -3169,22 +3156,6 @@ async def test_day_kinds(browser):
     check("no page errors (kinds)", not errors, "; ".join(errors))
 
 
-async def test_felt(browser):
-    """The last twelve weeks of family time and rest: hours as height, the answer as colour, and nothing from too few answers."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "felt@example.com")
-    # Good weeks have 4 hours of family a day, the others 2. The days are those of the week they belong to.
-    data = """(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5,m=t-(new Date(t*864e5).getUTCDay()+6)%%7,good=d=>Math.floor((m-d+6)/7)%%2;
-      const f=(i,d)=>!i||i>84?null:d<m&&good(d)?'N'.repeat(16)+'C'.repeat(24)+'G'.repeat(8):'N'.repeat(16)+'C'.repeat(28)+'G'.repeat(4);
-      f.state=()=>({reviews:Object.fromEntries(Array.from({length:%d},(_,k)=>['w'+(m-7*(k+1)),{family:(k+1)%%2?3:0,rest:1}]))});return f})()"""
-    await fill_days(p, data % 2); await go_to(p, "#insights"); check("felt: nothing from two answers", not await p.is_visible("#reviewFelt"))
-    await fill_days(p, data % 8); await go_to(p, "#insights")
-    bars = await p.evaluate("[...document.querySelectorAll('.felt-row:first-of-type i')].map(i=>[i.dataset.level,parseFloat(i.style.height)])")
-    check("felt: hours as height, the answer as colour", len(bars) == 12 and [b[0] for b in bars[3:11]] == ["0", "3"] * 4 and bars[10][1] == 100 and bars[9][1] == 50 and bars[11][0] == "", str(bars))
-    text = await p.inner_text("#reviewFelt"); check("felt: says how many hours good weeks had", "good in weeks of 4 h a day, and less good in weeks of 2 h" in text, text)
-    check("felt: every week can be read", "4 h a day · Great" in await p.get_attribute(".felt-row:first-of-type span:nth-child(11)", "title"))
-    await p.check("[name=family][value='1']", force=True); await p.click("#reviewForm .primary"); await p.wait_for_timeout(200)
-    check("felt: a saved review changes it at once", await p.get_attribute(".felt-row:first-of-type span:nth-child(11) i", "data-level") == "1" or await p.get_attribute(".felt-row:first-of-type span:nth-child(12) i", "data-level") == "1")
-    check("no page errors (felt)", not errors, "; ".join(errors))
 
 
 async def test_print_review(browser):
@@ -3209,7 +3180,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_guess, test_energy_before, test_warning_trial, test_day_kinds, test_felt, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

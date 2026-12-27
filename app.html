@@ -374,7 +374,7 @@
       <div class="exec-tiles" id="execKris"></div>
     </section>
     <section class="exec-block" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
-      <h2 id="balanceTitle">Balance score <span class="small">last 7 days against your goals · more than a goal adds nothing</span></h2>
+      <h2 id="balanceTitle">How close you came to your goals <span class="small">last 7 days · more than a goal adds nothing</span></h2>
       <div class="balance-top" id="balanceScore"></div><div class="week-columns" id="balanceWeeks" role="img"></div>
       <details class="balance-more"><summary>What counts how much</summary><p class="small">Unlike the daily rating, sleep counts for you here, up to your goal. Parts without data don't count, and the others share their weight.</p>
       <form id="balanceForm"><div id="balanceWeights" class="balance-weights"></div><div class="buttons"><button class="btn primary" type="submit">Save weights</button><button class="btn" type="button" id="balanceUsual">Usual weights</button><span class="small" id="balanceStatus" role="status"></span></div></form></details>
@@ -383,18 +383,12 @@
       <h2 id="outlookTitle">Early warnings <span id="outlookState" role="img"></span></h2>
       <ul class="warnings" id="warnings"></ul>
     </section>
-    <section class="exec-block" id="guessBlock" aria-labelledby="guessTitle" hidden>
-      <h2 id="guessTitle">Your guess and your real week <span class="small" id="guessDates"></span></h2>
-      <div id="guessBody"></div>
-      <div class="buttons"><a class="btn" href="tools.html#week">Guess again</a><button class="btn quiet" type="button" id="guessForget">Remove</button></div>
-    </section>
     <section class="exec-block" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
       <div class="review-head"><h2 id="reviewTitle">Review <span class="small" id="reviewDone"></span></h2><div class="seg"><button type="button" id="reviewWeek">Week</button><button type="button" id="reviewMonth">Month</button></div>
         <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
       <div id="reviewFigures" class="review-figures"></div>
       <p class="small" id="reviewDays"></p>
       <ul id="reviewPatterns"></ul>
-      <div id="reviewFelt" class="felt"></div>
       <form id="reviewForm">
         <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label></div>
         <div id="reviewTaps"></div>
@@ -544,7 +538,7 @@
   <h3>What stands apart from it</h3>
   <dl><div><dt>XP and level</dt><dd>How much you log, plus your discipline points. Never how good the day was. No rating, challenge or badge changes your XP.</dd></div>
   <div><dt>Discipline</dt><dd>M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation.</dd></div>
-  <div><dt>Balance score</dt><dd>Your last 7 days against your own goals in six areas, from 0 to 100. Each area stops at its goal, so less sleep or more work than planned never raises it.</dd></div>
+  <div><dt>How close you came to your goals</dt><dd>Your last 7 days against your own goals in six areas, from 0 to 100. Each area stops at its goal, so less sleep or more work than planned never raises it.</dd></div>
   <div><dt>Goals graph</dt><dd>Your average of 14 days against each goal. The edge is 100% of the goal.</dd></div>
   <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
   <h3>How many days it takes</h3>
@@ -570,7 +564,6 @@
 <script src="drivers.js"></script>
 <script src="quotes.js"></script>
 <script src="merge.js"></script>
-<script src="guess.js"></script>
 <script src="balance.js"></script>
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
@@ -646,7 +639,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'weekGuess', 'eventKinds', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'eventKinds', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
