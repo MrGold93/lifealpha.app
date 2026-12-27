@@ -852,9 +852,14 @@ function renderDayBefore(end){
     item.append(head,bars);return item;
   };
   const up=newAdvice(found.filter(l=>l.with>l.without&&mayAdvise(l,'more')),4),down=newAdvice(found.filter(l=>l.with<l.without&&mayAdvise(l,'less')).reverse(),3),shown=up.length+down.length,best=up.shift();
-  $('dayBeforeBest').hidden=!best;
+  // On a day off nothing is asked for. What Insights found stays below.
+  const off=dayOff(localToday());
+  $('dayBeforeBest').hidden=!best&&!off;
   delete $('dayBeforeBest').dataset.finding;
-  if(best){
+  if(off){
+    $('dayBeforeBest').replaceChildren(element('small',dayTypeNames[dayTypes[localToday()]]),element('b',dayTypes[localToday()]==='sick'?'Get well first.':'Enjoy your day off.'),element('p','There is nothing to catch up on. Your goals and warnings wait too.'));
+    $('dayBeforeBest').removeAttribute('title');$('dayBeforeBest').dataset.sign='more';
+  }else if(best){
     const box=show('div',best);
     box.querySelector('strong').after(element('em','Average daily rating tomorrow'));
     $('dayBeforeBest').replaceChildren(element('small','Best step for today'),...box.childNodes);
