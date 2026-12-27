@@ -202,7 +202,7 @@ async def test_import_plain(browser):
     # Insights report with sample data
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
-    check("report shows 3 OKRs and a 4-part matrix", await p.evaluate("document.querySelectorAll('#execOkrs .exec-okr').length===3&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
+    check("report shows a 4-part matrix, and no OKRs that repeat the tiles", await p.evaluate("!/OKR/.test(document.getElementById('insightsView').textContent)&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
     check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>100&&!!document.querySelector('#summaryCharacter .rank-badge')"))
     card = "q=>{const c=document.querySelector(q).cloneNode(true);c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));c.querySelector('.pg-rank').remove();c.querySelectorAll('canvas').forEach(n=>{n.removeAttribute('width');n.removeAttribute('height');n.removeAttribute('style')});return c.innerHTML.replace(/url\\(#[^)]*\\)/g,'')}"
     in_report = await p.evaluate(card, "#summaryCharacter .pg-hero")
@@ -210,8 +210,8 @@ async def test_import_plain(browser):
     same = [await p.evaluate(card, "#pgProfile"), in_report]
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(800)
     check("report shows the same character card as the Dashboard", same[0] == same[1], str(next(((x[i-60:i+80], y[i-60:i+80]) for x, y in [same] for i in range(60, len(x)) if x[i] != y[i:i+1]), '')))
-    heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle", "#execOkrTitle")]
-    check("report spells out KPI, KRI and OKR", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)", "Objectives and key results (OKRs)"), heads)), str(heads))
+    heads = [await p.inner_text(i) for i in ("#execKpiTitle", "#execKriTitle")]
+    check("report spells out KPI and KRI", all(a in b for a, b in zip(("Key performance indicators (KPIs)", "Key risk indicators (KRIs)"), heads)), str(heads))
     matrix = await p.inner_text("#execMatrix")
     check("matrix covers the 6 areas with a goal, and a next step", await p.locator("#execMatrix .exec-cell-top").count() == 6 and "NaN" not in matrix and "undefined" not in matrix, matrix[:300])
     titles = await p.locator("#insightsView h2").all_inner_texts()
@@ -1053,8 +1053,6 @@ async def test_insight_colours(browser):
     wrong = [t for t in tiles if not agrees(t)]
     check("insights: improved, on target and short are told apart, and the bars agree", len(tiles) == 8 and not wrong, str(wrong or tiles))
     check("insights: a KPI shows now, before and the target", all(t["inside"] and t["names"] == "Now,Before" and ("Limit " if "at most" in t["words"] else "Goal ") in t["text"] and "All data" not in t["text"] for t in tiles), str(tiles))
-    okrs = await p.evaluate("""[...document.querySelectorAll('.exec-kr')].map(n=>({now:n.querySelector('.exec-kr-top>:last-child').textContent.slice(4),ends:[...n.querySelectorAll('.exec-kr-detail span')].map(x=>x.textContent),full:n.querySelector('.exec-bar span').style.width==='100%'}))""")
-    check("insights: OKRs show start, now and target, and are full at the target", len(okrs) == 7 and all(o["ends"][0].startswith("start ") and o["ends"][1].startswith("goal ") and (o["full"] or o["now"] != o["ends"][1][5:]) for o in okrs), str(okrs))
     # One goal everywhere: change them in Goals, and every page shows those numbers.
     await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(400)
     for field, value in {"#starWork": "33", "#starChallenge0": "41", "#starChallenge1": "57.5", "#starChallenge3": "6.5", "#starLimit-screen": "12.5", "#starLimit-gaming": "4.5", "#starLimit-late": "3", "#starLimit-short": "2"}.items(): await p.fill(field, value)
@@ -1063,8 +1061,6 @@ async def test_insight_colours(browser):
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
     marks = await p.evaluate("[...document.querySelectorAll('.exec-tile')].map(n=>n.querySelector('.exec-tile-label').textContent+' '+n.querySelector('.goal-plot small').textContent)")
     check("one goal: Insights shows the goals from Goals", marks == ["Productivity Goal 41.0 h/wk", "Work / Creation Goal 33.0 h/wk", "Sleep Goal 57.5 h/wk", "Sport Goal 6.5 h/wk", "Screens + gaming Limit 12.5 h/wk", "Gaming Limit 4.5 h/wk", "Screens after 23:00 Limit 3.0 days/wk", "Nights under 8.2 h Limit 2.0 days/wk"], str(marks))
-    ends = await p.evaluate("[...document.querySelectorAll('.exec-kr')].map(n=>n.querySelector('.exec-kr-label').textContent+' '+n.querySelector('.exec-kr-detail>:last-child').textContent)")
-    check("one goal: OKRs have the same ones", sorted(ends) == sorted(m.replace("Goal", "goal").replace("Limit", "goal") for m in marks[:-1]), str(ends))
     matrix = await p.inner_text("#execMatrix")
     check("one goal: the matrix has the same ones", all(t in matrix for t in ("goal 33.0 h/wk", "goal 57.5 h/wk", "goal 6.5 h/wk", "limit 12.5 h/wk")), matrix)
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(500); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
@@ -1072,7 +1068,7 @@ async def test_insight_colours(browser):
     check("one goal: the star graph and the challenges have the same ones", all(f"Goal {n} h a week" in star and (n == "33.0" or f"of {n} h" in week) for n in ("33.0", "41.0", "57.5", "6.5")), star + week)
     await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300); await p.uncheck("#challenge3"); await p.click("#challengeForm [type=submit]")
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
-    check("one goal: without a goal, Insights invents none", await p.evaluate("[...document.querySelectorAll('.exec-tile')].filter(n=>/^Sport/.test(n.innerText)).every(n=>!/Goal \\d/.test(n.innerText))") and "Sport" not in await p.inner_text("#execOkrs") and "Sport" not in await p.inner_text("#execMatrix"))
+    check("one goal: without a goal, Insights invents none", await p.evaluate("[...document.querySelectorAll('.exec-tile')].filter(n=>/^Sport/.test(n.innerText)).every(n=>!/Goal \\d/.test(n.innerText))") and "Sport" not in await p.inner_text("#execMatrix"))
     colours = {"up": "rgb(160, 43, 212)", "met": "rgb(31, 154, 85)", "short": "rgb(217, 43, 43)"}
     check("insights: purple, green and red", all(t["colour"] == colours[t["status"]] for t in tiles) and len({t["status"] for t in tiles}) > 1, str(tiles))
     rest = await p.evaluate("""[...document.querySelectorAll('.exec-bar span,.exec-cell')].map(n=>{const s=getComputedStyle(n);return s.backgroundColor+s.borderLeftColor}).join()""")
