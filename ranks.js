@@ -97,9 +97,14 @@ window.lifeRanks = (() => {
   const placement = 14   // fully logged days before the first rank
   const settled = 7      // of the last 14 days, so many must be fully logged. With fewer, a rank is provisional.
   // ratings: day -> { logged, score }. Only fully logged days count, and a record needs 14 of them in a row.
-  function measure(ratings, end, curve) {
+  // Rest days, holidays, travel and sick days don't count: the days before them take their place.
+  function measure(ratings, end, curve, off = () => false) {
     const score = day => { const r = ratings.get(day); return r?.logged === 48 && Number.isFinite(r.score) ? r.score : null }
-    const latest = day => Array.from({ length: span }, (_, i) => score(day - i)).filter(value => value !== null)
+    const latest = day => {
+      const values = []
+      for (let at = day, days = 0; days < span && at > day - 10 * span; at--) if (!off(at)) { days++; const value = score(at); if (value !== null) values.push(value) }
+      return values
+    }
     const mean = values => values.reduce((a, b) => a + b, 0) / values.length
     const complete = [...ratings.keys()].filter(day => day <= end && score(day) !== null)
     // Every day in turn, because the buffer depends on the rank of the day before.
@@ -119,11 +124,11 @@ window.lifeRanks = (() => {
   }
   // The rank of a year: the average rating of its last quarter, up to the day `end`.
   // A quarter needs 14 fully logged days. Without them, the quarter before it in the same year counts.
-  function measureYear(ratings, end, curve) {
+  function measureYear(ratings, end, curve, off = () => false) {
     const date = new Date(end * 86400000), year = date.getUTCFullYear()
     for (let quarter = Math.floor(date.getUTCMonth() / 3); quarter >= 0; quarter--) {
       const [from, next] = [quarter, quarter + 1].map(q => Date.UTC(year, q * 3, 1) / 86400000), scores = []
-      for (let day = from; day < next && day <= end; day++) { const r = ratings.get(day); if (r?.logged === 48 && Number.isFinite(r.score)) scores.push(r.score) }
+      for (let day = from; day < next && day <= end; day++) { const r = ratings.get(day); if (r?.logged === 48 && Number.isFinite(r.score) && !off(day)) scores.push(r.score) }
       if (scores.length < placement) continue
       const average = scores.reduce((a, b) => a + b, 0) / scores.length
       return { rank: rankFor(average, curve), average, days: scores.length, quarter: `Q${quarter + 1} ${year}` }
