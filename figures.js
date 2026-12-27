@@ -34,9 +34,17 @@ const hairstyles = {
 // Without a choice, the hair follows the sex and the skin tone.
 const hairOf = ({ hair, sex, tone }) => hairstyles[hair] ? hair : tones[tone]?.curls ? (sex === 'female' ? 'afro' : 'curls') : sex === 'female' ? 'shoulder' : 'short'
 
-// The patch on the arm shows the flag of a country. pictures/flags.webp holds all flags in this order, 16 in a row, each 96 by 72.
-// They are from flag-icons 7.10.0, under the MIT licence in docs/flag-icons-license.txt.
+// The patch on the arm shows the flag of a country. pictures/flags.webp holds all flags in this order, 16 in a row, each in the
+// top left corner of 96 by 72 pixels, in its real proportions. They are from svg-country-flags 1.2.10 (public domain), and the newer
+// flags of KG, MQ and SY and those of BL and WF from flag-icons 7.10.0, under the MIT licence in docs/flag-icons-license.txt.
 const countries = 'ADAEAFAGAIALAMAOARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGTGUGWGYHKHNHRHTHUIDIEILIMINIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUSUYUZVAVCVEVGVIVNVUWFWSXKYEYTZAZMZW'.match(/../g)
+// Most are 96 by 64. The others by their height, or by their width if they are narrow.
+const lower = { 38: 'QA', 48: 'AEAIAMASAUAZBABMBNBSBYCACCCKCUCXDMEHERETFJFKGBGIGWHNHRHUIEIMJMJOKIKPKWKYKZLCLKLVLYMDMEMKMNMPMSMYNCNFNGNRNUNZOMPHPNPSSBSCSDSHSISSSTTCTJTKTLTOTVUZVGWSZW', 50: 'FMLRMHUS', 52: 'GU', 53: 'PY', 54: 'SV', 55: 'IRMX', 56: 'CV', 58: 'BDBGBHBIBZCRDEGDGYHTJEKGKMLILTLUNITTVU', 59: 'FITG', 60: 'ARGTPLPWSE', 61: 'EEKH', 63: 'AX', 65: 'BO', 67: 'ADBR', 69: 'ALISXK', 70: 'FOILNOSJ', 72: 'CDGAPGSM' }
+const narrow = { 59: 'NP', 72: 'CHVA', 83: 'BE', 84: 'NE', 90: 'MC', 95: 'DK' }
+function flagSize(code) {
+  const among = sizes => Number(Object.keys(sizes).find(size => sizes[size].match(/../g).includes(code))), width = among(narrow)
+  return width ? [width, 72] : [96, among(lower) || 64]
+}
 let flags
 function flagPicture() {
   if (!flags) { flags = new Image(); flags.src = 'pictures/flags.webp' }
@@ -400,10 +408,11 @@ function mountCharacter(canvas,look,pins,arriving){
       return (w*cos-u*Math.cos(lean)*sin)/Math.hypot(u,w)
     }
     // Strips of the same width on the cloth, so that the flag is not stretched where the sleeve bends.
-    const wide=25*body.arm,high=wide*.75/2,edge=1.5,points=[]
+    // 96 pixels of the picture are 20 of the character's units.
+    const [across,down]=flagSize(look.country),unit=20/96*body.arm,wide=across*unit,high=down*unit/2,edge=.8,points=[]
     const lengths=[0],steps=200,from=-.6,to=2.6,angle=i=>from+(to-from)*i/steps
     for(let i=1;i<=steps;i++)lengths.push(lengths[i-1]+r*Math.hypot(bend(Math.sin(angle(i)),.72)-bend(Math.sin(angle(i-1)),.72),bend(Math.cos(angle(i)),.72)-bend(Math.cos(angle(i-1)),.72)))
-    const middle=lengths[Math.round((.62-from)/(to-from)*steps)]
+    const middle=lengths[Math.round((.3-from)/(to-from)*steps)]
     const angleAt=length=>angle(Math.max(0,lengths.findIndex(n=>n>=middle+length)))
     const count=24
     for(let i=0;i<=count;i++)points.push(angleAt((i/count-.5)*wide))
@@ -426,12 +435,12 @@ function mountCharacter(canvas,look,pins,arriving){
     ctx.fillStyle=ctx.strokeStyle='#f3ead2';ctx.lineWidth=.6;ctx.fill();ctx.stroke()
     const flag=seen.filter(([i])=>i>1&&i<outer.length-1)
     for(const [i,j,a,b,top,foot] of flag){
-      const [x,y]=place(a,top),[x2,y2]=place(b,top),[x3,y3]=place(a,foot),w=96/count,h=72/rows
+      const [x,y]=place(a,top),[x2,y2]=place(b,top),[x3,y3]=place(a,foot),w=across/count,h=down/rows
       ctx.save()
       ctx.transform((x2-x)/w,(y2-y)/w,(x3-x)/h,(y3-y)/h,x,y)
       // A little wider than the piece, so that no line shows between two of them.
-      const more=i<outer.length-2?1:0,down=j<rows-1?1:0
-      ctx.drawImage(sheet,at%16*96+(i-2)*w,Math.floor(at/16)*72+j*h,w+more,h+down,0,0,w+more,h+down)
+      const more=i<outer.length-2?1:0,below=j<rows-1?1:0
+      ctx.drawImage(sheet,at%16*96+(i-2)*w,Math.floor(at/16)*72+j*h,w+more,h+below,0,0,w+more,h+below)
       ctx.restore()
     }
     const [left,right]=[place(points[0],0),place(points[count],0)],light=ctx.createLinearGradient(left[0],left[1],right[0],right[1]),long=(right[0]-left[0])**2+(right[1]-left[1])**2
@@ -495,5 +504,5 @@ function dial(progress) {
   const rings = Array.from({ length: 24 }, (_, i) => { const [cx, cy] = at(i * Math.PI / 12, 108).split(' '); return `<circle cx="${cx}" cy="${cy}" r="109"/>` }).join('')
   return `<svg class="dial" viewBox="0 0 720 580" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g>${rings}</g><circle cx="${x}" cy="${y}" r="217"/><path class="off" d="${marks.off}"/><path d="${marks.on}"/></svg>`
 }
-return { uniforms, characters, tones, hairstyles, hairOf, countries, guessCountry, patchReady, mountCharacter, starGraph, dial }
+return { uniforms, characters, tones, hairstyles, hairOf, countries, flagSize, guessCountry, patchReady, mountCharacter, starGraph, dial }
 })()
