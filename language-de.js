@@ -2736,4 +2736,14 @@ What did you learn, and where did you use it? => Was hast du gelernt, und wo has
 One plan with your family or friends => Ein Plan mit Familie oder Freunden
 Planned before: => Zuletzt geplant:
 With your people this week: => Mit deinen Leuten diese Woche:
+Ready-made goals => Fertige Ziele
+Focused work => Konzentrierte Arbeit
+90 min on weekdays => 90 Min. an Werktagen
+30 min a day => 30 Min. am Tag
+60 min a day => 60 Min. am Tag
+7.5 h of sleep a day => 7,5 h Schlaf am Tag
+at most 2 h a day => höchstens 2 h am Tag
+Regular mornings => Regelmäßige Morgen
+up by 07:00 on weekdays => bis 07:00 wach an Werktagen
+You have your own => Du hast ein eigenes
 `)

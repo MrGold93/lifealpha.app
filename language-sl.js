@@ -2736,4 +2736,14 @@ What did you learn, and where did you use it? => Katero novo znanje je prišlo p
 One plan with your family or friends => En načrt z družino ali prijatelji
 Planned before: => Prejšnji načrt:
 With your people this week: => S tvojimi ta teden:
+Ready-made goals => Pripravljeni cilji
+Focused work => Zbrano delo
+90 min on weekdays => 90 min ob delavnikih
+30 min a day => 30 min na dan
+60 min a day => 60 min na dan
+7.5 h of sleep a day => 7,5 h spanja na dan
+at most 2 h a day => največ 2 h na dan
+Regular mornings => Redna jutra
+up by 07:00 on weekdays => pokonci do 07:00 ob delavnikih
+You have your own => Imaš svojega
 `)
