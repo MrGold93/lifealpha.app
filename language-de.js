@@ -2653,4 +2653,6 @@ Results => Ergebnisse
 Development => Entwicklung
 Sections of Insights => Abschnitte der Einblicke
 Morning energy => Morgenenergie
+Show all # => Alle {1} zeigen
+{}: show all # => {1}: alle {2} zeigen
 `)

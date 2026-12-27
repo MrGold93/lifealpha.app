@@ -2653,4 +2653,6 @@ Results => Résultats
 Development => Développement
 Sections of Insights => Sections des analyses
 Morning energy => Énergie du matin
+Show all # => Tout afficher ({1})
+{}: show all # => {1} : tout afficher ({2})
 `)

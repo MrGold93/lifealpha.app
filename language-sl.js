@@ -2653,4 +2653,6 @@ Results => Rezultati
 Development => Razvoj
 Sections of Insights => Deli vpogledov
 Morning energy => Jutranja energija
+Show all # => Pokaži vseh {1}
+{}: show all # => {1}: pokaži vseh {2}
 `)

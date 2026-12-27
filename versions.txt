@@ -140,3 +140,4 @@
 151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
 152 | 2026-12-28 | Jump to a part of Insights | A bar stays at the top of Insights, names the parts of the page and brings each of them up with one tap
 153 | 2026-12-28 | Kinds of day, one measure at a time | Insights shows one graph for your weekdays, weekends and days off, and you choose what it compares. Printed, all of them are there
+154 | 2026-12-28 | Shorter Resources on phones | On a phone every type shows three picks and a button for the rest, and books are smaller, so the page is half as long. A computer still shows everything
