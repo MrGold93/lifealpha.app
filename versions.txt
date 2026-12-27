@@ -137,6 +137,7 @@
 140 | 2026-12-26 | Your character is a trading card | The character, rank, 90-day score and level stand in one frame, in the look of the picture you can share: on the Dashboard, in Insights and in the example on the home page. The card is bronze, silver or gold, earned with the 90-day score.
 149 | 2026-12-27 | Advice that gets more done | Insights never says to work less any more. Every habit and every step is named once, gaming before noon and gaming are one piece of advice, and an area short of its goal says how many minutes a day are missing. In all five languages.
 150 | 2026-12-27 | Insights without the OKRs | The OKR section repeated the numbers and goals of the KPI and KRI tiles, so it is gone. Your average of the 90 days before and the percentage of the way to each goal go away with it.
+151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
 152 | 2026-12-28 | Jump to a part of Insights | A bar stays at the top of Insights, names the parts of the page and brings each of them up with one tap
 153 | 2026-12-28 | Kinds of day, one measure at a time | Insights shows one graph for your weekdays, weekends and days off, and you choose what it compares. Printed, all of them are there
 154 | 2026-12-28 | Shorter Resources on phones | On a phone every type shows three picks and a button for the rest, and books are smaller, so the page is half as long. A computer still shows everything
@@ -146,7 +147,6 @@
 158 | 2026-12-28 | LifeAlpha on your home screen | LifeAlpha has its own icon and can be added to the home screen of a phone or to a computer, where it opens like an app. Profile shows how
 159 | 2026-12-28 | Log time where you left off | The button Log time opens today's time log at the first half hour that is still open, instead of the top of the page
 160 | 2026-12-28 | Goal vs. actual, week by week | Goals shows each goal you set as one bar a week with the goal as a line, and in how many weeks you reached it. Before, it asked for a goal although you had some
-151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
 161 | 2026-12-28 | Both answers are kept | When two devices change the same time, discipline value, energy or review, nothing is lost any more: LifeAlpha keeps both answers and asks which one is right. Needs version 151
 162 | 2026-12-28 | Stricter checks before a release | Nothing new to see: more checks that nobody else can read a time log or its copies, that the app starts quickly on a slow phone, and that the tests themselves notice mistakes
 163 | 2026-12-28 | What the rating says | How it is calculated shows the whole scale of the daily rating with your average on it, and says what happens with days that are not full. Insights says how many days of the period are fully logged
@@ -161,3 +161,4 @@
 174 | 2026-12-28 | Ready-made goals | Add goal offers eight goals to start with, such as focused work, learning, family and recovery. One tap sets one, a second tap takes it back
 175 | 2026-12-28 | Energy of the same day | Both energy questions in the daily input are about the day itself: this morning and this evening. Before, the second one asked about yesterday evening. Answers you already gave stay on their days
 176 | 2026-12-28 | Balance score is back | Insights shows both scores: how close you came to your goals, with your real numbers, and below it the balance score with its six areas. Each has its own ring and the last twelve weeks
+177 | 2026-12-28 | Your country on the arm | Your character wears a patch with the flag of your country on the arm. It starts with the country of your time zone. In Profile you choose another country or no patch
