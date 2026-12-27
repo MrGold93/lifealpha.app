@@ -92,13 +92,13 @@ function startFromAssessment(){
 let firstWeekLoading=null;
 // Only the first week of an account needs this part, so every other account opens without it.
 function renderFirstWeek(){
-  if(!startChecked){startChecked=true;startFromAssessment();}
   if(firstWeekDone||complete.length>=7){$('firstWeek').hidden=true;return;}
   if(!window.lifeFirstWeek){
     firstWeekLoading??=loadScript('first-week.js');
     firstWeekLoading.then(renderFirstWeek,()=>{firstWeekLoading=null;});return;
   }
   const yesterday=localToday()-1;
+  if(!startChecked){startChecked=true;startFromAssessment();}
   window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),partial:partialRow([yesterday,localToday()].reduce((a,b)=>loggedSlots(b)>loggedSlots(a)?b:a)),goals,sleepGoal:progress.sleepGoal(),chosen:startedWith,
     toggleGoal(goal){
       const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
