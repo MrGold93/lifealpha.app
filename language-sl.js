@@ -2008,7 +2008,6 @@ A sound mind in a sound body. => Zdrav duh v zdravem telesu.
 In every walk with Nature one receives far more than he seeks. => Na vsakem sprehodu z naravo človek dobi veliko več, kot išče.
 It redoubleth joys, and cutteth griefs in halves. => Podvoji radosti in prepolovi žalosti.
 Without music life would be a mistake. => Brez glasbe bi bilo življenje zmota.
-One cannot think well, love well, sleep well, if one has not dined well. => Človek ne more dobro misliti, dobro ljubiti in dobro spati, če ni dobro jedel.
 We are what we repeatedly do. Excellence, then, is not an act but a habit. => Smo to, kar vedno znova počnemo. Odličnost torej ni dejanje, ampak navada.
 — English proverb => — pregovor
 — Francis Bacon, on friendship => — Francis Bacon o prijateljstvu
