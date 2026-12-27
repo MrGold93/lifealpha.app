@@ -665,7 +665,7 @@ function emptyLedger() {
 
 async function start(user) {
   const isAdmin = isAdminEmail(user.email) && user.verified;
-  const load = async () => window.wholeRecord(await be.loadLedger(user.uid));
+  const load = () => be.loadLedger(user.uid);
   let record = await load();
   // The look and settings the admin chose for new accounts. Without them, or offline, the built-in ones apply.
   let setup = null;
