@@ -282,7 +282,7 @@ function renderRatingScatters(){
   $('ratingScatterCharts').replaceChildren(...cards);
 }
 function placeQuotes(){
-  window.lifeQuotes.place($('insightsView'),['#ratingScatterCharts [data-finding]','#insightRatingDetail .card[data-finding]','#drivers','#dayBefore']);
+  window.lifeQuotes?.place($('insightsView'),['#ratingScatterCharts [data-finding]','#insightRatingDetail .card[data-finding]','#drivers','#dayBefore']);
 }
 
 
@@ -900,7 +900,7 @@ function renderInsightJump(){
 }
 function markInsightJump(){
   const bar=$('insightJump');
-  if(bar.hidden||!bar.offsetHeight)return;
+  if(bar.hidden||!bar.offsetHeight||!bar.children.length)return;
   const line=bar.getBoundingClientRect().bottom+60,links=[...bar.children],atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-4;
   const now=atEnd?links.at(-1):links.findLast(link=>link.section.getBoundingClientRect().top<=line)??links[0];
   if(now.getAttribute('aria-current'))return;

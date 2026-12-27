@@ -71,7 +71,14 @@ function firstRows(){
     return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
   });
 }
+let firstWeekLoading=null;
+// Only the first week of an account needs this part, so every other account opens without it.
 function renderFirstWeek(){
+  if(firstWeekDone||complete.length>=7){$('firstWeek').hidden=true;return;}
+  if(!window.lifeFirstWeek){
+    firstWeekLoading??=loadScript('first-week.js');
+    firstWeekLoading.then(renderFirstWeek,()=>{firstWeekLoading=null;});return;
+  }
   const yesterday=localToday()-1;
   window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),
     toggleGoal(goal){
