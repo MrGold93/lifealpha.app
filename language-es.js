@@ -2676,4 +2676,7 @@ Add to home screen => Añadir a la pantalla de inicio
 Tap the share button of your browser, then Add to Home Screen. => Toca el botón de compartir del navegador y luego Añadir a pantalla de inicio.
 Open the menu of your browser, then choose Install or Add to home screen. => Abre el menú del navegador y elige Instalar o Añadir a pantalla de inicio.
 Four full days in a week, and you see how close it came to your goals. => Cuatro días completos en una semana y verás lo cerca que quedó de tus objetivos.
+How much of what mattered got done yesterday? => ¿Cuánto de lo importante hiciste ayer?
+# of 3 days until this compares hours with results => {1} de 3 días para comparar horas y resultados
+What mattered got done => Lo importante, hecho
 `)

@@ -809,8 +809,17 @@ function renderDayKinds(end){
 }
 function renderResults(end){
   const days=driverDays(end).filter(d=>d.day>end-90&&results[d.day]!==undefined).map(d=>({...d,done:25*results[d.day],hours:behaviourDay(d.day).productive}));
-  $('resultsDetail').hidden=days.length<3;
-  if(days.length<3)return;
+  // Yesterday is asked for here too, with one tap. An answer never changes the rating.
+  const yesterday=localToday()-1,few=days.length<3;
+  $('resultsDetail').hidden=few&&!complete.length;
+  $('resultsAsk').hidden=results[yesterday]!==undefined&&!few||dayOff(yesterday);
+  $('resultsAsk').querySelector('.buttons').replaceChildren(...['Nothing','A little','Half','Most','All'].map((name,i)=>{
+    const tap=button(name,'btn',()=>{if(results[yesterday]===i)delete results[yesterday];else results[yesterday]=i;persistLedger();renderInsights();$('resultsAsk').querySelectorAll('button')[i]?.focus();});
+    tap.setAttribute('aria-pressed',String(results[yesterday]===i));return tap;
+  }));
+  $('resultsAskNote').textContent=few?integers.format(days.length)+' of 3 days until this compares hours with results':'';
+  for(const id of ['resultsScope','resultsLine','resultsBars','resultsNote'])$(id).hidden=few;
+  if(few)return;
   const mean=list=>list.reduce((a,b)=>a+b,0)/list.length,recent=days.filter(d=>d.day>end-7),before=days.filter(d=>d.day>end-14&&d.day<=end-7);
   $('resultsScope').textContent='last 90 days · '+integers.format(days.length)+' days entered';
   const line=[['Done of what mattered',days=>mean(days.map(d=>d.done)),v=>Math.round(v)+'%'],['Productive time',days=>mean(days.map(d=>d.hours)),v=>focusAverageFormat.format(v)+' h a day']];
@@ -888,8 +897,8 @@ function showCalculation(){
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
-const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#balanceBlock','Goals'],['#outlook','Early warnings'],['#reviewBlock','Review'],
-  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#resultsDetail','Results'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#balanceBlock','Goals'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
 function renderInsightJump(){
   const bar=$('insightJump'),parts=insightSections.map(([selector,name])=>({name,part:$('insightsView').querySelector(selector)})).filter(({part})=>part?.offsetHeight);
   bar.replaceChildren(...parts.map(({name,part})=>{
