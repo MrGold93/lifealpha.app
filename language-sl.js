@@ -2706,4 +2706,10 @@ From # of 48 half hours. A rating comes with a full day. => Iz {1} od 48 polurni
 A first answer appears after 4 hours, the full one when a day is full. => Prvi odgovor se pojavi po 4 urah, celoten pa, ko je dan poln.
 Sleep logged so far: # h. => Doslej zabeleženo spanje: {1} h.
 Most of the time went into {}: # h. => Največ časa je šlo za: {1}, {2} h.
+✓ Checked twice => ✓ Dvakrat preverjeno
+Not checked twice yet => Še ni dvakrat preverjeno
+It points the same way in your latest days and in the days before them. => V zadnjih dneh in v dneh pred njimi kaže v isto smer.
+Too few days with and without it to look at two separate stretches of time. => Premalo dni s tem in brez tega, da bi primerjali dve ločeni obdobji.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Dvakrat preverjeno: povezava kaže v isto smer v zadnjih dneh in ločeno v vseh dneh pred njimi.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Dvakrat preverjeno: povezava kaže v isto smer v zadnjih dneh in ločeno v vseh dneh pred njimi. Izpuščenih, ker ni bilo tako: {1}.
 `)

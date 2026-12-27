@@ -700,11 +700,15 @@ let driverLinks=null;   // found again only after a change
 function renderDrivers(end){
   const days=driverDays(end),recent=days.slice(-30);
   // Only a difference of at least one rating point becomes advice.
-  if(driverLinks?.days!==days)driverLinks={days,links:window.lifeDrivers.find(days,driverFactors(),(d,factor)=>ratingWithout(d.day,factor.own(d))).filter(l=>Math.abs(l.difference)>=1)};
-  const links=driverLinks.links;
+  if(driverLinks?.days!==days){
+    const outcome=(d,factor)=>ratingWithout(d.day,factor.own(d));
+    driverLinks={days,links:window.lifeDrivers.find(days,driverFactors(),outcome).filter(l=>Math.abs(l.difference)>=1).map(l=>({...l,held:window.lifeDrivers.holds(days,l,outcome)}))};
+  }
+  // A link that points the other way in one of two separate stretches of time is no advice.
+  const links=driverLinks.links.filter(l=>l.held!==false),dropped=driverLinks.links.length-links.length;
   const up=links.filter(l=>l.difference>0&&mayAdvise(l,'more')),down=links.filter(l=>l.difference<0&&mayAdvise(l,'less')).reverse();
   const more=newAdvice(up,4),less=newAdvice(down,4);
-  const card=({factor,side,difference},up)=>{
+  const card=({factor,side,difference,held},up)=>{
     const item=element('li'),head=element('div',undefined,'timing-label');
     item.dataset.finding=factor.name+(up?' +':' -');
     head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
@@ -715,12 +719,16 @@ function renderDrivers(end){
     const bar=reportBar([[null,count]],aim,known.length),words=count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.');
     bar.dataset.sign=up?'more':'less';bar.setAttribute('role','img');bar.setAttribute('aria-label',words);item.title=words;
     const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span',count+' of '+known.length+' days'),element('span',aim===count?'keep it':'try '+aim));
-    item.append(bar,ends);return item;
+    item.append(bar,ends);
+    const checked=element('small',held?'✓ Checked twice':'Not checked twice yet','driver-checked');
+    checked.dataset.held=String(held);checked.title=held?'It points the same way in your latest days and in the days before them.':'Too few days with and without it to look at two separate stretches of time.';
+    item.append(checked);return item;
   };
   const none=found=>[element('li',found.length?'Nothing beyond the steps above.':'No clear link yet.','small')];
   $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none(up)));
   $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none(down)));
   $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. Productive time is never listed under Do less. A link is not proof of a cause.';
+  $('driverChecked').textContent='Checked twice: the link points the same way in your latest days and, separately, in all days before them.'+(dropped?' Left out because it did not: '+dropped+'.':'');
 }
 const energyNeeded=60;   // mornings with a day before them, 30 for each side of a comparison
 function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}

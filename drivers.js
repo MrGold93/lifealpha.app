@@ -70,6 +70,24 @@ function link(days, factor, outcome, side, clear) {
   return t >= clear && Math.sign(r) === Math.sign(difference) ? { difference, highMean: mean(high), lowMean: mean(low), much: high.length, little: low.length } : null
 }
 
+// The same link looked for once more in two separate stretches: the latest days, at most 180, and all days before them.
+// true: it points the same way in both. false: in one of them it doesn't. null: too few days on one side to tell.
+const STRETCH = 180, FEW = 10
+function holds(days, { factor, side, difference }, outcome) {
+  const same = outcome.length < 2 ? outcome : day => outcome(day, factor), ordered = [...days].sort((a, b) => a.day - b.day)
+  const latest = Math.min(STRETCH, Math.floor(ordered.length / 2)), parts = [ordered.slice(0, -latest), ordered.slice(-latest)]
+  const found = parts.map(part => {
+    const results = centred(part, same), high = [], low = []
+    for (const day of part) {
+      const value = factor.value(day)
+      if (!Number.isFinite(value) || !results.has(day.day)) continue
+      if (value >= side.high) high.push(results.get(day.day)); else if (value <= side.low) low.push(results.get(day.day))
+    }
+    return Math.min(high.length, low.length) < FEW ? null : Math.sign(mean(high) - mean(low)) === Math.sign(difference)
+  })
+  return found.includes(null) ? null : found.every(Boolean)
+}
+
 // days: [{ day, period, ... }] · factors: [{ name, value(day) }] · outcome(day, factor): a number
 // Returns the clear links, the most helpful first: the factor, where "a lot" begins, the difference in the outcome,
 // the average results of both sides (against the usual), and the number of days with much and with little of it.
@@ -84,5 +102,5 @@ function find(days, factors, outcome, clear = CLEAR) {
     return found ? [{ factor, side, ...found }] : []
   }).sort((a, b) => b.difference - a.difference)
 }
-return { find, clearFor }
+return { find, holds, clearFor }
 })()

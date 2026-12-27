@@ -2706,4 +2706,10 @@ From # of 48 half hours. A rating comes with a full day. => Aus {1} von 48 halbe
 A first answer appears after 4 hours, the full one when a day is full. => Eine erste Antwort erscheint nach 4 Stunden, die ganze, wenn ein Tag voll ist.
 Sleep logged so far: # h. => Bisher erfasster Schlaf: {1} h.
 Most of the time went into {}: # h. => Die meiste Zeit ging an {1}: {2} h.
+✓ Checked twice => ✓ Zweimal geprüft
+Not checked twice yet => Noch nicht zweimal geprüft
+It points the same way in your latest days and in the days before them. => In deinen letzten Tagen und in den Tagen davor zeigt es in dieselbe Richtung.
+Too few days with and without it to look at two separate stretches of time. => Zu wenige Tage mit und ohne, um zwei getrennte Zeiträume anzusehen.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Zweimal geprüft: Der Zusammenhang zeigt in deinen letzten Tagen und getrennt davon in allen Tagen davor in dieselbe Richtung.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Zweimal geprüft: Der Zusammenhang zeigt in deinen letzten Tagen und getrennt davon in allen Tagen davor in dieselbe Richtung. Weggelassen, weil es nicht so war: {1}.
 `)

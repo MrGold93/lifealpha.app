@@ -2706,4 +2706,10 @@ From # of 48 half hours. A rating comes with a full day. => D’après {1} demi-
 A first answer appears after 4 hours, the full one when a day is full. => Une première réponse apparaît après 4 heures, la réponse complète quand la journée est remplie.
 Sleep logged so far: # h. => Sommeil saisi jusqu’ici : {1} h.
 Most of the time went into {}: # h. => L’essentiel du temps est allé à {1} : {2} h.
+✓ Checked twice => ✓ Vérifié deux fois
+Not checked twice yet => Pas encore vérifié deux fois
+It points the same way in your latest days and in the days before them. => Cela va dans le même sens dans tes derniers jours et dans les jours d’avant.
+Too few days with and without it to look at two separate stretches of time. => Trop peu de jours avec et sans pour regarder deux périodes séparées.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Vérifié deux fois : le lien va dans le même sens dans tes derniers jours et, séparément, dans tous les jours d’avant.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Vérifié deux fois : le lien va dans le même sens dans tes derniers jours et, séparément, dans tous les jours d’avant. Écartés car ce n’était pas le cas : {1}.
 `)
