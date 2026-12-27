@@ -392,8 +392,12 @@
       <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
       <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
     </section>
+    <section class="exec-block" id="goalsReached" aria-labelledby="goalsReachedTitle" hidden>
+      <h2 id="goalsReachedTitle">How close you came to your goals <span class="small">last 7 days · more than a goal adds nothing</span></h2>
+      <div id="goalsList"></div>
+    </section>
     <section class="exec-block" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
-      <h2 id="balanceTitle">How close you came to your goals <span class="small">last 7 days · more than a goal adds nothing</span></h2>
+      <h2 id="balanceTitle">Balance score <span class="small">last 7 days against your goals · more than a goal adds nothing</span></h2>
       <div class="balance-top" id="balanceScore"></div><div class="week-columns" id="balanceWeeks" role="img"></div>
       <details class="balance-more"><summary>What counts how much</summary><p class="small">Unlike the daily rating, sleep counts for you here, up to your goal. Parts without data don't count, and the others share their weight.</p>
       <form id="balanceForm"><div id="balanceWeights" class="balance-weights"></div><div class="buttons"><button class="btn primary" type="submit">Save weights</button><button class="btn" type="button" id="balanceUsual">Usual weights</button><span class="small" id="balanceStatus" role="status"></span></div></form></details>
@@ -556,7 +560,7 @@
   <h3>What stands apart from it</h3>
   <dl><div><dt>XP and level</dt><dd>How much you log, plus your discipline points. Never how good the day was. No rating, challenge or badge changes your XP.</dd></div>
   <div><dt>Discipline</dt><dd>M.R. + Focus + N.R. M.R. is your morning routine and N.R. your night routine: tick what you did, or type the points. Focus is 5 points for each half hour of Work or Creation.</dd></div>
-  <div><dt>How close you came to your goals</dt><dd>Your last 7 days against your own goals in six areas, from 0 to 100. Each area stops at its goal, so less sleep or more work than planned never raises it.</dd></div>
+  <div><dt>Balance score</dt><dd>Your last 7 days against your own goals in six areas, from 0 to 100. Each area stops at its goal, so less sleep or more work than planned never raises it.</dd></div>
   <div><dt>Goals graph</dt><dd>Your average of 14 days against each goal. The edge is 100% of the goal.</dd></div>
   <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
   <h3>How many days it takes</h3>
