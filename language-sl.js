@@ -2681,4 +2681,15 @@ Compare => Primerjaj
 Which one is right? => Kateri je pravi?
 Both answers were kept. The marked one counts now. => Oba odgovora sta shranjena. Zdaj velja označeni.
 Keep all marked => Obdrži vse označene
+# of # days fully logged => {1} od {2} dni v celoti zabeleženih
+The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => Ocena je indeks: 100% je začetek dneva, ne dosežen cilj. Najnižja je 0%, najvišja 200%.
+Your average of 90 days: #% => Tvoje povprečje 90 dni: {1}%
+Scale of the daily rating from 0% to 200%, starting at 100% => Lestvica dnevne ocene od 0% do 200%, začne se pri 100%
+When something is missing => Ko kaj manjka
+Half hours without an entry => Pol ure brez vnosa
+The day has no rating yet and stays out of every average. => Dan še nima ocene in ne šteje v nobeno povprečje.
+Energy, results, discipline, review => Energija, rezultati, disciplina, pregled
+What you leave out is never counted as zero. => Kar izpustiš, nikoli ne šteje kot nič.
+A week with fewer than 4 full days => Teden z manj kot 4 polnimi dnevi
+It has no bar in the goals, so it is neither reached nor missed. => V ciljih nima stolpca, zato ni ne dosežen ne zgrešen.
 `)

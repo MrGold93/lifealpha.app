@@ -2681,4 +2681,15 @@ Compare => Comparar
 Which one is right? => ¿Cuál es correcta?
 Both answers were kept. The marked one counts now. => Se guardaron las dos respuestas. Ahora cuenta la marcada.
 Keep all marked => Conservar todas las marcadas
+# of # days fully logged => {1} de {2} días registrados por completo
+The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => La valoración es un índice: 100% es donde empieza un día, no un objetivo cumplido. El mínimo es 0% y el máximo 200%.
+Your average of 90 days: #% => Tu media de 90 días: {1}%
+Scale of the daily rating from 0% to 200%, starting at 100% => Escala de la valoración diaria de 0% a 200%, que empieza en 100%
+When something is missing => Cuando falta algo
+Half hours without an entry => Medias horas sin registro
+The day has no rating yet and stays out of every average. => El día aún no tiene valoración y no entra en ninguna media.
+Energy, results, discipline, review => Energía, resultados, disciplina, revisión
+What you leave out is never counted as zero. => Lo que dejas en blanco nunca cuenta como cero.
+A week with fewer than 4 full days => Una semana con menos de 4 días completos
+It has no bar in the goals, so it is neither reached nor missed. => No tiene barra en los objetivos, así que no cuenta como cumplida ni como fallida.
 `)

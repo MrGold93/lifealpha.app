@@ -544,6 +544,8 @@
   <p>One number leads: the <b>daily rating</b>. Rank and overall score are averages of it, so they never tell a different story.</p>
   <ol class="how-tree"><li><b>Daily rating</b><span>one full day</span></li><li><b>7 days</b><span>the line in the graphs</span></li><li><b>Rank</b><span>14 days</span></li><li><b>Overall</b><span>90 days</span></li></ol>
   <h3>Daily rating</h3>
+  <div class="how-scale" id="howScale" role="img"><i></i><b></b></div>
+  <p id="howScaleText">The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%.</p><p id="howScaleOwn"></p>
   <p>A day starts at 100%. Each of its 48 half hours can move it by 100 ÷ 48 = 2.1 points:</p>
   <dl id="howPoints"></dl>
   <p id="howExample"></p>
@@ -561,6 +563,10 @@
   <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
   <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>
   <div><dt>Your data now</dt><dd id="howDays"></dd></div></dl>
+  <h3>When something is missing</h3>
+  <dl><div><dt>Half hours without an entry</dt><dd>The day has no rating yet and stays out of every average.</dd></div>
+  <div><dt>Energy, results, discipline, review</dt><dd>What you leave out is never counted as zero.</dd></div>
+  <div><dt>A week with fewer than 4 full days</dt><dd>It has no bar in the goals, so it is neither reached nor missed.</dd></div></dl>
   <h3>What it can't tell you</h3>
   <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
   <div class="dialog-footer"><button class="btn primary" type="button" id="closeHow">Close</button></div></div></dialog>
