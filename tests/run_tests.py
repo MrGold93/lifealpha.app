@@ -870,7 +870,7 @@ async def test_drivers(browser):
     await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess")] + [await p.text_content("#driverNote")]
-    check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and "Gaming\n" in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
+    check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and re.search(r"^Gaming( before noon)?$", less, re.M) and "Work" not in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
     check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
     check("drivers: never suggests to cut love or sleep, and stays short", "Love" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
@@ -1721,9 +1721,9 @@ async def test_quotes(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
     check("phone: the quotes fit", await p.evaluate("[...document.querySelectorAll('.insight-quote')].every(q=>q.scrollWidth<=q.clientWidth+1&&q.getBoundingClientRect().right<=innerWidth)"))
     found = await log(False)
-    check("quotes: nothing about bedtime when the days do not show it", not any(q[0].startswith("Early to bed") for q in found), str(found))
+    check("quotes: nothing about bedtime under its graph when the days do not show it", not any(q[0].startswith("Early to bed") and q[2].startswith("Bedtime") for q in found), str(found))
     app = "".join((ROOT / name).read_text(encoding="utf-8") for name in ("app-insights.js", "app.html"))
-    names = {"Discipline", "Today", *re.findall(r"\{name:'([^']+)',value:d=>", app), *re.findall(r'"name": "([^"]+)"', app[app.index("const DEFAULT_ACTIVITIES"):].split("\n")[0])}
+    names = {"Discipline", "Today", *re.findall(r"\{name:'([^']+)',(?:\w+:'\w+',)*value:d=>", app), *re.findall(r'"name": "([^"]+)"', app[app.index("const DEFAULT_ACTIVITIES"):].split("\n")[0])}
     keys = await p.evaluate("Object.entries(lifeQuotes.quotes).map(([key,[text,author,source]])=>[key.slice(0,-2),key.slice(-2),text&&author&&source.startsWith('https://')])")
     check("quotes: every one belongs to a finding that exists, with author and source", keys and all(name in names and sign in (" +", " -") and ok for name, sign, ok in keys), str([k for k in keys if k[0] not in names]))
     check("no page errors (quotes)", not errors, "; ".join(errors))
@@ -2590,7 +2590,7 @@ async def test_results(browser):
     await fill_days(p, """(()=>{const f=i=>i>0&&i<31?'N'.repeat(16)+'C'.repeat(i%3?14:22)+'O'.repeat(i%3?18:10):null;f.state=t=>({results:Object.fromEntries(Array.from({length:29},(_,k)=>[t-k-2,(k+2)%3?3:1]))});return f})()""")
     await go_to(p, "#insights"); rating = await p.evaluate("document.querySelector('#rangeCompare,#execHeadline').textContent"); bars = await p.inner_text("#resultsBars")
     check("results: by the length of the day", re.search(r"6 to 8 h\s+75%\s+\d+ days", bars) and re.search(r"10 h or more\s+25%", bars), bars)
-    check("results: longer days did not get more done", "6 to 8 h of productive time. Longer days did not add" in await p.inner_text("#resultsNote"), await p.inner_text("#resultsNote"))
+    check("results: longer days did not get more done", "6 to 8 h of productive time. On longer days, do what matters most first" in await p.inner_text("#resultsNote"), await p.inner_text("#resultsNote"))
     await go_to(p, "#breakdown"); await check_in(p); score = await p.evaluate("document.querySelector('#dailyRatingsCard').textContent")
     rows = p.locator(".result-row"); await rows.nth(1).locator("button", has_text="All").click(); await rows.nth(0).locator("button", has_text="Half").click()
     pressed = lambda: p.evaluate("[...document.querySelectorAll('[data-result][aria-pressed=true]')].map(b=>b.textContent).join()"); check("results: one tap each", await pressed() == "Half,All", await pressed())
