@@ -784,7 +784,8 @@ function routeView(scroll=true){
     renderWelcomeBack();
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
-  if(scroll){
+  if(current==='entry'&&openLog)showNextOpen();
+  else if(scroll){
     if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
     else $(current)?.scrollIntoView();
   }
