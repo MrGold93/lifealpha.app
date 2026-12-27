@@ -356,3 +356,5 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   .print-review textarea{overflow:hidden;border:0!important;padding:0!important;resize:none;background:none!important;color:var(--ink)}.print-review :is(fieldset.empty,label:has(textarea.empty),.review-tap:not(:has(:checked))){display:none!important}
   .print-review .review-words{grid-template-columns:1fr}body:not(.print-review) #insightsView #reviewPrint{display:none}
 }
+/* On a phone the five main pages are at the bottom, so the row at the top has the other ones, always the same. */
+@media(max-width:740px){.sidebar nav a:is([href="#breakdown"],[href="#insights"],[href="#goals"],[href="#entry"],[href="#profile"]){display:none!important}.sidebar nav a.nav-sub[hidden]{display:inline-flex!important}.sidebar nav a.nav-sub{box-shadow:none;background:rgba(255,255,255,.07)}}
