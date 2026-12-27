@@ -2647,4 +2647,9 @@ at => ob
 Review your week => Preglej svoj teden
 Log your day => Zabeleži svoj dan
 Print or save as PDF => Natisni ali shrani kot PDF
+Summary => Povzetek
+What to do => Kaj narediti
+Results => Rezultati
+Development => Razvoj
+Sections of Insights => Deli vpogledov
 `)

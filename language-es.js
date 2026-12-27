@@ -2647,4 +2647,9 @@ at => a las
 Review your week => Revisa tu semana
 Log your day => Registra tu día
 Print or save as PDF => Imprimir o guardar como PDF
+Summary => Resumen
+What to do => Qué hacer
+Results => Resultados
+Development => Desarrollo
+Sections of Insights => Secciones de Análisis
 `)
