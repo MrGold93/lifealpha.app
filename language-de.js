@@ -2008,7 +2008,6 @@ A sound mind in a sound body. => Ein gesunder Geist in einem gesunden Körper.
 In every walk with Nature one receives far more than he seeks. => Bei jedem Spaziergang mit der Natur bekommt man weit mehr, als man sucht.
 It redoubleth joys, and cutteth griefs in halves. => Sie verdoppelt die Freuden und halbiert das Leid.
 Without music life would be a mistake. => Ohne Musik wäre das Leben ein Irrtum.
-One cannot think well, love well, sleep well, if one has not dined well. => Man kann nicht gut denken, gut lieben, gut schlafen, wenn man nicht gut gegessen hat.
 We are what we repeatedly do. Excellence, then, is not an act but a habit. => Wir sind, was wir wiederholt tun. Exzellenz ist also keine Handlung, sondern eine Gewohnheit.
 — English proverb => — Sprichwort
 — Francis Bacon, on friendship => — Francis Bacon über die Freundschaft

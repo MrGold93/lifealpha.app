@@ -2008,7 +2008,6 @@ A sound mind in a sound body. => Mente sana en cuerpo sano.
 In every walk with Nature one receives far more than he seeks. => En cada paseo con la naturaleza uno recibe mucho más de lo que busca.
 It redoubleth joys, and cutteth griefs in halves. => Duplica las alegrías y parte las penas por la mitad.
 Without music life would be a mistake. => Sin música, la vida sería un error.
-One cannot think well, love well, sleep well, if one has not dined well. => Uno no puede pensar bien, amar bien ni dormir bien si no ha cenado bien.
 We are what we repeatedly do. Excellence, then, is not an act but a habit. => Somos lo que hacemos repetidamente. La excelencia, entonces, no es un acto, sino un hábito.
 — English proverb => — refrán
 — Francis Bacon, on friendship => — Francis Bacon, sobre la amistad
