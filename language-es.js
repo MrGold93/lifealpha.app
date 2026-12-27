@@ -2647,4 +2647,9 @@ at => a las
 Review your week => Revisa tu semana
 Log your day => Registra tu día
 Print or save as PDF => Imprimir o guardar como PDF
+LifeAlpha on your home screen => LifeAlpha en tu pantalla de inicio
+Its own icon, and it opens without the browser around it. => Con su propio icono, y se abre sin el navegador alrededor.
+Add to home screen => Añadir a la pantalla de inicio
+Tap the share button of your browser, then Add to Home Screen. => Toca el botón de compartir del navegador y luego Añadir a pantalla de inicio.
+Open the menu of your browser, then choose Install or Add to home screen. => Abre el menú del navegador y elige Instalar o Añadir a pantalla de inicio.
 `)
