@@ -1929,6 +1929,9 @@ async def test_balance(browser):
         await fill_days(p, "i=>i&&i<30?'N'.repeat(%d)+'C'.repeat(%d)+'DBEGG'+'K'.repeat(6)+'O'.repeat(%d):null" % (2 * sleep, 2 * work, 48 - 2 * sleep - 2 * work - 11))
         await go_to(p, "#insights"); return int(await p.inner_text(".balance-number strong")), await p.inner_text("#balanceScore")
     normal, short, none = await score(8, 8), await score(6, 10), await score(4, 12)
+    rows = await p.evaluate("Object.fromEntries([...document.querySelectorAll('.balance-parts>div')].map(d=>[d.querySelector('span').textContent,[d.querySelector('b').textContent,d.querySelector('small').textContent,d.dataset.reached]]))")
+    check("goals: each one with its real numbers", re.fullmatch(r"4 of [\d.]+ h a night0 of 7 nights", rows["Sleep"][1]) and rows["Sleep"][2] == "false" and re.match(r"84 of [\d.]+ h", rows["Work / Creation"][1]) and rows["Work / Creation"][0] == "100%", str(rows))
+    said = await p.inner_text("#balanceScore .finding"); check("goals: says how many are reached, and names the furthest", f"{sum(row[2] == 'true' for row in rows.values())} of {sum(row[0] != '–' for row in rows.values())} goals reached" in said and "Furthest away: " in said, said)
     check("balance: less sleep and more work lower it", normal[0] > short[0] > none[0], str((normal, short, none)))
     await go_to(p, "#ratings"); check("balance: the daily rating keeps its formula", "131.3%" in await p.inner_text("#ratingTable tbody"), (await p.inner_text("#ratingTable tbody"))[:200])
     # The numbers by hand: sleep 4 of 8 h, or as the goal says.
