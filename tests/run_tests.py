@@ -66,6 +66,13 @@ async def serve(route):
         return await route.fulfill(status=404, body="not found")
     await route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(str(f))[0] or "text/plain")
 
+async def until(p, expression, seconds=30):
+    """Waits until the expression is true. The page's own polling needs eval, which the security policy of the site refuses."""
+    for _ in range(seconds * 20):
+        if await p.evaluate(f"!!({expression})"): return
+        await p.wait_for_timeout(50)
+    raise TimeoutError(f"never true: {expression}")
+
 async def new_page(browser, errors, rank_popup=False, checkin_popup=False, **device):
     ctx = await browser.new_context(**{"viewport": {"width": 1300, "height": 860}, "accept_downloads": True, **device})
     await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
@@ -1468,7 +1475,7 @@ async def test_touch_input(browser):
     await sign_up(p, "touch@example.com")
     await p.tap("#openCheckin"); await p.wait_for_timeout(400); await p.tap("#closeCheckin"); await p.wait_for_timeout(500); check("touch: the check-in closes with a tap", not await p.is_visible("#checkinDialog"))
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300)
-    await p.wait_for_function("document.querySelector('.slot[data-slot=\"47\"]')?.title && document.querySelector('.slot[data-slot=\"47\"]').offsetWidth && document.fonts.status === 'loaded'")
+    await until(p, "document.querySelector('.slot[data-slot=\"47\"]')?.title && document.querySelector('.slot[data-slot=\"47\"]').offsetWidth && document.fonts.status === 'loaded'")
     touch = await p.context.new_cdp_session(p)
     send = lambda kind, *points: touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y} for x, y in points]})
     middle = lambda i: p.evaluate("i=>{const r=document.querySelector(`.slot[data-slot='${i}']`).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", i)
@@ -2977,7 +2984,7 @@ async def test_remembered_days(browser):
 async def test_calendar_file(browser):
     """Events of a calendar file fill open times: repeats, exceptions, time zones and lines that are folded."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "calendar@example.com")
-    check("calendar: its code waits until a file is chosen", await p.evaluate("typeof lifeCalendar") == "undefined"); await p.set_input_files("#calendarFile", {"name": "none.ics", "mimeType": "text/calendar", "buffer": b"x"}); await p.wait_for_function("window.lifeCalendar")
+    check("calendar: its code waits until a file is chosen", await p.evaluate("typeof lifeCalendar") == "undefined"); await p.set_input_files("#calendarFile", {"name": "none.ics", "mimeType": "text/calendar", "buffer": b"x"}); await until(p, "window.lifeCalendar")
     read = lambda ics, a, b: p.evaluate("([ics,a,b])=>lifeCalendar.between(lifeCalendar.read(ics),Date.parse(a),Date.parse(b)).map(e=>e.title+' '+new Date(e.from).toISOString().slice(5,16)+' '+(e.to-e.from)/6e4)", [ics, a, b])
     cal = lambda *events: "BEGIN:VCALENDAR\r\n" + "".join("BEGIN:VEVENT\r\n" + e.replace("|", "\r\n") + "\r\nEND:VEVENT\r\n" for e in events) + "END:VCALENDAR\r\n"
     got = await read(cal("UID:1|SUMMARY:Stand-\r\n up\\, short|DTSTART;TZID=America/New_York:20260302T090000|DTEND;TZID=America/New_York:20260302T093000|BEGIN:VALARM|DESCRIPTION:x|END:VALARM|RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4|EXDATE;TZID=America/New_York:20260304T090000"), "2026-03-01T00:00Z", "2026-04-01T00:00Z")
@@ -3114,7 +3121,7 @@ async def test_public_languages(browser):
     for code in ("sl", "de", "es", "fr"):
         p = await new_page(browser, errors, locale=code, viewport={"width": 390, "height": 844}); missing, wide = set(), []
         for name in ("tools", "guide", "professionals", "entrepreneurs"):
-            await p.goto(BASE + name + ".html"); await p.wait_for_function("document.documentElement.lang==='%s'" % code); await p.wait_for_timeout(200)
+            await p.goto(BASE + name + ".html"); await until(p, "document.documentElement.lang==='%s'" % code); await p.wait_for_timeout(200)
             if name == "tools":
                 for form, values in (("week", {"work": 100}), ("assessment", {"sleep": 99}), ("assessment", {"sleep": 7, "sport": 150, "work": 40, "people": 10, "learning": 3, "screens": 2}), ("assessment", {"sleep": 4}), ("assessment", {"sleep": 7, "sport": 0}), ("assessment", {"sport": 150, "work": 70}),
                                      ("assessment", {"work": 40, "people": 0}), ("assessment", {"people": 10, "learning": 0}), ("assessment", {"learning": 3, "screens": 9}), ("learning", {"minutes": 5, "goal": 2000}), ("learning", {"minutes": 60, "goal": 100}), ("balance", {"work": 60}), ("balance", {"work": 120, "duties": 60})):
@@ -3123,7 +3130,7 @@ async def test_public_languages(browser):
             missing |= set(await p.evaluate("[...lifeLanguage.missing,...lifeLanguage.partly]")) - keep
             if await p.evaluate("document.documentElement.scrollWidth-innerWidth") > 1: wide.append(name)
         check(f"public pages: complete in {code}", not missing, str(sorted(missing))[:900]); check(f"public pages: fit a phone in {code}", not wide, str(wide)); await p.context.close()
-    p = await new_page(browser, errors); await p.goto(BASE + "guide.html"); await pick_language(p, "[data-language]", "sl"); await p.wait_for_function("localStorage.getItem('lifealpha-language')==='sl'"); await p.goto(BASE + "tools.html"); await p.wait_for_function("document.documentElement.lang==='sl'")
+    p = await new_page(browser, errors); await p.goto(BASE + "guide.html"); await pick_language(p, "[data-language]", "sl"); await until(p, "localStorage.getItem('lifealpha-language')==='sl'"); await p.goto(BASE + "tools.html"); await until(p, "document.documentElement.lang==='sl'")
     check("public pages: the chosen language stays on the next page", await p.evaluate("document.documentElement.lang") == "sl" and "Kam gre tvoj čas?" in await p.inner_text("h1"))
     check("no page errors (public languages)", not errors, "; ".join(errors))
 
