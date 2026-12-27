@@ -2712,4 +2712,6 @@ It points the same way in your latest days and in the days before them. => Apunt
 Too few days with and without it to look at two separate stretches of time. => Muy pocos días con y sin ello para mirar dos periodos separados.
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Comprobado dos veces: la relación apunta en la misma dirección en tus últimos días y, por separado, en todos los días anteriores.
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Comprobado dos veces: la relación apunta en la misma dirección en tus últimos días y, por separado, en todos los días anteriores. Descartadas porque no fue así: {1}.
+Next step => Siguiente paso
+Less: {} => Menos: {1}
 `)

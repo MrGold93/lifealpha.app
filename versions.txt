@@ -155,3 +155,4 @@
 166 | 2026-12-28 | What got done, next to the hours | Insights shows how much of what mattered got done right after your key numbers and asks for yesterday with one tap. The weekly and monthly review start with it
 167 | 2026-12-28 | First answers after a few blocks | A new account no longer has to fill a whole day first: after four hours the first steps already say something about the day and name a next step, without a rating
 168 | 2026-12-28 | Advice that is checked twice | Do more and Do less only show a link that points the same way in your latest days and, separately, in the days before them
+169 | 2026-12-28 | The next step first | Insights starts with one line above the card: your best next step and what it is worth. A tap leads to the reason

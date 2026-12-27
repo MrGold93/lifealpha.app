@@ -2712,4 +2712,6 @@ It points the same way in your latest days and in the days before them. => In de
 Too few days with and without it to look at two separate stretches of time. => Zu wenige Tage mit und ohne, um zwei getrennte Zeiträume anzusehen.
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Zweimal geprüft: Der Zusammenhang zeigt in deinen letzten Tagen und getrennt davon in allen Tagen davor in dieselbe Richtung.
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Zweimal geprüft: Der Zusammenhang zeigt in deinen letzten Tagen und getrennt davon in allen Tagen davor in dieselbe Richtung. Weggelassen, weil es nicht so war: {1}.
+Next step => Nächster Schritt
+Less: {} => Weniger: {1}
 `)

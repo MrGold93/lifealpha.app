@@ -2712,4 +2712,6 @@ It points the same way in your latest days and in the days before them. => V zad
 Too few days with and without it to look at two separate stretches of time. => Premalo dni s tem in brez tega, da bi primerjali dve ločeni obdobji.
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Dvakrat preverjeno: povezava kaže v isto smer v zadnjih dneh in ločeno v vseh dneh pred njimi.
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Dvakrat preverjeno: povezava kaže v isto smer v zadnjih dneh in ločeno v vseh dneh pred njimi. Izpuščenih, ker ni bilo tako: {1}.
+Next step => Naslednji korak
+Less: {} => Manj: {1}
 `)
