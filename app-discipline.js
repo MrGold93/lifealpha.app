@@ -58,7 +58,7 @@ function showLoggingReward(day){
   for(let d=day;throughDay.has(d)||dayOff(d);d--)run+=Number(throughDay.has(d));
   const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
   // In the first week the message also says what the day shows, before there are enough days for Insights.
-  const early=complete.length<=window.lifeFirstWeek.WEEK&&completeDates.at(-1)===day?window.lifeFirstWeek.insight(firstRows().at(-1),null,progress.sleepGoal()):null;
+  const early=window.lifeFirstWeek&&complete.length<=window.lifeFirstWeek.WEEK&&completeDates.at(-1)===day?window.lifeFirstWeek.insight(firstRows().at(-1),null,progress.sleepGoal()):null;
   $('loggingRewardFirst').hidden=!early;
   if(early)$('loggingRewardFirst').textContent=early.lines.slice(0,2).join(' ')+' '+early.next;
   window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
@@ -375,7 +375,7 @@ function drawDisciplineCorrelation(){
   const pairs=matched.map(({total,score})=>[total,score]);
   const dates=matched.map(({day})=>day);
   const card=canvas.closest('.card');
-  const link=window.lifeQuotes.trend(pairs);
+  const link=window.lifeQuotes?.trend(pairs);
   $('disciplineFinding').textContent=findingOf(link,'More discipline points, better days.','More discipline points, lower ratings.');
   if(link==='+')card.dataset.finding='Discipline +';else delete card.dataset.finding;
   placeQuotes();
@@ -385,7 +385,7 @@ function drawDisciplineCorrelation(){
   $('disciplineCorrelationNote').textContent=scope+' · '+integers.format(pairs.length)+' days with both a Discipline entry and a complete daily rating. Rated without Work and Creation, which earn points on both sides'+(fit?' · '+direction+' (Pearson r = '+fit.r.toFixed(2)+')':'')+'. Each dot is one day.';
   const yMin=pairs.length?Math.min(...pairs.map(([,y])=>y))-3:0;
   const yMax=pairs.length?Math.max(...pairs.map(([,y])=>y))+3:100;
-  const xAxis=disciplineAxis(Math.min(0,...pairs.map(([x])=>x)),Math.max(200,...pairs.map(([x])=>x)));
+  const xAxis=pairs.length?disciplineAxis(Math.min(...pairs.map(([x])=>x)),Math.max(...pairs.map(([x])=>x))):disciplineAxis(0,200);
   const yAxis=disciplineAxis(yMin,yMax);
   const plot=disciplinePlot(canvas,yAxis,'Daily rating','Discipline points',wholeRating);
   if(!plot)return;

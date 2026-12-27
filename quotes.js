@@ -27,7 +27,6 @@ const quotes = {
   'Nature +': ['In every walk with Nature one receives far more than he seeks.', 'John Muir', 'https://home.nps.gov/jomu/learn/historyculture/john-muir-quotes.htm'],
   'Socialising +': ['It redoubleth joys, and cutteth griefs in halves.', 'Francis Bacon, on friendship', 'https://literaturepage.com/read/francis-bacon-essays-57.html'],
   'Music +': ['Without music life would be a mistake.', 'Friedrich Nietzsche', 'https://gutenberg.org/cache/epub/52263/pg52263-images.html'],
-  'Meals +': ['One cannot think well, love well, sleep well, if one has not dined well.', 'Virginia Woolf', 'https://www.goodreads.com/work/quotes/1315615'],
   'Discipline +': ['We are what we repeatedly do. Excellence, then, is not an act but a habit.', 'Will Durant', 'https://wist.info/aristotle/1334']
 }
 const CLEAR = 3, GROUP = 30   // as in drivers.js: how far a link must stand out from chance, and the days it needs

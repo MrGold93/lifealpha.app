@@ -8,6 +8,9 @@ const median = list => { const sorted = [...list].sort((a, b) => a - b); return 
 const HEAVY = 50 // hours of work a week, from which it can count as heavy at all
 const PAST = 5   // a warning reports its record once it has come up this often
 
+// The advice of each warning as an experiment of 7 days: what to try, and the measure that tells whether it helped.
+const trials = { sleep: ['Go to bed an hour earlier', 'sleep'], load: ['Enough sleep every night', 'rating'], rating: ['A 90-minute block of work first thing in the morning', 'rating'], sport: ['A walk of 30 minutes a day', 'sport'], screens: ['A time limit for my apps', 'screens'] }
+
 // Averages over a stretch of days, with running sums so that ten years stay quick.
 function averages(rows, value) {
   const sums = [0], counts = [0], first = rows[0]?.day ?? 0, last = rows.at(-1)?.day ?? -1, byDay = new Map(rows.map(row => [row.day, value(row)]))
@@ -22,10 +25,10 @@ function signs(facts, read) {
   const sleep = facts.sleepGoal(), work = facts.goal('workCreation')
   return [
     ['sleep', 'Three short nights in a row', day => [0, 1, 2].every(i => { const h = read.sleep(day - i, day - i, 1); return h !== null && h < sleep - .5 }), 'Go to bed an hour earlier tonight.'],
-    ['load', 'Two heavy weeks of work', day => [0, 7].every(i => (read.work(day - i - 6, day - i) ?? 0) * 7 > Math.max(HEAVY, (work ?? 0) * 1.2)), 'Plan one evening or one day without work this week.'],
-    ['rating', 'Your rating is falling', day => { const now = read.rating(day - 6, day), before = read.rating(day - 34, day - 7); return now !== null && before !== null && before - now >= 10 }, 'Look at Do less, and leave out the first thing on it for a week.'],
+    ['load', 'Two heavy weeks of work', day => [0, 7].every(i => (read.work(day - i - 6, day - i) ?? 0) * 7 > Math.max(HEAVY, (work ?? 0) * 1.2)), 'Protect your sleep this week, so that you can keep this pace.'],
+    ['rating', 'Your rating is falling', day => { const now = read.rating(day - 6, day), before = read.rating(day - 34, day - 7); return now !== null && before !== null && before - now >= 10 }, 'Compare this week with the one before in the review below, and change one thing.'],
     ['sport', 'Ten days without sport', day => read.sport(day - 9, day, .7) === 0, 'A walk of 30 minutes today is enough to start again.'],
-    ['screens', 'Much more screen time than usual', day => { const now = read.screens(day - 6, day), usual = read.screens(day - 96, day - 7); return now !== null && usual !== null && now >= usual + 1 && now >= usual * 1.4 }, 'Choose one evening without screens.']
+    ['screens', 'Much more screen time than usual', day => { const now = read.screens(day - 6, day), usual = read.screens(day - 96, day - 7); return now !== null && usual !== null && now >= usual + 1 && now >= usual * 1.4 }, 'Set a time limit for your apps for the rest of the week.']
   ]
 }
 // How often the seven days after a sign were weaker than usual, against how often that happens anyway.
@@ -64,7 +67,8 @@ const icons = { rating: 'M4 17l5-6 4 3 7-8', sleep: 'M19 14a8 8 0 0 1-9-9 8 8 0 
 
 const days = n => `${n} ${n === 1 ? 'day' : 'days'}`
 
-function render(facts, end) {
+// `test`: { running, start(name, measure), show }, so that advice can become an experiment with one tap
+function render(facts, end, test) {
   const el = id => document.getElementById(id), rows = facts.rows(end)
   el('outlook').hidden = rows.length < 28
   if (rows.length < 28) return
@@ -80,7 +84,7 @@ function render(facts, end) {
     const known = values.filter(v => v !== null), spread = Math.max(Math.sqrt(mean(known.map(v => (v - usual) ** 2))), key === 'rating' ? 3 : .2), change = now - usual, show = n => key === 'rating' ? Math.round(n) + unit : one(n) + unit
     const right = Math.round(10 * (past.hits ?? 0) / (past.cases || 1))
     return `<li class="${warns ? 'warns' : 'calm'}" data-sign="${sign}"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[sign]}"/></svg><span>${name}</span><strong>${show(now)}</strong></div>${trend(values, usual, spread)}
-      <small data-change="${Math.abs(change) <= spread ? 'same' : better * change > 0 ? 'good' : better * change < 0 ? 'bad' : 'same'}"><i>${change > 0 ? '▲' : '▼'} ${show(Math.abs(change))}</i> <span>Usual</span> ${show(usual)}</small>${warns ? `<b>${warning}</b><p>${step}</p>${past.cases >= PAST ? `<div class="record"><span>Right before</span><i aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<u${i < right ? ' class="hit"' : ''}></u>`).join('')}</i><span>${past.hits} / ${past.cases}</span></div>` : ''}` : ''}</li>`
+      <small data-change="${Math.abs(change) <= spread ? 'same' : better * change > 0 ? 'good' : better * change < 0 ? 'bad' : 'same'}"><i>${change > 0 ? '▲' : '▼'} ${show(Math.abs(change))}</i> <span>Usual</span> ${show(usual)}</small>${warns ? `<b>${warning}</b><p>${step}</p>${test ? `<button type="button" class="btn" data-trial="${sign}">${test.running ? 'See your experiment' : 'Try it for 7 days'}</button>` : ''}${past.cases >= PAST ? `<div class="record"><span>Right before</span><i aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<u${i < right ? ' class="hit"' : ''}></u>`).join('')}</i><span>${past.hits} / ${past.cases}</span></div>` : ''}` : ''}</li>`
   })
   const { found, since } = spells(rows, read, last), usual = median(found)
   if (found.length >= 2) {
@@ -90,9 +94,15 @@ function render(facts, end) {
       <small>${since === null ? 'So long until your rating is back to usual.' : `So long until your rating is back to usual. Now: day ${last - since + 1}.`}</small></li>`)
   }
   el('warnings').innerHTML = tiles.join('')
+  el('warnings').onclick = event => {
+    const trial = trials[event.target.dataset?.trial]
+    if (!trial) return
+    if (!test.running) test.start(...trial)
+    test.show()
+  }
   const count = tiles.filter(tile => tile.startsWith('<li class="warns"')).length
   el('outlookState').className = count ? 'warns' : 'calm'; el('outlookState').textContent = count || '✓'
   el('outlookState').setAttribute('aria-label', count ? 'Warnings: ' + count : 'No warning now')
 }
-return { averages, signs, record, spells, render }
+return { averages, trials, signs, record, spells, render }
 })()

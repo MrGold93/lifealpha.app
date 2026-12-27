@@ -15,139 +15,21 @@ function outgoing(address) {
   return { href: address, paid: address.startsWith(affiliate.amazonStore) && !!affiliate.amazonTag }
 }
 
-const coursera = query => 'https://www.coursera.org/courses?query=' + encodeURIComponent(query)
-// books: [title, author, why] · products: [name, why] · courses: [name, provider, why, address]
+// Their books, products and courses come from resource-library.js.
 const resourceFields = {
-  general: {
-    name: 'Any profession',
-    books: [['Atomic Habits', 'James Clear', 'Build the small daily habits that carry a long-term goal.'],
-      ['Deep Work', 'Cal Newport', 'Protect focused time and get more from it.'],
-      ['So Good They Can’t Ignore You', 'Cal Newport', 'Build rare skills first, then use them to shape your career.'],
-      ['Range', 'David Epstein', 'See how broad experience helps when the path is not clear yet.']],
-    products: [['Undated daily planner', 'Plan tomorrow’s focus block the evening before.'], ['Visual timer', 'Keep focus blocks and breaks to a fixed length.']],
-    courses: [['Learning How to Learn', 'Coursera', 'Study methods that work for any subject.', coursera('Learning How to Learn')],
-      ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
-  },
-  software: {
-    name: 'Software and IT', match: /software|developer|programm|coder|coding|web dev|devops|sysadmin|system admin|cyber|security engineer|\bit\b|full.?stack|front.?end|back.?end|game dev/,
-    books: [['The Pragmatic Programmer', 'David Thomas and Andrew Hunt', 'Working habits of strong developers.'],
-      ['A Philosophy of Software Design', 'John Ousterhout', 'Keep code simple as it grows.'],
-      ['Designing Data-Intensive Applications', 'Martin Kleppmann', 'Understand how large systems store and move data.'],
-      ['Refactoring', 'Martin Fowler', 'Improve existing code in small, safe steps.']],
-    products: [['Mechanical keyboard', 'More comfortable for long typing sessions.'], ['Adjustable laptop stand', 'Brings the screen to eye level.']],
-    courses: [['CS50: Introduction to Computer Science', 'Harvard University', 'A thorough start in programming, with free course material.', 'https://cs50.harvard.edu/x/'],
-      ['Software engineering courses', 'Coursera', 'Go deeper in one language or area.', coursera('software engineering')]]
-  },
-  data: {
-    name: 'Data and AI', match: /\bdata\b|machine learning|\bai\b|artificial intelligence|statistic|business analyst|\bbi analyst/,
-    books: [['Python for Data Analysis', 'Wes McKinney', 'Clean and analyse data with pandas.'],
-      ['Storytelling with Data', 'Cole Nussbaumer Knaflic', 'Make charts that lead to a decision.'],
-      ['Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow', 'Aurélien Géron', 'Build working models step by step.'],
-      ['Naked Statistics', 'Charles Wheelan', 'Get the ideas behind statistics without heavy maths.']],
-    products: [['Second monitor', 'Keep data and code side by side.'], ['Dotted notebook', 'Sketch charts and questions before you build them.']],
-    courses: [['Google Data Analytics Certificate', 'Coursera', 'Entry-level path from spreadsheets to SQL.', 'https://www.coursera.org/professional-certificates/google-data-analytics'],
-      ['Machine learning courses', 'Coursera', 'Learn the main methods and practise them.', coursera('machine learning')]]
-  },
-  design: {
-    name: 'Design', match: /design|\bux\b|\bui\b|architect|illustrat/,
-    books: [['The Design of Everyday Things', 'Don Norman', 'Why some things are easy to use and others are not.'],
-      ['Don’t Make Me Think', 'Steve Krug', 'A short guide to clear websites and apps.'],
-      ['Universal Principles of Design', 'William Lidwell, Kritina Holden and Jill Butler', 'A reference of proven design ideas.'],
-      ['Thinking with Type', 'Ellen Lupton', 'Use typography with confidence.']],
-    products: [['Drawing tablet', 'Sketch and edit by hand.'], ['Sketchbook', 'Try ten ideas before you pick one.']],
-    courses: [['Google UX Design Certificate', 'Coursera', 'Research, wireframes and a portfolio.', coursera('Google UX Design')],
-      ['Graphic design courses', 'Coursera', 'Layout, colour and type fundamentals.', coursera('graphic design')]]
-  },
-  fitness: {
-    name: 'Sport and fitness', match: /athlete|fitness|personal train|sport|football|basketball|tennis|runner|yoga|swimm|cyclist|strength coach|\bpe teacher/,
-    books: [['Peak Performance', 'Brad Stulberg and Steve Magness', 'Balance hard work and recovery.'],
-      ['Endure', 'Alex Hutchinson', 'What sets the limits of endurance.'],
-      ['The Champion’s Mind', 'Jim Afremow', 'Mental training for competition.'],
-      ['Science and Practice of Strength Training', 'Vladimir Zatsiorsky and William Kraemer', 'The theory behind strength programmes.']],
-    products: [['Resistance bands', 'Train anywhere in 20 minutes.'], ['Foam roller', 'A simple routine for rest days.']],
-    courses: [['Sport and exercise science courses', 'Coursera', 'Training, nutrition and injury basics.', coursera('exercise science')],
-      ['Coaching courses', 'Coursera', 'Help others improve.', coursera('sports coaching')]]
-  },
-  health: {
-    name: 'Healthcare', match: /doctor|physician|nurse|surgeon|medic|dentist|pharmac|therapist|psycholog|physio|health|veterinar|paramedic/,
-    books: [['The Checklist Manifesto', 'Atul Gawande', 'How simple checklists prevent mistakes.'],
-      ['How Doctors Think', 'Jerome Groopman', 'Where clinical reasoning goes right and wrong.'],
-      ['Being Mortal', 'Atul Gawande', 'What matters to patients near the end of life.'],
-      ['When Breath Becomes Air', 'Paul Kalanithi', 'A surgeon’s view from both sides of care.']],
-    products: [['Compression socks', 'For long shifts on your feet.'], ['Pocket notebook', 'Capture questions during the day and look them up later.']],
-    courses: [['IHI Open School', 'Institute for Healthcare Improvement', 'Online courses in quality and patient safety.', 'https://www.ihi.org/education/ihi-open-school'],
-      ['Healthcare courses', 'Coursera', 'Explore a specialty before you commit.', coursera('healthcare')]]
-  },
-  marketing: {
-    name: 'Marketing and sales', match: /marketing|marketer|sales|seller|advertis|brand|copywrit|\bseo\b|social media|public relations|real estate/,
-    books: [['Influence', 'Robert Cialdini', 'The psychology of why people say yes.'],
-      ['Made to Stick', 'Chip Heath and Dan Heath', 'Make a message people remember.'],
-      ['Building a StoryBrand', 'Donald Miller', 'Explain an offer in plain words.'],
-      ['SPIN Selling', 'Neil Rackham', 'Ask better questions in larger sales.']],
-    products: [['Ring light', 'Clear video for calls and content.'], ['Wireless clip-on microphone', 'Better sound for video and interviews.']],
-    courses: [['Google Digital Marketing & E-commerce Certificate', 'Coursera', 'Search, email, stores and measurement.', 'https://www.coursera.org/professional-certificates/digital-marketing-certificate'],
-      ['Negotiation courses and seminars', 'Program on Negotiation, Harvard Law School', 'Live training, online and in person.', 'https://www.pon.harvard.edu/category/courses-and-training/courses-and-training/']]
-  },
-  finance: {
-    name: 'Finance and accounting', match: /financ|account|\binvest|banker|banking|trader|auditor|economist|actuar|\btax\b/,
-    books: [['The Psychology of Money', 'Morgan Housel', 'How behaviour shapes money decisions.'],
-      ['Financial Intelligence', 'Karen Berman and Joe Knight', 'Read the numbers behind a business.'],
-      ['The Intelligent Investor', 'Benjamin Graham', 'The classic text on value investing.'],
-      ['Investment Banking', 'Joshua Rosenbaum and Joshua Pearl', 'Valuation and deal methods used on the job.']],
-    products: [['Financial calculator', 'Used in many finance courses and exams.'], ['Number pad', 'Faster entry in spreadsheets.']],
-    courses: [['Financial Markets', 'Yale University on Coursera', 'How markets and institutions work.', coursera('Financial Markets Yale')],
-      ['Financial accounting courses', 'Coursera', 'Read and prepare financial statements.', coursera('financial accounting')]]
-  },
-  law: {
-    name: 'Law and public service', match: /lawyer|attorney|\blaw\b|legal|judge|politic|diplomat|notary/,
-    books: [['Getting to Yes', 'Roger Fisher, William Ury and Bruce Patton', 'Negotiate on interests instead of positions.'],
-      ['Thinking Like a Lawyer', 'Frederick Schauer', 'An introduction to legal reasoning.'],
-      ['Legal Writing in Plain English', 'Bryan Garner', 'Write documents people understand.'],
-      ['Making Your Case', 'Antonin Scalia and Bryan Garner', 'Build and present an argument.']],
-    products: [['Book stand', 'Read heavy texts without holding them.'], ['Page flags and highlighters', 'Mark cases so you find them again.']],
-    courses: [['Negotiation courses and seminars', 'Program on Negotiation, Harvard Law School', 'Live training, online and in person.', 'https://www.pon.harvard.edu/category/courses-and-training/courses-and-training/'],
-      ['Law courses', 'Coursera', 'Introductions to different areas of law.', coursera('law')]]
-  },
-  founder: {
-    name: 'Founder and business owner', match: /founder|entrepreneur|start.?up|business owner|own business|company owner|self.?employed|freelanc|\bceo\b/,
-    books: [['The Mom Test', 'Rob Fitzpatrick', 'Ask customers questions that give honest answers.'],
-      ['The Lean Startup', 'Eric Ries', 'Test an idea before you spend a lot on it.'],
-      ['Zero to One', 'Peter Thiel with Blake Masters', 'Think about what makes a company different.'],
-      ['The Hard Thing About Hard Things', 'Ben Horowitz', 'Decisions when there is no easy answer.']],
-    products: [['Whiteboard', 'Keep the one goal of the week in sight.'], ['Index cards', 'Sort customer interviews by theme.']],
-    courses: [['Startup School', 'Y Combinator', 'Lessons for people starting a company.', 'https://www.startupschool.org/about'],
-      ['Entrepreneurship courses', 'Coursera', 'From idea to first customers.', coursera('entrepreneurship')]]
-  },
-  teaching: {
-    name: 'Teaching', match: /teacher|teaching|professor|lecturer|tutor|educator|school principal/,
-    books: [['Why Don’t Students Like School?', 'Daniel Willingham', 'What cognitive science means for a classroom.'],
-      ['Make It Stick', 'Peter Brown, Henry Roediger and Mark McDaniel', 'Learning methods that last.'],
-      ['Teach Like a Champion', 'Doug Lemov', 'Concrete techniques for the next lesson.'],
-      ['The Courage to Teach', 'Parker Palmer', 'Stay connected to why you teach.']],
-    products: [['Document camera', 'Show work live while you explain.'], ['Teacher planner', 'Plan lessons and follow-ups in one place.']],
-    courses: [['Learning How to Learn', 'Coursera', 'Study methods you can pass on.', coursera('Learning How to Learn')],
-      ['Teaching courses', 'Coursera', 'Lesson design and classroom practice.', coursera('teaching')]]
-  },
-  creative: {
-    name: 'Writing and creative work', match: /writer|author|novelist|journalist|poet|artist|music|singer|actor|actress|film|video|youtub|content creator|photograph|podcast|creative|blogger|painter/,
-    books: [['The War of Art', 'Steven Pressfield', 'Get past resistance and start.'],
-      ['Bird by Bird', 'Anne Lamott', 'Write one small piece at a time.'],
-      ['Steal Like an Artist', 'Austin Kleon', 'Find your own style by learning from others.'],
-      ['On Writing', 'Stephen King', 'Part memoir, part toolbox for writers.']],
-    products: [['USB microphone', 'Record voice, music or a podcast at home.'], ['Pocket notebook', 'Keep every idea.']],
-    courses: [['Creative writing courses', 'Coursera', 'Plot, character, setting and style.', coursera('creative writing')],
-      ['Photography and video courses', 'Coursera', 'Work with light, sound and editing.', coursera('photography video')]]
-  },
-  leader: {
-    name: 'Leadership and management', match: /manager|management|leader|director|supervisor|team lead|executive|head of|consultant|\bcoo\b|life coach|business coach/,
-    books: [['The Making of a Manager', 'Julie Zhuo', 'What to do in your first years as a manager.'],
-      ['High Output Management', 'Andrew Grove', 'Get results through a team.'],
-      ['Radical Candor', 'Kim Scott', 'Give feedback that is kind and clear.'],
-      ['The Five Dysfunctions of a Team', 'Patrick Lencioni', 'Find out why a team is stuck.']],
-    products: [['Meeting notebook', 'Keep decisions and next steps from one-to-ones.'], ['Desk whiteboard', 'Show the team’s top three priorities.']],
-    courses: [['Google Project Management Certificate', 'Coursera', 'Plan, run and close projects.', coursera('Google Project Management')],
-      ['Toastmasters club', 'Toastmasters International', 'Practise speaking and leading in a local group.', 'https://www.toastmasters.org/Find-a-Club/']]
-  }
+  general: { name: 'Any profession', books: [], products: [], courses: [] },
+  software: { name: 'Software and IT', match: /software|developer|programm|coder|coding|web dev|devops|sysadmin|system admin|cyber|security engineer|\bit\b|full.?stack|front.?end|back.?end|game dev/, books: [], products: [], courses: [] },
+  data: { name: 'Data and AI', match: /\bdata\b|machine learning|\bai\b|artificial intelligence|statistic|business analyst|\bbi analyst/, books: [], products: [], courses: [] },
+  design: { name: 'Design', match: /design|\bux\b|\bui\b|architect|illustrat/, books: [], products: [], courses: [] },
+  fitness: { name: 'Sport and fitness', match: /athlete|fitness|personal train|sport|football|basketball|tennis|runner|yoga|swimm|cyclist|strength coach|\bpe teacher/, books: [], products: [], courses: [] },
+  health: { name: 'Healthcare', match: /doctor|physician|nurse|surgeon|medic|dentist|pharmac|therapist|psycholog|physio|health|veterinar|paramedic/, books: [], products: [], courses: [] },
+  marketing: { name: 'Marketing and sales', match: /marketing|marketer|sales|seller|advertis|brand|copywrit|\bseo\b|social media|public relations|real estate/, books: [], products: [], courses: [] },
+  finance: { name: 'Finance and accounting', match: /financ|account|\binvest|banker|banking|trader|auditor|economist|actuar|\btax\b/, books: [], products: [], courses: [] },
+  law: { name: 'Law and public service', match: /lawyer|attorney|\blaw\b|legal|judge|politic|diplomat|notary/, books: [], products: [], courses: [] },
+  founder: { name: 'Founder and business owner', match: /founder|entrepreneur|start.?up|business owner|own business|company owner|self.?employed|freelanc|\bceo\b/, books: [], products: [], courses: [] },
+  teaching: { name: 'Teaching', match: /teacher|teaching|professor|lecturer|tutor|educator|school principal/, books: [], products: [], courses: [] },
+  creative: { name: 'Writing and creative work', match: /writer|author|novelist|journalist|poet|artist|music|singer|actor|actress|film|video|youtub|content creator|photograph|podcast|creative|blogger|painter/, books: [], products: [], courses: [] },
+  leader: { name: 'Leadership and management', match: /manager|management|leader|director|supervisor|team lead|executive|head of|consultant|\bcoo\b|life coach|business coach/, books: [], products: [], courses: [] }
 }
 // The first field that matches wins, so "marketing manager" is marketing and "yoga teacher" is fitness.
 const matchOrder = ['fitness', 'health', 'data', 'design', 'software', 'marketing', 'finance', 'law', 'founder', 'teaching', 'creative', 'leader']
@@ -189,13 +71,11 @@ function noteRecommended() {
   for (const item of items) recommended.set(itemKey(item), item)
 }
 // Adds the larger part of the lists, once.
-function addResourceLibrary({ fields, time: timeItems, ...library }) {
+function addResourceLibrary({ fields, first, time: timeItems, ...library }) {
   ({ programmes, recommendedBy, covers, goalBooks, goalPodcasts, goalFilms, goalCourses } = library)
   for (const [key, more] of Object.entries(fields)) {
     const field = Object.assign(resourceFields[key], { certs: more.certs, tools: more.tools, news: more.news })
-    field.courses.push(...more.courses)
-    field.books.push(...more.books)
-    field.products.push(...more.products)
+    for (const list of ['books', 'products', 'courses']) field[list].push(...first[key][list], ...more[list])
     for (const list of ['books', 'products', 'tools']) field[list] = [...field[list], ...timeItems[list].filter(([name]) => !field[list].some(item => item[0] === name))]
     // Books that someone well known recommends come first.
     field.books.sort((a, b) => !!recommendedBy(b[0]).length - !!recommendedBy(a[0]).length)
@@ -203,7 +83,6 @@ function addResourceLibrary({ fields, time: timeItems, ...library }) {
   noteRecommended()
 }
 if (window.resourceLibrary) addResourceLibrary(window.resourceLibrary)
-else noteRecommended()
 // Items from a saved account or from another person's account: anything unexpected is dropped.
 function readItems(saved) {
   const items = new Map()
@@ -217,105 +96,6 @@ function readItems(saved) {
   }
   return [...items.values()]
 }
-// Titles, and what a person wrote, are the same in every language.
-const original = node => { node.translate = false; return node }
-const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n }
-// Shows and changes the list. `library` is { items, share }: share is null until the person has chosen.
-function myList(library, fieldName, save, today) {
-  const find = item => library.items.find(other => itemKey(other) === itemKey(item))
-  const updates = new Set(), box = el('section', '', 'card my-list'), rows = el('div', '', 'my-list-rows'), count = el('p')
-  const changed = () => { save(); for (const update of updates) update() }
-  // The same item can be on the page twice, in the list and among the recommendations: both follow every change.
-  function controls(item) {
-    const { states } = kinds[item.kind], root = el('div', '', 'item-controls'), status = el('select'), stars = el('div', '', 'item-stars'), review = el('details'), summary = el('summary'), text = el('textarea'), done = el('button', 'Save review', 'btn')
-    status.setAttribute('aria-label', 'Status of ' + item.name)
-    status.append(new Option('Add to my list', ''), ...Object.entries(states).map(([value, name]) => new Option(name, value)))
-    status.onchange = () => {
-      const saved = find(item)
-      if (!status.value) library.items.splice(library.items.indexOf(saved), 1)
-      else if (saved) saved.status = status.value
-      else if (library.items.length < maxItems) library.items.push({ kind: item.kind, name: item.name, by: item.by ?? '', status: status.value, rating: 0, review: '' })
-      const chosen = find(item)
-      if (chosen?.status === 'done') chosen.day ??= today   // the first time counts, also after a change of mind
-      changed()
-      if (status.value && library.share === null) askToShare()
-    }
-    stars.setAttribute('role', 'group'); stars.setAttribute('aria-label', 'Rating of ' + item.name)
-    const buttons = [1, 2, 3, 4, 5].map(n => {
-      const star = el('button', '★'); star.type = 'button'; star.setAttribute('aria-label', n + (n === 1 ? ' star' : ' stars'))
-      star.onclick = () => { const saved = find(item); saved.rating = saved.rating === n ? 0 : n; changed() }
-      return star
-    })
-    stars.append(...buttons)
-    text.maxLength = maxReview; text.rows = 3; text.setAttribute('aria-label', 'Review of ' + item.name); text.placeholder = 'What did you take from it? Who would it help?'
-    const keep = () => { const saved = find(item); if (saved && saved.review !== text.value.trim()) { saved.review = text.value.trim(); changed() } }
-    text.onchange = keep
-    done.type = 'button'; done.onclick = () => { keep(); review.open = false }
-    review.append(summary, text, done)
-    const update = () => {
-      const saved = find(item), tried = !!saved && saved.status !== 'want'
-      status.value = saved?.status ?? ''
-      root.classList.toggle('saved', !!saved)
-      stars.hidden = review.hidden = !tried
-      buttons.forEach((star, i) => { star.classList.toggle('on', i < (saved?.rating ?? 0)); star.setAttribute('aria-pressed', String(i + 1 === saved?.rating)) })
-      summary.textContent = saved?.review ? 'My review' : 'Write a review'
-      if (document.activeElement !== text) text.value = saved?.review ?? ''
-    }
-    updates.add(update); update()
-    root.append(status, stars, review)
-    return { root, update }
-  }
-  // ---- the list itself ----
-  const shown = new Map()
-  function updateRows() {
-    for (const [key, { row, update, showXp }] of shown) if (!library.items.some(item => itemKey(item) === key)) { row.remove(); updates.delete(update); updates.delete(showXp); shown.delete(key) }
-    for (const item of library.items) if (!shown.has(itemKey(item))) {
-      const row = el('div', '', 'my-list-row'), words = el('div'), { root, update } = controls(item)
-      const name = el('b', item.name)
-      if (item.kind !== 'product' || !recommended.has(itemKey(item))) original(name)
-      const earned = el('small', '', 'item-xp'), showXp = () => { const xp = find(item)?.status === 'done' && finishXp[item.kind]; earned.textContent = xp ? `+${xp} XP` : '' }
-      updates.add(showXp); showXp()
-      words.append(name, el('small', [kinds[item.kind].name, item.by].filter(Boolean).join(' · ')), earned)
-      row.append(words, root); rows.append(row); shown.set(itemKey(item), { row, update, showXp })
-    }
-    const n = status => library.items.filter(item => item.status === status).length
-    count.textContent = library.items.length ? `${n('now')} in progress · ${n('done')} finished or owned · ${n('want')} wanted` : 'Choose a status on anything below, or add your own.'
-    share.checked = library.share === true
-  }
-  const add = el('form', '', 'my-list-add'), kind = el('select'), name = el('input'), by = el('input'), addButton = el('button', 'Add', 'btn'), note = el('span', '', 'small')
-  kind.setAttribute('aria-label', 'Type'); kind.append(...Object.entries(kinds).map(([value, k]) => new Option(k.name, value)))
-  name.required = true; name.maxLength = by.maxLength = 120; name.placeholder = 'Something that isn’t listed'; name.setAttribute('aria-label', 'Title or name')
-  by.placeholder = 'Author or provider'; by.setAttribute('aria-label', 'Author or provider'); note.setAttribute('role', 'status')
-  add.append(kind, name, by, addButton, note)
-  add.onsubmit = event => {
-    event.preventDefault()
-    const item = { kind: kind.value, name: name.value.trim(), by: by.value.trim(), status: 'want', rating: 0, review: '' }
-    note.textContent = !item.name ? 'Enter a title or name.' : find(item) ? 'It is already in your list.' : library.items.length >= maxItems ? 'The list is full.' : ''
-    if (note.textContent) return
-    library.items.push(Object.assign(item, recommended.get(itemKey(item)))); name.value = by.value = ''; changed()
-    note.textContent = 'Added. Choose its status in the list.'
-    if (library.share === null) askToShare()
-  }
-  const sharing = el('label', '', 'my-list-share'), share = el('input'), words = el('span')
-  share.type = 'checkbox'; share.onchange = () => { library.share = share.checked; changed() }
-  words.append(el('b', 'Share my list with LifeAlpha'), el('small', `Your list, ratings and reviews, and your career field (${fieldName}). The overview shows no names. Turn it off and your shared list is removed.`))
-  sharing.append(share, words)
-  function askToShare() {
-    const dialog = el('dialog'), inner = el('div', '', 'dialog-inner'), foot = el('div', '', 'dialog-footer'), yes = el('button', 'Share', 'btn primary'), no = el('button', 'Keep private', 'btn'), title = el('h2', 'Share your list?')
-    dialog.id = 'shareList'; title.id = 'shareListTitle'; dialog.setAttribute('aria-labelledby', title.id); yes.type = no.type = 'button'
-    inner.append(title, el('p', `It helps LifeAlpha see what people with your career goal read and look for, so the recommendations get better.`),
-      el('p', `Shared: your list, ratings and reviews, and your career field (${fieldName}). The overview shows no names. Your time log is not shared. You can change this in My list.`), foot)
-    foot.append(no, yes); dialog.append(inner); document.body.append(dialog)
-    const answer = value => { library.share = value; changed(); dialog.close() }
-    yes.onclick = () => answer(true); no.onclick = () => answer(false)
-    dialog.onclose = () => dialog.remove()   // closed without an answer: nothing is shared, and the question comes again
-    dialog.showModal()
-  }
-  box.append(el('h2', 'My list'), count, rows, add, sharing)
-  updates.add(updateRows); updateRows()
-  return { box, controls: item => controls(item).root }
-}
-
 window.lifeAlphaResources = {
   addLibrary: addResourceLibrary,
   kinds, itemKey, readItems, finished, finishedDays,
@@ -336,130 +116,6 @@ window.lifeAlphaResources = {
     if (Object.hasOwn(resourceFields, role.field)) return role.field
     const title = role.title.toLowerCase()
     return matchOrder.find(key => resourceFields[key].match.test(title)) ?? matchOrder.find(key => roleWords(key).some(word => title.includes(word))) ?? 'general'
-  },
-  render(root, { role, goals, weak = null, names, library = this.readLibrary(), save = () => {}, today = 0 }) {
-    const key = this.fieldFor(role), mine = myList(library, key ? resourceFields[key].name : 'not set yet', save, today)
-    const shop = query => {
-      const url = new URL('/s', affiliate.amazonStore)
-      url.searchParams.set('k', query)
-      if (affiliate.amazonTag) url.searchParams.set('tag', affiliate.amazonTag)
-      return url.href
-    }
-    let paidLinks = 0
-    const card = (kind, title, by, why, href, action) => {
-      const box = el('article', '', 'resource-item'), link = el('a', action, 'btn')
-      const target = outgoing(href)
-      if (target.paid) paidLinks++
-      link.href = target.href; link.target = '_blank'; link.rel = 'noopener' + (target.paid ? ' sponsored' : '')
-      link.setAttribute('aria-label', action + ': ' + title)
-      // "Every year" and the like say when, not who: then the title is the name on the picture.
-      if (kind !== 'book') { box.classList.add('pictured'); box.append(original(window.resourcePicture({ kind, title, name: /^every |, every |^conferences /i.test(by) ? title : by || title, address: href }))) }
-      box.append(kind === 'product' ? el('h3', title) : original(el('h3', title)))
-      // A provider that is written on the picture is not repeated below it.
-      if (by) box.append(el('p', by, box.querySelector('.item-picture b')?.textContent === by ? 'sr' : 'small'))
-      box.append(el('p', why), mine.controls({ kind, name: title, by }), link)
-      return box
-    }
-    const cover = (title, author) => {
-      const frame = el('div', '', 'book-cover'), plain = el('div', '', 'book-plain')
-      original(plain).setAttribute('aria-hidden', 'true'); plain.append(el('b', title), el('span', author)); frame.append(plain)
-      if (covers[title]) {
-        const picture = el('img')
-        picture.alt = 'Front cover of ' + title; picture.loading = 'lazy'; picture.referrerPolicy = 'no-referrer'
-        picture.addEventListener('load', () => plain.remove()); picture.addEventListener('error', () => picture.remove())
-        picture.src = 'https://covers.openlibrary.org/b/id/' + covers[title] + '-M.jpg'
-        frame.append(picture)
-      }
-      return frame
-    }
-    // A click on a book shows it larger, with the people who recommend it.
-    const openBook = ([title, author, why], link) => {
-      const dialog = el('dialog'), inner = el('div', '', 'dialog-inner book-details'), foot = el('div', '', 'dialog-footer'), close = el('button', 'Close', 'btn'), head = original(el('h2', title)), by = recommendedBy(title), shopLink = link.cloneNode(true)
-      dialog.id = 'bookDetails'; head.id = 'bookDetailsTitle'; dialog.setAttribute('aria-labelledby', head.id)
-      inner.append(cover(title, author), head, el('p', author, 'small'), el('p', why))
-      if (by.length) {
-        const list = el('ul')
-        for (const { who, source } of by) { const row = el('li'), a = el('a', who); a.href = source; a.target = '_blank'; a.rel = 'noopener'; row.append(a); list.append(row) }
-        inner.append(el('h3', 'Recommended by'), list)
-      }
-      shopLink.classList.add('primary'); close.type = 'button'; close.onclick = () => dialog.close(); dialog.onclose = () => dialog.remove()
-      foot.append(close, shopLink); inner.append(foot); dialog.append(inner); document.body.append(dialog); dialog.showModal()
-    }
-    const book = pick => {
-      const [title, author, why] = pick, item = card('book', title, author, why, shop(title + ' ' + author), 'Find on Amazon')
-      const open = el('button', '', 'book-open')
-      open.type = 'button'; open.setAttribute('aria-label', 'About ' + title); open.append(cover(title, author))
-      open.onclick = () => openBook(pick, item.querySelector('a.btn')); item.prepend(open)
-      return item
-    }
-    const section = (title, note, items) => {
-      const box = el('section', '', 'card'), grid = el('div', '', 'resource-grid'), head = el('div', '', 'heading'), words = el('div')
-      words.append(el('h2', title)); if (note) words.append(el('p', note))
-      head.append(words); grid.append(...items); box.append(head, grid)
-      return box
-    }
-    const linked = (kind, action) => ([name, by, why, href]) => card(kind, name, by, why, href, action)
-    const listen = ([name, by, why]) => card('podcast', name, by, why, podcast(name), 'Find the podcast')
-    const watch = ([name, by, why]) => card('film', name, by, why, film(name), 'Find the film')
-    const product = ([name, why]) => card('product', name, '', why, shop(name), 'Find on Amazon')
-    root.replaceChildren()
-    const intro = el('section', '', 'card resource-role'), words = el('div'), change = el('a', key ? 'Change goal' : 'Set my goal', key ? 'btn' : 'btn primary')
-    change.href = '#goals'
-    words.append(el('p', key ? 'My goal' : 'No goal set yet', 'small'), key ? original(el('h2', role.title)) : el('h2', 'What do I want to be or do?'),
-      el('p', !key ? 'Set a profession or role in Goals, and this page will match it. Until then, these fit any profession.'
-        : key === 'general' && !role.field ? 'There is no list for this role yet, so these fit any profession. You can choose the closest field in Goals.'
-          : 'Matched to: ' + resourceFields[key].name))
-    intro.append(words, change); root.append(intro, mine.box)
-    // The area that is furthest from its goal, with how far it is: something to read, hear, watch and take for it.
-    if (weak && goalBooks[weak.id]) {
-      const box = el('section', '', 'card weak-area'), side = el('div'), bar = el('div', '', 'weak-bar'), fill = el('i'), mark = el('u'), most = Math.max(weak.now, weak.goal) * 1.04, hours = n => (Math.round(2 * n) / 2).toLocaleString('en-GB', { minimumFractionDigits: 1 })
-      box.id = 'weakArea'; bar.dataset.limit = !!weak.limit; fill.style.width = 100 * weak.now / most + '%'; mark.style.left = 100 * weak.goal / most + '%'; bar.append(fill, mark)
-      bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `${hours(weak.now)} h a week, ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`)
-      side.append(el('p', weak.limit ? 'Furthest over your limit' : 'Furthest from your goal', 'small'), el('h2', weak.name), bar, el('p', `${hours(weak.now)} h a week · ${weak.limit ? 'limit' : 'goal'} ${hours(weak.goal)} h`, 'small'))
-      const more = el('div', '', 'resource-grid'), add = (picks, make, kind) => {
-        if (!picks[weak.id]) return
-        const item = make(picks[weak.id]); item.querySelector('h3').before(el('span', kinds[kind].name, 'small')); more.append(item)
-      }
-      add(goalBooks, book, 'book'); add(goalPodcasts, listen, 'podcast'); add(goalFilms, watch, 'film'); add(goalCourses, linked('course', 'Open page'), 'course')
-      box.append(side, more); mine.box.before(box)
-    }
-    const field = resourceFields[key ?? 'general']
-    // Books for the person's time goals: one that is on the list already only gets the goal's name.
-    const books = field.books.map(pick => ({ pick, goal: '' }))
-    for (const goal of goals) {
-      const pick = goalBooks[goal.type === 'wake' ? 'wake' : goal.activityId], label = goal.type === 'wake' ? 'Wake-up goal' : names.get(goal.activityId) + ' goal'
-      if (!pick) continue
-      const listed = books.find(b => b.pick[0] === pick[0])
-      if (!listed) books.push({ pick, goal: label })
-      else if (!listed.goal) listed.goal = label
-    }
-    const sections = [
-      ['Books', section('Books', 'Click a book to see who recommends it.', books.map(({ pick, goal }) => {
-        const item = book(pick)
-        if (goal) item.querySelector('h3').before(el('span', goal, 'small'))
-        return item
-      }))],
-      ['Podcasts', section('Podcasts', '', Object.values(goalPodcasts).map(listen))],
-      ['Films', section('Films', '', Object.values(goalFilms).map(watch))],
-      ['Certifications', section('Certifications', 'Requirements and prices are on the provider’s page.', field.certs.map(linked('cert', 'Open page')))],
-      ['Courses', section('Courses and seminars', 'Dates and prices are on the provider’s page.', field.courses.map(linked('course', 'Open page')))],
-      ['Apps', section('Apps and tools', '', field.tools.map(linked('tool', 'Open page')))],
-      ['Products', section('Products', '', field.products.map(product))],
-      ['News', section('Magazines and news', '', field.news.map(linked('news', 'Open page')))]
-    ].filter(([, box]) => box.querySelector('.resource-item'))
-    // One type at a time, or all types below each other.
-    const tabs = el('div', '', 'seg resource-tabs')
-    tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Type')
-    const show = chosen => {
-      for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.dataset.type === chosen))
-      for (const [name, box] of sections) box.hidden = chosen !== 'All' && name !== chosen
-    }
-    for (const name of ['All', ...sections.map(([name]) => name)]) { const button = el('button', name); button.type = 'button'; button.dataset.type = name; button.onclick = () => show(name); tabs.append(button) }
-    show('All'); root.append(tabs, ...sections.map(([, box]) => box))
-    const credit = el('p', 'Book covers: ', 'small'), source = el('a', 'Open Library')
-    source.href = 'https://openlibrary.org'; source.target = '_blank'; source.rel = 'noopener'
-    credit.append(source); root.append(credit)
-    if (paidLinks)
-      root.append(el('p', (affiliate.amazonTag ? 'As an Amazon Associate I earn from qualifying purchases. ' : '') + 'Some links on this page are affiliate links: LifeAlpha may earn a commission, at no extra cost to you.', 'small'))
   }
+  // render() is in resource-page.js, which comes with the lists.
 }

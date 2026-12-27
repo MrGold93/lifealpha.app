@@ -1,4 +1,3 @@
-// The free tools. Everything is worked out in the browser: nothing that is typed here is sent or stored.
 (() => {
 'use strict'
 const el = id => document.getElementById(id)
@@ -10,6 +9,14 @@ function numbers(form) {
   for (const input of form.querySelectorAll('input')) { const n = input.valueAsNumber; if (!Number.isFinite(n) || n < Number(input.min) || n > Number(input.max)) return null; values[input.name] = n }
   return values
 }
+// From the advice straight to a goal: the wish of the first week that fits an area. It is kept in this browser tab only.
+// Too much work has no goal of its own: the way out is time with others.
+const goals = { Sleep: 'Sleep enough', Movement: 'Move every day', Work: 'Time with family', People: 'Time with family', Learning: 'Learn something', Screens: 'Fewer screens' }
+const startButton = area => `<a class="btn primary start-goal" href="./?home#signup" data-goal="${goals[area]}">Make it my first goal: ${goals[area]}</a>`
+document.addEventListener('click', event => {
+  const goal = event.target.closest?.('[data-goal]')?.dataset.goal
+  if (goal) try { sessionStorage.setItem('lifealpha-first-goal', goal) } catch { /* without storage the first week asks */ }
+})
 const tools = {
   // 1. The time assessment: how close a usual week is to six plain marks, and the one to start with.
   assessment(v) {
@@ -23,7 +30,7 @@ const tools = {
     ].map(([name, share, tip]) => ({ name, tip, score: Math.round(100 * Math.max(0, Math.min(1, share))) }))
     const lowest = marks.reduce((a, b) => b.score < a.score ? b : a), total = marks.reduce((sum, m) => sum + m.score, 0) / marks.length
     return `<strong>${whole(total)} of 100</strong><div class="bars">${marks.map(m => `<div${m.score < 60 ? ' class="low"' : ''}><span>${m.name}</span><u><i style="width:${m.score}%"></i></u><b>${m.score}</b></div>`).join('')}</div>` +
-      (lowest.score === 100 ? '<p>Every area is where it should be. Keep the week as it is.</p>' : `<p><b>Start with ${lowest.name.toLowerCase()}.</b> ${lowest.tip}</p>`)
+      (lowest.score === 100 ? '<p>All six areas are where they should be. Keep the week as it is.</p>' : `<p><b>Start here: ${lowest.name}.</b> ${lowest.tip}</p>${startButton(lowest.name)}`)
   },
   // 2. The 168 hours of a week.
   week(v) {
@@ -55,7 +62,7 @@ const tools = {
     return `<strong>${one(own)} hours for yourself</strong>${split([['Work and the way there', v.work + v.commute], ['Duties at home', v.duties], ['For yourself and others', own]], share + own)}<p>For every hour of work and duties you have ${one(own / (share || 1))} hours of your own.${v.work >= 55 ? ' Weeks of 55 hours or more are linked with more strokes and heart disease.' : ''}</p>`
   }
 }
-const split = (parts, total) => `<div class="split" aria-hidden="true">${parts.map(([, h], i) => `<i style="width:${100 * h / (total || 1)}%;background:${colours[i]}"></i>`).join('')}</div><div class="keys">${parts.map(([name, h], i) => `<span style="--c:${colours[i]}">${name} ${one(h)} h</span>`).join('')}</div>`
+const split = (parts, total) => `<div class="split" aria-hidden="true">${parts.map(([, h], i) => `<i style="width:${100 * h / (total || 1)}%;background:${colours[i]}"></i>`).join('')}</div><div class="keys">${parts.map(([name, h], i) => `<span style="--c:${colours[i]}">${name} <b>${one(h)} h</b></span>`).join('')}</div>`
 for (const [name, work] of Object.entries(tools)) {
   const form = el(name + 'Form'); if (!form) continue
   const show = () => { const v = numbers(form); el(name + 'Result').innerHTML = v ? work(v) : '<p>Fill in every field with a possible number.</p>' }

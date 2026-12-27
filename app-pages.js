@@ -16,7 +16,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
   // An experiment counts when its time is over and enough days before and during it are fully logged, whatever came out.
   experimentDays:()=>experiments.filter(e=>{const r=window.lifeExperiments.result(lifeFacts,e);return r.done&&r.enough;}).map(e=>e.start+e.days-1).sort((a,b)=>a-b),
@@ -71,15 +71,42 @@ function firstRows(){
     return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
   });
 }
+const loggedSlots=day=>[...daySlots(day)].filter(slot=>slot!=='-').length;
+function partialRow(day){
+  const slots=daySlots(day),counts=new Map();
+  for(const slot of slots){const activity=activities[slot.charCodeAt(0)-65];if(activity&&activity.id!=='3.01')counts.set(activity.name,(counts.get(activity.name)??0)+.5);}
+  const [top,topHours]=[...counts].sort((a,b)=>b[1]-a[1])[0]??['',0];
+  return {...behaviourOf(slots),logged:loggedSlots(day),top,topHours};
+}
+// Someone who came from the free assessment starts with the goal chosen there. An account with goals or days is left alone.
+let startedWith=false,startChecked=false;
+function startFromAssessment(){
+  try{
+    const goal=window.lifeFirstWeek.goalFor(sessionStorage.getItem('lifealpha-first-goal'));
+    if(new URLSearchParams(location.search).has('demo'))return;
+    sessionStorage.removeItem('lifealpha-first-goal');
+    if(!goal||goals.length||complete.length||firstWeekDone)return;
+    goals.push(goal);startedWith=true;persistLedger();renderGoals();
+  }catch{/* Without storage the first week asks. */}
+}
+let firstWeekLoading=null;
+// Only the first week of an account needs this part, so every other account opens without it.
 function renderFirstWeek(){
+  if(firstWeekDone||complete.length>=7){$('firstWeek').hidden=true;return;}
+  if(!window.lifeFirstWeek){
+    firstWeekLoading??=loadScript('first-week.js');
+    firstWeekLoading.then(renderFirstWeek,()=>{firstWeekLoading=null;});return;
+  }
   const yesterday=localToday()-1;
-  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),
+  if(!startChecked){startChecked=true;startFromAssessment();}
+  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),partial:partialRow([yesterday,localToday()].reduce((a,b)=>loggedSlots(b)>loggedSlots(a)?b:a)),goals,sleepGoal:progress.sleepGoal(),chosen:startedWith,
     toggleGoal(goal){
       const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
       if(at>=0)goals.splice(at,1);else goals.push(goal);
       persistLedger();renderGoals();renderFirstWeek();
     },
     logYesterday(){setEntryDay(yesterday);location.hash='#entry';},
+    quick(){setEntryDay(yesterday);window.addEventListener('hashchange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});location.hash='#entry';},
     finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
 }
 renderFirstWeek();
@@ -660,10 +687,32 @@ $('remindSave').addEventListener('click',()=>{
   if(!$('remindAt').reportValidity())return;
   window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,location.origin+'/app.html#entry')],{type:'text/calendar'}),'lifealpha-reminder.ics');
 });
+$('reviewDay').append(...['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((name,i)=>{const option=element('option',name);option.value=(i+1)%7;return option;}));
+$('reviewDay').value=0;
+$('reviewRemind').addEventListener('click',()=>{
+  if(!$('reviewAt').reportValidity())return;
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('reviewAt').value,location.origin+'/app.html#insights',new Date(),Number($('reviewDay').value))],{type:'text/calendar'}),'lifealpha-weekly-review.ics');
+});
 $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
 $('earlyStart').value=progress.early();
 $('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));
 $('shareCard').addEventListener('click',()=>progress.share());
+// LifeAlpha as an app. Some browsers offer to add it with a button, in the others it is in their menu. Hidden once it runs as an app.
+function renderHomeScreen(){
+  const ready=Boolean(window.installPrompt),apple=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('homeScreenCard').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  $('homeScreenAdd').hidden=!ready;$('homeScreenHow').hidden=ready;
+  $('homeScreenHow').textContent=apple?'Tap the share button of your browser, then Add to Home Screen.':'Open the menu of your browser, then choose Install or Add to home screen.';
+}
+$('homeScreenAdd').addEventListener('click',async()=>{
+  const offer=window.installPrompt;if(!offer)return;
+  await offer.prompt();const {outcome}=await offer.userChoice;
+  window.installPrompt=null;renderHomeScreen();   // a browser lets each offer be used once
+  if(outcome==='accepted')$('homeScreenCard').hidden=true;
+});
+window.addEventListener('installready',renderHomeScreen);
+window.addEventListener('appinstalled',()=>{$('homeScreenCard').hidden=true;});
+renderHomeScreen();
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
 // Two-factor sign-in: off until someone switches it on. Where the project does not offer it yet, the switch can't be used.
 {
@@ -722,7 +771,7 @@ function loadScript(address){
   });
 }
 function loadResources(){
-  return resourcesLoading??=Promise.all([window.resourceLibrary||loadScript('resource-library.js'),window.resourcePicture||loadScript('resource-pictures.js')]).then(()=>{
+  return resourcesLoading??=Promise.all([window.resourceLibrary||loadScript('resource-library.js'),window.resourcePicture||loadScript('resource-pictures.js'),window.lifeAlphaResources.render||loadScript('resource-page.js')]).then(()=>{
     window.lifeAlphaResources.addLibrary(window.resourceLibrary);
     resourcesReady=true;
     // Items typed in before get the spelling of the lists.
@@ -740,6 +789,13 @@ function weakestArea(){
   if(limit>0)reach.push({id:'2.05',name:'Screens + gaming',now:screens,goal:limit,limit:true,share:limit/Math.max(screens,.1)});
   const lowest=reach.sort((a,b)=>a.share-b.share)[0];
   return lowest&&lowest.share<.9?lowest:null;
+}
+// The calculations that only Insights needs are fetched the first time it opens.
+let insightsLoading=null;
+function openInsights(){
+  if(window.lifeDrivers&&window.lifeOutlook&&window.lifeQuotes)return renderInsights();
+  insightsLoading??=Promise.all([window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
+  insightsLoading.then(()=>{if(layoutDestination()==='insights')renderInsights();},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){
   if(resourcesReady)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger,today:localToday()});
@@ -759,8 +815,10 @@ function routeView(scroll=true){
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   for(const link of $('phoneBar').children){
-    const here=link.hash==='#'+(isDashboard(current)?'breakdown':current);
-    if(here)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+    const page=isDashboard(current)?'breakdown':current,id=link.hash.slice(1);
+    if(id===page)link.setAttribute('aria-current','page');
+    else if(id===menuParents[page])link.setAttribute('aria-current','true');   // the page is one of those that belong to it
+    else link.removeAttribute('aria-current');
   }
   // The name of the page: in the tab of the browser, and read out by a screen reader when the page changes.
   const hereLink=layoutLinks.get(isDashboard(current)?'breakdown':current),here=hereLink&&window.lifeLanguage.source(hereLink).trim();
@@ -770,7 +828,7 @@ function routeView(scroll=true){
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
-  else if(current==='insights')renderInsights();
+  else if(current==='insights')openInsights();
   else if(current==='ratings')renderRatings();
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
@@ -778,7 +836,8 @@ function routeView(scroll=true){
     renderWelcomeBack();
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
-  if(scroll){
+  if(current==='entry'&&openLog)showNextOpen();
+  else if(scroll){
     if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
     else $(current)?.scrollIntoView();
   }

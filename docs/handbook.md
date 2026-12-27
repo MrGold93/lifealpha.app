@@ -2,6 +2,24 @@
 
 How LifeAlpha is run: releases, incidents, data, costs, features and looks. How branches and versions work is in [WORKFLOW.md](../WORKFLOW.md).
 
+## What LifeAlpha is for
+
+A person understands where their time goes and improves the week they live, without paying for it with sleep, health or the people who matter to them.
+
+**For** everyone who wants to improve their time, not one profession.
+
+| | What is measured | Where it is seen |
+|---|---|---|
+| Outcome 1 | Share of the own weekly goals that were reached | Insights, How close you came to your goals |
+| Outcome 2 | What got done of what mattered that day | Insights, What got done |
+| Outcome 3 | People who come back after 7 and 30 days | Admin page |
+| Guardrail 1 | Nights that reach the own sleep goal do not go down | Insights, Sleep |
+| Guardrail 2 | Good family time and rest in the weekly review do not go down | Insights, Review |
+
+Not wanted, even if it brings more use: advice to sleep less, streaks that punish a day off, pressure to share, and numbers about a person that they did not ask for.
+
+The daily rating stays as the owner defined it: sleep takes points, as in the first spreadsheet. The goals above are what protects sleep.
+
 ## Before every release
 
 1. Every version in the release was approved on its own, at the commit that is released.
@@ -56,6 +74,8 @@ It works only for confirmed email addresses. When someone loses their phone and 
 ## What it costs
 
 LifeAlpha runs on the free plans of GitHub Pages and Firebase. Firestore gives [50,000 reads and 20,000 writes a day and 1 GiB of storage for free](https://firebase.google.com/docs/firestore/pricing), and then costs [0.03 USD per 100,000 reads and 0.09 USD per 100,000 writes](https://cloud.google.com/firestore/pricing) (looked up in December 2026).
+
+The Admin page, Use, shows this estimate for the people who are active now (`costs.js`).
 
 An estimate, assuming that an active person opens the app three times a day, saves ten times (one read and two writes each) and needs 0.6 MB with copies:
 

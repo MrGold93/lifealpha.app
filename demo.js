@@ -72,11 +72,13 @@ export function exampleState(now = new Date()) {
   const results = {}
   for (let back = 60; back > 0; back--) { const hours = [...slots[today - back] ?? ''].filter(slot => slot === WORK).length / 2; results[today - back] = Math.max(0, Math.min(4, Math.round(3.3 - Math.abs(hours - 6) * .35 + (random() - .5) * 1.8))) }
   const energy = {}
-  for (let back = 60; back >= 0; back--) {
+  for (let back = 200; back >= 0; back--) {
     const night = [...slots[today - back] ?? ''].filter(slot => slot === SLEEP).length / 2, level = n => Math.max(1, Math.min(5, Math.round(n)))
-    energy[today - back] = [level(3.5 + (night - 7.5) * .9 + (random() - .5) * 1.6), back ? level(2.9 + (random() - .5) * 2.4) : null]
+    energy[today - back] = [level(3.5 + (night - 7.5) * .9 + ((slots[today - back - 1] ?? '').includes(SPORT) ? .7 : -.4) + (random() - .5) * 1.6), back ? level(2.9 + (random() - .5) * 2.4) : null]
   }
-  return JSON.stringify({ slots, focusEdits, experiments, results, energy, routines, routineDone, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  // A week of holidays, and a few other days off.
+  const dayTypes = Object.fromEntries([...Array.from({ length: 7 }, (_, i) => [today - 100 + i, 'holiday']), ...[45, 73, 24].map(back => [today - back, 'rest']), ...[131, 132, 133].map(back => [today - back, 'travel'])])
+  return JSON.stringify({ dayTypes, slots, focusEdits, experiments, results, energy, routines, routineDone, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {
