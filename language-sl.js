@@ -2676,4 +2676,10 @@ Add to home screen => Dodaj na začetni zaslon
 Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
 Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
 Four full days in a week, and you see how close it came to your goals. => Štirje polni dnevi v tednu, in vidiš, kako blizu ciljem je bil.
+✓ Checked twice => ✓ Dvakrat preverjeno
+Not checked twice yet => Še ni dvakrat preverjeno
+It points the same way in your latest days and in the days before them. => V zadnjih dneh in v dneh pred njimi kaže v isto smer.
+Too few days with and without it to look at two separate stretches of time. => Premalo dni s tem in brez tega, da bi primerjali dve ločeni obdobji.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Dvakrat preverjeno: povezava kaže v isto smer v zadnjih dneh in ločeno v vseh dneh pred njimi.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Dvakrat preverjeno: povezava kaže v isto smer v zadnjih dneh in ločeno v vseh dneh pred njimi. Izpuščenih, ker ni bilo tako: {1}.
 `)

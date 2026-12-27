@@ -2676,4 +2676,10 @@ Add to home screen => Añadir a la pantalla de inicio
 Tap the share button of your browser, then Add to Home Screen. => Toca el botón de compartir del navegador y luego Añadir a pantalla de inicio.
 Open the menu of your browser, then choose Install or Add to home screen. => Abre el menú del navegador y elige Instalar o Añadir a pantalla de inicio.
 Four full days in a week, and you see how close it came to your goals. => Cuatro días completos en una semana y verás lo cerca que quedó de tus objetivos.
+✓ Checked twice => ✓ Comprobado dos veces
+Not checked twice yet => Aún sin comprobar dos veces
+It points the same way in your latest days and in the days before them. => Apunta en la misma dirección en tus últimos días y en los días anteriores.
+Too few days with and without it to look at two separate stretches of time. => Muy pocos días con y sin ello para mirar dos periodos separados.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. => Comprobado dos veces: la relación apunta en la misma dirección en tus últimos días y, por separado, en todos los días anteriores.
+Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Comprobado dos veces: la relación apunta en la misma dirección en tus últimos días y, por separado, en todos los días anteriores. Descartadas porque no fue así: {1}.
 `)
