@@ -2714,4 +2714,15 @@ Checked twice: the link points the same way in your latest days and, separately,
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Comprobado dos veces: la relación apunta en la misma dirección en tus últimos días y, por separado, en todos los días anteriores. Descartadas porque no fue así: {1}.
 Next step => Siguiente paso
 Less: {} => Menos: {1}
+Make it my first goal: Sleep enough => Que sea mi primer objetivo: dormir lo suficiente
+Make it my first goal: Move every day => Que sea mi primer objetivo: moverme cada día
+Make it my first goal: Time with family => Que sea mi primer objetivo: tiempo en familia
+Make it my first goal: Learn something => Que sea mi primer objetivo: aprender algo
+Make it my first goal: Fewer screens => Que sea mi primer objetivo: menos pantallas
+Your first goal is ready: Sleep enough => Tu primer objetivo está listo: dormir lo suficiente
+Your first goal is ready: Move every day => Tu primer objetivo está listo: moverte cada día
+Your first goal is ready: Time with family => Tu primer objetivo está listo: tiempo en familia
+Your first goal is ready: Learn something => Tu primer objetivo está listo: aprender algo
+Your first goal is ready: Fewer screens => Tu primer objetivo está listo: menos pantallas
+From your assessment. Each one becomes a goal. You can change the numbers in Goals. => De tu evaluación. Cada uno se convierte en un objetivo. Puedes cambiar los números en Objetivos.
 `)

@@ -2714,4 +2714,15 @@ Checked twice: the link points the same way in your latest days and, separately,
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Dvakrat preverjeno: povezava kaže v isto smer v zadnjih dneh in ločeno v vseh dneh pred njimi. Izpuščenih, ker ni bilo tako: {1}.
 Next step => Naslednji korak
 Less: {} => Manj: {1}
+Make it my first goal: Sleep enough => To naj bo moj prvi cilj: dovolj spati
+Make it my first goal: Move every day => To naj bo moj prvi cilj: vsak dan se gibati
+Make it my first goal: Time with family => To naj bo moj prvi cilj: čas z družino
+Make it my first goal: Learn something => To naj bo moj prvi cilj: naučiti se nekaj novega
+Make it my first goal: Fewer screens => To naj bo moj prvi cilj: manj zaslonov
+Your first goal is ready: Sleep enough => Tvoj prvi cilj je pripravljen: dovolj spati
+Your first goal is ready: Move every day => Tvoj prvi cilj je pripravljen: vsak dan se gibati
+Your first goal is ready: Time with family => Tvoj prvi cilj je pripravljen: čas z družino
+Your first goal is ready: Learn something => Tvoj prvi cilj je pripravljen: naučiti se nekaj novega
+Your first goal is ready: Fewer screens => Tvoj prvi cilj je pripravljen: manj zaslonov
+From your assessment. Each one becomes a goal. You can change the numbers in Goals. => Iz tvoje ocene časa. Vsak postane cilj. Številke lahko spremeniš v Ciljih.
 `)

@@ -40,7 +40,7 @@ function render(facts) {
   const found = row && insight(row, before, facts.sleepGoal)
   const partial = !found && facts.partial?.logged >= ENOUGH ? firstAnswer(facts.partial, facts.sleepGoal) : null, shown = found ?? partial
   const steps = [
-    [facts.goals.length > 0, 'Choose what you want to improve', `<div class="first-wishes">${wishes.map(([name, id, direction], i) => `<button type="button" class="btn" data-wish="${i}" aria-pressed="${wanted.some(w => w[1] === id && w[2] === direction)}">${name}</button>`).join('')}</div><small>Each one becomes a goal. You can change the numbers in Goals.</small>`],
+    [facts.goals.length > 0, 'Choose what you want to improve', `<div class="first-wishes">${wishes.map(([name, id, direction], i) => `<button type="button" class="btn" data-wish="${i}" aria-pressed="${wanted.some(w => w[1] === id && w[2] === direction)}">${name}</button>`).join('')}</div><small>${facts.chosen ? 'From your assessment. ' : ''}Each one becomes a goal. You can change the numbers in Goals.</small>`],
     [facts.days > 0, 'Log yesterday', `<small>${facts.logged ? `${facts.logged} of 48 half hours so far.` : 'Half hours from memory are good enough. Start with sleep, then work, then the rest.'}</small> <button type="button" class="btn primary" data-log>Log yesterday</button> <button type="button" class="btn" data-quick>Only a few blocks</button>`],
     [facts.days > 0, 'See what your first day says', shown ? `${partial ? `<small>From ${facts.partial.logged} of 48 half hours. A rating comes with a full day.</small>` : ''}<ul>${shown.lines.map(line => `<li>${line}</li>`).join('')}</ul><p><b>Next:</b> ${shown.next}</p>` : '<small>A first answer appears after 4 hours, the full one when a day is full.</small>'],
     [false, 'Log your first week', `<div class="first-bar"><i style="width:${100 * done / WEEK}%"></i></div><small>${done} of ${WEEK} full days. Patterns become clear from about 30 days.</small>`]
@@ -55,5 +55,10 @@ function render(facts) {
     else if (target.id === 'firstWeekDone') facts.finish()
   }
 }
-return { insight, firstAnswer, render, WEEK }
+// The goal that belongs to a wish by its name.
+function goalFor(name) {
+  const wish = wishes.find(([known]) => known === name)
+  return wish ? { type: 'activity', schedule: 'daily', activityId: wish[1], direction: wish[2], target: wish[3] } : null
+}
+return { insight, firstAnswer, render, goalFor, WEEK }
 })()

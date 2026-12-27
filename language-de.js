@@ -2714,4 +2714,15 @@ Checked twice: the link points the same way in your latest days and, separately,
 Checked twice: the link points the same way in your latest days and, separately, in all days before them. Left out because it did not: #. => Zweimal geprüft: Der Zusammenhang zeigt in deinen letzten Tagen und getrennt davon in allen Tagen davor in dieselbe Richtung. Weggelassen, weil es nicht so war: {1}.
 Next step => Nächster Schritt
 Less: {} => Weniger: {1}
+Make it my first goal: Sleep enough => Als mein erstes Ziel: genug schlafen
+Make it my first goal: Move every day => Als mein erstes Ziel: jeden Tag bewegen
+Make it my first goal: Time with family => Als mein erstes Ziel: Zeit mit der Familie
+Make it my first goal: Learn something => Als mein erstes Ziel: etwas lernen
+Make it my first goal: Fewer screens => Als mein erstes Ziel: weniger Bildschirm
+Your first goal is ready: Sleep enough => Dein erstes Ziel ist bereit: genug schlafen
+Your first goal is ready: Move every day => Dein erstes Ziel ist bereit: jeden Tag bewegen
+Your first goal is ready: Time with family => Dein erstes Ziel ist bereit: Zeit mit der Familie
+Your first goal is ready: Learn something => Dein erstes Ziel ist bereit: etwas lernen
+Your first goal is ready: Fewer screens => Dein erstes Ziel ist bereit: weniger Bildschirm
+From your assessment. Each one becomes a goal. You can change the numbers in Goals. => Aus deinem Zeit-Check. Jeder Punkt wird ein Ziel. Die Zahlen kannst du unter Ziele ändern.
 `)
