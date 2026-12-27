@@ -28,6 +28,7 @@ const settings = {
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
   uniform: uniforms[saved?.uniform] ? saved.uniform : 0,
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
+  noStreaks: saved?.noStreaks === true,       // no streaks anywhere
   plain: saved?.plain === true,               // no levels, XP, medals, ranks and character
   early: Number.isInteger(saved?.early) && saved.early >= 2 && saved.early <= 46 ? saved.early : 18,   // a start before this half hour counts as early
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
@@ -156,7 +157,7 @@ function xpBar(recent, xp, next) {
 }
 // The rank as a picture next to the character: of the 14-day average, or in Year in review of the year's last quarter.
 // ranks.js has the ranks and the curve.
-const rankAt = (end, year) => window.lifeRanks[year ? 'measureYear' : 'measure'](ledger.dailyRatings, end, window.lifeRanks.curve)
+const rankAt = (end, year) => window.lifeRanks[year ? 'measureYear' : 'measure'](ledger.dailyRatings, end, window.lifeRanks.curve, ledger.dayOff)
 function rankBadge(end, year = tab === 'year') {
   const { rank: own, shown: rank = own, provisional, recent } = rankAt(end, year), name = (provisional ? 'Provisional · ' : '') + (window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet')
   return `<button type="button" class="pg-rank${provisional ? ' provisional' : ''}" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}<small>${window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'}</small>${provisional ? '<span class="pg-rank-note">Provisional</span>' : ''}</button>`
@@ -191,8 +192,8 @@ function rankAdvice(end) {
 }
 // The rank of today, the same as the badge on the Dashboard. After a long break there is none: the one of the latest complete day stays.
 function rankNow() {
-  const { measure, curve } = window.lifeRanks, now = ledger.today(), current = measure(ledger.dailyRatings, now, curve)
-  return current.rank ? current : measure(ledger.dailyRatings, ledger.latest, curve)
+  const { measure, curve } = window.lifeRanks, now = ledger.today(), current = measure(ledger.dailyRatings, now, curve, ledger.dayOff)
+  return current.rank ? current : measure(ledger.dailyRatings, ledger.latest, curve, ledger.dayOff)
 }
 function checkRank() {
   if (!watchingRank || settings.plain) return
@@ -261,11 +262,11 @@ function daily(row) {
   ]
   const next = steps.find(([, label, , , , done, enabled]) => label && enabled && !done)
   const left = steps.filter(([, , , , , done]) => !done).length
-  const from = shownScore, first = ledger.reviewFocus()   // the goal put first in the weekly review
+  const from = shownScore, first = ledger.reviewFocus(), plan = ledger.familyPlan()   // the goal put first in the weekly review, and the plan with others
   shownScore = score
   return `<section id="pgCheckin"><div class="checkin-head"><div class="pg-ring" style="--from:${from}%;--progress:${score}%"><strong>${score}%</strong></div>
-  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)}${settings.plain ? '' : ` · ${score} of 100 XP`}</p><p>${ledger.dayOff(selected) ? 'Your streaks wait for you' : left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
-  ${first ? `<p class="review-focus">First this week: <b>${first.name}</b>${first.change ? ' · ' + escapeText(first.change) : ''}</p>` : ''}<label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
+  <div><h2>Daily input</h2><p>${selected === today ? 'Today' : ledger.fmt(selected)}${settings.plain ? '' : ` · ${score} of 100 XP`}</p><p>${ledger.dayOff(selected) ? settings.noStreaks ? 'A day off' : 'Your streaks wait for you' : left ? left === 1 ? '1 step left' : left + ' steps left' : 'All done'}</p></div></div>
+  ${first ? `<p class="review-focus">First this week: <b>${first.name}</b>${first.change ? ' · ' + escapeText(first.change) : ''}</p>` : ''}${plan ? `<p class="review-focus"><span>With your people this week:</span> <b translate="no">${escapeText(plan)}</b></p>` : ''}<label class="checkin-kind">Kind of day <select id="checkinKind">${ledger.dayTypeOptions(selected).map(option => option.outerHTML).join('')}</select></label>
   <div class="checkin-steps">${steps.map(([act, , name, detail, xp, done, enabled, share]) => act === 'discipline' ? `<form class="checkin-step${done ? ' done' : ''}" id="checkinDiscipline" data-act="none">
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>
     <span class="checkin-values"><span class="checkin-routine"><label>M.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinMR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>${routine('morning', selected)}</span>
@@ -745,7 +746,7 @@ function achievements() {
     rules: JSON.stringify(settings.rules), count: history.length, days: new Map(history.map(r => [r.day, r])),
     level: levelFor(xp.total, history.length), badges: badgeStats(history, today), inputs: inputTrack(history, today).totals,
     records: recordFields.map(([, key]) => history.reduce((best, r) => r[key] > (best?.[key] ?? 0) ? r : best, null)),
-    streaks: new Map(shownStreaks().map(row => [streakKey(row), streakOf(row[2], today)])),
+    streaks: new Map((settings.noStreaks ? [] : shownStreaks()).map(row => [streakKey(row), streakOf(row[2], today)])),
     week, average: average(week), lastAverage: average(week - 7)
   }
 }
@@ -759,6 +760,7 @@ function improvements(old, now) {
     add('record' + key + row[key], messages.record(name, row[key], row[key] - best[key], unit, ledger.fmt(row.day)))
   })
   shownStreaks().forEach(row => {
+    if (!now.streaks.has(streakKey(row)) || !old.streaks.has(streakKey(row))) return   // streaks are hidden, or were until now
     const [name, icon] = row, key = streakKey(row), { longest, start } = now.streaks.get(key), last = old.streaks.get(key)
     if (!last || longest <= last.longest || longest < 3) return
     // A record that keeps growing is news once a week, not every day.
@@ -1102,7 +1104,9 @@ el('challengeForm').addEventListener('submit', event => {
 // ---------- the character, chosen on the Profile page ----------
 function applyPlain() {
   document.body.classList.toggle('plain', settings.plain)
+  document.body.classList.toggle('no-streaks', settings.noStreaks)
   el('showGame').checked = !settings.plain
+  el('showStreaks').checked = !settings.noStreaks
   if (settings.plain && tab === 'achievements') tab = 'overview'
 }
 el('showGame').addEventListener('change', () => {
@@ -1111,6 +1115,7 @@ el('showGame').addEventListener('change', () => {
   save()
   if (!settings.plain) renderCharacter()   // drawn again, now that it has a size
 })
+el('showStreaks').addEventListener('change', () => { settings.noStreaks = !el('showStreaks').checked; applyPlain(); save() })
 applyPlain()
 function renderCharacter() {
   refresh()

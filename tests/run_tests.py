@@ -858,6 +858,7 @@ async def test_years_by_activity(browser):
 async def test_drivers(browser):
     """Insights: all data, and what goes with better and worse days."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "drivers@example.com"); await p.wait_for_timeout(500)
+    await p.add_script_tag(url=BASE + "drivers.js")   # fetched only where it is needed
     # A habit that helps, one that is only common in the better year, and pure chance.
     found = await p.evaluate("""()=>{let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
       const days=Array.from({length:800},(_,i)=>({day:i,period:String(Math.floor(i/90)),helps:rnd()<.5?1:0,era:rnd()<(i>=360?.8:.2)?1:0,chance:rnd()<.5?1:0,noise:rnd()}))
@@ -1708,6 +1709,7 @@ async def test_built_in_setup(browser):
 async def test_quotes(browser):
     """A quote stands under a finding only when the days show that finding, and never twice."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "quotes@example.com")
+    await p.add_script_tag(url=BASE + "quotes.js")   # fetched only where it is needed
     async def log(linked):
         # Late nights (sleep from 02:00 instead of 22:00) come before a day with less work, or before any day.
         await p.evaluate("""linked=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;let x=11;const r=()=>(x=x*16807%2147483647)/2147483647;s.slots={};let late=false;
@@ -1962,8 +1964,8 @@ async def test_experiments(browser):
     body = "(i=>{const f=i=>i&&i<=56?'N'.repeat(i%%2?15:16)+'C'.repeat(i<=28?20:12)+'K'.repeat(i<=28?6:2)+'O'.repeat(i%%2?1:0)+'O'.repeat(i<=28?6:18):null;f.state=t=>({experiments:[%s,{id:'x',name:'Bad',start:'y'}]});return f})()" % ",".join([run('a', 'Work first', 'productive'), run('b', 'More screens', 'screens'), run('c', 'Same nights', 'sleep')])
     await fill_days(p, body); await go_to(p, "#goals")
     text = {name: await p.locator("#experimentList li", has_text=name).inner_text() for name in ("Work first", "More screens", "Same nights")}
-    check("experiments: a clear gain worked, with the days behind it", "It worked" in text["Work first"] and "6.0 h before, 10.0 h during (+4.0 h), from 28 and 28 full days" in text["Work first"], str(text))
-    check("experiments: more screen time is no success, and equal nights are no difference", "did not help" in text["More screens"] and "No clear difference" in text["Same nights"], str(text))
+    check("experiments: a clear gain worked, with the days behind it", "Better during" in text["Work first"] and "6.0 h before, 10.0 h during (+4.0 h), from 28 and 28 full days" in text["Work first"], str(text))
+    check("experiments: more screen time is no success, and equal nights are no difference", "Worse during" in text["More screens"] and "No clear difference" in text["Same nights"], str(text))
     check("experiments: broken entries are left out", await p.locator("#experimentList li").count() == 3)
     await p.click("#experimentForm [type=submit]"); check("experiments: asks what to try", "Write down" in await p.inner_text("#experimentNote"))
     await p.fill("#experimentName", "Read <b>before</b> sleep"); await p.click("#experimentForm [type=submit]")
@@ -2828,6 +2830,7 @@ async def test_weak_area(browser):
 async def test_lucky_links(browser):
     """Habits that have nothing to do with the result are not recommended, however many are compared; a real one is found."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "luck@example.com")
+    await p.add_script_tag(url=BASE + "drivers.js")   # fetched only where it is needed
     run = """()=>{let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,wave=(n,keep)=>{let v=0;return Array.from({length:n},()=>v=keep*v+rnd()-.5)};
       let lucky=0,real=0;const rounds=60;
       for(let k=0;k<rounds;k++){const habits=Array.from({length:30},()=>wave(300,.8)),result=wave(300,.8),good=wave(300,.3);
@@ -3027,6 +3030,7 @@ async def test_user_questions(browser):
     check("questions: asked after a break, nothing sent yet", await p.is_visible("#awayAsk") and not (await profile()).get("away"))
     await p.click("#awayReasons button:nth-child(2)"); await p.wait_for_timeout(300)
     check("questions: one tap answers it", (await profile())["away"]["reason"] == "forgot" and not await p.is_visible("#awayReasons"))
+    await p.add_script_tag(url=BASE + "help-admin.js")   # fetched only where it is needed
     text = await p.evaluate("""()=>{const s=lifeHelp.summary(Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>u));return JSON.stringify([s.ease.find(w=>w.n)?.name,s.away.find(w=>w.n)?.name,s.firstDay])}""")
     check("questions: added up for the Admin page", text == '["Very hard","I forgot",95]', text)
     check("no page errors (questions)", not errors, "; ".join(errors))
@@ -3204,6 +3208,19 @@ async def test_print_review(browser):
     check("print: the page is as before", await p.is_visible("#execHeadline") and await p.is_visible("[name=change]") and await p.locator("#reviewTaps label:visible").count() == 16)
     check("no page errors (print)", not errors, "; ".join(errors))
 
+async def test_zoomed_graphs(browser):
+    """The dots of every correlation graph are inside it and use most of its space."""
+    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500)
+    graphs = await p.evaluate("""()=>[...document.querySelectorAll('#ratingScatterCharts svg')].map(s=>{const lines=[...s.querySelectorAll('line.guide')],num=(l,a)=>+l.getAttribute(a),dots=[...s.querySelectorAll('circle:not(.sleep-band-average)')],
+      left=num(lines[0],'x1'),right=num(lines[0],'x2'),ys=lines.map(l=>num(l,'y1')),top=Math.min(...ys),bottom=Math.max(...ys),cx=dots.map(d=>num(d,'cx')),cy=dots.map(d=>num(d,'cy'));
+      return {name:s.closest('.card').querySelector('h3').textContent,inside:cx.every(v=>v>=left&&v<=right)&&cy.every(v=>v>=top-.01&&v<=bottom+.01),wide:(Math.max(...cx)-Math.min(...cx))/(right-left),high:(Math.max(...cy)-Math.min(...cy))/(bottom-top),ticks:lines.length}})""")
+    check("zoom: six graphs with every dot inside", len(graphs) == 6 and all(g["inside"] and 2 <= g["ticks"] <= 7 for g in graphs), str(graphs))
+    check("zoom: the dots fill the graphs", all(g["high"] > .55 for g in graphs) and all(g["wide"] > .5 for g in graphs[1:]), str(graphs))
+    # The three about how a day goes: the numbers of one dot each, from the time log itself.
+    three = await p.evaluate("""()=>[...document.querySelectorAll('#ratingScatterCharts .card')].slice(3).map(c=>[c.querySelector('h3').textContent,c.querySelector('.finding').textContent,c.querySelectorAll('circle').length])""")
+    check("zoom: when the day starts, how the morning goes, and screens the day before", [g[0] for g in three] == ["Start of the day and productive hours", "Productive morning and the rest of the day", "Screens and the next day"] and all(g[1] and g[2] > 200 for g in three), str(three))
+    check("no page errors (zoom)", not errors, "; ".join(errors))
+
 async def test_insight_jump(browser):
     """The bar names the parts that are there, brings each one up, and marks where the page is."""
     errors = []
@@ -3256,20 +3273,6 @@ async def test_values_on_phones(browser):
     await go_to(p, "#focus"); check("phone values: the points of a day are in view", await p.evaluate(inside, ["#focusHistory", 6]))
     await p.set_viewport_size({"width": 1200, "height": 900}); await go_to(p, "#ratings"); check("phone values: a computer keeps its order", await heads() == ["Date", "WoW change", "7-day average", "Daily rating"], str(await heads()))
     check("no page errors (phone values)", not errors, "; ".join(errors))
-
-
-async def test_zoomed_graphs(browser):
-    """The dots of every correlation graph are inside it and use most of its space."""
-    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500)
-    graphs = await p.evaluate("""()=>[...document.querySelectorAll('#ratingScatterCharts svg')].map(s=>{const lines=[...s.querySelectorAll('line.guide')],num=(l,a)=>+l.getAttribute(a),dots=[...s.querySelectorAll('circle:not(.sleep-band-average)')],
-      left=num(lines[0],'x1'),right=num(lines[0],'x2'),ys=lines.map(l=>num(l,'y1')),top=Math.min(...ys),bottom=Math.max(...ys),cx=dots.map(d=>num(d,'cx')),cy=dots.map(d=>num(d,'cy'));
-      return {name:s.closest('.card').querySelector('h3').textContent,inside:cx.every(v=>v>=left&&v<=right)&&cy.every(v=>v>=top-.01&&v<=bottom+.01),wide:(Math.max(...cx)-Math.min(...cx))/(right-left),high:(Math.max(...cy)-Math.min(...cy))/(bottom-top),ticks:lines.length}})""")
-    check("zoom: six graphs with every dot inside", len(graphs) == 6 and all(g["inside"] and 2 <= g["ticks"] <= 7 for g in graphs), str(graphs))
-    check("zoom: the dots fill the graphs", all(g["high"] > .55 for g in graphs) and all(g["wide"] > .5 for g in graphs[1:]), str(graphs))
-    # The three about how a day goes: the numbers of one dot each, from the time log itself.
-    three = await p.evaluate("""()=>[...document.querySelectorAll('#ratingScatterCharts .card')].slice(3).map(c=>[c.querySelector('h3').textContent,c.querySelector('.finding').textContent,c.querySelectorAll('circle').length])""")
-    check("zoom: when the day starts, how the morning goes, and screens the day before", [g[0] for g in three] == ["Start of the day and productive hours", "Productive morning and the rest of the day", "Screens and the next day"] and all(g[1] and g[2] > 200 for g in three), str(three))
-    check("no page errors (zoom)", not errors, "; ".join(errors))
 
 
 async def test_home_screen(browser):
@@ -3338,22 +3341,259 @@ async def test_excel_file(browser):
     review = await p.inner_text("#connectionsView"); check("excel: choosing the file shows what is in it before anything is saved", await p.is_visible("#applyConnectionImport") or "already" in review or "No changes" in review, review[-500:])
     check("no page errors (excel)", not errors, "; ".join(errors))
 
+async def test_both_answers(browser):
+    """Two devices that change the same thing: no answer is lost, and the person chooses."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "both@example.com"); await fill_days(p, "i=>i===1?'N'.repeat(48):null"); await go_to(p, "#entry")
+    # 200 pairs of random changes: whatever one side entered is in the result or in the list of conflicts.
+    lost = await p.evaluate("""()=>{const o={activities:[...'ABCDEFGH'].map((c,i)=>({code:'1.0'+(i+1)})),slots:{}};let seed=7;const rnd=n=>(seed=(seed*1103515245+12345)%2147483648)%n,L='-ABCDEFGH';let lost=0,seen=0;
+      for(let k=0;k<200;k++){const text=()=>[...Array(48)].map(()=>L[rnd(9)]).join(''),edit=s=>[...s].map(c=>rnd(4)?c:L[rnd(9)]).join(''),b=text(),m=edit(b),t=edit(b),e=()=>[rnd(5)+1,rnd(5)+1],be=e(),me=e(),te=e();
+        const r=mergeLedgers.merge({slots:{9:b},energy:{9:be}},{slots:{9:m},energy:{9:me}},{slots:{9:t},energy:{9:te}},o),s=r.slots[9]??'-'.repeat(48),c=r.conflicts??[];
+        for(let i=0;i<48;i++){const at=c.find(x=>x.field==='slots'&&i>=x.from&&i<x.to);if(at)seen++;
+          if(m[i]!==b[i]&&s[i]!==m[i])lost++;if(t[i]!==b[i]&&t[i]!=='-'&&s[i]!==t[i]&&at?.other!==t[i])lost++;if(at&&(at.kept!==m[i]||m[i]===t[i]))lost++}
+        for(const i of [0,1])if(te[i]!==be[i]&&r.energy[9][i]!==te[i]&&!c.some(x=>x.field==='energy'&&x.i===i&&x.other===te[i]))lost++}
+      return {lost,seen}}""")
+    check("both answers: nothing is lost in 200 pairs of changes", lost["lost"] == 0 and lost["seen"] > 200, str(lost))
+    later = await p.evaluate("""()=>{const o={activities:[{code:'1.01'}],slots:{}},c={field:'results',key:'5',kept:1,other:3},s=x=>({slots:{},...x}),m=(b,x,y)=>mergeLedgers.merge(s(b),s(x),s(y),o).conflicts?.length??0;
+      return [m({},{},{conflicts:[c]}),m({conflicts:[c]},{},{conflicts:[c]}),m({conflicts:[c]},{conflicts:[c]},{conflicts:[c]})]}""")
+    check("both answers: a question reaches the other device, and stays answered once it is", later == [1, 0, 1], str(later))
+    day = await p.evaluate("Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)-1")
+    await p.evaluate("""day=>{const key='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(key));s.conflicts=[{field:'slots',key:String(day),from:20,to:22,kept:'N',other:'C'},{field:'energy',key:String(day),i:0,kept:2,other:4}];s.savedAt=Date.now()+1e6;localStorage.setItem(key,JSON.stringify(s))}""", day)
+    await p.reload(); await p.wait_for_timeout(2000); check("both answers: a bar says so", await p.is_visible("#conflictBar"))
+    await p.click("#conflictOpen"); text = await p.inner_text("#conflictList"); check("both answers: the time and both activities", "10:00–11:00" in text and "Sleep" in text and "Work" in text and "Morning energy" in text, text)
+    await p.click("#conflictList li:first-child .btn:not(.primary)"); await p.wait_for_timeout(200)
+    await p.click("#conflictAll"); await p.wait_for_timeout(3000); state = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid))")
+    check("both answers: one tap takes the other one, and the question is gone", state["slots"][str(day)][19:23] == "NCCN" and "conflicts" not in state and not await p.is_visible("#conflictBar"), str(state["slots"]))
+    check("no page errors (both answers)", not errors, "; ".join(errors))
+
+
+async def test_start_speed(browser):
+    """The demo is usable quickly on a slow phone, shows that it is loading until then, and reports no errors."""
+    times, errors, logged = [], [], []
+    for _ in range(3):
+        p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); p.on("console", lambda m: m.type == "error" and "fonts" not in m.text and logged.append(m.text[:160]))
+        slow = await p.context.new_cdp_session(p); await slow.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        await p.goto(BASE + "app.html?demo", wait_until="commit"); await p.wait_for_selector("#pgProfile", state="visible", timeout=20000)
+        times.append(await p.evaluate("performance.now()")); await p.context.close()
+    check("start: the dashboard is there within 6 seconds with a quarter of the computing power", sorted(times)[1] < 6000, str([round(t) for t in times]))
+    p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo", wait_until="commit"); await p.wait_for_selector("#loadText", state="visible", timeout=5000); check("start: a text says that it is loading", bool(await p.inner_text("#loadText"))); await p.context.close()
+    check("start: nothing is reported in the console", not logged, " / ".join(logged)); check("no page errors (start)", not errors, "; ".join(errors))
+
+
+async def test_rating_scale(browser):
+    """The scale of the rating has its real ends, the own average is on it, and missing days are named."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "scale@example.com")
+    # The best and the worst day there can be, with the usual points.
+    ends = await p.evaluate("(()=>{const c=window.lifeCalculations,a=[{id:'1.03',points:1},{id:'3.01',points:-1}];return [c.rateDay([1,1,48,0],a).score,c.rateDay([1,1,0,48],a).score]})()"); check("scale: 0% to 200%", ends == [200, 0], str(ends))
+    await fill_days(p, "i=>i>0&&i<21&&i%2?'N'.repeat(16)+'C'.repeat(32):null"); await go_to(p, "#insights")
+    scope = await p.inner_text("#execScope"); check("scale: Insights says how much of the period is there", "10 of 30 days fully logged" in scope, scope)
+    await p.click("#insightsView .how-open"); text = await p.inner_text("#howScaleText") + await p.inner_text("#howScaleOwn"); at = await p.evaluate("document.getElementById('howScale').style.getPropertyValue('--own')")
+    check("scale: the own average stands where it belongs", "133.3%" in text and "index" in text and at.startswith("66.6"), text + at)
+    check("no page errors (scale)", not errors, "; ".join(errors))
+
+
+async def test_saving_visible(browser):
+    """Every way in which saving can fail is seen on a phone, keeps the entry, and ends with it in the account."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await sign_up(p, "saving@example.com"); await go_to(p, "#entry")
+    stored = lambda: p.evaluate("Object.values(JSON.parse(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid].state||'{}').slots||{}).join('')"); state = lambda: p.get_attribute("#entrySync", "data-state")
+    async def log(slot): await p.click(f".slot[data-slot='{slot}']"); await p.fill("#activitySearch", "Work"); await p.click("#activityOptions button"); await p.wait_for_timeout(200)
+    await log(2); check("saving: a change waits before it says saved", await state() == "waits", await state()); await p.wait_for_timeout(3000)
+    check("saving: the time log says saved", await state() == "saved" and (await p.inner_text("#entrySync")).startswith("Saved") and "C" in await stored() and not await p.is_visible("#saveBar"))
+    await p.evaluate("()=>{const b=window.__ledgerFakeBackend;window.good={load:b.loadLedger,save:b.saveLedger,profile:b.saveProfile}}")
+    broken = "()=>{throw Object.assign(new Error('x'),{code:'unavailable'})}"
+    for i, (name, part) in enumerate((("reading", "loadLedger"), ("writing", "saveLedger"), ("the summary", "saveProfile"))):
+        await p.evaluate(f"()=>{{window.__ledgerFakeBackend.{part}=async{broken}}}"); await log(4 + i); await p.wait_for_timeout(3000)
+        check(f"saving: a failure at {name} is seen and the entry is kept", await p.is_visible("#saveBar") and await state() == "failed" and "Not saved" in await p.inner_text("#entrySync") and (await p.evaluate("localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)")).count("C") > 0, await p.inner_text("#saveBar"))
+        await p.evaluate("()=>{const b=window.__ledgerFakeBackend;b.loadLedger=good.load;b.saveLedger=good.save;b.saveProfile=good.profile}"); await p.click("#saveAgain"); await p.wait_for_timeout(600)
+        check(f"saving: after {name} one tap sends it", await state() == "saved" and not await p.is_visible("#saveBar") and (await stored()).count("C") == 2 + i, await stored())
+    await p.context.set_offline(True); await log(9); await p.wait_for_timeout(300)
+    check("saving: without a connection it says that entries are kept here", "kept on this device" in await p.inner_text("#saveBar"), await p.inner_text("#saveBar"))
+    await p.context.set_offline(False); await p.wait_for_timeout(1000); check("saving: they are sent when it is back", await state() == "saved" and (await stored()).count("C") == 5, await stored())
+    check("no page errors (saving)", not errors, "; ".join(errors))
+
+
+async def test_no_pressure(browser):
+    """Days off lower neither rank nor streak, nothing is asked for on them, and streaks can be hidden."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "pressure@example.com")
+    got = await p.evaluate("""()=>{const r=window.lifeRanks,c=r.curve,make=low=>new Map([...Array(60)].map((_,i)=>[100+i,{logged:48,score:low(i)?40:120}])),off=d=>d>=150&&d<=155,run=(m,f)=>r.measure(m,159,c,f);
+      const usual=run(make(()=>false)),rest=make(i=>i>=50&&i<=55),away=new Map([...make(()=>false)].filter(([d])=>d<140));
+      return {usual:usual.rank,counted:run(rest).rank,off:run(rest,off).rank,avg:run(rest,off).average,away:run(away,d=>d>=140).rank,sure:run(away,d=>d>=140).provisional,score:rest.get(152).score}}""")
+    check("pressure: weak days off do not lower the rank, and ordinary ones still do", got["off"] == got["usual"] and got["avg"] == 120 and got["counted"] < got["usual"], str(got))
+    check("pressure: after three weeks away the rank is still there", got["away"] == got["usual"] and not got["sure"], str(got))
+    await fill_days(p, "i=>i>0&&i<120?'N'.repeat(i%3?16:10)+'C'.repeat(18)+'O'.repeat(i%3?14:20):null"); await go_to(p, "#insights"); warned = await p.locator("#warnings .warns").count()
+    await go_to(p, "#entry"); await p.click("#backToday") if await p.is_visible("#backToday") else None; await p.fill("#entryDate", await p.evaluate("(d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))(new Date())")); await p.dispatch_event("#entryDate", "change"); await p.select_option("#dayType", "sick"); await go_to(p, "#insights")
+    text = await p.inner_text("#dayBeforeBest"); check("pressure: a sick day asks for nothing", "Get well first" in text and "Try it" not in text and await p.locator("#warnings .warns").count() == 0, f"{warned} {text}")
+    await go_to(p, "#profile"); await p.uncheck("#showStreaks"); await go_to(p, "#breakdown"); check("pressure: streaks can be hidden", not await p.is_visible("#pgStreaks")); await go_to(p, "#entry"); check("pressure: also in the time log", not await p.is_visible("#loggingStreak"))
+    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1500); check("pressure: they stay hidden", not await p.is_visible("#pgStreaks")); await go_to(p, "#profile"); await p.check("#showStreaks"); await go_to(p, "#breakdown"); check("pressure: and come back", await p.is_visible("#pgStreaks"))
+    check("no page errors (pressure)", not errors, "; ".join(errors))
+
+
+async def test_done_first(browser):
+    """What got done stands beside the key numbers, takes one tap, starts the review, and longer hours don't beat better results."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "done@example.com")
+    day = "'N'.repeat(16)+'C'.repeat(i%2?14:22)+'H'.repeat(i%2?18:10)"; await fill_days(p, f"i=>i>0&&i<40?{day}:null"); await go_to(p, "#insights")
+    check("done: a new account is asked with one tap", await p.is_visible("#resultsAsk") and not await p.is_visible("#resultsBars") and "0 of 3 days" in await p.inner_text("#resultsAskNote"))
+    before = await p.inner_text("#ratingTable") if await p.locator("#ratingTable").count() else ""
+    await p.click("#resultsAsk .btn:nth-child(4)"); check("done: the answer is kept", await p.get_attribute("#resultsAsk .btn:nth-child(4)", "aria-pressed") == "true" and "1 of 3 days" in await p.inner_text("#resultsAskNote"))
+    order = await p.evaluate("[...document.querySelectorAll('#execReport>section')].filter(s=>s.offsetHeight).map(s=>s.id||s.getAttribute('aria-labelledby'))"); check("done: right after the key numbers", order.index("resultsDetail") == order.index("execKriTitle") + 1, str(order))
+    # Five kinds of pairs: the longer day got less done. The shorter one must come out best every time.
+    for i, (short, long) in enumerate(((3, 1), (4, 2), (4, 0), (2, 1), (3, 2))):
+        await fill_days(p, f"(()=>{{const f=i=>i>0&&i<40?{day}:null;f.state=t=>({{results:Object.fromEntries(Array.from({{length:38}},(_,k)=>[t-k-1,(k+1)%2?{short}:{long}]))}});return f}})()"); await go_to(p, "#insights")
+        best = await p.evaluate("document.querySelector('#resultsBars [data-best=true]')?.textContent??''"); check(f"done: the shorter day with better results wins ({i + 1})", "6 to 8 h" in best, best)
+    first = await p.inner_text("#reviewFigures>div:first-child"); check("done: the review starts with it", "What mattered got done" in first and "%" in first, first)
+    check("no page errors (done)", not errors, "; ".join(errors))
+
+
+async def test_first_answers(browser):
+    """A few blocks bring a first answer and a next step, but no rating and nothing about what is missing."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "answers@example.com"); await go_to(p, "#breakdown")
+    check("answers: says when the first one comes", "after 4 hours" in await p.inner_text("#firstWeek") or await p.locator("#firstSteps>li").count() == 4)
+    await p.click("[data-wish='0']"); await p.click("#firstWeek [data-quick]"); await p.wait_for_timeout(500)
+    check("answers: the short way opens the quick entry for yesterday", await p.is_visible("#quickFill") and await p.input_value("#entryDate") == (datetime.date.today() - datetime.timedelta(days=1)).isoformat())
+    await p.click("#quickFill"); await p.wait_for_timeout(300); await go_to(p, "#breakdown"); text = await p.inner_text("#firstWeek")
+    check("answers: a few blocks say something and name a next step", "of 48 half hours. A rating comes with a full day" in text and "longest productive stretch" in text and "Next:" in text and "less than your goal" not in text and "daily rating is" not in text, text)
+    await fill_days(p, "i=>i===1?'N'.repeat(3)+'-'.repeat(45):null"); await go_to(p, "#breakdown"); check("answers: too little says nothing yet", "Next:" not in await p.inner_text("#firstWeek"))
+    short = await p.evaluate("lifeFirstWeek.firstAnswer({sleep:5,longest:30,longestEnd:20,top:'Meals',topHours:2},8)"); check("answers: unfinished sleep is not judged", short["lines"][0] == "Sleep logged so far: 5 h." and "90 minutes" in short["next"], str(short))
+    check("no page errors (answers)", not errors, "; ".join(errors))
+
+
+async def test_checked_twice(browser):
+    """A link is looked for again in two separate stretches; one that turned around is no advice."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "twice@example.com")
+    await p.add_script_tag(url=BASE + "drivers.js")   # Insights fetches it when it opens
+    held, turned, few = await p.evaluate("""()=>{let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+      const days=Array.from({length:600},(_,i)=>({day:i,period:String(Math.floor(i/90)),steady:rnd()<.5?1:0,old:rnd()<.5?1:0,rare:i<40?i%2:NaN,noise:rnd()}))
+      for(const d of days)d.out=6*d.steady+(d.day<420?8:-6)*d.old+5*d.noise
+      const factors=['steady','old','rare'].map(k=>({name:k,value:d=>d[k]})),out=d=>d.out,links=lifeDrivers.find(days,factors,out),of=name=>links.find(l=>l.factor.name===name)
+      return [lifeDrivers.holds(days,of('steady'),out),lifeDrivers.holds(days,of('old'),out),lifeDrivers.holds(days,{factor:factors[2],side:{high:1,low:0},difference:5},out)]}""")
+    check("twice: a steady link holds, one that turned around does not, too few days can't tell", held is True and turned is False and few is None, f"{held} {turned} {few}")
+    await p.goto(BASE + "app.html?demo#insights"); await until(p, "document.querySelector('#drivers li strong')"); marks = await p.locator("#drivers .driver-checked").all_inner_texts()
+    check("twice: each piece of advice says whether it was checked", len(marks) == await p.locator("#drivers li strong").count() and "\u2713 Checked twice" in marks, str(marks))
+    check("twice: what that means is explained", "separately" in await p.text_content("#driverChecked"))
+    check("no page errors (twice)", not errors, "; ".join(errors))
+
+
+async def test_next_step(browser):
+    """Insights starts with one next step above the card, the same as in the part it leads to; without data there is none."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.goto(BASE + "app.html?demo#insights"); await until(p, "document.querySelector('#nextStep')?.offsetHeight&&document.querySelector('#drivers li')")
+    name = await p.inner_text("#nextStepName"); parts = await p.inner_text("#insightsView")
+    check("next step: above the card, and the card stays", await p.evaluate("nextStep.getBoundingClientRect().bottom<=summaryCharacter.getBoundingClientRect().top&&summaryCharacter.offsetHeight>0"))
+    check("next step: is the step of the part below", parts.count(name) >= 2 and any(ch.isdigit() for ch in await p.inner_text("#nextStepWorth")), name)
+    await p.click("#nextStep"); await p.wait_for_timeout(900)
+    check("next step: a tap leads to the reason", await p.evaluate("['dayBefore','drivers','execFocus'].includes(document.activeElement.id)&&Math.abs(document.activeElement.getBoundingClientRect().top)<200"), await p.evaluate("document.activeElement.id"))
+    check("phone: the next step fits", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    q = await new_page(browser, errors); await sign_up(q, "nostep@example.com"); await fill_days(q, "i=>i>0&&i<9?'N'.repeat(16)+'C'.repeat(32):null"); await go_to(q, "#insights")
+    check("next step: with little data there is none", not await q.is_visible("#nextStep"))
+    check("no page errors (next step)", not errors, "; ".join(errors))
+
+
+async def test_assessment_goal(browser):
+    """The free assessment leads to an account whose first goal is the area to start with. Older accounts stay as they are."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.goto(BASE + "tools.html#assessment")
+    await p.fill("#assessmentForm [name=sleep]", "8"); await p.fill("#assessmentForm [name=sport]", "0"); link = p.locator("#assessmentResult .start-goal")
+    check("assessment: names the goal", (await link.inner_text()).endswith("Move every day"), await link.inner_text())
+    check("phone: the button fits", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await link.click(); await until(p, "document.querySelector('#startNote')?.offsetHeight"); note = await p.inner_text("#startNote")
+    check("assessment: the sign-up form is open and says the goal waits", "Move every day" in note and await p.is_visible("#nameInput"), note)
+    await p.fill("#nameInput", "Start"); await p.fill("#emailInput", "start@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await until(p, "document.querySelector('#firstSteps li')"); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check("assessment: the goal is set in the new account", await p.locator("[data-wish][aria-pressed=true]").all_inner_texts() == ["Move every day"] and "From your assessment" in await p.inner_text("#firstWeek"), await p.inner_text("#firstWeek"))
+    await p.wait_for_timeout(2900); await p.reload(); await until(p, "document.querySelector('#firstSteps li')")
+    check("assessment: and stays there, once", await p.locator("[data-wish][aria-pressed=true]").count() == 1 and await p.evaluate("sessionStorage.getItem('lifealpha-first-goal')") is None)
+    await p.evaluate("sessionStorage.setItem('lifealpha-first-goal','Fewer screens')"); await p.reload(); await until(p, "document.querySelector('#firstSteps li')")
+    check("assessment: an account with goals is left alone", await p.locator("[data-wish][aria-pressed=true]").count() == 1)
+    await p.goto(BASE + "tools.html")
+    for area, values in {"Work": ("8", "150", "90", "10", "3", "2"), "Screens": ("8", "150", "40", "10", "3", "9")}.items():
+        for name, value in zip(("sleep", "sport", "work", "people", "learning", "screens"), values): await p.fill(f"#assessmentForm [name={name}]", value)
+        goal = await p.get_attribute("#assessmentResult .start-goal", "data-goal"); check(f"assessment: {area} leads to a goal the app knows", goal == {"Work": "Time with family", "Screens": "Fewer screens"}[area], str(goal))
+    check("no page errors (assessment)", not errors, "; ".join(errors))
+
+
+async def test_costs(browser):
+    """The Admin page estimates the running costs with the numbers of the handbook."""
+    errors = []; context = await browser.new_context(); p = await context.new_page(); await p.goto("about:blank"); await p.evaluate((ROOT / "costs.js").read_text(encoding="utf-8")); book = (ROOT / "docs/handbook.md").read_text(encoding="utf-8")
+    for people in (100, 1000, 10000):
+        parts = {x["key"]: x["use"] for x in (await p.evaluate(f"lifeCosts.estimate({people},{people})"))["parts"]}
+        check(f"costs: the same as in the handbook for {people} people", f"| {people:,} | {parts['reads']:,} | {parts['writes']:,} |" in book, str(parts))
+    # 10,000 people: 200,000 reads and 200,000 writes a day above the free limits, for 30 days; 6,000 - 1,024 MB of storage
+    big = (await p.evaluate("lifeCosts.estimate(10000,10000)"))["cost"]; check("costs: worked out by hand", abs(big - (200000 * 30 * .03 / 1e5 + 200000 * 30 * .09 / 1e5 + 4976 * .15 / 1024)) < 1e-6, str(big))
+    check("costs: free up to 909 people a day", await p.evaluate("[lifeCosts.freeUpTo,lifeCosts.estimate(909,909).cost,lifeCosts.estimate(910,910).cost>0]") == [909, 0, True]); await context.close()
+    p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await sign_up(p, "costs@example.com")
+    await p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('fake:db')??'{}'),day=n=>new Date(Date.now()-n*864e5).toISOString();s['user/a']={createdAt:day(40),lastActive:day(3)};s['user/b']={createdAt:day(40),lastActive:day(39)};s['user/c']={createdAt:day(40)};localStorage.setItem('fake:db',JSON.stringify(s))
+      const a=JSON.parse(localStorage.getItem('fake:accounts'));a[window.__TEST_ADMIN__]={uid:'boss',email:window.__TEST_ADMIN__,name:'Boss',verified:true,created:new Date().toISOString(),pw:'x',provider:'Google'};localStorage.setItem('fake:accounts',JSON.stringify(a));localStorage.setItem('fake:session','boss')}""")
+    await p.goto(BASE + "admin.html#use"); await until(p, "document.querySelector('#useCosts .use-row')"); text = await p.inner_text("#useCosts"); await p.locator("#useCosts").screenshot(path=str(TMP / "costs.png"))
+    week = int(re.search(r"last 7 days\n(\d+)", text)[1]); day = int(re.search(r"24 hours\n(\d+)", text)[1])
+    check("costs: the page counts who is active, and copes with an unknown date", week == day + 1 and "0 USD" in text and f"{25 * week} · under 1%" in text and "909 active people" in text and "NaN" not in text, text)
+    check("phone: the costs fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    page = (ROOT / "admin.html").read_text(encoding="utf-8"); check("costs: on the Admin page", "costs.js" in page and 'id="useCosts"' in page and "lifeCosts.show(users)" in page)
+    check("no page errors (costs)", not errors, "; ".join(errors))
+
+
+async def test_experiment_next(browser):
+    """A finished experiment is worded with care, names days off, and offers the next step."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "after@example.com")
+    body = "(i=>{const f=i=>i&&i<=21?'N'.repeat(i%2?15:16)+'C'.repeat(i<=7?20:12)+'K'.repeat(2)+'O'.repeat(i%2?1:0)+'O'.repeat(i<=7?10:18):null;f.state=t=>({dayTypes:{[t-9]:'sick',[t-10]:'sick'},experiments:[{id:'old',name:'Older',start:t-14,days:7,measure:'sleep'},{id:'a',name:'Work first',start:t-7,days:7,measure:'productive'}]});return f})()"
+    await fill_days(p, body); await go_to(p, "#goals"); item = p.locator("#experimentList li", has_text="Work first"); text = await item.inner_text()
+    check("next: better, but not proof", "Better during these days" in text and "One comparison is not proof" in text and "worked" not in text, text)
+    check("next: names what else was different", "Days off: 2 before, 0 during" in text, text)
+    check("next: only the latest one offers steps", await p.locator(".experiment-next").count() == 1 and await item.locator("button:not([data-remove])").all_inner_texts() == ["Make it a goal", "Go on: 2 weeks in all", "Try something else"], text)
+    await item.locator("[data-goal]").click(); check("next: a goal is filled in, and waits for Save", await p.input_value("#goalMinutes") == "600" and await p.input_value("#goalDirection") == "min" and await p.input_value("#goalActivity") != "" and await p.inner_text("#goalFormTitle") == "Add goal")
+    await p.click("#cancelGoal"); await item.locator("[data-longer]").click(); first = await p.locator("#experimentList li").first.inner_text()
+    check("next: going on counts the days so far, and the result stays", "Day 8 of 14" in first and await p.locator("#experimentList li").count() == 3 and "Better during" in await p.inner_text("#experimentList"), first)
+    check("next: nothing else starts meanwhile", await p.locator("[data-longer],[data-again],[data-other]").count() == 0)
+    late = await p.evaluate("lifeExperiments.result({today:()=>100,rows:()=>[]},{start:80,days:7,measure:'sleep'})"); check("next: nothing to say without days", late["done"] and not late["enough"])
+    await p.set_viewport_size({"width": 390, "height": 844}); check("phone: the next steps fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (experiment next)", not errors, "; ".join(errors))
+
+
+async def test_review_plan(browser):
+    """The review keeps what was learned and one plan with others; the plan comes back in the daily input and in the next review."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await sign_up(p, "plan@example.com")
+    await fill_days(p, "i=>i>0&&i<30?'N'.repeat(16)+'C'.repeat(32):null"); await go_to(p, "#insights"); check("plan: nothing planned before", not await p.is_visible("#reviewPlanned"))
+    await p.fill("[name=learned]", "Say <b>no</b> earlier"); await p.fill("[name=plan]", "Hike <i>on Sunday</i>"); await p.click("#reviewForm [type=submit]")
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#insights")
+    check("plan: both are kept", await p.input_value("[name=learned]") == "Say <b>no</b> earlier" and await p.input_value("[name=plan]") == "Hike <i>on Sunday</i>")
+    if await p.is_enabled("#reviewLater"):
+        await p.click("#reviewLater"); check("plan: the next review looks back at it", "Hike <i>on Sunday</i>" in await p.inner_text("#reviewPlanned") and await p.input_value("[name=plan]") == "")
+    check("phone: the review fits", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await go_to(p, "#breakdown"); text = await check_in(p); check("plan: stands in the daily input", "With your people this week: Hike <i>on Sunday</i>" in text, text[:300])
+    broken = await p.evaluate("lifeReview.read({w20000:{plan:5,learned:'  '},w20007:{plan:'x'.repeat(900)}})"); check("plan: broken answers are left out", list(broken) == ["w20007"] and len(broken["w20007"]["plan"]) == 300)
+    check("no page errors (plan)", not errors, "; ".join(errors))
+
+
+async def test_ready_goals(browser):
+    """Ready-made goals are set and taken back with one tap, and never replace a goal of one's own."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await sign_up(p, "ready@example.com"); await fill_days(p, "i=>i>0&&i<9?'N'.repeat(16)+'C'.repeat(32):null"); await go_to(p, "#goals")
+    await p.click("#addGoal"); tap = lambda name: p.click(f"#readyGoals [data-name='{name}']")
+    check("ready: eight goals to start with", await p.locator("#readyGoals button").count() == 8 and await p.locator("#readyGoals [aria-pressed=true]").count() == 0)
+    await tap("Recovery"); await tap("Family"); await tap("Regular mornings"); text = await p.inner_text("#goalResults")
+    check("ready: one tap sets a goal, measured at once", "At least 450 min a day" in text and "By 07:00" in text and "8 of 8 measured days met" in text and await p.locator("#readyGoals [aria-pressed=true]").count() == 3, text[:500])
+    await tap("Family"); check("ready: a second tap takes it back", await p.locator(".goal-result").count() == 2)
+    await p.select_option("#goalType", "activity"); await p.select_option("#goalActivity", "1.02"); await p.fill("#goalMinutes", "45"); await p.click("#goalForm [type=submit]")
+    await p.click("#addGoal"); check("ready: a goal of your own is respected", "You have your own" in await p.inner_text("#readyGoals [data-name=Learning]"))
+    await tap("Learning"); check("ready: and opens to be changed", await p.input_value("#goalMinutes") == "45" and await p.inner_text("#goalFormTitle") == "Edit goal" and not await p.is_visible("#readyGoals") and await p.locator(".goal-result").count() == 3)
+    check("phone: the ready-made goals fit", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#goals"); check("ready: they are kept", await p.locator(".goal-result").count() == 3)
+    check("no page errors (ready goals)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
-        browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_zoomed_graphs, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        browser = await pw.chromium.launch(**kwargs); started = set()
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_no_pressure, test_done_first, test_first_answers, test_checked_twice, test_next_step, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+            started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
             except Exception as e:
                 check(test.__name__ + " ran to the end", False, repr(e)[:300])
         await browser.close()
+    written = {name for name in globals() if name.startswith("test_")}
+    check("every test that is written is also run", started == written, str(sorted(written ^ started)))
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed")
-    sys.exit(1 if failed else 0)
+    if len(results) < 2: print("No test has this name.")
+    sys.exit(1 if failed or len(results) < 2 else 0)
 
 if __name__ == "__main__":
     asyncio.run(main())

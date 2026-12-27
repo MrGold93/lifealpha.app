@@ -137,7 +137,6 @@
 140 | 2026-12-26 | Your character is a trading card | The character, rank, 90-day score and level stand in one frame, in the look of the picture you can share: on the Dashboard, in Insights and in the example on the home page. The card is bronze, silver or gold, earned with the 90-day score.
 149 | 2026-12-27 | Advice that gets more done | Insights never says to work less any more. Every habit and every step is named once, gaming before noon and gaming are one piece of advice, and an area short of its goal says how many minutes a day are missing. In all five languages.
 150 | 2026-12-27 | Insights without the OKRs | The OKR section repeated the numbers and goals of the KPI and KRI tiles, so it is gone. Your average of the 90 days before and the percentage of the way to each goal go away with it.
-151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
 152 | 2026-12-28 | Jump to a part of Insights | A bar stays at the top of Insights, names the parts of the page and brings each of them up with one tap
 153 | 2026-12-28 | Kinds of day, one measure at a time | Insights shows one graph for your weekdays, weekends and days off, and you choose what it compares. Printed, all of them are there
 154 | 2026-12-28 | Shorter Resources on phones | On a phone every type shows three picks and a button for the rest, and books are smaller, so the page is half as long. A computer still shows everything
@@ -147,3 +146,18 @@
 158 | 2026-12-28 | LifeAlpha on your home screen | LifeAlpha has its own icon and can be added to the home screen of a phone or to a computer, where it opens like an app. Profile shows how
 159 | 2026-12-28 | Log time where you left off | The button Log time opens today's time log at the first half hour that is still open, instead of the top of the page
 160 | 2026-12-28 | Goal vs. actual, week by week | Goals shows each goal you set as one bar a week with the goal as a line, and in how many weeks you reached it. Before, it asked for a goal although you had some
+151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
+161 | 2026-12-28 | Both answers are kept | When two devices change the same time, discipline value, energy or review, nothing is lost any more: LifeAlpha keeps both answers and asks which one is right. Needs version 151
+162 | 2026-12-28 | Stricter checks before a release | Nothing new to see: more checks that nobody else can read a time log or its copies, that the app starts quickly on a slow phone, and that the tests themselves notice mistakes
+163 | 2026-12-28 | What the rating says | How it is calculated shows the whole scale of the daily rating with your average on it, and says what happens with days that are not full. Insights says how many days of the period are fully logged
+164 | 2026-12-28 | Always see whether it is saved | The time log says whether your entries are saved, on phones too. Without a connection a bar says that they are kept on this device, and they are sent as soon as it is back
+165 | 2026-12-28 | Days off without pressure | Rest days, holidays, travel and sick days no longer lower your rank, and on such a day Insights asks for nothing. Streaks can be switched off in Profile. The daily rating stays the same
+166 | 2026-12-28 | What got done, next to the hours | Insights shows how much of what mattered got done right after your key numbers and asks for yesterday with one tap. The weekly and monthly review start with it
+167 | 2026-12-28 | First answers after a few blocks | A new account no longer has to fill a whole day first: after four hours the first steps already say something about the day and name a next step, without a rating
+168 | 2026-12-28 | Advice that is checked twice | Do more and Do less only show a link that points the same way in your latest days and, separately, in the days before them
+169 | 2026-12-28 | The next step first | Insights starts with one line above the card: your best next step and what it is worth. A tap leads to the reason
+170 | 2026-12-28 | From the free assessment to a goal | The area where the free assessment says to start becomes your first goal with one tap, and waits for you in your new account
+171 | 2026-12-28 | What it costs | The Admin page estimates what LifeAlpha costs a month and per active person, and how much of the free limits is used
+172 | 2026-12-28 | Experiments that lead somewhere | A finished experiment says what was better or worse without calling it proof, names what else was different, and offers the next step: a goal, a longer test or something else
+173 | 2026-12-28 | What you learned, and a plan together | The review asks what you learned and where you used it, and for one plan with your family or friends. The plan stands in the daily input and in the next review
+174 | 2026-12-28 | Ready-made goals | Add goal offers eight goals to start with, such as focused work, learning, family and recovery. One tap sets one, a second tap takes it back

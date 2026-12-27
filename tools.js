@@ -9,6 +9,14 @@ function numbers(form) {
   for (const input of form.querySelectorAll('input')) { const n = input.valueAsNumber; if (!Number.isFinite(n) || n < Number(input.min) || n > Number(input.max)) return null; values[input.name] = n }
   return values
 }
+// From the advice straight to a goal: the wish of the first week that fits an area. It is kept in this browser tab only.
+// Too much work has no goal of its own: the way out is time with others.
+const goals = { Sleep: 'Sleep enough', Movement: 'Move every day', Work: 'Time with family', People: 'Time with family', Learning: 'Learn something', Screens: 'Fewer screens' }
+const startButton = area => `<a class="btn primary start-goal" href="./?home#signup" data-goal="${goals[area]}">Make it my first goal: ${goals[area]}</a>`
+document.addEventListener('click', event => {
+  const goal = event.target.closest?.('[data-goal]')?.dataset.goal
+  if (goal) try { sessionStorage.setItem('lifealpha-first-goal', goal) } catch { /* without storage the first week asks */ }
+})
 const tools = {
   // 1. The time assessment: how close a usual week is to six plain marks, and the one to start with.
   assessment(v) {
@@ -22,7 +30,7 @@ const tools = {
     ].map(([name, share, tip]) => ({ name, tip, score: Math.round(100 * Math.max(0, Math.min(1, share))) }))
     const lowest = marks.reduce((a, b) => b.score < a.score ? b : a), total = marks.reduce((sum, m) => sum + m.score, 0) / marks.length
     return `<strong>${whole(total)} of 100</strong><div class="bars">${marks.map(m => `<div${m.score < 60 ? ' class="low"' : ''}><span>${m.name}</span><u><i style="width:${m.score}%"></i></u><b>${m.score}</b></div>`).join('')}</div>` +
-      (lowest.score === 100 ? '<p>All six areas are where they should be. Keep the week as it is.</p>' : `<p><b>Start here: ${lowest.name}.</b> ${lowest.tip}</p>`)
+      (lowest.score === 100 ? '<p>All six areas are where they should be. Keep the week as it is.</p>' : `<p><b>Start here: ${lowest.name}.</b> ${lowest.tip}</p>${startButton(lowest.name)}`)
   },
   // 2. The 168 hours of a week.
   week(v) {

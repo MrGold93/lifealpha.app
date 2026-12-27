@@ -16,7 +16,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
   // An experiment counts when its time is over and enough days before and during it are fully logged, whatever came out.
   experimentDays:()=>experiments.filter(e=>{const r=window.lifeExperiments.result(lifeFacts,e);return r.done&&r.enough;}).map(e=>e.start+e.days-1).sort((a,b)=>a-b),
@@ -71,15 +71,42 @@ function firstRows(){
     return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
   });
 }
+const loggedSlots=day=>[...daySlots(day)].filter(slot=>slot!=='-').length;
+function partialRow(day){
+  const slots=daySlots(day),counts=new Map();
+  for(const slot of slots){const activity=activities[slot.charCodeAt(0)-65];if(activity&&activity.id!=='3.01')counts.set(activity.name,(counts.get(activity.name)??0)+.5);}
+  const [top,topHours]=[...counts].sort((a,b)=>b[1]-a[1])[0]??['',0];
+  return {...behaviourOf(slots),logged:loggedSlots(day),top,topHours};
+}
+// Someone who came from the free assessment starts with the goal chosen there. An account with goals or days is left alone.
+let startedWith=false,startChecked=false;
+function startFromAssessment(){
+  try{
+    const goal=window.lifeFirstWeek.goalFor(sessionStorage.getItem('lifealpha-first-goal'));
+    if(new URLSearchParams(location.search).has('demo'))return;
+    sessionStorage.removeItem('lifealpha-first-goal');
+    if(!goal||goals.length||complete.length||firstWeekDone)return;
+    goals.push(goal);startedWith=true;persistLedger();renderGoals();
+  }catch{/* Without storage the first week asks. */}
+}
+let firstWeekLoading=null;
+// Only the first week of an account needs this part, so every other account opens without it.
 function renderFirstWeek(){
+  if(firstWeekDone||complete.length>=7){$('firstWeek').hidden=true;return;}
+  if(!window.lifeFirstWeek){
+    firstWeekLoading??=loadScript('first-week.js');
+    firstWeekLoading.then(renderFirstWeek,()=>{firstWeekLoading=null;});return;
+  }
   const yesterday=localToday()-1;
-  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),
+  if(!startChecked){startChecked=true;startFromAssessment();}
+  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),partial:partialRow([yesterday,localToday()].reduce((a,b)=>loggedSlots(b)>loggedSlots(a)?b:a)),goals,sleepGoal:progress.sleepGoal(),chosen:startedWith,
     toggleGoal(goal){
       const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
       if(at>=0)goals.splice(at,1);else goals.push(goal);
       persistLedger();renderGoals();renderFirstWeek();
     },
     logYesterday(){setEntryDay(yesterday);location.hash='#entry';},
+    quick(){setEntryDay(yesterday);window.addEventListener('hashchange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});location.hash='#entry';},
     finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
 }
 renderFirstWeek();
@@ -763,6 +790,13 @@ function weakestArea(){
   const lowest=reach.sort((a,b)=>a.share-b.share)[0];
   return lowest&&lowest.share<.9?lowest:null;
 }
+// The calculations that only Insights needs are fetched the first time it opens.
+let insightsLoading=null;
+function openInsights(){
+  if(window.lifeDrivers&&window.lifeOutlook&&window.lifeQuotes)return renderInsights();
+  insightsLoading??=Promise.all([window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
+  insightsLoading.then(()=>{if(layoutDestination()==='insights')renderInsights();},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
+}
 function renderResources(){
   if(resourcesReady)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger,today:localToday()});
   $('resourcesContent').textContent='Loading…';
@@ -794,7 +828,7 @@ function routeView(scroll=true){
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
-  else if(current==='insights')renderInsights();
+  else if(current==='insights')openInsights();
   else if(current==='ratings')renderRatings();
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
@@ -812,4 +846,5 @@ window.addEventListener('hashchange',()=>routeView());
 mountDashboardGrips();
 applyLayout();
 routeView();
+renderConflicts();
 })

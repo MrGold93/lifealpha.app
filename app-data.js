@@ -77,6 +77,7 @@ let reviews={};   // the weekly and monthly review: period -> answers
 let helping=null;   // what this account shares to improve LifeAlpha
 let firstWeekDone=false;   // the first steps are closed for good
 const results={};   // day -> 0 to 4: how much got done of what mattered that day
+let conflicts=[];   // what two devices changed at the same time, with both answers, see merge.js
 const eventKinds={};   // fingerprint of the title of a calendar event -> activity, '' to leave it out
 const dayTypeNames={rest:'Rest day',holiday:'Holiday',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
 let routines=window.lifeRoutines.read();   // what belongs to the morning and the night routine, with points
@@ -176,6 +177,7 @@ try{
   dayTemplates=window.lifeQuickLog.read(stored?.dayTemplates);
   reviews=window.lifeReview.read(stored?.reviews);
   helping=stored?.helping??null;
+  conflicts=(Array.isArray(stored?.conflicts)?stored.conflicts:[]).filter(c=>c&&typeof c==='object'&&['slots','focusEdits','energy','results','reviews'].includes(c.field)&&['string','number'].includes(typeof c.key));
   for(const [key,type] of Object.entries(stored?.dayTypes??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
@@ -235,7 +237,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {version:stateVersion,slots:savedSlots,balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,eventKinds,energy,routines,routineDone,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {version:stateVersion,slots:savedSlots,...(conflicts.length?{conflicts}:{}),balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,eventKinds,energy,routines,routineDone,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){

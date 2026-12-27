@@ -52,7 +52,9 @@
 <main id="main" tabindex="-1">
 <p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><a class="btn primary entry-link" href="./#signup">Create your free account</a></aside>
+<div class="other-device save-bar" id="saveBar" role="status" hidden><span id="saveText"></span><button type="button" class="btn" id="saveAgain">Try again</button></div>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
+<div class="other-device" id="conflictBar" role="status" hidden><span>Two devices changed the same thing.</span><button type="button" class="btn" id="conflictOpen">Compare</button></div>
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
 <div id="dashboardView">
   <header class="hero"><div><h1>Dashboard</h1></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><a class="btn primary entry-link" href="#entry">+ Log time</a></div></header>
@@ -137,6 +139,7 @@
       <div class="heading"><div><h2 id="entryTitle">Daily time log</h2><p id="entryHelp"><span class="mouse-help">Drag across 30-minute slots, then choose an activity for the selected time.</span><span class="touch-help">Tap one or more times, then choose an activity. For a longer time, hold and drag.</span></p></div>
         <div class="entry-top"><button class="btn" id="entryPrev" aria-label="Previous day">←</button><label for="entryDate" class="sr">Log date</label><input id="entryDate" type="date" required><button class="btn" id="entryNext" aria-label="Next day">→</button><button class="btn" id="entryToday">Today</button></div>
       </div>
+      <p class="small entry-sync" id="entrySync"></p>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
       <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="dayTemplate" aria-label="Templates"></select></div>
       <details class="quick-log" id="quickLog"><summary>Quick entry for a busy day</summary><p class="small">A few blocks are enough. They fill open times only.</p><div id="quickRows"></div>
@@ -185,6 +188,7 @@
     </form>
     <form class="card goal-form" id="goalForm" hidden>
       <h2 id="goalFormTitle">Add goal</h2>
+      <div id="readyGoals" class="ready-goals" role="group" aria-label="Ready-made goals"></div>
       <div class="goal-fields">
         <label>Goal type<select id="goalType"><option value="wake">Wake-up deadline</option><option value="activity">Time spent on an activity</option></select></label>
         <label>Days<select id="goalSchedule"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select></label>
@@ -243,6 +247,7 @@
     <section class="card" id="characterCard">
       <h2>Your character</h2><p class="small">Shown beside your level on the Dashboard. Saved to your account.</p>
       <label class="game-switch"><input type="checkbox" id="showGame"> Show levels, medals, ranks and the character</label>
+      <label class="game-switch"><input type="checkbox" id="showStreaks"> Show streaks</label>
       <canvas class="profile-character" width="720" height="580" role="button" tabindex="0" id="profileCharacter" aria-label="Your character. Salute, or drag to turn."></canvas>
       <div class="character-choice"><span id="characterSexLabel">Sex</span><div class="seg" id="characterSex" role="group" aria-labelledby="characterSexLabel"></div></div>
       <div class="character-choice"><span id="characterToneLabel">Skin tone</span><div id="characterTone" role="group" aria-labelledby="characterToneLabel"></div></div>
@@ -355,6 +360,7 @@
     <select id="insightRange" aria-label="A whole quarter or year"></select>
     <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
   </div>
+  <button type="button" id="nextStep" class="next-step" hidden><small>Next step</small><b id="nextStepName"></b><span id="nextStepWorth"></span></button>
   <div id="summaryCharacter"></div>
   <nav class="insight-jump" id="insightJump" aria-label="Sections of Insights"></nav>
   <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
@@ -372,7 +378,7 @@
     </section>
     <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
-      <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p></details>
+      <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
     </section>
     <section class="exec-block" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
@@ -382,6 +388,11 @@
     <section class="exec-block" aria-labelledby="execKriTitle">
       <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h2>
       <div class="exec-tiles" id="execKris"></div>
+    </section>
+    <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
+      <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
+      <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
+      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
     </section>
     <section class="exec-block" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
       <h2 id="balanceTitle">How close you came to your goals <span class="small">last 7 days · more than a goal adds nothing</span></h2>
@@ -400,7 +411,7 @@
       <p class="small" id="reviewDays"></p>
       <ul id="reviewPatterns"></ul>
       <form id="reviewForm">
-        <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label></div>
+        <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label><label>What did you learn, and where did you use it?<textarea name="learned" maxlength="300" rows="2"></textarea></label><label>One plan with your family or friends<textarea name="plan" maxlength="300" rows="2"></textarea><small id="reviewPlanned" hidden>Planned before: <span id="reviewPlannedText" translate="no"></span></small></label></div>
         <div id="reviewTaps"></div>
         <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><button class="btn" type="button" id="reviewPrint">Print or save as PDF</button><span class="small" id="reviewStatus" role="status"></span></div>
       </form>
@@ -414,10 +425,6 @@
       <h2 id="kindsTitle">Kinds of day <span class="small">averages of the last 365 days</span></h2>
       <div class="seg kinds-pick" id="kindsPick" role="group" aria-labelledby="kindsTitle"></div>
       <div class="kinds-graphs" id="kindsGraphs"></div><p class="small" id="kindsNote"></p>
-    </section>
-    <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
-      <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
-      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
     </section>
     <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
     <section class="exec-block" aria-labelledby="execMatrixTitle">
@@ -543,6 +550,8 @@
   <p>One number leads: the <b>daily rating</b>. Rank and overall score are averages of it, so they never tell a different story.</p>
   <ol class="how-tree"><li><b>Daily rating</b><span>one full day</span></li><li><b>7 days</b><span>the line in the graphs</span></li><li><b>Rank</b><span>14 days</span></li><li><b>Overall</b><span>90 days</span></li></ol>
   <h3>Daily rating</h3>
+  <div class="how-scale" id="howScale" role="img"><i></i><b></b></div>
+  <p id="howScaleText">The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%.</p><p id="howScaleOwn"></p>
   <p>A day starts at 100%. Each of its 48 half hours can move it by 100 ÷ 48 = 2.1 points:</p>
   <dl id="howPoints"></dl>
   <p id="howExample"></p>
@@ -554,15 +563,22 @@
   <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
   <h3>How many days it takes</h3>
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
-  <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
+  <div><dt>Rank</dt><dd>14 full days before the first one. Days off don't count.</dd></div>
   <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
   <div><dt>Many habits at once</dt><dd>Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days.</dd></div>
   <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
   <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>
   <div><dt>Your data now</dt><dd id="howDays"></dd></div></dl>
+  <h3>When something is missing</h3>
+  <dl><div><dt>Half hours without an entry</dt><dd>The day has no rating yet and stays out of every average.</dd></div>
+  <div><dt>Energy, results, discipline, review</dt><dd>What you leave out is never counted as zero.</dd></div>
+  <div><dt>A week with fewer than 4 full days</dt><dd>It has no bar in the goals, so it is neither reached nor missed.</dd></div></dl>
   <h3>What it can't tell you</h3>
   <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
   <div class="dialog-footer"><button class="btn primary" type="button" id="closeHow">Close</button></div></div></dialog>
+<dialog id="conflictDialog" aria-labelledby="conflictTitle"><div class="dialog-inner"><h2 id="conflictTitle" tabindex="-1" autofocus>Which one is right?</h2>
+  <p class="small">Both answers were kept. The marked one counts now.</p><ul id="conflictList" class="conflicts"></ul>
+  <div class="dialog-footer"><button class="btn" type="button" id="conflictLater">Later</button><button class="btn primary" type="button" id="conflictAll">Keep all marked</button></div></div></dialog>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle"><form class="dialog-inner profile-form" id="deleteForm"><h2 id="deleteTitle">Delete your account?</h2>
   <p>All your logged days are deleted from every device. This can't be undone.</p>
   <label id="deletePasswordRow">Your password<input type="password" id="deletePassword" autocomplete="current-password"></label>
@@ -572,18 +588,14 @@
 <dialog id="checkinDialog" aria-label="Daily input" tabindex="-1"><div class="dialog-inner"><button class="checkin-close" type="button" id="closeCheckin" aria-label="Close">×</button><div id="checkinBody"></div><div class="checkin-mute"><small id="muteNote" role="status"></small><button class="btn" type="button" id="muteCheckin"></button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
-<script src="drivers.js"></script>
-<script src="quotes.js"></script>
 <script src="merge.js"></script>
 <script src="balance.js"></script>
 <script src="budget.js"></script>
 <script src="experiments.js"></script>
 <script src="quick-log.js"></script>
 <script src="routines.js"></script>
-<script src="outlook.js"></script>
 <script src="review.js"></script>
 <script src="help-improve.js"></script>
-<script src="first-week.js"></script>
 <script src="reminder.js"></script>
 <script src="rules.js"></script>
 <script src="figures.js"></script>
@@ -722,9 +734,22 @@ async function start(user) {
   const week = Math.floor(Date.now() / 6048e5);
   if (!be.demo && record.copiedWeek !== week) keepCopy('restore-' + week % 4, { ...record }).then(kept => kept && be.saveLedger(user.uid, { copiedWeek: week })).catch(error => console.warn('No copy made this week', error));
 
-  let timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
+  let pendingLayout = null, layoutTimer = null, timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
-  const show = () => { const el = $('sidebarSync'), full = used(account); if (el) el.textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : ''); };
+  // Beside the time log and in the menu: what happens to the entries. When they can't be sent, a bar on every page says so.
+  const show = () => {
+    const full = used(account), waits = pending || saving || pendingLayout, offline = !navigator.onLine && waits;
+    $('sidebarSync').textContent = $('entrySync').textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : '');
+    $('entrySync').dataset.state = failed || offline ? 'failed' : waits ? 'waits' : 'saved';
+    $('saveBar').hidden = be.demo === true || !(failed || offline);
+    if (!$('saveBar').hidden) $('saveText').textContent = offline ? 'No connection. Your entries are kept on this device and sent when it is back.' : failed;
+  };
+  // After each failure in a row the next try waits twice as long, up to five minutes. A request without an answer counts as a failure.
+  let failures = 0;
+  const pause = () => Math.min(3e5, 1e4 * 2 ** Math.min(5, failures++));
+  const answered = (work, late = 25000) => Promise.race([work, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error(), { code: 'unavailable' })), late))]);
+  const again = () => { failures = 0; flush(); pushLayout(); };
+  $('saveAgain').addEventListener('click', again); addEventListener('online', again); addEventListener('offline', () => show());
   const stats = () => ({
     fullDays: Number(($('sidebarCoverage')?.textContent || '0').replace(/[^\d]/g, '')) || 0,
     through: '',   // removes the date of the latest entry that earlier versions stored
@@ -732,17 +757,16 @@ async function start(user) {
     library: window.sharedLibrary?.() ?? { field: '', items: [] }
   });
   // Layout and theme save right away, and again after a failure until they arrive.
-  let pendingLayout = null, layoutTimer = null;
   async function pushLayout() {
     clearTimeout(layoutTimer);
     const layout = pendingLayout;
     if (!layout || deleted) return;
     try {
-      await be.saveLedger(user.uid, { layout });
+      await answered(be.saveLedger(user.uid, { layout }));
       record.layout = layout; lastSaved = new Date();
       if (pendingLayout === layout) pendingLayout = null;
       if (!pending) failed = '';
-    } catch (error) { failed = 'Not saved: ' + (errorText(error) || 'try again'); layoutTimer = setTimeout(pushLayout, 10000); }
+    } catch (error) { failed = 'Not saved: ' + (errorText(error) || 'try again'); layoutTimer = setTimeout(pushLayout, pause()); }
     show();
   }
   async function flush() {
@@ -750,19 +774,19 @@ async function start(user) {
     if (!pending || deleted) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
-      const mine = getter(), saved = await load(), theirs = saved?.state || common;
+      const mine = getter(), saved = await answered(load()), theirs = saved?.state || common;
       if (!saved && !be.demo) throw new Error('this account was deleted');
       // Something was opened and closed, or changed and changed back: there is nothing to send.
       if (theirs === common && window.mergeLedgers.sameContent(mine, common)) { try { if (!pending) localStorage.removeItem(commonKey); } catch {} if (!pendingLayout) failed = ''; return; }
       const state = theirs === common ? mine : merged(common, mine, theirs);
       if (used(state) >= 1) throw new Error('Your account is full. Download a backup in Profile.');
-      await be.saveLedger(user.uid, { state });
+      await answered(be.saveLedger(user.uid, { state }));
       if (theirs !== account) showOther();
       common = mine; account = state;
       try { if (!pending) localStorage.removeItem(commonKey); } catch {}
-      await be.saveProfile(user.uid, { stats: stats() });
-      lastSaved = new Date(); if (!pendingLayout) failed = '';
-    })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); clearTimeout(timer); timer = setTimeout(flush, 10000); }).finally(() => { saving = null; show(); });
+      await answered(be.saveProfile(user.uid, { stats: stats() }));
+      failures = 0; lastSaved = new Date(); if (!pendingLayout) failed = '';
+    })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); clearTimeout(timer); timer = setTimeout(flush, pause()); }).finally(() => { saving = null; show(); });
     return saving;
   }
   addEventListener('beforeunload', event => { if (pending || saving || pendingLayout) { flush(); pushLayout(); event.preventDefault(); event.returnValue = ''; } });

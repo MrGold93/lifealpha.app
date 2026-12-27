@@ -45,6 +45,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run tests
         run: python tests/run_tests.py
+      - name: Check that the tests notice mistakes
+        run: python tests/notice_mistakes.py
   pictures:
     name: Pictures of every page, before and after
     if: github.event_name == 'pull_request'
