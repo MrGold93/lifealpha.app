@@ -2245,7 +2245,6 @@ Log yesterday => Zabeleži včerajšnji dan
 Half hours from memory are good enough. Start with sleep, then work, then the rest. => Dovolj je, če po spominu vpišeš približne pol ure. Začni s spanjem, nato delo, potem ostalo.
 See what your first day says => Poglej, kaj pove tvoj prvi dan
 Next: @@ #firstSteps => Naslednji korak:
-It appears here as soon as one day is full. => Prikaže se tu, ko bo en dan v celoti izpolnjen.
 Log your first week => Zabeleži svoj prvi teden
 # of # full days. Patterns become clear from about 30 days. => {1} od {2} polnih dni. Vzorci postanejo jasni po približno 30 dneh.
 Sleep enough => Dovolj spati
@@ -2702,4 +2701,9 @@ A day off => Prost dan
 How much of what mattered got done yesterday? => Koliko pomembnega je bilo včeraj narejeno?
 # of 3 days until this compares hours with results => {1} od 3 dni, preden to primerja ure z rezultati
 What mattered got done => Narejeno, kar je štelo
+Only a few blocks => Samo nekaj blokov
+From # of 48 half hours. A rating comes with a full day. => Iz {1} od 48 polurnih enot. Ocena pride s polnim dnem.
+A first answer appears after 4 hours, the full one when a day is full. => Prvi odgovor se pojavi po 4 urah, celoten pa, ko je dan poln.
+Sleep logged so far: # h. => Doslej zabeleženo spanje: {1} h.
+Most of the time went into {}: # h. => Največ časa je šlo za: {1}, {2} h.
 `)

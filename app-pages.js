@@ -71,15 +71,23 @@ function firstRows(){
     return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
   });
 }
+const loggedSlots=day=>[...daySlots(day)].filter(slot=>slot!=='-').length;
+function partialRow(day){
+  const slots=daySlots(day),counts=new Map();
+  for(const slot of slots){const activity=activities[slot.charCodeAt(0)-65];if(activity&&activity.id!=='3.01')counts.set(activity.name,(counts.get(activity.name)??0)+.5);}
+  const [top,topHours]=[...counts].sort((a,b)=>b[1]-a[1])[0]??['',0];
+  return {...behaviourOf(slots),logged:loggedSlots(day),top,topHours};
+}
 function renderFirstWeek(){
   const yesterday=localToday()-1;
-  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),
+  window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),partial:partialRow([yesterday,localToday()].reduce((a,b)=>loggedSlots(b)>loggedSlots(a)?b:a)),goals,sleepGoal:progress.sleepGoal(),
     toggleGoal(goal){
       const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
       if(at>=0)goals.splice(at,1);else goals.push(goal);
       persistLedger();renderGoals();renderFirstWeek();
     },
     logYesterday(){setEntryDay(yesterday);location.hash='#entry';},
+    quick(){setEntryDay(yesterday);window.addEventListener('hashchange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});location.hash='#entry';},
     finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
 }
 renderFirstWeek();

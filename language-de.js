@@ -2245,7 +2245,6 @@ Log yesterday => Gestern eintragen
 Half hours from memory are good enough. Start with sleep, then work, then the rest. => Halbe Stunden aus dem Gedächtnis genügen. Fang mit dem Schlaf an, dann die Arbeit, dann der Rest.
 See what your first day says => Sieh, was dein erster Tag sagt
 Next: @@ #firstSteps => Als Nächstes:
-It appears here as soon as one day is full. => Es erscheint hier, sobald ein Tag voll ist.
 Log your first week => Trag deine erste Woche ein
 # of # full days. Patterns become clear from about 30 days. => {1} von {2} vollen Tagen. Muster werden ab etwa 30 Tagen klar.
 Sleep enough => Genug schlafen
@@ -2702,4 +2701,9 @@ A day off => Ein freier Tag
 How much of what mattered got done yesterday? => Wie viel von dem, was zählte, hast du gestern geschafft?
 # of 3 days until this compares hours with results => {1} von 3 Tagen, bis Stunden und Ergebnisse verglichen werden
 What mattered got done => Geschafft, was zählte
+Only a few blocks => Nur ein paar Blöcke
+From # of 48 half hours. A rating comes with a full day. => Aus {1} von 48 halben Stunden. Eine Bewertung kommt mit einem vollen Tag.
+A first answer appears after 4 hours, the full one when a day is full. => Eine erste Antwort erscheint nach 4 Stunden, die ganze, wenn ein Tag voll ist.
+Sleep logged so far: # h. => Bisher erfasster Schlaf: {1} h.
+Most of the time went into {}: # h. => Die meiste Zeit ging an {1}: {2} h.
 `)
