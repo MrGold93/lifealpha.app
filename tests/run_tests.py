@@ -3459,6 +3459,7 @@ async def test_first_answers(browser):
 async def test_checked_twice(browser):
     """A link is looked for again in two separate stretches; one that turned around is no advice."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "twice@example.com")
+    await p.add_script_tag(url=BASE + "drivers.js")   # Insights fetches it when it opens
     held, turned, few = await p.evaluate("""()=>{let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
       const days=Array.from({length:600},(_,i)=>({day:i,period:String(Math.floor(i/90)),steady:rnd()<.5?1:0,old:rnd()<.5?1:0,rare:i<40?i%2:NaN,noise:rnd()}))
       for(const d of days)d.out=6*d.steady+(d.day<420?8:-6)*d.old+5*d.noise
