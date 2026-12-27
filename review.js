@@ -17,7 +17,7 @@ function read(saved) {
   for (const [key, value] of Object.entries(saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {})) {
     if (!/^(w\d{1,6}|m\d{4}-\d\d)$/.test(key) || !value || typeof value !== 'object') continue
     const answer = {}
-    for (const text of ['proud', 'change']) if (typeof value[text] === 'string' && value[text].trim()) answer[text] = value[text].trim().slice(0, 300)
+    for (const text of ['proud', 'change', 'learned', 'plan']) if (typeof value[text] === 'string' && value[text].trim()) answer[text] = value[text].trim().slice(0, 300)
     for (const level of ['family', 'rest']) if (Number.isInteger(value[level]) && value[level] >= 0 && value[level] < levels.length) answer[level] = value[level]
     if (Object.hasOwn(focuses, value.focus)) answer.focus = value.focus
     const named = Object.keys(barriers).filter(name => value.barriers?.[name] === true)
@@ -80,14 +80,17 @@ function render(facts, reviews, change) {
   el('milestoneBar').style.width = 100 * mark.share + '%'
   el('reviewStatus').textContent = ''
   const form = el('reviewForm'); form.reset()
-  for (const name of ['proud', 'change', 'focus']) form.elements[name].value = answer[name] ?? ''
+  for (const name of ['proud', 'change', 'learned', 'plan', 'focus']) form.elements[name].value = answer[name] ?? ''
   for (const name of ['family', 'rest']) form.elements[name].value = answer[name] ?? ''
   for (const box of form.querySelectorAll('[name=barrier]')) box.checked = !!answer.barriers?.[box.value]
+  // The plan of the review before, to look back at. It is the person's own text, so it is never translated.
+  const planned = reviews[period(facts, kind, at + 1).key]?.plan
+  el('reviewPlanned').hidden = !planned; el('reviewPlannedText').textContent = planned ?? ''
   el('reviewDone').textContent = reviews[span.key] ? 'Reviewed' : ''
   form.onsubmit = event => {
     event.preventDefault()
     const level = name => form.elements[name].value === '' ? null : Number(form.elements[name].value)
-    const next = { proud: form.elements.proud.value, change: form.elements.change.value, focus: form.elements.focus.value, family: level('family'), rest: level('rest'), barriers: Object.fromEntries([...form.querySelectorAll('[name=barrier]:checked')].map(box => [box.value, true])) }
+    const next = { proud: form.elements.proud.value, change: form.elements.change.value, learned: form.elements.learned.value, plan: form.elements.plan.value, focus: form.elements.focus.value, family: level('family'), rest: level('rest'), barriers: Object.fromEntries([...form.querySelectorAll('[name=barrier]:checked')].map(box => [box.value, true])) }
     const all = { ...reviews }; delete all[span.key]; Object.assign(all, read({ [span.key]: next }))
     change(all); render(facts, all, change); el('reviewStatus').textContent = 'Saved.'
   }
@@ -97,6 +100,8 @@ function focusLine(facts, reviews) {
   const last = Object.keys(reviews).filter(key => key[0] === 'w' && Number(key.slice(1)) >= monday(facts, facts.today()) - 7).sort((a, b) => b.slice(1) - a.slice(1)).map(key => reviews[key]).find(answer => answer.focus)
   return last ? { key: last.focus, name: focuses[last.focus], change: last.change ?? '' } : null
 }
+// What was planned with the family in the last weekly review.
+const familyPlan = (facts, reviews) => Object.keys(reviews).filter(key => key[0] === 'w' && Number(key.slice(1)) >= monday(facts, facts.today()) - 7).sort((a, b) => b.slice(1) - a.slice(1)).map(key => reviews[key].plan).find(Boolean) ?? ''
 function fillForm() {
   const taps = (name, label) => `<fieldset><legend>${label}</legend>${levels.map((level, i) => `<label class="review-tap"><input type="radio" name="${name}" value="${i}"><span>${level}</span></label>`).join('')}</fieldset>`
   el('reviewTaps').innerHTML = taps('family', 'Family time, apart from the hours') + taps('rest', 'Did free time leave you rested?') +
@@ -104,5 +109,5 @@ function fillForm() {
   el('reviewFocus').insertAdjacentHTML('beforeend', Object.entries(focuses).map(([key, name]) => `<option value="${key}">${name}</option>`).join(''))
 }
 fillForm()
-return { read, period, figures, patterns, milestone, render, focusLine }
+return { read, period, figures, patterns, milestone, render, focusLine, familyPlan }
 })()

@@ -2676,4 +2676,8 @@ Add to home screen => Dodaj na začetni zaslon
 Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
 Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
 Four full days in a week, and you see how close it came to your goals. => Štirje polni dnevi v tednu, in vidiš, kako blizu ciljem je bil.
+What did you learn, and where did you use it? => Katero novo znanje je prišlo prav in kje?
+One plan with your family or friends => En načrt z družino ali prijatelji
+Planned before: => Prejšnji načrt:
+With your people this week: => S tvojimi ta teden:
 `)

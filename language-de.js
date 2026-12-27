@@ -2676,4 +2676,8 @@ Add to home screen => Zum Startbildschirm hinzufügen
 Tap the share button of your browser, then Add to Home Screen. => Tippe im Browser auf Teilen, dann auf Zum Home-Bildschirm.
 Open the menu of your browser, then choose Install or Add to home screen. => Öffne das Menü des Browsers und wähle Installieren oder Zum Startbildschirm hinzufügen.
 Four full days in a week, and you see how close it came to your goals. => Vier volle Tage in einer Woche, und du siehst, wie nah sie deinen Zielen kam.
+What did you learn, and where did you use it? => Was hast du gelernt, und wo hast du es genutzt?
+One plan with your family or friends => Ein Plan mit Familie oder Freunden
+Planned before: => Zuletzt geplant:
+With your people this week: => Mit deinen Leuten diese Woche:
 `)
