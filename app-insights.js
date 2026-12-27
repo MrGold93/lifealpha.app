@@ -837,13 +837,17 @@ function renderResults(end){
     box.append(element('small',prior===null?'nothing to compare yet':text(prior)+' the week before'));return box;
   }));
   const bands=[[0,4,'Under 4 h'],[4,6,'4 to 6 h'],[6,8,'6 to 8 h'],[8,10,'8 to 10 h'],[10,25,'10 h or more']].map(([from,to,name])=>({from,name,days:days.filter(d=>d.hours>=from&&d.hours<to)})).filter(b=>b.days.length).map(b=>({...b,done:mean(b.days.map(d=>d.done))}));
-  const sure=bands.filter(b=>b.days.length>=5),best=sure.reduce((a,b)=>!a||b.done>a.done+3?b:a,null),longest=sure.at(-1);
+  // Something is concluded only from groups of at least a week, when 10 points or more lie between them and chance rarely
+  // makes such a gap. It is never advice to work less, only to begin with what matters.
+  const sure=bands.filter(b=>b.days.length>=7),noise=b=>b.days.reduce((sum,d)=>sum+(d.done-b.done)**2,0)/(b.days.length-1)/b.days.length;
+  const clear=(a,b)=>a.done-b.done>=10&&a.done-b.done>2.2*Math.sqrt(noise(a)+noise(b));
+  const longest=sure.at(-1),ranked=[...sure].sort((a,b)=>b.done-a.done),best=sure.length>1&&clear(ranked[0],ranked[0]===longest?ranked[1]:longest)?ranked[0]:null;
   $('resultsBars').replaceChildren(...bands.map(b=>{
     const row=reportRow(b.name,b.done/100,Math.round(b.done)+'%',integers.format(b.days.length)+(b.days.length===1?' day':' days'));
-    row.dataset.few=b.days.length<3;if(sure.length>1&&b===best)row.dataset.best=true;return row;
+    row.dataset.few=b.days.length<3;if(b===best)row.dataset.best=true;return row;
   }));
-  $('resultsNote').textContent=sure.length<2?'After 5 days in two of these groups, this says which length of day gets the most done.':
-    best===longest?'So far your longest days also get the most done.':'Most gets done on days of '+best.name.toLowerCase()+' of productive time. On longer days, do what matters most first.';
+  $('resultsNote').textContent=sure.length<2?'After 7 days in two of these groups, this compares them.':
+    !best?'No clear difference between shorter and longer days so far.':best===longest?'So far your longest days also get the most done.':'So far, longer days don’t get more of what matters done. Begin with what matters most.';
 }
 function renderDayBefore(end){
   const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
