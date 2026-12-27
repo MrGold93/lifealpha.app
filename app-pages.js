@@ -670,6 +670,22 @@ $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('o
 $('earlyStart').value=progress.early();
 $('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));
 $('shareCard').addEventListener('click',()=>progress.share());
+// LifeAlpha as an app. Some browsers offer to add it with a button, in the others it is in their menu. Hidden once it runs as an app.
+function renderHomeScreen(){
+  const ready=Boolean(window.installPrompt),apple=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('homeScreenCard').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  $('homeScreenAdd').hidden=!ready;$('homeScreenHow').hidden=ready;
+  $('homeScreenHow').textContent=apple?'Tap the share button of your browser, then Add to Home Screen.':'Open the menu of your browser, then choose Install or Add to home screen.';
+}
+$('homeScreenAdd').addEventListener('click',async()=>{
+  const offer=window.installPrompt;if(!offer)return;
+  await offer.prompt();const {outcome}=await offer.userChoice;
+  window.installPrompt=null;renderHomeScreen();   // a browser lets each offer be used once
+  if(outcome==='accepted')$('homeScreenCard').hidden=true;
+});
+window.addEventListener('installready',renderHomeScreen);
+window.addEventListener('appinstalled',()=>{$('homeScreenCard').hidden=true;});
+renderHomeScreen();
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
 // Two-factor sign-in: off until someone switches it on. Where the project does not offer it yet, the switch can't be used.
 {

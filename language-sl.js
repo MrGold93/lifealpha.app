@@ -2655,4 +2655,9 @@ Sections of Insights => Deli vpogledov
 Morning energy => Jutranja energija
 Show all # => Pokaži vseh {1}
 {}: show all # => {1}: pokaži vseh {2}
+LifeAlpha on your home screen => LifeAlpha na začetnem zaslonu
+Its own icon, and it opens without the browser around it. => Svoja ikona, odpre pa se brez okvira brskalnika.
+Add to home screen => Dodaj na začetni zaslon
+Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
+Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
 `)

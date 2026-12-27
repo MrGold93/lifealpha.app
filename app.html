@@ -6,6 +6,10 @@
 <script src="own-window.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title translate="no">LifeAlpha</title>
+<link rel="icon" href="icons/icon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<script>addEventListener("beforeinstallprompt",event=>{event.preventDefault();window.installPrompt=event;dispatchEvent(new Event("installready"))})</script>
 <script src="languages.js"></script>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="app.css">
@@ -282,6 +286,11 @@
       <p class="small">For the Early advantage medal. Change it when you work other hours.</p>
       <div class="habit-row"><button class="btn" type="button" id="shareCard">Share your profile</button></div>
       <p class="small">A picture for social media with your character, rank, level and 90-day score. Never what you did.</p>
+    </section>
+    <section class="card" id="homeScreenCard">
+      <h2>LifeAlpha on your home screen</h2><p class="small">Its own icon, and it opens without the browser around it.</p>
+      <div class="buttons"><button class="btn primary" type="button" id="homeScreenAdd" hidden>Add to home screen</button></div>
+      <p class="small" id="homeScreenHow"></p>
     </section>
     <section class="card" id="importCard">
       <h2>Import data</h2><p class="small">Bring in a LifeAlpha backup (.json) or an older LifeAlpha page (.html, locked or not). This replaces the data in your account.</p>

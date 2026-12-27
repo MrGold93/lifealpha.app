@@ -2655,4 +2655,9 @@ Sections of Insights => Sections des analyses
 Morning energy => Énergie du matin
 Show all # => Tout afficher ({1})
 {}: show all # => {1} : tout afficher ({2})
+LifeAlpha on your home screen => LifeAlpha sur ton écran d’accueil
+Its own icon, and it opens without the browser around it. => Sa propre icône, et l’ouverture se fait sans le navigateur autour.
+Add to home screen => Ajouter à l’écran d’accueil
+Tap the share button of your browser, then Add to Home Screen. => Touche le bouton de partage du navigateur, puis Sur l’écran d’accueil.
+Open the menu of your browser, then choose Install or Add to home screen. => Ouvre le menu du navigateur, puis choisis Installer ou Ajouter à l’écran d’accueil.
 `)
