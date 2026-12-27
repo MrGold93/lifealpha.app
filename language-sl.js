@@ -2652,4 +2652,5 @@ What to do => Kaj narediti
 Results => Rezultati
 Development => Razvoj
 Sections of Insights => Deli vpogledov
+Morning energy => Jutranja energija
 `)

@@ -2652,4 +2652,5 @@ What to do => Que faire
 Results => Résultats
 Development => Développement
 Sections of Insights => Sections des analyses
+Morning energy => Énergie du matin
 `)
