@@ -146,3 +146,4 @@
 157 | 2026-12-28 | Graphs zoomed to your data | The correlation graphs in Insights begin just below your lowest value and end just above the highest, so that the dots fill the graph
 158 | 2026-12-28 | LifeAlpha on your home screen | LifeAlpha has its own icon and can be added to the home screen of a phone or to a computer, where it opens like an app. Profile shows how
 159 | 2026-12-28 | Log time where you left off | The button Log time opens today's time log at the first half hour that is still open, instead of the top of the page
+160 | 2026-12-28 | Goal vs. actual, week by week | Goals shows each goal you set as one bar a week with the goal as a line, and in how many weeks you reached it. Before, it asked for a goal although you had some

@@ -829,7 +829,6 @@ Days with all 48 slots filled. Not in the graph, shown beside it => Días con la
 Stay below => Quedarse por debajo
 Use half-hour steps, whole points and 1 to 7 days. => Usa pasos de media hora, puntos enteros y de 1 a 7 días.
 Saved. Every page uses these goals. => Guardado. Todas las páginas usan estos objetivos.
-Add a goal to see how your actual time compares. => Añade un objetivo para ver cómo se compara con tu tiempo real.
 Remove this goal? => ¿Quitar este objetivo?
 Goal removed. => Objetivo eliminado.
 Goal removed for this session. Browser storage is unavailable. => Objetivo eliminado en esta sesión. El almacenamiento del navegador no está disponible.
@@ -2660,4 +2659,5 @@ Its own icon, and it opens without the browser around it. => Con su propio icono
 Add to home screen => Añadir a la pantalla de inicio
 Tap the share button of your browser, then Add to Home Screen. => Toca el botón de compartir del navegador y luego Añadir a pantalla de inicio.
 Open the menu of your browser, then choose Install or Add to home screen. => Abre el menú del navegador y elige Instalar o Añadir a pantalla de inicio.
+Four full days in a week, and you see how close it came to your goals. => Cuatro días completos en una semana y verás lo cerca que quedó de tus objetivos.
 `)

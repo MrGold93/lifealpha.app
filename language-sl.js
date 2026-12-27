@@ -829,7 +829,6 @@ Days with all 48 slots filled. Not in the graph, shown beside it => Dnevi z vsem
 Stay below => Ostani pod
 Use half-hour steps, whole points and 1 to 7 days. => Uporabi korake po pol ure, cele točke in od 1 do 7 dni.
 Saved. Every page uses these goals. => Shranjeno. Te cilje uporabljajo vse strani.
-Add a goal to see how your actual time compares. => Dodaj cilj in poglej, kako se primerja z dejanskim časom.
 Remove this goal? => Odstranim ta cilj?
 Goal removed. => Cilj je odstranjen.
 Goal removed for this session. Browser storage is unavailable. => Cilj je odstranjen za to sejo. Shramba brskalnika ni na voljo.
@@ -2660,4 +2659,5 @@ Its own icon, and it opens without the browser around it. => Svoja ikona, odpre 
 Add to home screen => Dodaj na začetni zaslon
 Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
 Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
+Four full days in a week, and you see how close it came to your goals. => Štirje polni dnevi v tednu, in vidiš, kako blizu ciljem je bil.
 `)
