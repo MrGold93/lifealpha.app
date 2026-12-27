@@ -78,7 +78,7 @@ function render(facts, end, test) {
   const tiles = measures.map(([sign, key, name, unit, better]) => {
     const [, warning, holds, step] = all.find(([id]) => id === sign), past = holds(last) && record(rows, read, holds, last)
     // A sign that has come up often, and was followed by a weak week no more than any other day, is no warning.
-    const warns = past && !facts.dayOff(facts.today()) && (past.cases < PAST || past.hits / past.cases > past.base)
+    const warns = past && (past.cases < PAST || past.hits / past.cases > past.base)
     const now = read[key](last - 6, last), usual = read[key](last - 89, last, .2), values = Array.from({ length: 90 }, (_, i) => read[key](last - 95 + i, last - 89 + i))
     if (now === null || usual === null) return ''
     const known = values.filter(v => v !== null), spread = Math.max(Math.sqrt(mean(known.map(v => (v - usual) ** 2))), key === 'rating' ? 3 : .2), change = now - usual, show = n => key === 'rating' ? Math.round(n) + unit : one(n) + unit

@@ -151,11 +151,9 @@
 162 | 2026-12-28 | Stricter checks before a release | Nothing new to see: more checks that nobody else can read a time log or its copies, that the app starts quickly on a slow phone, and that the tests themselves notice mistakes
 163 | 2026-12-28 | What the rating says | How it is calculated shows the whole scale of the daily rating with your average on it, and says what happens with days that are not full. Insights says how many days of the period are fully logged
 164 | 2026-12-28 | Always see whether it is saved | The time log says whether your entries are saved, on phones too. Without a connection a bar says that they are kept on this device, and they are sent as soon as it is back
-165 | 2026-12-28 | Days off without pressure | Rest days, holidays, travel and sick days no longer lower your rank, and on such a day Insights asks for nothing. Streaks can be switched off in Profile. The daily rating stays the same
 166 | 2026-12-28 | What got done, next to the hours | Insights shows how much of what mattered got done right after your key numbers and asks for yesterday with one tap. The weekly and monthly review start with it
 167 | 2026-12-28 | First answers after a few blocks | A new account no longer has to fill a whole day first: after four hours the first steps already say something about the day and name a next step, without a rating
 168 | 2026-12-28 | Advice that is checked twice | Do more and Do less only show a link that points the same way in your latest days and, separately, in the days before them
-169 | 2026-12-28 | The next step first | Insights starts with one line above the card: your best next step and what it is worth. A tap leads to the reason
 170 | 2026-12-28 | From the free assessment to a goal | The area where the free assessment says to start becomes your first goal with one tap, and waits for you in your new account
 171 | 2026-12-28 | What it costs | The Admin page estimates what LifeAlpha costs a month and per active person, and how much of the free limits is used
 172 | 2026-12-28 | Experiments that lead somewhere | A finished experiment says what was better or worse without calling it proof, names what else was different, and offers the next step: a goal, a longer test or something else

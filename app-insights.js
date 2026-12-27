@@ -873,14 +873,9 @@ function renderDayBefore(end){
     item.append(head,bars);return item;
   };
   const up=newAdvice(found.filter(l=>l.with>l.without&&mayAdvise(l,'more')),4),down=newAdvice(found.filter(l=>l.with<l.without&&mayAdvise(l,'less')).reverse(),3),shown=up.length+down.length,best=up.shift();
-  // On a day off nothing is asked for. What Insights found stays below.
-  const off=dayOff(localToday());
-  $('dayBeforeBest').hidden=!best&&!off;
+  $('dayBeforeBest').hidden=!best;
   delete $('dayBeforeBest').dataset.finding;
-  if(off){
-    $('dayBeforeBest').replaceChildren(element('small',dayTypeNames[dayTypes[localToday()]]),element('b',dayTypes[localToday()]==='sick'?'Get well first.':'Enjoy your day off.'),element('p','There is nothing to catch up on. Your goals and warnings wait too.'));
-    $('dayBeforeBest').removeAttribute('title');$('dayBeforeBest').dataset.sign='more';
-  }else if(best){
+  if(best){
     const box=show('div',best);
     box.querySelector('strong').after(element('em','Average daily rating tomorrow'));
     $('dayBeforeBest').replaceChildren(element('small','Best step for today'),...box.childNodes);
@@ -898,16 +893,6 @@ function renderDayBefore(end){
   }));
   $('dayBeforeNote').textContent=shown?'Averages of the next day, from '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
     'Nothing in your '+integers.format(pairs.length)+' pairs of days stands out clearly yet.';
-}
-// One line above the card: the best step this page knows, taken from the part it leads to.
-function renderNextStep(){
-  const sources=[['dayBefore','#dayBeforeBest:not([hidden]) .before-row'],['drivers','#driversMore .timing-label'],['drivers','#driversLess .timing-label'],['execFocus','.focus-line']];
-  const found=sources.map(([id,selector])=>({part:$(id),row:$(id).hidden?null:$(id).querySelector(selector)})).find(({row})=>row);
-  $('nextStep').hidden=!found||!!insightRange;   // a past quarter has no next step
-  if(!found)return;
-  const [name,worth]=found.row.children,less=found.row.closest('#driversLess');
-  $('nextStepName').textContent=(less?'Less: ':'')+name.textContent;$('nextStepWorth').textContent=worth.textContent;
-  $('nextStep').onclick=()=>{found.part.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});found.part.tabIndex=-1;found.part.focus({preventScroll:true});};
 }
 // ---------- how it is calculated ----------
 // The lists of activities come from the catalogue, and the example is rated by the same function as every day.
@@ -973,7 +958,6 @@ function renderInsights(){
   advised=new Set();
   renderDayBefore(asOf);
   renderDrivers(performanceSpan.end);
-  renderNextStep();
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});

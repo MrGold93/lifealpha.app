@@ -247,7 +247,6 @@
     <section class="card" id="characterCard">
       <h2>Your character</h2><p class="small">Shown beside your level on the Dashboard. Saved to your account.</p>
       <label class="game-switch"><input type="checkbox" id="showGame"> Show levels, medals, ranks and the character</label>
-      <label class="game-switch"><input type="checkbox" id="showStreaks"> Show streaks</label>
       <canvas class="profile-character" width="720" height="580" role="button" tabindex="0" id="profileCharacter" aria-label="Your character. Salute, or drag to turn."></canvas>
       <div class="character-choice"><span id="characterSexLabel">Sex</span><div class="seg" id="characterSex" role="group" aria-labelledby="characterSexLabel"></div></div>
       <div class="character-choice"><span id="characterToneLabel">Skin tone</span><div id="characterTone" role="group" aria-labelledby="characterToneLabel"></div></div>
@@ -360,7 +359,6 @@
     <select id="insightRange" aria-label="A whole quarter or year"></select>
     <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
   </div>
-  <button type="button" id="nextStep" class="next-step" hidden><small>Next step</small><b id="nextStepName"></b><span id="nextStepWorth"></span></button>
   <div id="summaryCharacter"></div>
   <nav class="insight-jump" id="insightJump" aria-label="Sections of Insights"></nav>
   <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
@@ -563,7 +561,7 @@
   <div><dt>KPIs and KRIs</dt><dd>The chosen period against the one before it, with your goals and limits.</dd></div></dl>
   <h3>How many days it takes</h3>
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
-  <div><dt>Rank</dt><dd>14 full days before the first one. Days off don't count.</dd></div>
+  <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
   <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
   <div><dt>Many habits at once</dt><dd>Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days.</dd></div>
   <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>

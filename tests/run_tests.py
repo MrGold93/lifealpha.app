@@ -3411,21 +3411,6 @@ async def test_saving_visible(browser):
     check("no page errors (saving)", not errors, "; ".join(errors))
 
 
-async def test_no_pressure(browser):
-    """Days off lower neither rank nor streak, nothing is asked for on them, and streaks can be hidden."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "pressure@example.com")
-    got = await p.evaluate("""()=>{const r=window.lifeRanks,c=r.curve,make=low=>new Map([...Array(60)].map((_,i)=>[100+i,{logged:48,score:low(i)?40:120}])),off=d=>d>=150&&d<=155,run=(m,f)=>r.measure(m,159,c,f);
-      const usual=run(make(()=>false)),rest=make(i=>i>=50&&i<=55),away=new Map([...make(()=>false)].filter(([d])=>d<140));
-      return {usual:usual.rank,counted:run(rest).rank,off:run(rest,off).rank,avg:run(rest,off).average,away:run(away,d=>d>=140).rank,sure:run(away,d=>d>=140).provisional,score:rest.get(152).score}}""")
-    check("pressure: weak days off do not lower the rank, and ordinary ones still do", got["off"] == got["usual"] and got["avg"] == 120 and got["counted"] < got["usual"], str(got))
-    check("pressure: after three weeks away the rank is still there", got["away"] == got["usual"] and not got["sure"], str(got))
-    await fill_days(p, "i=>i>0&&i<120?'N'.repeat(i%3?16:10)+'C'.repeat(18)+'O'.repeat(i%3?14:20):null"); await go_to(p, "#insights"); warned = await p.locator("#warnings .warns").count()
-    await go_to(p, "#entry"); await p.click("#backToday") if await p.is_visible("#backToday") else None; await p.fill("#entryDate", await p.evaluate("(d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))(new Date())")); await p.dispatch_event("#entryDate", "change"); await p.select_option("#dayType", "sick"); await go_to(p, "#insights")
-    text = await p.inner_text("#dayBeforeBest"); check("pressure: a sick day asks for nothing", "Get well first" in text and "Try it" not in text and await p.locator("#warnings .warns").count() == 0, f"{warned} {text}")
-    await go_to(p, "#profile"); await p.uncheck("#showStreaks"); await go_to(p, "#breakdown"); check("pressure: streaks can be hidden", not await p.is_visible("#pgStreaks")); await go_to(p, "#entry"); check("pressure: also in the time log", not await p.is_visible("#loggingStreak"))
-    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1500); check("pressure: they stay hidden", not await p.is_visible("#pgStreaks")); await go_to(p, "#profile"); await p.check("#showStreaks"); await go_to(p, "#breakdown"); check("pressure: and come back", await p.is_visible("#pgStreaks"))
-    check("no page errors (pressure)", not errors, "; ".join(errors))
-
 
 async def test_done_first(browser):
     """What got done stands beside the key numbers, takes one tap, starts the review, and longer hours don't beat better results."""
@@ -3475,19 +3460,6 @@ async def test_checked_twice(browser):
     check("twice: what that means is explained", "separately" in await p.text_content("#driverChecked"))
     check("no page errors (twice)", not errors, "; ".join(errors))
 
-
-async def test_next_step(browser):
-    """Insights starts with one next step above the card, the same as in the part it leads to; without data there is none."""
-    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.goto(BASE + "app.html?demo#insights"); await until(p, "document.querySelector('#nextStep')?.offsetHeight&&document.querySelector('#drivers li')")
-    name = await p.inner_text("#nextStepName"); parts = await p.inner_text("#insightsView")
-    check("next step: above the card, and the card stays", await p.evaluate("nextStep.getBoundingClientRect().bottom<=summaryCharacter.getBoundingClientRect().top&&summaryCharacter.offsetHeight>0"))
-    check("next step: is the step of the part below", parts.count(name) >= 2 and any(ch.isdigit() for ch in await p.inner_text("#nextStepWorth")), name)
-    await p.click("#nextStep"); await p.wait_for_timeout(900)
-    check("next step: a tap leads to the reason", await p.evaluate("['dayBefore','drivers','execFocus'].includes(document.activeElement.id)&&Math.abs(document.activeElement.getBoundingClientRect().top)<200"), await p.evaluate("document.activeElement.id"))
-    check("phone: the next step fits", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
-    q = await new_page(browser, errors); await sign_up(q, "nostep@example.com"); await fill_days(q, "i=>i>0&&i<9?'N'.repeat(16)+'C'.repeat(32):null"); await go_to(q, "#insights")
-    check("next step: with little data there is none", not await q.is_visible("#nextStep"))
-    check("no page errors (next step)", not errors, "; ".join(errors))
 
 
 async def test_assessment_goal(browser):
@@ -3584,7 +3556,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_no_pressure, test_done_first, test_first_answers, test_checked_twice, test_next_step, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
