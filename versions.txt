@@ -143,7 +143,6 @@
 154 | 2026-12-28 | Shorter Resources on phones | On a phone every type shows three picks and a button for the rest, and books are smaller, so the page is half as long. A computer still shows everything
 155 | 2026-12-28 | Every page once in the phone menu | On a phone the row at the top no longer repeats the menu at the bottom. It shows the other pages, always in the same place, and the menu at the bottom marks where you are
 156 | 2026-12-28 | Daily values in view on phones | The tables of Daily ratings and Discipline fit a phone: the daily rating stands right after the date, and the date stays in view when you scroll to the side
-157 | 2026-12-28 | Graphs zoomed to your data | The correlation graphs in Insights begin just below your lowest value and end just above the highest, so that the dots fill the graph
 157 | 2026-12-28 | Three more correlation graphs | Insights also compares when your day starts with your productive hours, a productive morning with the rest of the day, and screens with the next day. All six graphs are zoomed to your data
 158 | 2026-12-28 | LifeAlpha on your home screen | LifeAlpha has its own icon and can be added to the home screen of a phone or to a computer, where it opens like an app. Profile shows how
 159 | 2026-12-28 | Log time where you left off | The button Log time opens today's time log at the first half hour that is still open, instead of the top of the page
