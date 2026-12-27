@@ -763,6 +763,13 @@ function weakestArea(){
   const lowest=reach.sort((a,b)=>a.share-b.share)[0];
   return lowest&&lowest.share<.9?lowest:null;
 }
+// The calculations that only Insights needs are fetched the first time it opens.
+let insightsLoading=null;
+function openInsights(){
+  if(window.lifeDrivers&&window.lifeOutlook&&window.lifeQuotes)return renderInsights();
+  insightsLoading??=Promise.all([window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
+  insightsLoading.then(()=>{if(layoutDestination()==='insights')renderInsights();},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
+}
 function renderResources(){
   if(resourcesReady)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger,today:localToday()});
   $('resourcesContent').textContent='Loading…';
@@ -794,7 +801,7 @@ function routeView(scroll=true){
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
-  else if(current==='insights')renderInsights();
+  else if(current==='insights')openInsights();
   else if(current==='ratings')renderRatings();
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){

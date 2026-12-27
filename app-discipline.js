@@ -375,7 +375,7 @@ function drawDisciplineCorrelation(){
   const pairs=matched.map(({total,score})=>[total,score]);
   const dates=matched.map(({day})=>day);
   const card=canvas.closest('.card');
-  const link=window.lifeQuotes.trend(pairs);
+  const link=window.lifeQuotes?.trend(pairs);
   $('disciplineFinding').textContent=findingOf(link,'More discipline points, better days.','More discipline points, lower ratings.');
   if(link==='+')card.dataset.finding='Discipline +';else delete card.dataset.finding;
   placeQuotes();
