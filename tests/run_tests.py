@@ -1938,15 +1938,19 @@ async def test_balance(browser):
         await fill_days(p, "i=>i&&i<30?'N'.repeat(%d)+'C'.repeat(%d)+'DBEGG'+'K'.repeat(6)+'O'.repeat(%d):null" % (2 * sleep, 2 * work, 48 - 2 * sleep - 2 * work - 11))
         await go_to(p, "#insights"); return int(await p.inner_text(".balance-number strong")), await p.inner_text("#balanceScore")
     normal, short, none = await score(8, 8), await score(6, 10), await score(4, 12)
-    rows = await p.evaluate("Object.fromEntries([...document.querySelectorAll('.balance-parts>div')].map(d=>[d.querySelector('span').textContent,[d.querySelector('b').textContent,d.querySelector('small').textContent,d.dataset.reached]]))")
+    rows = await p.evaluate("Object.fromEntries([...document.querySelectorAll('.goal-reach>div')].map(d=>[d.querySelector('span').textContent,[d.querySelector('b').textContent,d.querySelector('small').textContent,d.dataset.reached]]))")
     check("goals: each one with its real numbers", re.fullmatch(r"4 of [\d.]+ h a night0 of 7 nights", rows["Sleep"][1]) and rows["Sleep"][2] == "false" and re.match(r"84 of [\d.]+ h", rows["Work / Creation"][1]) and rows["Work / Creation"][0] == "100%", str(rows))
-    said = await p.inner_text("#balanceScore .finding"); check("goals: says how many are reached, and names the furthest", f"{sum(row[2] == 'true' for row in rows.values())} of {sum(row[0] != '–' for row in rows.values())} goals reached" in said and "Furthest away: " in said, said)
+    said = await p.inner_text("#goalsList .finding"); check("goals: says how many are reached, and names the furthest", f"{sum(row[2] == 'true' for row in rows.values())} of {sum(row[0] != '–' for row in rows.values())} goals reached" in said and "Furthest away: " in said, said)
+    areas = [n.strip() for n in await p.locator(".balance-areas>div>span").all_inner_texts()]; check("balance: the score is back with its six areas and twelve weeks, beside the goals", areas == ["Execution", "Discipline", "Recovery", "Development", "Family", "Physical"] and await p.is_visible(".balance-ring") and await p.locator("#balanceWeeks>div").count() == 12 and await p.is_visible("#goalsReached"), str(areas))
     check("balance: less sleep and more work lower it", normal[0] > short[0] > none[0], str((normal, short, none)))
     await go_to(p, "#ratings"); check("balance: the daily rating keeps its formula", "131.3%" in await p.inner_text("#ratingTable tbody"), (await p.inner_text("#ratingTable tbody"))[:200])
     # The numbers by hand: sleep 4 of 8 h, or as the goal says.
     sums = await p.evaluate("""()=>{const row=day=>({day,work:4,sleep:6,learning:.5,reading:.5,family:1,sport:1,discipline:100}),facts={goal:k=>({workCreation:56,learning:7,reading:7,family:14,sport:7}[k]),sleepGoal:()=>8,disciplineGoal:()=>200,energy:()=>null,result:()=>null,dayOff:()=>false};
       const rows=[1,2,3,4,5,6,7].map(row),w=lifeBalance.week(facts,rows,7);return [w,lifeBalance.total(w,null),lifeBalance.total(w,{execution:0,discipline:0,recovery:1,development:0,family:0,physical:0}),lifeBalance.week(facts,rows.slice(0,3),7)]}""")
     check("balance: equals the sum by hand", sums[0] == {"execution": .5, "discipline": .5, "recovery": .75, "development": .5, "family": .5, "physical": 1} and abs(sums[1] - 60) < 1e-9 and abs(sums[2] - 75) < 1e-9 and sums[3] is None, str(sums))
+    felt = await p.evaluate("""()=>{const facts={goal:()=>14,sleepGoal:()=>8,disciplineGoal:()=>200,energy:()=>5,result:()=>4,dayOff:()=>false};
+      const w=lifeBalance.week(facts,[1,2,3,4,5,6,7].map(day=>({day,work:1,sleep:4,learning:0,reading:0,family:0,sport:0,discipline:null})),7);return [w.execution,w.recovery]}""")
+    check("balance: what got done and the morning energy count too", felt == [.75, .75], str(felt))
     await go_to(p, "#insights"); await p.click(".balance-more summary")
     for key in ("execution", "discipline", "development", "family", "physical"): await p.fill(f"[data-weight={key}]", "0")
     await p.click("#balanceForm [type=submit]"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#insights")
