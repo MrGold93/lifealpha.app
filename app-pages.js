@@ -83,8 +83,8 @@ function startFromAssessment(){
   }catch{/* Without storage the first week asks. */}
 }
 function renderFirstWeek(){
-  if(!startChecked){startChecked=true;startFromAssessment();}
   const yesterday=localToday()-1;
+  if(!startChecked){startChecked=true;startFromAssessment();}
   window.lifeFirstWeek.render({done:firstWeekDone,days:complete.length,logged:[...daySlots(yesterday)].filter(slot=>slot!=='-').length,rows:firstRows(),goals,sleepGoal:progress.sleepGoal(),chosen:startedWith,
     toggleGoal(goal){
       const at=goals.findIndex(g=>g.type==='activity'&&g.activityId===goal.activityId&&g.direction===goal.direction);
