@@ -94,7 +94,16 @@ function sleepRatingBands(pairs){
 // What a graph shows, in one line. The graph stands above it, and how it is made is behind "About this graph".
 const findingOf=(sign,rises,falls)=>sign==='+'?rises:sign==='-'?falls:'No clear link yet.';
 function overnightBedtime(priorDay,nextDay){return calculate.bedtime(daySlots(priorDay)+daySlots(nextDay),c=>activities[c.charCodeAt(0)-65]?.group===groups[2]);}
-function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel='Daily rating',yTick=value=>value+'%',xTicks,xTick=String,countLabel='days',finding=''}={}){
+// The axis of a graph of dots: from just below the lowest value to just above the highest, in the smallest of the steps
+// that needs at most five parts. A graph that began at zero would leave most of its space empty.
+const ratingSteps=[5,10,20,25,50,100];
+function dataAxis(values,steps){
+  const low=values.length?Math.min(...values):0,high=values.length?Math.max(...values):0;
+  const from=step=>Math.floor(low/step)*step,to=step=>Math.max(Math.ceil(high/step)*step,from(step)+step);
+  const step=steps.find(size=>(to(size)-from(size))/size<=5)??steps.at(-1);
+  return {from:from(step),to:to(step),ticks:Array.from({length:Math.round((to(step)-from(step))/step)+1},(_,i)=>from(step)+i*step)};
+}
+function correlationCard(title,description,xLabel,pairs,{bands=null,yLabel='Daily rating',yTick=value=>value+'%',xSteps=[.5,1,2,3,4],ySteps=ratingSteps,xTick=String,countLabel='days',finding=''}={}){
   const fit=bands===null?disciplineFit(pairs):null;
   const subtitle=description+' · '+integers.format(pairs.length)+' '+countLabel+
     (bands!==null?'':fit?' · Pearson r = '+fit.r.toFixed(2):' · Trend unavailable');
@@ -107,9 +116,9 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
   svg.setAttribute('role','img');
   svg.setAttribute('aria-label',title+'. '+subtitle+'. Horizontal axis: '+xLabel+'. Vertical axis: '+yLabel+'.');
   const left=50,right=306,top=28,bottom=167;
-  const xMax=xTicks?.at(-1)??Math.max(4,Math.ceil(Math.max(...pairs.map(([value])=>value))/4)*4);
-  const x=value=>left+value/xMax*(right-left);
-  const y=value=>bottom-value/yMax*(bottom-top);
+  const xAxis=dataAxis(pairs.map(([value])=>value),xSteps),yAxis=dataAxis(pairs.map(([,value])=>value),ySteps);
+  const x=value=>left+8+(value-xAxis.from)/(xAxis.to-xAxis.from)*(right-left-16);
+  const y=value=>bottom-(value-yAxis.from)/(yAxis.to-yAxis.from)*(bottom-top);
   const add=(tag,attrs,text)=>{
     const mark=document.createElementNS(svg.namespaceURI,tag);
     for(const [key,value] of Object.entries(attrs))mark.setAttribute(key,value);
@@ -118,12 +127,11 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
     return mark;
   };
   add('text',{x:left,y:16},yLabel);
-  for(let i=0;i<=4;i++){
-    const value=i*yMax/4;
+  for(const value of yAxis.ticks){
     add('line',{x1:left,x2:right,y1:y(value),y2:y(value),class:'guide'});
     add('text',{x:left-6,y:y(value)+4,'text-anchor':'end'},yTick(value));
   }
-  for(const value of xTicks??[0,xMax/4,xMax/2,3*xMax/4,xMax]){
+  for(const value of xAxis.ticks){
     add('text',{x:x(value),y:184,'text-anchor':'middle'},xTick(value));
   }
   add('text',{x:(left+right)/2,y:203,'text-anchor':'middle'},xLabel);
@@ -143,9 +151,9 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
   }else if(fit){
     const min=Math.min(...pairs.map(([value])=>value)),max=Math.max(...pairs.map(([value])=>value));
     const from=fit.predict(min),to=fit.predict(max);
-    const firstRating=clamp(from,0,yMax),lastRating=clamp(to,0,yMax);
+    const firstRating=clamp(from,yAxis.from,yAxis.to),lastRating=clamp(to,yAxis.from,yAxis.to);
     const at=value=>min+(max-min)*(value-from)/(to-from);
-    if(Math.max(from,to)>=0&&Math.min(from,to)<=yMax)
+    if(Math.max(from,to)>=yAxis.from&&Math.min(from,to)<=yAxis.to)
       add('line',{x1:x(from===firstRating?min:at(firstRating)),x2:x(to===lastRating?max:at(lastRating)),
         y1:y(firstRating),y2:y(lastRating),class:'series'});
   }
@@ -159,7 +167,7 @@ function consecutiveBehaviourDays(rows){
   const byDay=new Map(rows.map(row=>[row.day,row]));
   return rows.flatMap(row=>byDay.has(row.day+1)?[[row,byDay.get(row.day+1)]]:[]);
 }
-function ratingOrderCard(workFirst,gamingFirst,ceiling){
+function ratingOrderCard(workFirst,gamingFirst){
   const card=element('article',undefined,'card rating-order-card');
   card.append(element('h3','Daily rating by activity order'));
   const cohorts=[
@@ -183,7 +191,7 @@ function ratingOrderCard(workFirst,gamingFirst,ceiling){
   svg.setAttribute('role','img');
   svg.setAttribute('aria-label','Daily rating by activity order. '+summary.join('. ')+'. '+finding);
   const top=30,bottom=167,left=45,right=395;
-  const y=rating=>bottom-rating/ceiling*(bottom-top);
+  const axis=dataAxis([...workFirst,...gamingFirst].map(row=>row.rating),ratingSteps),y=rating=>bottom-(rating-axis.from)/(axis.to-axis.from)*(bottom-top);
   const add=(parent,tag,attrs,text)=>{
     const node=document.createElementNS(svg.namespaceURI,tag);
     for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
@@ -192,8 +200,7 @@ function ratingOrderCard(workFirst,gamingFirst,ceiling){
     return node;
   };
   add(svg,'text',{x:left,y:17},'Daily rating');
-  for(let i=0;i<=4;i++){
-    const rating=i*ceiling/4;
+  for(const rating of axis.ticks){
     add(svg,'line',{x1:left,x2:right,y1:y(rating),y2:y(rating),class:'guide'});
     add(svg,'text',{x:left-6,y:y(rating)+4,'text-anchor':'end'},wholeRating(rating));
   }
@@ -227,7 +234,6 @@ function renderRatingScatters(){
   const span=rated.length?' · '+dateRange(rated[0].day,rated.at(-1).day):'';
   $('ratingScatterScope').textContent=integers.format(rated.length)+' days'+span;
   const ordered=rated.filter(row=>row.firstWork>=0&&row.firstGaming>=0);
-  const ceiling=Math.max(100,Math.ceil(Math.max(...rated.map(row=>row.rating))/20)*20);
   const workFirst=ordered.filter(row=>row.firstWork<row.firstGaming);
   const gamingFirst=ordered.filter(row=>row.firstGaming<row.firstWork);
   // Sleep is part of the daily rating, so it is compared with the rating of the hours awake.
@@ -237,15 +243,36 @@ function renderRatingScatters(){
     const bedtime=overnightBedtime(prior.day,next.day);
     return bedtime===null?[]:[[bedtime,next.productive]];
   });
-  const productiveCeiling=Math.max(4,Math.ceil(Math.max(...bedtimePairs.map(([,hours])=>hours))/4)*4);
+  // Three about how a day goes. None of them compares hours with themselves: noon divides the day, and screens count on the day before.
+  const isProductive=slot=>activities[slot.charCodeAt(0)-65]?.group===groups[0],hoursOf=(slots,test)=>[...slots].filter(test).length/2;
+  const isScreen=slot=>['2.04','2.05'].includes(activities[slot.charCodeAt(0)-65]?.id);
+  const startPairs=rows.flatMap(row=>{
+    const start=[...daySlots(row.day)].findIndex((slot,index)=>index>=8&&isProductive(slot));   // from 04:00: work after midnight ends a day
+    return start<0?[]:[[start/2,row.productive]];
+  });
+  const morningPairs=rows.map(row=>{const slots=daySlots(row.day);return [hoursOf(slots.slice(0,24),isProductive),hoursOf(slots.slice(24),isProductive)];});
+  const screenPairs=consecutiveBehaviourDays(rows).map(([prior,next])=>[hoursOf(daySlots(prior.day),isScreen),next.productive]);
+  const [started,morning,screened]=[startPairs,morningPairs,screenPairs].map(window.lifeQuotes.trend),hourAxes={yTick:String,xSteps:[1,2,3,4,6],ySteps:[1,2,3,4,6]};
   const slept=window.lifeQuotes.trend(sleepPairs),bedtime=window.lifeQuotes.trend(bedtimePairs),bands=sleepRatingBands(sleepPairs),best=bestBand(bands);
   const cards=[
-    ratingOrderCard(workFirst,gamingFirst,ceiling),
-    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,Math.max(ceiling,Math.ceil(Math.max(0,...sleepPairs.map(([,rating])=>rating))/20)*20),{bands,finding:bands.length<2?'No clear link yet.':'Your best hours awake come with '+best.lower+' to '+(best.lower+1)+' h of sleep.'}),
-    correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,productiveCeiling,{
-      yLabel:'Next-day productive hours',yTick:String,xTicks:[0,3,6,9,12],
+    ratingOrderCard(workFirst,gamingFirst),
+    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,{bands,finding:bands.length<2?'No clear link yet.':'Your best hours awake come with '+best.lower+' to '+(best.lower+1)+' h of sleep.'}),
+    correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,{
+      yLabel:'Next-day productive hours',yTick:String,xSteps:[1,2,3,6],ySteps:[1,2,3,4,6],
       xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs',
       finding:findingOf(bedtime,'Later to bed, more productive the next day.','Earlier to bed, more productive the next day.')
+    }),
+    correlationCard('Start of the day and productive hours','The first productive half hour after 04:00, and all productive hours of that day','First productive half hour',startPairs,{...hourAxes,
+      yLabel:'Productive hours',xTick:hours=>goalClock(hours*60),
+      finding:findingOf(started,'Later start, more productive hours.','Earlier start, more productive hours.')
+    }),
+    correlationCard('Productive morning and the rest of the day','Productive hours before noon, and productive hours from noon on','Productive hours before noon',morningPairs,{...hourAxes,
+      yLabel:'Productive hours from noon on',
+      finding:findingOf(morning,'After a productive morning, the rest of the day is more productive too.','After a productive morning, the rest of the day is less productive.')
+    }),
+    correlationCard('Screens and the next day','Hours of screens and gaming, and the productive hours of the day after','Screens + gaming (h)',screenPairs,{...hourAxes,
+      yLabel:'Next-day productive hours',countLabel:'consecutive-day pairs',
+      finding:findingOf(screened,'More screens, more productive the next day.','Fewer screens, more productive the next day.')
     })
   ];
   // The quotes below a graph: only when its link is clear, see quotes.js.
