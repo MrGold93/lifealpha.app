@@ -1,6 +1,6 @@
 // Two devices can have the same ledger open. When one saves, the other's changes since then must not disappear.
 // merge() compares both with the last state they had in common, and keeps what each of them changed.
-// When both changed the very same thing, this device wins.
+// When both changed the very same thing, this device wins, and the other answer is kept in `conflicts`, so that the person can choose it.
 window.mergeLedgers = (() => {
 'use strict'
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -9,8 +9,17 @@ const lists = new Set(['experiments', 'dayTemplates', 'checked', 'deleted', 'str
 const whole = new Set(['seenRank', 'role'])                                             // only makes sense in one piece
 const values = new Set(['focusEdits', 'timedFocus', 'importedExcelWeights', 'energy'])      // day -> values, such as M.R. and N.R.
 
-const choose = (base, mine, theirs) => same(mine, base) ? theirs : mine
-const cells = (base, mine, theirs) => mine.map((value, i) => choose(base?.[i] ?? null, value, theirs[i]))
+const KEPT = 200   // conflicts that wait for an answer
+let found = []   // the conflicts of the merge that is running
+const days = new Set(['focusEdits', 'energy']), answers = new Set(['proud', 'change', 'focus', 'family', 'rest', 'learned', 'plan'])
+// An answer that was only cleared on the other device is nothing to go back to.
+const report = conflict => { if (conflict.other !== null && conflict.other !== undefined && conflict.other !== '-') found.push(conflict) }
+const cells = (base, mine, theirs, note) => mine.map((value, i) => {
+  const before = base?.[i] ?? null
+  if (same(value, before)) return theirs[i]
+  if (!same(theirs[i], before) && !same(theirs[i], value)) note?.(i, value, theirs[i])
+  return value
+})
 function mergeList(base = [], mine, theirs) {
   const has = (list, value) => list.some(other => same(other, value))
   return [...mine.filter(value => has(theirs, value) || !has(base, value)), ...theirs.filter(value => !has(mine, value) && !has(base, value))]
@@ -22,13 +31,17 @@ function mergeObject(base, mine, theirs, inside) {
     let value
     if (same(m, t) || same(t, b)) value = m
     else if (same(m, b)) value = t
-    else if (values.has(inside) && Array.isArray(m) && Array.isArray(t)) value = cells(b, m, t)
+    else if (values.has(inside) && Array.isArray(m) && Array.isArray(t)) value = cells(b, m, t, days.has(inside) ? (i, kept, other) => report({ field: inside, key, i, kept, other }) : null)
     else if (lists.has(key) && Array.isArray(m) && Array.isArray(t)) value = mergeList(b, m, t)
     else if (key === 'items' && Array.isArray(m) && Array.isArray(t)) {   // My list in Resources, by kind and name
       const byName = list => Object.fromEntries((list ?? []).map(item => [item?.kind + '|' + item?.name, item]))
       value = Object.values(mergeObject(byName(b), byName(m), byName(t)))
     } else if (isObject(m) && isObject(t) && !whole.has(key)) value = mergeObject(b, m, t, key)
-    else value = m
+    else {
+      value = m
+      if (inside === 'results') report({ field: inside, key, kept: m ?? null, other: t })
+      else if (/^[wm]\d/.test(inside) && answers.has(key)) report({ field: 'reviews', key: inside, i: key, kept: m ?? null, other: t })
+    }
     if (value !== undefined) result[key] = value
   }
   return result
@@ -57,6 +70,7 @@ function mergeActivities(count, ownCodes, mine, theirs) {
 
 // base, mine, theirs: saved states. original: the imported data below them, { activities, slots }.
 function merge(base, mine, theirs, original) {
+  found = []
   const empty = '-'.repeat(48), imported = day => original.slots?.[day] ?? empty
   const { list, letters } = mergeActivities(original.activities.length, original.activities.map(a => a.code), mine.additions ?? [], theirs.additions ?? [])
   const result = mergeObject({ ...base, slots: {} }, { ...mine, slots: {} }, { ...theirs, slots: {} })
@@ -66,8 +80,17 @@ function merge(base, mine, theirs, original) {
     const at = state => state.slots?.[day] ?? imported(day), [b, m] = [at(base), at(mine)]
     const t = [...at(theirs)].map(letter => letters.get(letter) ?? letter).join('')
     const slots = [...m].map((letter, i) => letter === b[i] ? t[i] : letter).join('')
+    // Neighbouring half hours with the same two answers are one question.
+    for (let i = 0, last = null; i < 48; i++) {
+      if (m[i] === b[i] || t[i] === b[i] || m[i] === t[i]) { last = null; continue }
+      if (last && last.kept === m[i] && last.other === t[i]) last.to = i + 1
+      else report(last = { field: 'slots', key: day, from: i, to: i + 1, kept: m[i], other: t[i] })
+    }
     if (slots !== imported(day)) result.slots[day] = slots
   }
+  const known = (theirs.conflicts ?? []).map(c => c.field === 'slots' ? { ...c, kept: letters.get(c.kept) ?? c.kept, other: letters.get(c.other) ?? c.other } : c)
+  const waiting = [...mergeList(base.conflicts, mine.conflicts ?? [], known), ...found].slice(-KEPT)
+  if (waiting.length) result.conflicts = waiting; else delete result.conflicts
   return result
 }
 // Two saved states that differ only in the moment they were saved.

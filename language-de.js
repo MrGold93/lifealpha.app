@@ -2739,4 +2739,9 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Nach 7 Tagen in zwei dieser Gruppen steht hier der Vergleich.
 No clear difference between shorter and longer days so far. => Bisher kein klarer Unterschied zwischen kürzeren und längeren Tagen.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Bisher wird an längeren Tagen nicht mehr Wichtiges fertig. Beginne mit dem, was am meisten zählt.
+Two devices changed the same thing. => Zwei Geräte haben dasselbe geändert.
+Compare => Vergleichen
+Which one is right? => Was stimmt?
+Both answers were kept. The marked one counts now. => Beide Antworten wurden behalten. Im Moment zählt die markierte.
+Keep all marked => Alle markierten behalten
 `)

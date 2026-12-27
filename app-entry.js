@@ -211,6 +211,36 @@ function setEntryDay(day){
   for(const slot of slotButtons)slot.classList.remove('next-open');
   renderEntry();
 }
+// Two devices changed the same thing: both answers side by side, and one tap takes the other one.
+const conflictDays={focusEdits:['M.R.','Focus','N.R.'],energy:['Morning energy','Evening energy']},reviewParts={proud:'What are you proud of?',change:'What will you do differently?',focus:'Goal to put first next',family:'Family time, apart from the hours',rest:'Did free time leave you rested?',learned:'What did you learn, and where did you use it?',plan:'One plan with your family or friends'};
+function conflictText(c){
+  const activity=letter=>letter==='-'?'Unassigned':activities[letter.charCodeAt(0)-65]?.name??'Unassigned',shown=value=>value===null||value===undefined?'—':String(value);
+  if(c.field==='slots')return {when:fmt(Number(c.key))+' · '+clock(c.from)+'–'+clock(c.to),what:'',kept:activity(c.kept),other:activity(c.other)};
+  const [kept,other]=[c.kept,c.other].map(value=>c.field==='results'&&value!==null?25*value+'%':shown(value));
+  return {when:c.field==='reviews'?'Review':fmt(Number(c.key)),what:c.field==='results'?'What got done':c.field==='reviews'?reviewParts[c.i]??'':conflictDays[c.field][c.i]??'',kept,other};
+}
+function takeOther(c){
+  const day=Number(c.key);
+  // A half hour changed again since then keeps its newest answer.
+  if(c.field==='slots')saveDay(day,[...daySlots(day)].map((letter,i)=>i>=c.from&&i<c.to&&letter===c.kept?c.other:letter).join(''));
+  else if(c.field==='results')results[day]=c.other;
+  else if(c.field==='reviews')reviews={...reviews,[c.key]:{...reviews[c.key],[c.i]:c.other}};
+  else{const store=c.field==='energy'?energy:focusEdits,values=[...(store[day]??Array(conflictDays[c.field].length).fill(null))];values[c.i]=c.other;store[day]=values;}
+}
+function renderConflicts(){
+  $('conflictBar').hidden=!conflicts.length;
+  if(!conflicts.length&&$('conflictDialog').open)$('conflictDialog').close();
+  $('conflictList').replaceChildren(...conflicts.map(c=>{
+    const {when,what,kept,other}=conflictText(c),row=element('li'),head=element('b',when),choices=element('div',undefined,'buttons');
+    const settle=change=>{if(change)takeOther(c);conflicts=conflicts.filter(x=>x!==c);persistLedger();rebuildLedger();updateDateControls();render();renderEntry();renderConflicts();};
+    const keep=button(kept,'btn primary',()=>settle(false)),take=button(other,'btn',()=>settle(true));
+    keep.setAttribute('aria-pressed','true');take.setAttribute('aria-pressed','false');
+    choices.append(keep,take);row.append(head);if(what)row.append(element('span',what,'small'));row.append(choices);return row;
+  }));
+}
+$('conflictOpen').addEventListener('click',()=>{renderConflicts();$('conflictDialog').showModal();});
+$('conflictLater').addEventListener('click',()=>$('conflictDialog').close());
+$('conflictAll').addEventListener('click',()=>{conflicts=[];persistLedger();renderConflicts();});
 function saveDay(day,value){
   const base=dataset.slots[day]??'-'.repeat(48),was=daySlots(day);
   window.lifeHelp.know(day,!was.includes('-'));window.lifeHelp.logging(day,value);

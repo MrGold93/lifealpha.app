@@ -160,3 +160,5 @@
 175 | 2026-12-28 | Energy of the same day | Both energy questions in the daily input are about the day itself: this morning and this evening. Before, the second one asked about yesterday evening. Answers you already gave stay on their days
 176 | 2026-12-28 | Balance score is back | Insights shows both scores: how close you came to your goals, with your real numbers, and below it the balance score with its six areas. Each has its own ring and the last twelve weeks
 151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
+151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
+161 | 2026-12-28 | Both answers are kept | When two devices change the same time, discipline value, energy or review, nothing is lost any more: LifeAlpha keeps both answers and asks which one is right. Needs version 151
