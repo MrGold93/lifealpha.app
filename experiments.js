@@ -6,7 +6,7 @@ const measures = {
   rating: ['Daily rating', '%', row => row.rating, 3], productive: ['Productive hours', ' h', row => row.productive, .5], sleep: ['Sleep', ' h', row => row.sleep, .3],
   screens: ['Screens + gaming', ' h', row => row.screens, .3], sport: ['Sport', ' h', row => row.sport, .2], family: ['Family', ' h', row => row.family, .3], discipline: ['Discipline points', '', row => row.discipline, 10]
 }
-const ideas = ['In bed before midnight', 'Sport in the morning', 'No screens after 22:00', 'Work before gaming', 'One evening a week without work', 'Read before sleep']
+const ideas = ['In bed before midnight', 'Sport in the morning', 'No screens after 22:00', 'Work before gaming', 'A 90-minute block of work first thing in the morning', 'Read before sleep']
 const lengths = [7, 14, 28, 56], NEEDED = .6   // the share of days that must be fully logged on both sides
 const read = saved => (Array.isArray(saved) ? saved : []).filter(e => e && typeof e.name === 'string' && e.name.trim() && Number.isInteger(e.start) && lengths.includes(e.days) && Object.hasOwn(measures, e.measure) && typeof e.id === 'string').slice(-40).map(({ id, name, start, days, measure }) => ({ id, name: name.trim().slice(0, 80), start, days, measure }))
 const mean = list => list.reduce((sum, n) => sum + n, 0) / list.length

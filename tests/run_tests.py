@@ -2425,6 +2425,35 @@ async def test_search(browser):
     image = (ROOT / "social.png").read_bytes()
     check("search: the data is readable and the picture has the size it names", data["name"] == "LifeAlpha" and [int.from_bytes(image[i:i + 4], "big") for i in (16, 20)] == [1200, 630] and len(image) < 300000)
 
+async def test_useful_advice(browser):
+    """Advice in Insights is there to get more done: it never says to work less, and says everything once."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "advice@example.com")
+    # Long days of work end on screens and are followed by weaker days, and so is gaming in the morning. The last two weeks are heavy.
+    await fill_days(p, """(()=>{let x=11;const r=()=>(x=x*16807%2147483647)/2147483647;let long=false,played=false
+      return i=>{if(!i||i>400)return null;const tired=long,slow=played;long=i<16||r()<.5;played=r()<.5
+        const work=long?20:8,game=played?3:0,rest=32-work-game,screens=Math.min(rest,Math.round(rest*(long||played?.9:.2))+(tired?5:0)+(slow?6:0))
+        return 'N'.repeat(16)+'J'.repeat(game)+'C'.repeat(work)+'O'.repeat(rest-screens)+'K'.repeat(screens)}})()"""); await go_to(p, "#insights"); await p.wait_for_timeout(600)
+    names = await p.locator("#driversLess li .timing-label span, #dayBeforeLinks [data-sign=less] .before-row span").all_inner_texts()
+    check("advice: gaming or screens are still named", any("aming" in n or "creen" in n for n in names), str(names))
+    check("advice: work and productive time are never something to do less", not any("Work" in n or "roductive" in n or "Creation" in n for n in names), str(names))
+    report = await p.inner_text("#execReport")
+    check("advice: two heavy weeks bring no advice to stop working", "Two heavy weeks" in report and "without work" not in report and "Protect your sleep" in report, await p.inner_text("#outlook"))
+    every = [re.sub(r" · .*", "", n) for n in await p.locator("#dayBefore .before-row span, #drivers .timing-label span").all_inner_texts()]
+    topics = ["gaming" if n.startswith("Gaming") else "screens" if n.startswith("Screen") else n for n in every]
+    check("advice: every habit is named once", len(topics) == len(set(topics)) > 0, str(every))
+    more = await p.inner_text("#driversMore"); check("advice: gaming, screens and meals are never something to do more", not re.search(r"^(Gaming|Screen|Meals)", more, re.M), more)
+    steps = await p.evaluate("[document.querySelector('#execFocus>.small')?.textContent.replace(/ The points.*/,'')??'',...[...document.querySelectorAll('.exec-cell-next')].map(n=>n.textContent),...[...document.querySelectorAll('#warnings p')].map(n=>n.textContent)].flatMap(t=>t.split(/(?<=\\.) /)).filter(t=>t&&!/^(\\d+ min|Start with)/.test(t))")
+    check("advice: every step is given once", len(steps) == len(set(steps)) >= 4, str(steps))
+    gaps = await p.locator("#execMatrix .exec-cell-next").all_inner_texts()
+    check("advice: an area short of its goal says how much a day is missing", gaps and all(re.match(r"(\d+ min (more|less) a day (reaches|keeps)|Start with 30 min (more|less) a day)", g) for g in gaps), str(gaps))
+    for code in ("sl", "de", "es", "fr"):
+        await p.evaluate("c=>{lifeLanguage.missing.clear();lifeLanguage.choose(c)}", code); await p.wait_for_timeout(500); left = await p.evaluate("[...lifeLanguage.missing]")
+        check(f"advice: everything is translated ({code})", not [t for t in left if t not in ("Test User", "LifeAlpha", "akorsic", "Excel", "JSON API") and not t.startswith("— ")], str(left[:6]))
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300)
+    check("advice: fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (advice)", not errors, "; ".join(errors))
+
+
 async def test_steps_first(browser):
     """Insights starts with what to do, and one tap turns the best step into an experiment of seven days."""
     errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500); await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
@@ -3183,7 +3212,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_experimenter, test_smaller_saves, test_public_languages, test_guess, test_energy_before, test_warning_trial, test_day_kinds, test_felt, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_guess, test_energy_before, test_warning_trial, test_day_kinds, test_felt, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

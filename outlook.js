@@ -9,7 +9,7 @@ const HEAVY = 50 // hours of work a week, from which it can count as heavy at al
 const PAST = 5   // a warning reports its record once it has come up this often
 
 // The advice of each warning as an experiment of 7 days: what to try, and the measure that tells whether it helped.
-const trials = { sleep: ['Go to bed an hour earlier', 'sleep'], load: ['One evening a week without work', 'rating'], rating: ['Leave out the first thing on Do less', 'rating'], sport: ['A walk of 30 minutes a day', 'sport'], screens: ['No screens after 22:00', 'screens'] }
+const trials = { sleep: ['Go to bed an hour earlier', 'sleep'], load: ['Enough sleep every night', 'rating'], rating: ['A 90-minute block of work first thing in the morning', 'rating'], sport: ['A walk of 30 minutes a day', 'sport'], screens: ['A time limit for my apps', 'screens'] }
 
 // Averages over a stretch of days, with running sums so that ten years stay quick.
 function averages(rows, value) {
@@ -25,10 +25,10 @@ function signs(facts, read) {
   const sleep = facts.sleepGoal(), work = facts.goal('workCreation')
   return [
     ['sleep', 'Three short nights in a row', day => [0, 1, 2].every(i => { const h = read.sleep(day - i, day - i, 1); return h !== null && h < sleep - .5 }), 'Go to bed an hour earlier tonight.'],
-    ['load', 'Two heavy weeks of work', day => [0, 7].every(i => (read.work(day - i - 6, day - i) ?? 0) * 7 > Math.max(HEAVY, (work ?? 0) * 1.2)), 'Plan one evening or one day without work this week.'],
-    ['rating', 'Your rating is falling', day => { const now = read.rating(day - 6, day), before = read.rating(day - 34, day - 7); return now !== null && before !== null && before - now >= 10 }, 'Look at Do less, and leave out the first thing on it for a week.'],
+    ['load', 'Two heavy weeks of work', day => [0, 7].every(i => (read.work(day - i - 6, day - i) ?? 0) * 7 > Math.max(HEAVY, (work ?? 0) * 1.2)), 'Protect your sleep this week, so that you can keep this pace.'],
+    ['rating', 'Your rating is falling', day => { const now = read.rating(day - 6, day), before = read.rating(day - 34, day - 7); return now !== null && before !== null && before - now >= 10 }, 'Compare this week with the one before in the review below, and change one thing.'],
     ['sport', 'Ten days without sport', day => read.sport(day - 9, day, .7) === 0, 'A walk of 30 minutes today is enough to start again.'],
-    ['screens', 'Much more screen time than usual', day => { const now = read.screens(day - 6, day), usual = read.screens(day - 96, day - 7); return now !== null && usual !== null && now >= usual + 1 && now >= usual * 1.4 }, 'Choose one evening without screens.']
+    ['screens', 'Much more screen time than usual', day => { const now = read.screens(day - 6, day), usual = read.screens(day - 96, day - 7); return now !== null && usual !== null && now >= usual + 1 && now >= usual * 1.4 }, 'Set a time limit for your apps for the rest of the week.']
   ]
 }
 // How often the seven days after a sign were weaker than usual, against how often that happens anyway.
