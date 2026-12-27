@@ -1880,7 +1880,7 @@ async def test_how_calculated(browser):
 
 async def test_two_devices(browser):
     """Two open copies of one account keep each other's changes, also when one of them was closed or offline."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "two@example.com")
+    errors = []; p = await by_year(browser, errors); await sign_up(p, "two@example.com")
     # The second device: the same account and the same server, but its own browser storage for everything the app itself keeps.
     q = await p.context.new_page(); q.on("pageerror", lambda e: errors.append(str(e)[:200])); q.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await q.add_init_script("""(()=>{const own={},L=Storage.prototype,[get,set,del]=[L.getItem,L.setItem,L.removeItem],mine=k=>k.startsWith('time-ledger')&&'device2:'+k;
@@ -1891,7 +1891,7 @@ async def test_two_devices(browser):
     async def log(page, slot, name):
         await page.bring_to_front(); await page.click(f".slot[data-slot='{slot}']"); await page.fill("#activitySearch", name); await page.click("#activityOptions button"); await page.wait_for_timeout(200)
     async def account():
-        return await p.evaluate("(JSON.parse(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid].state))")
+        return await p.evaluate(HELD)
     async def slots():
         return next(iter((await account())["slots"].values()), "")
     await log(p, 4, "Work"); await p.wait_for_timeout(3000); await log(q, 8, "Sport"); await q.wait_for_timeout(3000)
@@ -3065,29 +3065,46 @@ async def test_experimenter(browser):
     check("no page errors (experimenter)", not errors, "; ".join(errors))
 
 
+async def by_year(browser, errors, **device):
+    """A page whose stand-in keeps the days by year, as the real accounts do. The others keep one piece, which is easier to read in a test."""
+    p = await new_page(browser, errors, **device); await p.context.add_init_script("window.__byYear=true"); return p
+
+# What the account holds, joined from its years.
+HELD = "(async()=>{const {joined}=await import('/by-year.js');return JSON.parse(joined(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid]).state)})()"
+
 async def test_smaller_saves(browser):
-    """Nothing is sent when nothing changed, and days kept year by year are read, merged, copied and backed up like the others."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "saves@example.com")
+    """Nothing is sent when nothing changed, a change sends its own year only, and whatever an earlier version saved stays complete."""
+    errors = []; p = await by_year(browser, errors); await sign_up(p, "saves@example.com")
     await fill_days(p, "i=>i>0?'N'.repeat(16)+'C'.repeat(i%9+1)+'H'.repeat(31-i%9):null"); await p.wait_for_timeout(3200)
-    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=0;b.saveLedger=function(u,d){if('state' in d)sent++;return save.call(this,u,d)}})()")
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=[];b.saveLedger=function(u,d){if('state' in d)sent.push(d);return save.call(this,u,d)}})()")
     async def pick(name): await p.click(".slot[data-slot='4']"); await p.fill("#activitySearch", name); await p.click("#activityOptions button"); await p.wait_for_timeout(150)
-    await go_to(p, "#entry"); start = await p.evaluate("sent")
-    await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
-    check("saves: changed and changed back sends nothing", await p.evaluate("sent") == start and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
-    await pick("Work"); await p.wait_for_timeout(3000); check("saves: a change is sent once", await p.evaluate("sent") == start + 1, str(await p.evaluate("sent")))
-    key = "'ledger/'+ledgerCloud.uid"
-    # The same account, kept year by year, in a browser that has no copy of its own.
-    before = await p.evaluate("""()=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db[%s],s=JSON.parse(r.state),days=s.slots,years={};delete s.slots;
-      for(const [day,slots] of Object.entries(days)){const y=new Date(day*864e5).getUTCFullYear();(years[y]??={})[day]=slots}
-      r.years=Object.fromEntries(Object.entries(years).map(([y,d])=>[y,JSON.stringify(d)]));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db));localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid);return days}""" % key)
-    await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
-    check("saves: days kept year by year are all there", await profile_days(p) == str(sum(1 for s in before.values() if "-" not in s)) and len(before) > 400, await profile_days(p))
-    await go_to(p, "#entry"); await pick("Sport"); await p.wait_for_timeout(3200)
-    after = await p.evaluate("JSON.parse(JSON.parse(localStorage.getItem('fake:db'))[%s].state).slots" % key)
-    changed = [day for day in before if after.get(day) != before[day]]
-    check("saves: the next save has every day, and one change", set(before) <= set(after) and len(changed) <= 1 and len([d for d in after if after[d] != before.get(d)]) == 1, str(changed))
-    await p.reload(); await p.wait_for_timeout(1800); again = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots")
-    check("saves: a complete state wins over older years", again == after)
+    count = lambda: p.evaluate("sent.length"); raw = "JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid]"
+    await go_to(p, "#entry"); await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
+    check("saves: changed and changed back sends nothing", await count() == 0 and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
+    await pick("Work"); await p.wait_for_timeout(3000); last = await p.evaluate("sent.at(-1)"); kept = await p.evaluate(raw)
+    check("saves: a change is sent once, with its own year only", await count() == 1 and len(last["years"]) == 1 and json.loads(last["state"])["slots"] is None, str(list(last.get("years", {}))))
+    check("saves: the account keeps every year", len(kept["years"]) >= 2 and '"slots":null' in kept["state"], str(list(kept["years"])))
+    before = (await p.evaluate(HELD))["slots"]
+    async def reopen(): await p.evaluate("localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid)"); await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    full = lambda days: str(sum(1 for s in days.values() if "-" not in s))
+    await reopen(); check("saves: a browser without a copy opens every day", await profile_days(p) == full(before) and len(before) > 400, await profile_days(p))
+    # A colour, a goal or another setting has no days at all, and must not touch the years.
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=[];b.saveLedger=function(u,d){if('state' in d)sent.push(d);return save.call(this,u,d)}})()")
+    await go_to(p, "#goals"); await p.fill("#starRows input >> nth=0", "33"); await p.click("#starForm [type=submit]"); await p.wait_for_timeout(3200)
+    check("saves: a setting sends no days", await count() == 1 and "years" not in await p.evaluate("sent[0]") and (await p.evaluate(HELD))["slots"] == before, str(await count()))
+    # A page of an earlier version that is still open saves one piece with every day, or only with the days it knew.
+    old = "(keep=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db['ledger/'+ledgerCloud.uid],s=JSON.parse(r.state),days=%s;s.slots=Object.fromEntries(Object.entries(days).slice(-keep));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db))})" % json.dumps(before)
+    for name, keep in (("every day", 9999), ("a few days", 3), ("no days", 0)):
+        await p.evaluate(old + f"({keep or -1})" if keep else old.replace("slice(-keep)", "slice(0,0)") + "(0)"); await reopen()
+        check(f"saves: complete after an earlier version saved {name}", await profile_days(p) == full(before), await profile_days(p))
+    # The last day of a year is cleared: it stays cleared.
+    gone = await p.evaluate("""async()=>{const {savedByYear,joined,split}=await import('/by-year.js');let r={state:'{"a":1,"slots":{"10":"x","20000":"y"},"b":2}'};const calls=[];
+      const be=savedByYear({loadLedger:async()=>r,saveLedger:async(u,d)=>{calls.push(d);r={...r,...d,years:d.years?{...r.years,...d.years}:r.years}}});
+      const first=(await be.loadLedger('u')).state;await be.saveLedger('u',{state:first});const same=(await be.loadLedger('u')).state===first;
+      await be.saveLedger('u',{state:'{"a":1,"slots":{"20000":"y"},"b":2}'});return {same,left:JSON.parse((await be.loadLedger('u')).state).slots,sent:Object.keys(calls[1].years)}}""")
+    check("saves: joined again it is the same text, and a cleared year stays empty", gone == {"same": True, "left": {"20000": "y"}, "sent": ["1970"]}, str(gone))
+    copy = await p.evaluate("Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('restore/')).map(([,v])=>Object.keys(JSON.parse(v.state).slots).length)")
+    check("saves: the weekly copy has every day", bool(copy) and copy[0] >= int(full(before)), str(copy))
     check("no page errors (saves)", not errors, "; ".join(errors))
 
 
@@ -3152,6 +3169,9 @@ async def test_day_kinds(browser):
     parts = await p.evaluate("Object.fromEntries([...document.querySelectorAll('#kindsGraphs>div')].map(n=>[n.querySelector('h3').textContent,[...n.querySelectorAll('.results-bars>div')].map(r=>[r.children[0].textContent,r.children[2].textContent,parseInt(r.children[3].textContent)])]))")
     check("kinds: sleep on weekdays, weekends and holidays", [r[:2] for r in parts["Sleep"]] == [["Weekdays", "7.0 h"], ["Weekends", "9.0 h"], ["Holiday", "10.0 h"]], str(parts))
     check("kinds: every day counts once", sum(r[2] for r in parts["Sleep"]) == 70 and parts["Sleep"][2][2] == 5, str(parts["Sleep"]))
+    shown = lambda: p.evaluate("[...document.querySelectorAll('#kindsGraphs>div')].filter(n=>n.offsetHeight).map(n=>n.dataset.measure)")
+    first = await shown(); await p.click("#kindsPick [data-measure=Sleep]"); check("kinds: one graph at a time, and the choice changes it", first == ["Daily rating"] and await shown() == ["Sleep"] and await p.get_attribute("#kindsPick [data-measure=Sleep]", "aria-pressed") == "true", str(first))
+    await p.emulate_media(media="print"); check("kinds: printed, all of them", len(await shown()) == 5, str(await shown())); await p.emulate_media(media="screen")
     check("kinds: no energy, no energy graph", "Morning energy" not in parts and not await p.is_visible("#kindsNote"))
     await go_to(p, "#entry"); await p.select_option("#dayType", "holiday"); check("kinds: streaks wait on a holiday", await p.is_visible("#dayTypeNote"))
     await p.wait_for_timeout(2800); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#entry"); check("kinds: the choice is kept", await p.input_value("#dayType") == "holiday")
@@ -3177,13 +3197,144 @@ async def test_print_review(browser):
     check("print: the page is as before", await p.is_visible("#execHeadline") and await p.is_visible("[name=change]") and await p.locator("#reviewTaps label:visible").count() == 16)
     check("no page errors (print)", not errors, "; ".join(errors))
 
+async def test_insight_jump(browser):
+    """The bar names the parts that are there, brings each one up, and marks where the page is."""
+    errors = []
+    for width in (1200, 390):
+        p = await new_page(browser, errors, viewport={"width": width, "height": 844}, reduced_motion="reduce"); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        names = await p.locator("#insightJump button").all_inner_texts(); bad = []
+        for i, name in enumerate(names[:-1]):
+            await p.locator("#insightJump button").nth(i).click(); await p.wait_for_timeout(120)
+            top = await p.evaluate("i=>insightJump.children[i].section.getBoundingClientRect().top", i); now = await p.inner_text("#insightJump [aria-current]")
+            if not 40 <= top <= 110 or now != name: bad.append((name, top, now))
+        check(f"insight jump: each part comes up below the bar at {width}", len(names) >= 10 and not [b for b in bad if b[0] not in names[-3:]], str(bad))
+        await p.evaluate("scrollTo(0,1e6)"); await p.wait_for_timeout(200); check(f"insight jump: the end marks the last part at {width}", await p.inner_text("#insightJump [aria-current]") == names[-1]); await p.context.close()
+    p = await new_page(browser, errors); await sign_up(p, "jump@example.com"); await go_to(p, "#insights")
+    check("insight jump: names nothing that is not there", await p.evaluate("[...insightJump.children].every(b=>b.section.offsetHeight>0)"))
+    check("no page errors (insight jump)", not errors, "; ".join(errors))
+
+
+async def test_short_resources(browser):
+    """On a phone every type shows its first few, the rest with one tap or with the type chosen."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.goto(BASE + "app.html?demo#resources"); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    height = await p.evaluate("document.body.scrollHeight"); counts = "[...document.querySelectorAll('#resourcesContent section.few')].map(s=>[...s.querySelectorAll('.resource-item')].filter(i=>i.offsetHeight).length)"
+    shown = await p.evaluate(counts); check("resources: three of each type on a phone", len(shown) >= 5 and set(shown) == {3}, str(shown)); check("resources: the page is short", height < 9500, str(height))
+    button = p.locator(".few .resource-all").first; total = int(re.search(r"\d+", await button.inner_text())[0]); await button.click()
+    check("resources: one tap shows the rest", await p.evaluate("[...document.querySelectorAll('#resourcesContent section:has(.resource-all)')][0].querySelectorAll('.resource-item').length") == total and await p.evaluate("[...[...document.querySelectorAll('#resourcesContent section:has(.resource-all)')][0].querySelectorAll('.resource-item')].every(i=>i.offsetHeight)"))
+    await p.click(".resource-tabs [data-type=Films]"); check("resources: a chosen type is complete", await p.evaluate("(()=>{const s=[...document.querySelectorAll('#resourcesContent section')].find(s=>s.offsetHeight&&s.querySelector('h2').textContent==='Films');return [...s.querySelectorAll('.resource-item')].every(i=>i.offsetHeight)&&!s.querySelector('.resource-all').offsetHeight})()"))
+    await p.click(".resource-tabs [data-type=All]"); await p.set_viewport_size({"width": 1200, "height": 900}); check("resources: a computer shows everything", await p.evaluate("[...document.querySelectorAll('.resource-grid')].every(g=>[...g.children].every(i=>i.offsetHeight))") and not await p.locator(".resource-all:visible").count())
+    check("no page errors (short resources)", not errors, "; ".join(errors))
+
+
+async def test_phone_menu(browser):
+    """On a phone every page is in one of the two menus, none in both, and the one at the bottom marks the page or its parent."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await sign_up(p, "phonemenu@example.com"); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    seen = lambda box: p.evaluate("b=>[...document.querySelectorAll(b+' a')].filter(a=>a.offsetHeight).map(a=>a.hash)", box)
+    top, bottom = await seen("#layoutNav"), await seen("#phoneBar")
+    check("phone menu: every page once", not set(top) & set(bottom) and set(top + bottom) == {"#" + n for n in ("breakdown", "insights", "ratings", "focus", "goals", "resources", "entry", "profile", "catalogue", "connections")}, str((top, bottom)))
+    for page, parent in (("#focus", "Insights"), ("#ratings", "Insights"), ("#catalogue", "Profile")):
+        await p.click(f"#layoutNav a[href='{page}']"); await p.wait_for_timeout(300)
+        check(f"phone menu: {page} belongs to {parent}", await p.inner_text("#phoneBar [aria-current]") == parent and await seen("#layoutNav") == top and await p.get_attribute(f"#layoutNav a[href='{page}']", "aria-current") == "page")
+    await p.click("#layoutNav a[href='#resources']"); await p.wait_for_timeout(300); check("phone menu: Resources belongs to none", not await p.locator("#phoneBar [aria-current]").count())
+    check("no page errors (phone menu)", not errors, "; ".join(errors))
+
+
+async def test_values_on_phones(browser):
+    """On a phone the values of a day are in view without scrolling to the side; a computer keeps the order of the columns."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.goto(BASE + "app.html?demo#ratings"); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    inside = "([t,n])=>{const box=document.querySelector(t).closest('.table-scroll').getBoundingClientRect();return [...document.querySelectorAll(t+' tr')].every(r=>[...r.cells].slice(0,n).every(c=>c.getBoundingClientRect().right<=box.right+1))}"
+    heads = lambda: p.evaluate("[...document.querySelectorAll('#ratingTable thead th')].map(c=>c.textContent).slice(0,4)")
+    check("phone values: the daily rating follows the date", (await heads())[:2] == ["Date", "Daily rating"] and await p.evaluate(inside, ["#ratingTable", 4]), str(await heads()))
+    row = await p.locator("#ratingTable tbody tr").nth(1).locator("td").all_inner_texts(); check("phone values: every value is below its name", row[0].strip().endswith("%"), str(row))
+    await go_to(p, "#focus"); check("phone values: the points of a day are in view", await p.evaluate(inside, ["#focusHistory", 6]))
+    await p.set_viewport_size({"width": 1200, "height": 900}); await go_to(p, "#ratings"); check("phone values: a computer keeps its order", await heads() == ["Date", "WoW change", "7-day average", "Daily rating"], str(await heads()))
+    check("no page errors (phone values)", not errors, "; ".join(errors))
+
+
+async def test_zoomed_graphs(browser):
+    """The dots of every correlation graph are inside it and use most of its space."""
+    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500)
+    graphs = await p.evaluate("""()=>[...document.querySelectorAll('#ratingScatterCharts svg')].map(s=>{const lines=[...s.querySelectorAll('line.guide')],num=(l,a)=>+l.getAttribute(a),dots=[...s.querySelectorAll('circle:not(.sleep-band-average)')],
+      left=num(lines[0],'x1'),right=num(lines[0],'x2'),ys=lines.map(l=>num(l,'y1')),top=Math.min(...ys),bottom=Math.max(...ys),cx=dots.map(d=>num(d,'cx')),cy=dots.map(d=>num(d,'cy'));
+      return {name:s.closest('.card').querySelector('h3').textContent,inside:cx.every(v=>v>=left&&v<=right)&&cy.every(v=>v>=top-.01&&v<=bottom+.01),wide:(Math.max(...cx)-Math.min(...cx))/(right-left),high:(Math.max(...cy)-Math.min(...cy))/(bottom-top),ticks:lines.length}})""")
+    check("zoom: three graphs with every dot inside", len(graphs) == 3 and all(g["inside"] and 2 <= g["ticks"] <= 7 for g in graphs), str(graphs))
+    check("zoom: the dots fill the graphs", all(g["high"] > .55 for g in graphs) and all(g["wide"] > .5 for g in graphs[1:]), str(graphs))
+    check("no page errors (zoom)", not errors, "; ".join(errors))
+
+
+async def test_home_screen(browser):
+    """The manifest and its icons are right, every page names them, and Profile shows how to add LifeAlpha."""
+    manifest = json.loads((ROOT / "manifest.json").read_text())
+    def size(path): data = (ROOT / path.lstrip("/")).read_bytes(); return f"{int.from_bytes(data[16:20], 'big')}x{int.from_bytes(data[20:24], 'big')}"
+    check("home screen: the icons have the size they claim", all(size(i["src"]) == i["sizes"] for i in manifest["icons"]) and size("icons/apple-touch-icon.png") == "180x180" and (ROOT / manifest["start_url"].lstrip("/")).exists())
+    check("home screen: every page has the icon and the manifest", all('rel="manifest"' in f.read_text() and 'rel="apple-touch-icon"' in f.read_text() for f in ROOT.glob("*.html")))
+    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo#profile"); await p.wait_for_timeout(2000)
+    check("home screen: without an offer, the way in the menu", await p.is_visible("#homeScreenHow") and not await p.is_visible("#homeScreenAdd"))
+    await p.evaluate("()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.asked=1};e.userChoice=Promise.resolve({outcome:'accepted'});dispatchEvent(e)}")
+    check("home screen: with an offer, a button", await p.is_visible("#homeScreenAdd") and not await p.is_visible("#homeScreenHow"))
+    await p.click("#homeScreenAdd"); await p.wait_for_timeout(100)
+    check("home screen: the button asks the browser, and the card goes", await p.evaluate("window.asked") == 1 and not await p.is_visible("#homeScreenCard"))
+    check("no page errors (home screen)", not errors, "; ".join(errors))
+
+
+async def test_log_open_slot(browser):
+    """Log time goes to the first open half hour of today, on a phone and on a computer."""
+    errors = []
+    for width, button in ((390, "#phoneBar .phone-log"), (1200, ".side-log")):
+        p = await new_page(browser, errors, viewport={"width": width, "height": 844}); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2000)
+        await p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        await p.click(button); await p.wait_for_timeout(500)
+        got = await p.evaluate("""()=>{const all=[...document.querySelectorAll('#entrySlots .slot')],at=all.findIndex(s=>s.classList.contains('next-open')),now=new Date(),passed=now.getHours()*2+Math.floor(now.getMinutes()/30),
+          open=all.slice(0,passed).findIndex(s=>s.dataset.filled==='false'),r=all[at]?.getBoundingClientRect();
+          return {at,want:open<0?Math.min(passed,47):open,seen:!!r&&r.top>=0&&r.bottom<=innerHeight-60,focus:document.activeElement===all[at],marks:all.filter(s=>s.classList.contains('next-open')).length}}""")
+        check(f"log: opens at the next open half hour ({width})", got["at"] == got["want"] and got["seen"] and got["focus"] and got["marks"] == 1, str(got))
+        await p.evaluate("()=>scrollTo(0,0)"); await p.click(button); await p.wait_for_timeout(300)
+        check(f"log: works again on the page itself ({width})", await p.evaluate("()=>{const r=document.querySelector('.next-open').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}"))
+        await p.click("#entryPrev"); check(f"log: another day has no mark ({width})", await p.locator(".next-open").count() == 0)
+        await p.context.close()
+    check("no page errors (log)", not errors, "; ".join(errors))
+
+
+async def test_goal_weeks(browser):
+    """Goal vs. actual uses the goals of a week: one bar per past week, reached or not, and no bar without four full days."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "weeks@example.com"); await go_to(p, "#goals")
+    text = await p.inner_text("#goalResults"); check("goal weeks: a new account hears what is needed", "Four full days" in text and not await p.locator("#goalWeeks .goal-weeks").count(), text)
+    # Every other week, counted from Monday, has one hour more of sport a day.
+    await fill_days(p, "(i,day)=>{if(i<1||i>70)return null;const even=Math.floor((day+3)/7)%2;return 'N'.repeat(16)+(even?'D'.repeat(4):'')+'C'.repeat(even?14:18)+'H'.repeat(14)}"); await go_to(p, "#goals")
+    async def sport(): return await p.evaluate("(()=>{const r=[...document.querySelectorAll('.goal-weeks')].find(r=>r.querySelector('b').textContent==='Sport');return {text:r.lastChild.textContent,goal:r.querySelector('small').textContent,bars:[...r.querySelectorAll('i')].map(i=>i.dataset.met)}})()")
+    await p.select_option("#goalPeriod", "30"); row = await sport()
+    check("goal weeks: every other week reached the goal", row["text"] == "2 of 4 weeks" and row["bars"] in (["true", "false"] * 2, ["false", "true"] * 2), str(row))
+    await p.select_option("#goalPeriod", "7"); check("goal weeks: a week shows the last whole one", len((await sport())["bars"]) == 1)
+    await p.select_option("#goalPeriod", "90"); await p.fill("#starRows input[aria-label='Sport']" if await p.locator("#starRows input[aria-label='Sport']").count() else "#starChallenge3", "1"); await p.click("#starForm [type=submit]"); await p.wait_for_timeout(300)
+    row = await sport(); check("goal weeks: a new goal counts at once, and a week without full days has no bar", row["goal"] == "Goal 1 h a week" and row["bars"].count(None) >= 1, str(row))
+    check("no page errors (goal weeks)", not errors, "; ".join(errors))
+
+
+async def test_excel_file(browser):
+    """The Excel file is written and read by a part that comes only when it is needed, and what is exported can be read back."""
+    import zipfile, io
+    errors, asked = [], []; p = await new_page(browser, errors); p.on("request", lambda r: asked.append(r.url)); await p.goto(BASE + "app.html?demo#entry"); await p.wait_for_timeout(2500)
+    check("excel: its code does not come with the first visit", not any("excel-file" in url for url in asked))
+    async with p.expect_download() as got: await p.click("#exportExcel")
+    path = await (await got.value).path(); book = zipfile.ZipFile(io.BytesIO(open(path, "rb").read()))
+    sheet = book.read("xl/worksheets/sheet1.xml").decode()
+    check("excel: a valid file with the days and the activities", book.testzip() is None and sheet.count("<row ") > 250 and "Sleep" in book.read("xl/worksheets/sheet2.xml").decode(), str(sheet.count("<row ")))
+    check("excel: the page says so", await p.inner_text("#exportStatus") == "Excel export is ready.")
+    data = list(open(path, "rb").read())
+    back = await p.evaluate("async data=>{const b=await window.lifeExcel.read(new Uint8Array(data).buffer);return [b.dailyLog.length,b.dailyLog[0][0],b.activityCatalogue.length>10,b.dailyLog.at(-1).length]}", data)
+    check("excel: the same days are read back", back[0] == sheet.count("<row ") and back[1] == "Date" and back[2], str(back))
+    wrong = await p.evaluate("()=>window.lifeExcel.read(new ArrayBuffer(40)).then(()=>'',e=>e.message)"); check("excel: another file is refused in words", wrong == "Choose a valid .xlsx workbook.", wrong)
+    await p.evaluate("location.hash='#connections'"); await p.wait_for_timeout(400); await p.set_input_files("#excelImport", {"name": "back.xlsx", "mimeType": "application/octet-stream", "buffer": open(path, "rb").read()}); await p.wait_for_timeout(1500)
+    review = await p.inner_text("#connectionsView"); check("excel: choosing the file shows what is in it before anything is saved", await p.is_visible("#applyConnectionImport") or "already" in review or "No changes" in review, review[-500:])
+    check("no page errors (excel)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_zoomed_graphs, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)

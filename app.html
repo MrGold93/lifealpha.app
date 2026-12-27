@@ -6,6 +6,10 @@
 <script src="own-window.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title translate="no">LifeAlpha</title>
+<link rel="icon" href="icons/icon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<script>addEventListener("beforeinstallprompt",event=>{event.preventDefault();window.installPrompt=event;dispatchEvent(new Event("installready"))})</script>
 <script src="languages.js"></script>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="app.css">
@@ -208,7 +212,7 @@
     <section class="card" aria-labelledby="goalProgressTitle">
       <div class="heading"><div><h2 id="goalProgressTitle">Goal vs. actual</h2><p id="goalProgressDates"></p></div>
       <label>Period <select id="goalPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
-      <p class="small" id="goalStatus" role="status"></p><div class="stack" id="goalResults"></div>
+      <p class="small" id="goalStatus" role="status"></p><div id="goalWeeks"></div><div class="stack" id="goalResults"></div>
     </section>
     <form class="card" id="challengeForm" aria-labelledby="challengeTitle">
       <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. The goals are the ones above.</p></div><a class="btn" href="#challenges">See results</a></div>
@@ -283,6 +287,11 @@
       <div class="habit-row"><button class="btn" type="button" id="shareCard">Share your profile</button></div>
       <p class="small">A picture for social media with your character, rank, level and 90-day score. Never what you did.</p>
     </section>
+    <section class="card" id="homeScreenCard">
+      <h2>LifeAlpha on your home screen</h2><p class="small">Its own icon, and it opens without the browser around it.</p>
+      <div class="buttons"><button class="btn primary" type="button" id="homeScreenAdd" hidden>Add to home screen</button></div>
+      <p class="small" id="homeScreenHow"></p>
+    </section>
     <section class="card" id="importCard">
       <h2>Import data</h2><p class="small">Bring in a LifeAlpha backup (.json) or an older LifeAlpha page (.html, locked or not). This replaces the data in your account.</p>
       <form id="importForm" class="profile-form">
@@ -347,6 +356,7 @@
     <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
   </div>
   <div id="summaryCharacter"></div>
+  <nav class="insight-jump" id="insightJump" aria-label="Sections of Insights"></nav>
   <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
     <div id="execWeek" class="week-split" role="img"></div>
     <h1 id="execHeadline" aria-live="polite"></h1><p class="small" id="execScope"></p>
@@ -402,6 +412,7 @@
     </section>
     <section class="exec-block" id="kindsDetail" aria-labelledby="kindsTitle" hidden>
       <h2 id="kindsTitle">Kinds of day <span class="small">averages of the last 365 days</span></h2>
+      <div class="seg kinds-pick" id="kindsPick" role="group" aria-labelledby="kindsTitle"></div>
       <div class="kinds-graphs" id="kindsGraphs"></div><p class="small" id="kindsNote"></p>
     </section>
     <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
@@ -654,7 +665,7 @@ function emptyLedger() {
 
 async function start(user) {
   const isAdmin = isAdminEmail(user.email) && user.verified;
-  const load = async () => window.wholeRecord(await be.loadLedger(user.uid));
+  const load = () => be.loadLedger(user.uid);
   let record = await load();
   // The look and settings the admin chose for new accounts. Without them, or offline, the built-in ones apply.
   let setup = null;

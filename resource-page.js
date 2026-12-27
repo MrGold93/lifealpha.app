@@ -160,6 +160,8 @@ window.lifeAlphaResources.render = function (root, { role, goals, weak = null, n
     const box = el('section', '', 'card'), grid = el('div', '', 'resource-grid'), head = el('div', '', 'heading'), words = el('div')
     words.append(el('h2', title)); if (note) words.append(el('p', note))
     head.append(words); grid.append(...items); box.append(head, grid)
+    // On a phone every type shows its first few. The rest comes with a tap, or with the type chosen above.
+    if (items.length > 4) { const all = el('button', `Show all ${items.length}`, 'btn resource-all'); all.type = 'button'; all.setAttribute('aria-label', `${title}: show all ${items.length}`); all.onclick = () => { const next = items.find(item => !item.offsetHeight); box.classList.remove('few'); next?.querySelector('button, select, a').focus({ preventScroll: true }) }; box.append(all) }
     return box
   }
   const linked = (kind, action) => ([name, by, why, href]) => card(kind, name, by, why, href, action)
@@ -216,7 +218,7 @@ window.lifeAlphaResources.render = function (root, { role, goals, weak = null, n
   tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Type')
   const show = chosen => {
     for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.dataset.type === chosen))
-    for (const [name, box] of sections) box.hidden = chosen !== 'All' && name !== chosen
+    for (const [name, box] of sections) { box.hidden = chosen !== 'All' && name !== chosen; box.classList.toggle('few', chosen === 'All' && !!box.querySelector('.resource-all')) }
   }
   for (const name of ['All', ...sections.map(([name]) => name)]) { const button = el('button', name); button.type = 'button'; button.dataset.type = name; button.onclick = () => show(name); tabs.append(button) }
   show('All'); root.append(tabs, ...sections.map(([, box]) => box))

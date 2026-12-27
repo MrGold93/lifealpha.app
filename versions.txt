@@ -137,3 +137,13 @@
 140 | 2026-12-26 | Your character is a trading card | The character, rank, 90-day score and level stand in one frame, in the look of the picture you can share: on the Dashboard, in Insights and in the example on the home page. The card is bronze, silver or gold, earned with the 90-day score.
 149 | 2026-12-27 | Advice that gets more done | Insights never says to work less any more. Every habit and every step is named once, gaming before noon and gaming are one piece of advice, and an area short of its goal says how many minutes a day are missing. In all five languages.
 150 | 2026-12-27 | Insights without the OKRs | The OKR section repeated the numbers and goals of the KPI and KRI tiles, so it is gone. Your average of the 90 days before and the percentage of the way to each goal go away with it.
+151 | 2026-12-28 | Each year saved on its own | A change today sends this year only, not every day since the beginning. Whatever an earlier version of the page saved stays complete. The second of two steps
+152 | 2026-12-28 | Jump to a part of Insights | A bar stays at the top of Insights, names the parts of the page and brings each of them up with one tap
+153 | 2026-12-28 | Kinds of day, one measure at a time | Insights shows one graph for your weekdays, weekends and days off, and you choose what it compares. Printed, all of them are there
+154 | 2026-12-28 | Shorter Resources on phones | On a phone every type shows three picks and a button for the rest, and books are smaller, so the page is half as long. A computer still shows everything
+155 | 2026-12-28 | Every page once in the phone menu | On a phone the row at the top no longer repeats the menu at the bottom. It shows the other pages, always in the same place, and the menu at the bottom marks where you are
+156 | 2026-12-28 | Daily values in view on phones | The tables of Daily ratings and Discipline fit a phone: the daily rating stands right after the date, and the date stays in view when you scroll to the side
+157 | 2026-12-28 | Graphs zoomed to your data | The correlation graphs in Insights begin just below your lowest value and end just above the highest, so that the dots fill the graph
+158 | 2026-12-28 | LifeAlpha on your home screen | LifeAlpha has its own icon and can be added to the home screen of a phone or to a computer, where it opens like an app. Profile shows how
+159 | 2026-12-28 | Log time where you left off | The button Log time opens today's time log at the first half hour that is still open, instead of the top of the page
+160 | 2026-12-28 | Goal vs. actual, week by week | Goals shows each goal you set as one bar a week with the goal as a line, and in how many weeks you reached it. Before, it asked for a goal although you had some

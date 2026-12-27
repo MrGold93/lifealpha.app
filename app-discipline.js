@@ -385,7 +385,7 @@ function drawDisciplineCorrelation(){
   $('disciplineCorrelationNote').textContent=scope+' · '+integers.format(pairs.length)+' days with both a Discipline entry and a complete daily rating. Rated without Work and Creation, which earn points on both sides'+(fit?' · '+direction+' (Pearson r = '+fit.r.toFixed(2)+')':'')+'. Each dot is one day.';
   const yMin=pairs.length?Math.min(...pairs.map(([,y])=>y))-3:0;
   const yMax=pairs.length?Math.max(...pairs.map(([,y])=>y))+3:100;
-  const xAxis=disciplineAxis(Math.min(0,...pairs.map(([x])=>x)),Math.max(200,...pairs.map(([x])=>x)));
+  const xAxis=pairs.length?disciplineAxis(Math.min(...pairs.map(([x])=>x)),Math.max(...pairs.map(([x])=>x))):disciplineAxis(0,200);
   const yAxis=disciplineAxis(yMin,yMax);
   const plot=disciplinePlot(canvas,yAxis,'Daily rating','Discipline points',wholeRating);
   if(!plot)return;

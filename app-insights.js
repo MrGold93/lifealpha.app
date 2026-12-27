@@ -94,7 +94,16 @@ function sleepRatingBands(pairs){
 // What a graph shows, in one line. The graph stands above it, and how it is made is behind "About this graph".
 const findingOf=(sign,rises,falls)=>sign==='+'?rises:sign==='-'?falls:'No clear link yet.';
 function overnightBedtime(priorDay,nextDay){return calculate.bedtime(daySlots(priorDay)+daySlots(nextDay),c=>activities[c.charCodeAt(0)-65]?.group===groups[2]);}
-function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel='Daily rating',yTick=value=>value+'%',xTicks,xTick=String,countLabel='days',finding=''}={}){
+// The axis of a graph of dots: from just below the lowest value to just above the highest, in the smallest of the steps
+// that needs at most five parts. A graph that began at zero would leave most of its space empty.
+const ratingSteps=[5,10,20,25,50,100];
+function dataAxis(values,steps){
+  const low=values.length?Math.min(...values):0,high=values.length?Math.max(...values):0;
+  const from=step=>Math.floor(low/step)*step,to=step=>Math.max(Math.ceil(high/step)*step,from(step)+step);
+  const step=steps.find(size=>(to(size)-from(size))/size<=5)??steps.at(-1);
+  return {from:from(step),to:to(step),ticks:Array.from({length:Math.round((to(step)-from(step))/step)+1},(_,i)=>from(step)+i*step)};
+}
+function correlationCard(title,description,xLabel,pairs,{bands=null,yLabel='Daily rating',yTick=value=>value+'%',xSteps=[.5,1,2,3,4],ySteps=ratingSteps,xTick=String,countLabel='days',finding=''}={}){
   const fit=bands===null?disciplineFit(pairs):null;
   const subtitle=description+' · '+integers.format(pairs.length)+' '+countLabel+
     (bands!==null?'':fit?' · Pearson r = '+fit.r.toFixed(2):' · Trend unavailable');
@@ -107,9 +116,9 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
   svg.setAttribute('role','img');
   svg.setAttribute('aria-label',title+'. '+subtitle+'. Horizontal axis: '+xLabel+'. Vertical axis: '+yLabel+'.');
   const left=50,right=306,top=28,bottom=167;
-  const xMax=xTicks?.at(-1)??Math.max(4,Math.ceil(Math.max(...pairs.map(([value])=>value))/4)*4);
-  const x=value=>left+value/xMax*(right-left);
-  const y=value=>bottom-value/yMax*(bottom-top);
+  const xAxis=dataAxis(pairs.map(([value])=>value),xSteps),yAxis=dataAxis(pairs.map(([,value])=>value),ySteps);
+  const x=value=>left+8+(value-xAxis.from)/(xAxis.to-xAxis.from)*(right-left-16);
+  const y=value=>bottom-(value-yAxis.from)/(yAxis.to-yAxis.from)*(bottom-top);
   const add=(tag,attrs,text)=>{
     const mark=document.createElementNS(svg.namespaceURI,tag);
     for(const [key,value] of Object.entries(attrs))mark.setAttribute(key,value);
@@ -118,12 +127,11 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
     return mark;
   };
   add('text',{x:left,y:16},yLabel);
-  for(let i=0;i<=4;i++){
-    const value=i*yMax/4;
+  for(const value of yAxis.ticks){
     add('line',{x1:left,x2:right,y1:y(value),y2:y(value),class:'guide'});
     add('text',{x:left-6,y:y(value)+4,'text-anchor':'end'},yTick(value));
   }
-  for(const value of xTicks??[0,xMax/4,xMax/2,3*xMax/4,xMax]){
+  for(const value of xAxis.ticks){
     add('text',{x:x(value),y:184,'text-anchor':'middle'},xTick(value));
   }
   add('text',{x:(left+right)/2,y:203,'text-anchor':'middle'},xLabel);
@@ -143,9 +151,9 @@ function correlationCard(title,description,xLabel,pairs,yMax,{bands=null,yLabel=
   }else if(fit){
     const min=Math.min(...pairs.map(([value])=>value)),max=Math.max(...pairs.map(([value])=>value));
     const from=fit.predict(min),to=fit.predict(max);
-    const firstRating=clamp(from,0,yMax),lastRating=clamp(to,0,yMax);
+    const firstRating=clamp(from,yAxis.from,yAxis.to),lastRating=clamp(to,yAxis.from,yAxis.to);
     const at=value=>min+(max-min)*(value-from)/(to-from);
-    if(Math.max(from,to)>=0&&Math.min(from,to)<=yMax)
+    if(Math.max(from,to)>=yAxis.from&&Math.min(from,to)<=yAxis.to)
       add('line',{x1:x(from===firstRating?min:at(firstRating)),x2:x(to===lastRating?max:at(lastRating)),
         y1:y(firstRating),y2:y(lastRating),class:'series'});
   }
@@ -159,7 +167,7 @@ function consecutiveBehaviourDays(rows){
   const byDay=new Map(rows.map(row=>[row.day,row]));
   return rows.flatMap(row=>byDay.has(row.day+1)?[[row,byDay.get(row.day+1)]]:[]);
 }
-function ratingOrderCard(workFirst,gamingFirst,ceiling){
+function ratingOrderCard(workFirst,gamingFirst){
   const card=element('article',undefined,'card rating-order-card');
   card.append(element('h3','Daily rating by activity order'));
   const cohorts=[
@@ -183,7 +191,7 @@ function ratingOrderCard(workFirst,gamingFirst,ceiling){
   svg.setAttribute('role','img');
   svg.setAttribute('aria-label','Daily rating by activity order. '+summary.join('. ')+'. '+finding);
   const top=30,bottom=167,left=45,right=395;
-  const y=rating=>bottom-rating/ceiling*(bottom-top);
+  const axis=dataAxis([...workFirst,...gamingFirst].map(row=>row.rating),ratingSteps),y=rating=>bottom-(rating-axis.from)/(axis.to-axis.from)*(bottom-top);
   const add=(parent,tag,attrs,text)=>{
     const node=document.createElementNS(svg.namespaceURI,tag);
     for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
@@ -192,8 +200,7 @@ function ratingOrderCard(workFirst,gamingFirst,ceiling){
     return node;
   };
   add(svg,'text',{x:left,y:17},'Daily rating');
-  for(let i=0;i<=4;i++){
-    const rating=i*ceiling/4;
+  for(const rating of axis.ticks){
     add(svg,'line',{x1:left,x2:right,y1:y(rating),y2:y(rating),class:'guide'});
     add(svg,'text',{x:left-6,y:y(rating)+4,'text-anchor':'end'},wholeRating(rating));
   }
@@ -227,7 +234,6 @@ function renderRatingScatters(){
   const span=rated.length?' · '+dateRange(rated[0].day,rated.at(-1).day):'';
   $('ratingScatterScope').textContent=integers.format(rated.length)+' days'+span;
   const ordered=rated.filter(row=>row.firstWork>=0&&row.firstGaming>=0);
-  const ceiling=Math.max(100,Math.ceil(Math.max(...rated.map(row=>row.rating))/20)*20);
   const workFirst=ordered.filter(row=>row.firstWork<row.firstGaming);
   const gamingFirst=ordered.filter(row=>row.firstGaming<row.firstWork);
   // Sleep is part of the daily rating, so it is compared with the rating of the hours awake.
@@ -237,13 +243,12 @@ function renderRatingScatters(){
     const bedtime=overnightBedtime(prior.day,next.day);
     return bedtime===null?[]:[[bedtime,next.productive]];
   });
-  const productiveCeiling=Math.max(4,Math.ceil(Math.max(...bedtimePairs.map(([,hours])=>hours))/4)*4);
   const slept=window.lifeQuotes.trend(sleepPairs),bedtime=window.lifeQuotes.trend(bedtimePairs),bands=sleepRatingBands(sleepPairs),best=bestBand(bands);
   const cards=[
-    ratingOrderCard(workFirst,gamingFirst,ceiling),
-    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,Math.max(ceiling,Math.ceil(Math.max(0,...sleepPairs.map(([,rating])=>rating))/20)*20),{bands,finding:bands.length<2?'No clear link yet.':'Your best hours awake come with '+best.lower+' to '+(best.lower+1)+' h of sleep.'}),
-    correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,productiveCeiling,{
-      yLabel:'Next-day productive hours',yTick:String,xTicks:[0,3,6,9,12],
+    ratingOrderCard(workFirst,gamingFirst),
+    correlationCard('Sleep and the hours awake','Sleep logged on the same day, and the rating of the day without its sleep','Sleep (h)',sleepPairs,{bands,finding:bands.length<2?'No clear link yet.':'Your best hours awake come with '+best.lower+' to '+(best.lower+1)+' h of sleep.'}),
+    correlationCard('Bedtime and next-day productivity','Bedtime estimated from the longest logged overnight sleep block of at least 3 hours','Bedtime',bedtimePairs,{
+      yLabel:'Next-day productive hours',yTick:String,xSteps:[1,2,3,6],ySteps:[1,2,3,4,6],
       xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs',
       finding:findingOf(bedtime,'Later to bed, more productive the next day.','Earlier to bed, more productive the next day.')
     })
@@ -756,6 +761,7 @@ function renderEnergyBefore(end){
   $('energyBeforeNote').textContent=pairs.length<energyNeeded?integers.format(pairs.length)+' of '+energyNeeded+' mornings. After that you see which days are followed by a good morning.':
     found.length?'Morning energy from 1 to 5, from '+integers.format(pairs.length)+' mornings. A link is not proof of a cause.':'Nothing in your '+integers.format(pairs.length)+' mornings stands out clearly yet.';
 }
+let kindsMeasure='Daily rating';   // the one graph that is shown; printed, all of them are
 // Weekdays and weekends without a mark, and every kind of day off, side by side over the last year.
 function renderDayKinds(end){
   const rows=lifeFacts.rows(end).filter(row=>row.day>end-365),kindOf=row=>dayTypes[row.day]??([0,6].includes(date(row.day).getUTCDay())?'weekend':'weekday');
@@ -768,8 +774,15 @@ function renderDayKinds(end){
     if(found.length<2)return [];
     const most=Math.max(...found.map(kind=>kind.mean))||1,part=element('div'),bars=element('div',undefined,'results-bars');
     bars.append(...found.map(kind=>{const row=reportRow(kind.name,kind.mean/most,text(kind.mean),integers.format(kind.count)+' days');row.dataset.kind=kind.key;return row;}));
-    part.append(element('h3',name),bars);return [part];
+    part.dataset.measure=name;part.append(element('h3',name),bars);return [part];
   }));
+  const parts=[...$('kindsGraphs').children],show=name=>{
+    kindsMeasure=name;
+    for(const part of parts)part.classList.toggle('shown',part.dataset.measure===name);
+    for(const button of $('kindsPick').children)button.setAttribute('aria-pressed',String(button.dataset.measure===name));
+  };
+  $('kindsPick').replaceChildren(...parts.map(({dataset:{measure}})=>{const choice=element('button',measure);choice.type='button';choice.dataset.measure=measure;choice.addEventListener('click',()=>show(measure));return choice;}));
+  show(parts.some(part=>part.dataset.measure===kindsMeasure)?kindsMeasure:parts[0]?.dataset.measure);
   $('kindsNote').textContent=kinds.some(kind=>Object.hasOwn(dayTypeNames,kind.key))?'':'Mark holidays, rest, travel and sick days in the time log, and they get their own bars after '+kindDays+' days.';
 }
 function renderResults(end){
@@ -852,6 +865,27 @@ function showCalculation(){
 }
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
+// A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
+const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#balanceBlock','Goals'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#resultsDetail','Results'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+function renderInsightJump(){
+  const bar=$('insightJump'),parts=insightSections.map(([selector,name])=>({name,part:$('insightsView').querySelector(selector)})).filter(({part})=>part?.offsetHeight);
+  bar.replaceChildren(...parts.map(({name,part})=>{
+    const link=button(name,'',()=>{part.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});part.tabIndex=-1;part.focus({preventScroll:true});});
+    link.section=part;return link;
+  }));
+  bar.hidden=parts.length<3;markInsightJump();
+}
+function markInsightJump(){
+  const bar=$('insightJump');
+  if(bar.hidden||!bar.offsetHeight)return;
+  const line=bar.getBoundingClientRect().bottom+60,links=[...bar.children],atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-4;
+  const now=atEnd?links.at(-1):links.findLast(link=>link.section.getBoundingClientRect().top<=line)??links[0];
+  if(now.getAttribute('aria-current'))return;
+  for(const link of links)link===now?link.setAttribute('aria-current','true'):link.removeAttribute('aria-current');
+  bar.scrollTo({left:now.offsetLeft-bar.offsetLeft-(bar.clientWidth-now.offsetWidth)/2});
+}
+addEventListener('scroll',()=>requestAnimationFrame(markInsightJump),{passive:true});
 function renderInsights(){
   const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
   const dateBox=$('insightDate');
@@ -890,6 +924,7 @@ function renderInsights(){
   placeQuotes();
   drawDisciplineCorrelation();
   drawChart();
+  renderInsightJump();
 }
 // One period for the graphs of ratings and discipline and for the goals: chosen on one page, it holds on the others, also at the next visit.
 const periodSelects=[...document.querySelectorAll('[data-period]')],periodKey='life-alpha-period:'+window.ledgerCloud.uid;
@@ -950,6 +985,10 @@ function renderEntryRating(){
     'Daily rating '+ratingText(r.score)+' · Provisional';
 }
 let ratingPage=0;
+// A phone has room for four columns, so there the daily rating comes first and the change last.
+const ratingsOnPhone=matchMedia('(max-width:740px)');
+function ratingColumns(row){if(ratingsOnPhone.matches)row.cells[0].after(row.cells[3],row.cells[2]);}
+ratingsOnPhone.addEventListener('change',()=>{if(!$('ratingsView').hidden)renderRatings();});
 const ratingsPerPage=25;
 function excelWeightColorValue(name,value){
   return name==='Sleep'?-Math.abs(value-(-1/3)):value;
@@ -983,6 +1022,7 @@ function renderRatings(){
   head.cells[1].title='Relative change from the previous Sunday’s 7-day average.';
   head.cells[0].setAttribute('aria-sort',byScore?'none':'descending');
   head.cells[3].setAttribute('aria-sort',byScore?'descending':'none');
+  ratingColumns(head);
   const body=table.createTBody();
   const index=ratingPage*ratingsPerPage;
   for(const record of visible.slice(index,index+ratingsPerPage)){
@@ -1018,6 +1058,7 @@ function renderRatings(){
       return cell;
     });
     tr.append(th,change,average,score,...weights);
+    ratingColumns(tr);
     decorateRecordDate(tr,th,record,openRatingWeeks,renderRatings);
   }
   $('ratingPager').textContent=visible.length?(index+1)+'–'+Math.min(index+ratingsPerPage,visible.length)+' of '+integers.format(visible.length)+' displayed days':'No logged days';
