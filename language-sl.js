@@ -2292,9 +2292,7 @@ last # days => zadnjih {1} dni
 Under # h => Manj kot {1} h
 under # h => manj kot {1} h
 # to # h => {1} do {2} h
-After 5 days in two of these groups, this says which length of day gets the most done. => Po 5 dneh v dveh od teh skupin se tu pokaže, pri kateri dolžini dneva je opravljenega največ.
 So far your longest days also get the most done. => Doslej je največ opravljenega tudi v tvojih najdaljših dneh.
-Most gets done on days of {} of productive time. On longer days, do what matters most first. => Največ je opravljenega v dneh s toliko produktivnega časa: {1}. Na daljše dni najprej naredi, kar je najpomembnejše.
 Nothing => Nič
 Half => Polovica
 Most => Večina
@@ -2747,4 +2745,7 @@ Regular mornings => Redna jutra
 up by 07:00 on weekdays => pokonci do 07:00 ob delavnikih
 You have your own => Imaš svojega
 Insights needs a connection the first time. Open this page again when you are online. => Vpogledi prvič potrebujejo povezavo. Znova odpri to stran, ko bo internet na voljo.
+After 7 days in two of these groups, this compares them. => Po 7 dneh v dveh od teh skupin bo tu primerjava.
+No clear difference between shorter and longer days so far. => Med krajšimi in daljšimi dnevi za zdaj ni jasne razlike.
+So far, longer days don’t get more of what matters done. Begin with what matters most. => Za zdaj v daljših dneh ni opravljenega več pomembnega. Začni s tem, kar najbolj šteje.
 `)

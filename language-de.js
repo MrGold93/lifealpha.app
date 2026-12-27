@@ -2292,9 +2292,7 @@ last # days => letzte {1} Tage
 Under # h => Unter {1} h
 under # h => unter {1} h
 # to # h => {1} bis {2} h
-After 5 days in two of these groups, this says which length of day gets the most done. => Nach 5 Tagen in zwei dieser Gruppen steht hier, bei welcher Tageslänge am meisten geschafft wird.
 So far your longest days also get the most done. => Bisher wird an deinen längsten Tagen auch am meisten geschafft.
-Most gets done on days of {} of productive time. On longer days, do what matters most first. => Am meisten wird an Tagen mit dieser produktiven Zeit geschafft: {1}. Erledige an längeren Tagen das Wichtigste zuerst.
 Nothing => Nichts
 Half => Die Hälfte
 Most => Das meiste
@@ -2747,4 +2745,7 @@ Regular mornings => Regelmäßige Morgen
 up by 07:00 on weekdays => bis 07:00 wach an Werktagen
 You have your own => Du hast ein eigenes
 Insights needs a connection the first time. Open this page again when you are online. => Einblicke braucht beim ersten Mal eine Verbindung. Öffne die Seite wieder, wenn du online bist.
+After 7 days in two of these groups, this compares them. => Nach 7 Tagen in zwei dieser Gruppen steht hier der Vergleich.
+No clear difference between shorter and longer days so far. => Bisher kein klarer Unterschied zwischen kürzeren und längeren Tagen.
+So far, longer days don’t get more of what matters done. Begin with what matters most. => Bisher wird an längeren Tagen nicht mehr Wichtiges fertig. Beginne mit dem, was am meisten zählt.
 `)

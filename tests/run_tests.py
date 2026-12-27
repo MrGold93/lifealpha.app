@@ -2602,7 +2602,7 @@ async def test_results(browser):
     await fill_days(p, """(()=>{const f=i=>i>0&&i<31?'N'.repeat(16)+'C'.repeat(i%3?14:22)+'O'.repeat(i%3?18:10):null;f.state=t=>({results:Object.fromEntries(Array.from({length:29},(_,k)=>[t-k-2,(k+2)%3?3:1]))});return f})()""")
     await go_to(p, "#insights"); rating = await p.evaluate("document.querySelector('#rangeCompare,#execHeadline').textContent"); bars = await p.inner_text("#resultsBars")
     check("results: by the length of the day", re.search(r"6 to 8 h\s+75%\s+\d+ days", bars) and re.search(r"10 h or more\s+25%", bars), bars)
-    check("results: longer days did not get more done", "6 to 8 h of productive time. On longer days, do what matters most first" in await p.inner_text("#resultsNote"), await p.inner_text("#resultsNote"))
+    check("results: longer days did not get more done", "longer days don’t get more of what matters done. Begin with what matters most" in await p.inner_text("#resultsNote"), await p.inner_text("#resultsNote"))
     await go_to(p, "#breakdown"); await check_in(p); score = await p.evaluate("document.querySelector('#dailyRatingsCard').textContent")
     rows = p.locator(".result-row"); await rows.nth(1).locator("button", has_text="All").click(); await rows.nth(0).locator("button", has_text="Half").click()
     pressed = lambda: p.evaluate("[...document.querySelectorAll('[data-result][aria-pressed=true]')].map(b=>b.textContent).join()"); check("results: one tap each", await pressed() == "Half,All", await pressed())
@@ -3439,6 +3439,10 @@ async def test_done_first(browser):
     for i, (short, long) in enumerate(((3, 1), (4, 2), (4, 0), (2, 1), (3, 2))):
         await fill_days(p, f"(()=>{{const f=i=>i>0&&i<40?{day}:null;f.state=t=>({{results:Object.fromEntries(Array.from({{length:38}},(_,k)=>[t-k-1,(k+1)%2?{short}:{long}]))}});return f}})()"); await go_to(p, "#insights")
         best = await p.evaluate("document.querySelector('#resultsBars [data-best=true]')?.textContent??''"); check(f"done: the shorter day with better results wins ({i + 1})", "6 to 8 h" in best, best)
+    # Results that differ by one point, by chance, or on too few days: no conclusion, and never a word about working less.
+    for name, value, count in (("one point apart", "k%2?2:(k%20?2:3)", 38), ("mixed results", "[0,4,1,3,4,0,2][k%7]", 38), ("few days", "(k+1)%2?4:0", 9)):
+        await fill_days(p, f"(()=>{{const f=i=>i>0&&i<40?{day}:null;f.state=t=>({{results:Object.fromEntries(Array.from({{length:{count}}},(_,k)=>[t-k-1,{value}]))}});return f}})()"); await go_to(p, "#insights"); note = await p.inner_text("#resultsNote")
+        check(f"done: no conclusion from {name}", await p.locator("#resultsBars [data-best]").count() == 0 and ("No clear difference" in note or "After 7 days" in note), note)
     first = await p.inner_text("#reviewFigures>div:first-child"); check("done: the review starts with it", "What mattered got done" in first and "%" in first, first)
     check("no page errors (done)", not errors, "; ".join(errors))
 
