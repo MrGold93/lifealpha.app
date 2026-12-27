@@ -243,6 +243,16 @@ function renderRatingScatters(){
     const bedtime=overnightBedtime(prior.day,next.day);
     return bedtime===null?[]:[[bedtime,next.productive]];
   });
+  // Three about how a day goes. None of them compares hours with themselves: noon divides the day, and screens count on the day before.
+  const isProductive=slot=>activities[slot.charCodeAt(0)-65]?.group===groups[0],hoursOf=(slots,test)=>[...slots].filter(test).length/2;
+  const isScreen=slot=>['2.04','2.05'].includes(activities[slot.charCodeAt(0)-65]?.id);
+  const startPairs=rows.flatMap(row=>{
+    const start=[...daySlots(row.day)].findIndex((slot,index)=>index>=8&&isProductive(slot));   // from 04:00: work after midnight ends a day
+    return start<0?[]:[[start/2,row.productive]];
+  });
+  const morningPairs=rows.map(row=>{const slots=daySlots(row.day);return [hoursOf(slots.slice(0,24),isProductive),hoursOf(slots.slice(24),isProductive)];});
+  const screenPairs=consecutiveBehaviourDays(rows).map(([prior,next])=>[hoursOf(daySlots(prior.day),isScreen),next.productive]);
+  const [started,morning,screened]=[startPairs,morningPairs,screenPairs].map(window.lifeQuotes.trend),hourAxes={yTick:String,xSteps:[1,2,3,4,6],ySteps:[1,2,3,4,6]};
   const slept=window.lifeQuotes.trend(sleepPairs),bedtime=window.lifeQuotes.trend(bedtimePairs),bands=sleepRatingBands(sleepPairs),best=bestBand(bands);
   const cards=[
     ratingOrderCard(workFirst,gamingFirst),
@@ -251,6 +261,18 @@ function renderRatingScatters(){
       yLabel:'Next-day productive hours',yTick:String,xSteps:[1,2,3,6],ySteps:[1,2,3,4,6],
       xTick:hours=>goalClock(((18+hours)%24)*60),countLabel:'consecutive-day pairs',
       finding:findingOf(bedtime,'Later to bed, more productive the next day.','Earlier to bed, more productive the next day.')
+    }),
+    correlationCard('Start of the day and productive hours','The first productive half hour after 04:00, and all productive hours of that day','First productive half hour',startPairs,{...hourAxes,
+      yLabel:'Productive hours',xTick:hours=>goalClock(hours*60),
+      finding:findingOf(started,'Later start, more productive hours.','Earlier start, more productive hours.')
+    }),
+    correlationCard('Productive morning and the rest of the day','Productive hours before noon, and productive hours from noon on','Productive hours before noon',morningPairs,{...hourAxes,
+      yLabel:'Productive hours from noon on',
+      finding:findingOf(morning,'After a productive morning, the rest of the day is more productive too.','After a productive morning, the rest of the day is less productive.')
+    }),
+    correlationCard('Screens and the next day','Hours of screens and gaming, and the productive hours of the day after','Screens + gaming (h)',screenPairs,{...hourAxes,
+      yLabel:'Next-day productive hours',countLabel:'consecutive-day pairs',
+      finding:findingOf(screened,'More screens, more productive the next day.','Fewer screens, more productive the next day.')
     })
   ];
   // The quotes below a graph: only when its link is clear, see quotes.js.

@@ -2615,7 +2615,7 @@ async def test_insight_graphics(browser):
     check("graphics: the headline says what the bars show", said and (abs(change) < .05 if not said.group(1) else abs(change - float(said.group(2)) * (1 if said.group(1) == "up" else -1)) < .11), f"{change} {said}")
     order = await p.evaluate("""[['#execWeek','#execHeadline'],['.step-rows','.focus-line'],['#energySleep','#energyFinding'],['#resultsBars','#resultsNote'],['#bestBars','#bestPeriod'],['#disciplineCorrelation','#disciplineFinding'],
       ...[...document.querySelectorAll('#ratingScatterCharts .card')].map(c=>[c.querySelector('svg'),c.querySelector('.finding')])].map(pair=>pair.map(x=>typeof x==='string'?document.querySelector(x):x)).map(([a,b])=>a.offsetParent===null&&!(a instanceof SVGElement)?'hidden':b.textContent&&a.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1?'':a.id||a.className)""")
-    check("graphics: first the graphic, then the words", len(order) == 9 and not any(order), str(order))
+    check("graphics: first the graphic, then the words", len(order) == 12 and not any(order), str(order))
     energy = [float(x) for x in await p.locator("#energySleep b").all_inner_texts()]; lift = float(re.search(r"[\d.]+", await p.inner_text("#energyFinding")).group())
     check("graphics: energy with and without enough sleep", len(energy) == 2 and abs(energy[0] - energy[1] - lift) < .01, f"{energy} {lift}")
     check("graphics: the length of day that gets the most done stands out", await p.locator("#resultsBars [data-best]").count() == 1 and ((await p.inner_text("#resultsBars [data-best] span")).lower() in (note := await p.inner_text("#resultsNote")) or "longest days also" in note), await p.inner_text("#resultsBlock, #resultsDetail"))
@@ -3257,8 +3257,11 @@ async def test_zoomed_graphs(browser):
     graphs = await p.evaluate("""()=>[...document.querySelectorAll('#ratingScatterCharts svg')].map(s=>{const lines=[...s.querySelectorAll('line.guide')],num=(l,a)=>+l.getAttribute(a),dots=[...s.querySelectorAll('circle:not(.sleep-band-average)')],
       left=num(lines[0],'x1'),right=num(lines[0],'x2'),ys=lines.map(l=>num(l,'y1')),top=Math.min(...ys),bottom=Math.max(...ys),cx=dots.map(d=>num(d,'cx')),cy=dots.map(d=>num(d,'cy'));
       return {name:s.closest('.card').querySelector('h3').textContent,inside:cx.every(v=>v>=left&&v<=right)&&cy.every(v=>v>=top-.01&&v<=bottom+.01),wide:(Math.max(...cx)-Math.min(...cx))/(right-left),high:(Math.max(...cy)-Math.min(...cy))/(bottom-top),ticks:lines.length}})""")
-    check("zoom: three graphs with every dot inside", len(graphs) == 3 and all(g["inside"] and 2 <= g["ticks"] <= 7 for g in graphs), str(graphs))
+    check("zoom: six graphs with every dot inside", len(graphs) == 6 and all(g["inside"] and 2 <= g["ticks"] <= 7 for g in graphs), str(graphs))
     check("zoom: the dots fill the graphs", all(g["high"] > .55 for g in graphs) and all(g["wide"] > .5 for g in graphs[1:]), str(graphs))
+    # The three about how a day goes: the numbers of one dot each, from the time log itself.
+    three = await p.evaluate("""()=>[...document.querySelectorAll('#ratingScatterCharts .card')].slice(3).map(c=>[c.querySelector('h3').textContent,c.querySelector('.finding').textContent,c.querySelectorAll('circle').length])""")
+    check("zoom: when the day starts, how the morning goes, and screens the day before", [g[0] for g in three] == ["Start of the day and productive hours", "Productive morning and the rest of the day", "Screens and the next day"] and all(g[1] and g[2] > 200 for g in three), str(three))
     check("no page errors (zoom)", not errors, "; ".join(errors))
 
 
