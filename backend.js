@@ -3,6 +3,7 @@
 // users/{uid} holds account details and summary counts, readable by the user and admins.
 import { firebaseConfig, ADMIN_EMAILS, environment, SECOND_STEP, APP_CHECK_KEY } from './firebase-config.js';
 import { askCode } from './second-step.js';
+import { savedByYear } from './by-year.js';
 export { environment };
 
 // Staging shows a fixed banner so it is never mistaken for the live site.
@@ -53,7 +54,7 @@ let cached = null;
 export async function backend() {
   if (cached) return cached;
   if (new URLSearchParams(location.search).has('demo')) return (cached = (await import('./demo.js')).demoBackend());   // app.html?demo: example data only
-  if (window.__ledgerFakeBackend) return window.__ledgerFakeBackend;   // used only by automated tests
+  if (window.__ledgerFakeBackend) return window.__byYear ? (cached = savedByYear(window.__ledgerFakeBackend)) : window.__ledgerFakeBackend;   // used only by automated tests
   if (!firebaseConfig) return (cached = { configured: false });
 
   const [{ initializeApp }, A, F] = await Promise.all([
@@ -94,7 +95,7 @@ export async function backend() {
   const restoreRef = (uid, name) => F.doc(db, 'users', uid, 'private', name);
   const ledgerRef = uid => F.doc(db, 'users', uid, 'private', 'ledger');
 
-  cached = {
+  cached = savedByYear({
     configured: true,
     async currentUser() { await ready; return shape(auth.currentUser); },
     onUser(callback) { return A.onAuthStateChanged(auth, u => callback(shape(u))); },
@@ -150,6 +151,6 @@ export async function backend() {
       const result = await F.getDocs(F.collection(db, 'users'));
       return result.docs.map(d => { const v = d.data(); return { uid: d.id, ...v, lastActive: v.lastActive?.toDate?.().toISOString() || '' }; });
     }
-  };
+  });
   return cached;
 }
