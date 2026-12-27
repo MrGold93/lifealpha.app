@@ -670,6 +670,22 @@ $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('o
 $('earlyStart').value=progress.early();
 $('earlyStart').addEventListener('change',()=>progress.setEarly(Number($('earlyStart').value)));
 $('shareCard').addEventListener('click',()=>progress.share());
+// LifeAlpha as an app. Some browsers offer to add it with a button, in the others it is in their menu. Hidden once it runs as an app.
+function renderHomeScreen(){
+  const ready=Boolean(window.installPrompt),apple=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('homeScreenCard').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  $('homeScreenAdd').hidden=!ready;$('homeScreenHow').hidden=ready;
+  $('homeScreenHow').textContent=apple?'Tap the share button of your browser, then Add to Home Screen.':'Open the menu of your browser, then choose Install or Add to home screen.';
+}
+$('homeScreenAdd').addEventListener('click',async()=>{
+  const offer=window.installPrompt;if(!offer)return;
+  await offer.prompt();const {outcome}=await offer.userChoice;
+  window.installPrompt=null;renderHomeScreen();   // a browser lets each offer be used once
+  if(outcome==='accepted')$('homeScreenCard').hidden=true;
+});
+window.addEventListener('installready',renderHomeScreen);
+window.addEventListener('appinstalled',()=>{$('homeScreenCard').hidden=true;});
+renderHomeScreen();
 $('profileBackup').addEventListener('click',()=>$('saveLedgerHtml').click());
 // Two-factor sign-in: off until someone switches it on. Where the project does not offer it yet, the switch can't be used.
 {
@@ -765,8 +781,10 @@ function routeView(scroll=true){
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   for(const link of $('phoneBar').children){
-    const here=link.hash==='#'+(isDashboard(current)?'breakdown':current);
-    if(here)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+    const page=isDashboard(current)?'breakdown':current,id=link.hash.slice(1);
+    if(id===page)link.setAttribute('aria-current','page');
+    else if(id===menuParents[page])link.setAttribute('aria-current','true');   // the page is one of those that belong to it
+    else link.removeAttribute('aria-current');
   }
   // The name of the page: in the tab of the browser, and read out by a screen reader when the page changes.
   const hereLink=layoutLinks.get(isDashboard(current)?'breakdown':current),here=hereLink&&window.lifeLanguage.source(hereLink).trim();
@@ -784,7 +802,8 @@ function routeView(scroll=true){
     renderWelcomeBack();
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
-  if(scroll){
+  if(current==='entry'&&openLog)showNextOpen();
+  else if(scroll){
     if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
     else $(current)?.scrollIntoView();
   }

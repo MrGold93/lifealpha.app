@@ -42,13 +42,42 @@ function closeGoalForm(){
   $('goalForm').hidden=true;
   $('addGoal').focus();
 }
+// The goals of a week, against each past week from Monday to Sunday: one bar per week, and how many reached the goal.
+// Days that are not full are left out, so a week counts from four full days and stands for seven.
+function goalWeeks(end,scope){
+  const monday=end-(date(end).getUTCDay()+6)%7,rows=lifeFacts.rows(end),oldest=rows[0]?.day??end;
+  const count=Math.min(52,Math.max(1,scope==='all'?Math.ceil((monday-oldest)/7):Math.floor(Number(scope)/7)));
+  const weeks=Array.from({length:count},(_,i)=>monday-7*(count-i)).filter(start=>start+6>=oldest).map(start=>({start,days:rows.filter(row=>row.day>=start&&row.day<start+7)}));
+  return [['workCreation','Work / Creation',row=>row.work],['productive','Productivity',row=>row.productive],['sleep','Sleep',row=>row.sleep],['family','Family',row=>row.family],
+    ['sport','Sport',row=>row.sport],['learning','Learning',row=>row.learning],['reading','Reading',row=>row.reading],['screen','Screens + gaming',row=>row.screens]]
+    .map(([key,name,value])=>({name,limit:key==='screen',goal:progress.goalFor(key),weeks:weeks.map(({start,days})=>({start,hours:days.length<4?null:7*days.reduce((sum,row)=>sum+value(row),0)/days.length}))}))
+    .filter(row=>row.goal>0&&row.weeks.some(week=>week.hours!==null));
+}
+function renderGoalWeeks(end,scope){
+  const rows=goalWeeks(end,scope),root=$('goalWeeks');
+  root.replaceChildren(...rows.map(({name,limit,goal,weeks})=>{
+    const line=element('div',undefined,'goal-weeks'),known=weeks.filter(week=>week.hours!==null),good=week=>limit?week.hours<=goal:week.hours>=goal-.01;
+    const one=n=>n.toLocaleString('en-GB',{maximumFractionDigits:1}),met=known.filter(good).length,most=Math.max(goal,...known.map(week=>week.hours))*1.05,bars=element('div',undefined,'goal-week-bars'),label=element('div');
+    label.append(element('b',name),element('small',(limit?'Limit ':'Goal ')+one(goal)+' h a week'));
+    bars.style.setProperty('--goal',100*goal/most+'%');bars.setAttribute('role','img');bars.setAttribute('aria-label',met+' of '+known.length+' weeks');
+    for(const week of weeks){
+      const bar=element('i');bar.style.height=week.hours===null?'0':Math.max(3,100*week.hours/most)+'%';
+      if(week.hours!==null){bar.dataset.met=good(week);bar.title=fmt(week.start)+' – '+fmt(week.start+6)+': '+one(week.hours)+' h';}
+      bars.append(bar);
+    }
+    line.append(label,bars,element('span',met+' of '+known.length+' weeks'));
+    return line;
+  }));
+  return rows.length;
+}
 function renderGoals(){
   progress.renderStarGoals();progress.renderStreaks();
   const root=$('goalResults');
   root.replaceChildren();
   const end=last,scope=$('goalPeriod').value,start=scope==='all'?first:Math.max(first,end-Number(scope)+1);
-  $('goalProgressDates').textContent=goals.length?dateRange(start,end):'';
-  if(!goals.length){root.append(element('p','Add a goal to see how your actual time compares.','small'));return;}
+  const weekly=renderGoalWeeks(end,scope);
+  $('goalProgressDates').textContent=goals.length||weekly?dateRange(start,end):'';
+  if(!goals.length){if(!weekly)root.append(element('p','Four full days in a week, and you see how close it came to your goals.','small'));return;}
   const sleepSlots=new Set(activities.flatMap((activity,i)=>activity.group.key==='sleep'?[String.fromCharCode(65+i)]:[]));
   for(const [index,goal] of goals.entries()){
     const wake=goal.type==='wake',activityIndex=activities.findIndex(activity=>activity.id===goal.activityId);
