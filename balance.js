@@ -63,25 +63,37 @@ function total(shares, weights) {
 }
 
 const el = id => document.getElementById(id)
-function renderGoals(facts, rows, end) {
+// Both scores have the same ring, with the change since the week before, and the same row of twelve weeks.
+function ring(score, before) {
+  const moved = before === null ? '' : Math.round(score) - Math.round(before)
+  return `<div class="balance-number"><span class="balance-ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/><circle cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="${Math.round(score)} 100"/></svg><span><strong>${Math.round(score)}</strong><small>of 100</small></span></span>${moved === '' ? '' : `<b data-up="${moved >= 0}">${moved > 0 ? '+' : moved < 0 ? '−' : ''}${Math.abs(moved)}</b>`}</div>`
+}
+const weeksOf = (end, value) => Array.from({ length: 12 }, (_, i) => { const day = end - 7 * (11 - i); return { day, value: value(day) } })
+function showWeeks(facts, box, history, label) {
+  box.innerHTML = history.map(({ day, value }) => `<div title="7 days to ${facts.fmt(day)}: ${value === null ? 'too few full days' : Math.round(value)}"><b>${value === null ? '–' : Math.round(value)}</b><span><i style="height:${value ?? 0}%"></i></span><small>${facts.fmt(day).replace(/ \d{4}$/, '')}</small></div>`).join('')
+  box.setAttribute('aria-label', label + history.map(({ value }) => value === null ? 'none' : Math.round(value)).join(', '))
+}
+function renderGoals(facts, rows, end, weights) {
   const shares = reached(facts, rows, end), known = parts.filter(([key]) => shares?.[key] != null)
-  el('goalsReached').hidden = !known.length
-  if (!known.length) return
+  const score = total(shares, weights)
+  el('goalsReached').hidden = score === null
+  if (score === null) return
+  const history = weeksOf(end, day => total(reached(facts, rows, day), weights))
   const texts = numbers(facts, rows, end), close = known.filter(([key]) => shares[key] >= .995), far = known.reduce((a, b) => shares[b[0]] < shares[a[0]] ? b : a)
-  el('goalsList').innerHTML = `<div class="goal-reach">${parts.map(([key, name]) => { const share = shares[key], reached = share !== null && share >= .995; return `<div data-reached="${reached}"><span>${name}</span><b>${share === null ? '–' : Math.min(reached ? 100 : 99, Math.round(100 * share)) + '%'}</b><i role="img" aria-label="${name}: ${share === null ? 'no data' : Math.round(100 * share) + '%'}"><u style="width:${100 * (share ?? 0)}%"></u></i><small>${texts[key].split(' · ').map(text => `<span>${text}</span>`).join('')}</small></div>` }).join('')}</div>
+  el('goalsList').innerHTML = `${ring(score, history[10].value)}
+  <div class="goal-reach">${parts.map(([key, name]) => { const share = shares[key], reached = share !== null && share >= .995; return `<div data-reached="${reached}"><span>${name}</span><b>${share === null ? '–' : Math.min(reached ? 100 : 99, Math.round(100 * share)) + '%'}</b><i role="img" aria-label="${name}: ${share === null ? 'no data' : Math.round(100 * share) + '%'}"><u style="width:${100 * (share ?? 0)}%"></u></i><small>${texts[key].split(' · ').map(text => `<span>${text}</span>`).join('')}</small></div>` }).join('')}</div>
   <p class="finding">${known.length === close.length ? 'You reached all your goals.' : `<span>${close.length} of ${known.length} goals reached.</span> <span>Furthest away: ${far[1]}.</span>`}</p>`
+  showWeeks(facts, el('goalsWeeks'), history, 'How close you came in the last 12 weeks: ')
 }
 function render(facts, end, weights, change) {
   const rows = facts.rows(end), shares = week(facts, rows, end), score = total(shares, weights)
-  renderGoals(facts, rows, end)
+  renderGoals(facts, rows, end, weights)
   el('balanceBlock').hidden = score === null
   if (score === null) return
-  const history = Array.from({ length: 12 }, (_, i) => { const day = end - 7 * (11 - i); return { day, value: total(week(facts, rows, day), weights) } })
-  const before = history[10].value, moved = before === null ? '' : Math.round(score) - Math.round(before)
-  el('balanceScore').innerHTML = `<div class="balance-number"><span class="balance-ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/><circle cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="${Math.round(score)} 100"/></svg><span><strong>${Math.round(score)}</strong><small>of 100</small></span></span>${moved === '' ? '' : `<b data-up="${moved >= 0}">${moved > 0 ? '+' : moved < 0 ? '−' : ''}${Math.abs(moved)}</b>`}</div>
+  const history = weeksOf(end, day => total(week(facts, rows, day), weights))
+  el('balanceScore').innerHTML = `${ring(score, history[10].value)}
   <div class="balance-areas">${parts.map(([key, , , name]) => { const share = shares[key]; return `<div><span>${name}</span><i role="img" aria-label="${name}: ${share === null ? 'no data' : Math.round(100 * share) + '%'}"><u style="width:${100 * (share ?? 0)}%"></u></i><b>${share === null ? '–' : Math.round(100 * share) + '%'}</b></div>` }).join('')}</div>`
-  el('balanceWeeks').innerHTML = history.map(({ day, value }) => `<div title="7 days to ${facts.fmt(day)}: ${value === null ? 'too few full days' : Math.round(value)}"><b>${value === null ? '–' : Math.round(value)}</b><span><i style="height:${value ?? 0}%"></i></span><small>${facts.fmt(day).replace(/ \d{4}$/, '')}</small></div>`).join('')
-  el('balanceWeeks').setAttribute('aria-label', 'Balance score of the last 12 weeks: ' + history.map(({ value }) => value === null ? 'none' : Math.round(value)).join(', '))
+  showWeeks(facts, el('balanceWeeks'), history, 'Balance score of the last 12 weeks: ')
   el('balanceWeights').innerHTML = parts.map(([key, , usual, name]) => `<label>${name}<input type="number" min="0" max="100" step="1" required data-weight="${key}" value="${weights?.[key] ?? usual}"></label>`).join('')
   el('balanceForm').onsubmit = event => {
     event.preventDefault()

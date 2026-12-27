@@ -2033,6 +2033,7 @@ Balance score => Índice de equilibrio
 Execution => Ejecución
 Physical => Cuerpo
 Balance score of the last # weeks: {} => Índice de equilibrio de las últimas {1} semanas: {2}
+How close you came in the last # weeks: {} => Qué cerca estuviste de tus metas en las últimas {1} semanas: {2}
 last 7 days against your goals => últimos 7 días frente a tus objetivos
 more than a goal adds nothing => superar un objetivo no suma nada
 What counts how much => Cuánto cuenta cada cosa
