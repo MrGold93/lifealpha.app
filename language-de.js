@@ -2296,9 +2296,7 @@ last # days => letzte {1} Tage
 Under # h => Unter {1} h
 under # h => unter {1} h
 # to # h => {1} bis {2} h
-After 5 days in two of these groups, this says which length of day gets the most done. => Nach 5 Tagen in zwei dieser Gruppen steht hier, bei welcher Tageslänge am meisten geschafft wird.
 So far your longest days also get the most done. => Bisher wird an deinen längsten Tagen auch am meisten geschafft.
-Most gets done on days of {} of productive time. On longer days, do what matters most first. => Am meisten wird an Tagen mit dieser produktiven Zeit geschafft: {1}. Erledige an längeren Tagen das Wichtigste zuerst.
 Nothing => Nichts
 Half => Die Hälfte
 Most => Das meiste
@@ -2679,4 +2677,7 @@ Four full days in a week, and you see how close it came to your goals. => Vier v
 How much of what mattered got done yesterday? => Wie viel von dem, was zählte, hast du gestern geschafft?
 # of 3 days until this compares hours with results => {1} von 3 Tagen, bis Stunden und Ergebnisse verglichen werden
 What mattered got done => Geschafft, was zählte
+After 7 days in two of these groups, this compares them. => Nach 7 Tagen in zwei dieser Gruppen steht hier der Vergleich.
+No clear difference between shorter and longer days so far. => Bisher kein klarer Unterschied zwischen kürzeren und längeren Tagen.
+So far, longer days don’t get more of what matters done. Begin with what matters most. => Bisher wird an längeren Tagen nicht mehr Wichtiges fertig. Beginne mit dem, was am meisten zählt.
 `)
