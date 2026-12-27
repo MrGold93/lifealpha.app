@@ -2746,4 +2746,5 @@ at most 2 h a day => au plus 2 h par jour
 Regular mornings => Matins réguliers
 up by 07:00 on weekdays => debout à 07:00 en semaine
 You have your own => Tu as déjà le tien
+Insights needs a connection the first time. Open this page again when you are online. => Analyses a besoin d’une connexion la première fois. Rouvre cette page une fois en ligne.
 `)

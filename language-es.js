@@ -2746,4 +2746,5 @@ at most 2 h a day => como máximo 2 h al día
 Regular mornings => Mañanas regulares
 up by 07:00 on weekdays => en pie a las 07:00 entre semana
 You have your own => Ya tienes el tuyo
+Insights needs a connection the first time. Open this page again when you are online. => Análisis necesita conexión la primera vez. Vuelve a abrir esta página cuando tengas conexión.
 `)

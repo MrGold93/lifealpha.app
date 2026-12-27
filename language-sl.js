@@ -2746,4 +2746,5 @@ at most 2 h a day => največ 2 h na dan
 Regular mornings => Redna jutra
 up by 07:00 on weekdays => pokonci do 07:00 ob delavnikih
 You have your own => Imaš svojega
+Insights needs a connection the first time. Open this page again when you are online. => Vpogledi prvič potrebujejo povezavo. Znova odpri to stran, ko bo internet na voljo.
 `)

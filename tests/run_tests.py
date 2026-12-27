@@ -858,6 +858,7 @@ async def test_years_by_activity(browser):
 async def test_drivers(browser):
     """Insights: all data, and what goes with better and worse days."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "drivers@example.com"); await p.wait_for_timeout(500)
+    await p.add_script_tag(url=BASE + "drivers.js")   # fetched only where it is needed
     # A habit that helps, one that is only common in the better year, and pure chance.
     found = await p.evaluate("""()=>{let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
       const days=Array.from({length:800},(_,i)=>({day:i,period:String(Math.floor(i/90)),helps:rnd()<.5?1:0,era:rnd()<(i>=360?.8:.2)?1:0,chance:rnd()<.5?1:0,noise:rnd()}))
@@ -1708,6 +1709,7 @@ async def test_built_in_setup(browser):
 async def test_quotes(browser):
     """A quote stands under a finding only when the days show that finding, and never twice."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "quotes@example.com")
+    await p.add_script_tag(url=BASE + "quotes.js")   # fetched only where it is needed
     async def log(linked):
         # Late nights (sleep from 02:00 instead of 22:00) come before a day with less work, or before any day.
         await p.evaluate("""linked=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k)||'{}'),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;let x=11;const r=()=>(x=x*16807%2147483647)/2147483647;s.slots={};let late=false;
@@ -2828,6 +2830,7 @@ async def test_weak_area(browser):
 async def test_lucky_links(browser):
     """Habits that have nothing to do with the result are not recommended, however many are compared; a real one is found."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "luck@example.com")
+    await p.add_script_tag(url=BASE + "drivers.js")   # fetched only where it is needed
     run = """()=>{let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,wave=(n,keep)=>{let v=0;return Array.from({length:n},()=>v=keep*v+rnd()-.5)};
       let lucky=0,real=0;const rounds=60;
       for(let k=0;k<rounds;k++){const habits=Array.from({length:30},()=>wave(300,.8)),result=wave(300,.8),good=wave(300,.3);
@@ -3016,6 +3019,7 @@ async def test_calendar_file(browser):
 async def test_user_questions(browser):
     """Why someone was away and the time to the first full day. Nothing is sent without a tap or the switch."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "asked@example.com")
+    await p.add_script_tag(url=BASE + "help-admin.js")   # fetched only where it is needed
     profile = lambda: p.evaluate("(d=>d['user/'+ledgerCloud.uid])(JSON.parse(localStorage.getItem('fake:db')))")
     await p.evaluate("()=>{lifeHelp.logging(9,'-'+'C'.repeat(47));lifeHelp.logging(9,'C'.repeat(48))}")
     first = await p.evaluate("lifeHelp.state.first"); check("questions: minutes to the first full day, kept here", first in (0, 1) and not (await profile()).get("usage"), str(first))

@@ -2746,4 +2746,5 @@ at most 2 h a day => höchstens 2 h am Tag
 Regular mornings => Regelmäßige Morgen
 up by 07:00 on weekdays => bis 07:00 wach an Werktagen
 You have your own => Du hast ein eigenes
+Insights needs a connection the first time. Open this page again when you are online. => Einblicke braucht beim ersten Mal eine Verbindung. Öffne die Seite wieder, wenn du online bist.
 `)
