@@ -3177,13 +3177,31 @@ async def test_print_review(browser):
     check("print: the page is as before", await p.is_visible("#execHeadline") and await p.is_visible("[name=change]") and await p.locator("#reviewTaps label:visible").count() == 16)
     check("no page errors (print)", not errors, "; ".join(errors))
 
+async def test_excel_file(browser):
+    """The Excel file is written and read by a part that comes only when it is needed, and what is exported can be read back."""
+    import zipfile, io
+    errors, asked = [], []; p = await new_page(browser, errors); p.on("request", lambda r: asked.append(r.url)); await p.goto(BASE + "app.html?demo#entry"); await p.wait_for_timeout(2500)
+    check("excel: its code does not come with the first visit", not any("excel-file" in url for url in asked))
+    async with p.expect_download() as got: await p.click("#exportExcel")
+    path = await (await got.value).path(); book = zipfile.ZipFile(io.BytesIO(open(path, "rb").read()))
+    sheet = book.read("xl/worksheets/sheet1.xml").decode()
+    check("excel: a valid file with the days and the activities", book.testzip() is None and sheet.count("<row ") > 250 and "Sleep" in book.read("xl/worksheets/sheet2.xml").decode(), str(sheet.count("<row ")))
+    check("excel: the page says so", await p.inner_text("#exportStatus") == "Excel export is ready.")
+    data = list(open(path, "rb").read())
+    back = await p.evaluate("async data=>{const b=await window.lifeExcel.read(new Uint8Array(data).buffer);return [b.dailyLog.length,b.dailyLog[0][0],b.activityCatalogue.length>10,b.dailyLog.at(-1).length]}", data)
+    check("excel: the same days are read back", back[0] == sheet.count("<row ") and back[1] == "Date" and back[2], str(back))
+    wrong = await p.evaluate("()=>window.lifeExcel.read(new ArrayBuffer(40)).then(()=>'',e=>e.message)"); check("excel: another file is refused in words", wrong == "Choose a valid .xlsx workbook.", wrong)
+    await p.evaluate("location.hash='#connections'"); await p.wait_for_timeout(400); await p.set_input_files("#excelImport", {"name": "back.xlsx", "mimeType": "application/octet-stream", "buffer": open(path, "rb").read()}); await p.wait_for_timeout(1500)
+    review = await p.inner_text("#connectionsView"); check("excel: choosing the file shows what is in it before anything is saved", await p.is_visible("#applyConnectionImport") or "already" in review or "No changes" in review, review[-500:])
+    check("no page errors (excel)", not errors, "; ".join(errors))
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs)
-        for test in (test_accounts, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
                 await test(browser)
