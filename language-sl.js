@@ -2676,4 +2676,9 @@ Add to home screen => Dodaj na začetni zaslon
 Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
 Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
 Four full days in a week, and you see how close it came to your goals. => Štirje polni dnevi v tednu, in vidiš, kako blizu ciljem je bil.
+Two devices changed the same thing. => Dve napravi sta spremenili isto stvar.
+Compare => Primerjaj
+Which one is right? => Kateri je pravi?
+Both answers were kept. The marked one counts now. => Oba odgovora sta shranjena. Zdaj velja označeni.
+Keep all marked => Obdrži vse označene
 `)

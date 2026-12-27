@@ -2676,4 +2676,9 @@ Add to home screen => Ajouter à l’écran d’accueil
 Tap the share button of your browser, then Add to Home Screen. => Touche le bouton de partage du navigateur, puis Sur l’écran d’accueil.
 Open the menu of your browser, then choose Install or Add to home screen. => Ouvre le menu du navigateur, puis choisis Installer ou Ajouter à l’écran d’accueil.
 Four full days in a week, and you see how close it came to your goals. => Quatre jours complets dans une semaine, et tu vois à quel point elle s’est approchée de tes objectifs.
+Two devices changed the same thing. => Deux appareils ont modifié la même chose.
+Compare => Comparer
+Which one is right? => Laquelle est la bonne ?
+Both answers were kept. The marked one counts now. => Les deux réponses ont été gardées. Celle qui est marquée compte pour l’instant.
+Keep all marked => Garder toutes les réponses marquées
 `)

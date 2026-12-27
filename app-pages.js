@@ -812,4 +812,5 @@ window.addEventListener('hashchange',()=>routeView());
 mountDashboardGrips();
 applyLayout();
 routeView();
+renderConflicts();
 })
