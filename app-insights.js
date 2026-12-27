@@ -734,7 +734,7 @@ const energyNeeded=60;   // mornings with a day before them, 30 for each side of
 function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}
 const kindDays=3;   // a kind of day is shown from this many full days on
 function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
-function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();});}
+function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();},draft=>openGoalForm(null,draft));}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
 function renderEnergy(end){
   const start=end-29,known=Object.entries(energy).map(([day,values])=>[Number(day),...values]).filter(([day])=>day<=end),shown=known.filter(([day])=>day>=start);

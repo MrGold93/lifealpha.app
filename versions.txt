@@ -158,3 +158,4 @@
 169 | 2026-12-28 | The next step first | Insights starts with one line above the card: your best next step and what it is worth. A tap leads to the reason
 170 | 2026-12-28 | From the free assessment to a goal | The area where the free assessment says to start becomes your first goal with one tap, and waits for you in your new account
 171 | 2026-12-28 | What it costs | The Admin page estimates what LifeAlpha costs a month and per active person, and how much of the free limits is used
+172 | 2026-12-28 | Experiments that lead somewhere | A finished experiment says what was better or worse without calling it proof, names what else was different, and offers the next step: a goal, a longer test or something else
