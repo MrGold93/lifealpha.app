@@ -356,3 +356,6 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   .print-review textarea{overflow:hidden;border:0!important;padding:0!important;resize:none;background:none!important;color:var(--ink)}.print-review :is(fieldset.empty,label:has(textarea.empty),.review-tap:not(:has(:checked))){display:none!important}
   .print-review .review-words{grid-template-columns:1fr}body:not(.print-review) #insightsView #reviewPrint{display:none}
 }
+.insight-jump{position:sticky;top:0;z-index:9;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -6px 12px;padding:8px 6px;background:var(--paper)}.insight-jump[hidden]{display:none}.insight-jump::-webkit-scrollbar{display:none}
+.insight-jump button{flex:none;border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:var(--card);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.insight-jump [aria-current]{background:#24664e;border-color:#24664e;color:#fff}
+#insightsView :is(.exec-block,.summary-head){scroll-margin-top:60px;outline:none}@media(pointer:coarse){.insight-jump button{min-height:40px}}@media print{.insight-jump{display:none}}

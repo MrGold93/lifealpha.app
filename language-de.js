@@ -2647,4 +2647,9 @@ at => um
 Review your week => Blick auf deine Woche
 Log your day => Trag deinen Tag ein
 Print or save as PDF => Drucken oder als PDF speichern
+Summary => Überblick
+What to do => Was zu tun ist
+Results => Ergebnisse
+Development => Entwicklung
+Sections of Insights => Abschnitte der Einblicke
 `)

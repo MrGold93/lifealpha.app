@@ -852,6 +852,27 @@ function showCalculation(){
 }
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
+// A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
+const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#balanceBlock','Goals'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#resultsDetail','Results'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+function renderInsightJump(){
+  const bar=$('insightJump'),parts=insightSections.map(([selector,name])=>({name,part:$('insightsView').querySelector(selector)})).filter(({part})=>part?.offsetHeight);
+  bar.replaceChildren(...parts.map(({name,part})=>{
+    const link=button(name,'',()=>{part.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});part.tabIndex=-1;part.focus({preventScroll:true});});
+    link.section=part;return link;
+  }));
+  bar.hidden=parts.length<3;markInsightJump();
+}
+function markInsightJump(){
+  const bar=$('insightJump');
+  if(bar.hidden||!bar.offsetHeight)return;
+  const line=bar.getBoundingClientRect().bottom+60,links=[...bar.children],atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-4;
+  const now=atEnd?links.at(-1):links.findLast(link=>link.section.getBoundingClientRect().top<=line)??links[0];
+  if(now.getAttribute('aria-current'))return;
+  for(const link of links)link===now?link.setAttribute('aria-current','true'):link.removeAttribute('aria-current');
+  bar.scrollTo({left:now.offsetLeft-bar.offsetLeft-(bar.clientWidth-now.offsetWidth)/2});
+}
+addEventListener('scroll',()=>requestAnimationFrame(markInsightJump),{passive:true});
 function renderInsights(){
   const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
   const dateBox=$('insightDate');
@@ -890,6 +911,7 @@ function renderInsights(){
   placeQuotes();
   drawDisciplineCorrelation();
   drawChart();
+  renderInsightJump();
 }
 // One period for the graphs of ratings and discipline and for the goals: chosen on one page, it holds on the others, also at the next visit.
 const periodSelects=[...document.querySelectorAll('[data-period]')],periodKey='life-alpha-period:'+window.ledgerCloud.uid;
