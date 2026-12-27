@@ -3019,7 +3019,6 @@ async def test_calendar_file(browser):
 async def test_user_questions(browser):
     """Why someone was away and the time to the first full day. Nothing is sent without a tap or the switch."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "asked@example.com")
-    await p.add_script_tag(url=BASE + "help-admin.js")   # fetched only where it is needed
     profile = lambda: p.evaluate("(d=>d['user/'+ledgerCloud.uid])(JSON.parse(localStorage.getItem('fake:db')))")
     await p.evaluate("()=>{lifeHelp.logging(9,'-'+'C'.repeat(47));lifeHelp.logging(9,'C'.repeat(48))}")
     first = await p.evaluate("lifeHelp.state.first"); check("questions: minutes to the first full day, kept here", first in (0, 1) and not (await profile()).get("usage"), str(first))
@@ -3031,6 +3030,7 @@ async def test_user_questions(browser):
     check("questions: asked after a break, nothing sent yet", await p.is_visible("#awayAsk") and not (await profile()).get("away"))
     await p.click("#awayReasons button:nth-child(2)"); await p.wait_for_timeout(300)
     check("questions: one tap answers it", (await profile())["away"]["reason"] == "forgot" and not await p.is_visible("#awayReasons"))
+    await p.add_script_tag(url=BASE + "help-admin.js")   # fetched only where it is needed
     text = await p.evaluate("""()=>{const s=lifeHelp.summary(Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>u));return JSON.stringify([s.ease.find(w=>w.n)?.name,s.away.find(w=>w.n)?.name,s.firstDay])}""")
     check("questions: added up for the Admin page", text == '["Very hard","I forgot",95]', text)
     check("no page errors (questions)", not errors, "; ".join(errors))
