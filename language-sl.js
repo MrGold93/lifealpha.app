@@ -2676,4 +2676,14 @@ Add to home screen => Dodaj na začetni zaslon
 Tap the share button of your browser, then Add to Home Screen. => V brskalniku tapni gumb za deljenje, nato Dodaj na začetni zaslon.
 Open the menu of your browser, then choose Install or Add to home screen. => Odpri meni brskalnika in izberi Namesti ali Dodaj na začetni zaslon.
 Four full days in a week, and you see how close it came to your goals. => Štirje polni dnevi v tednu, in vidiš, kako blizu ciljem je bil.
+Ready-made goals => Pripravljeni cilji
+Focused work => Zbrano delo
+90 min on weekdays => 90 min ob delavnikih
+30 min a day => 30 min na dan
+60 min a day => 60 min na dan
+7.5 h of sleep a day => 7,5 h spanja na dan
+at most 2 h a day => največ 2 h na dan
+Regular mornings => Redna jutra
+up by 07:00 on weekdays => pokonci do 07:00 ob delavnikih
+You have your own => Imaš svojega
 `)

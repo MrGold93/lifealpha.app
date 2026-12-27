@@ -2676,4 +2676,14 @@ Add to home screen => Zum Startbildschirm hinzufügen
 Tap the share button of your browser, then Add to Home Screen. => Tippe im Browser auf Teilen, dann auf Zum Home-Bildschirm.
 Open the menu of your browser, then choose Install or Add to home screen. => Öffne das Menü des Browsers und wähle Installieren oder Zum Startbildschirm hinzufügen.
 Four full days in a week, and you see how close it came to your goals. => Vier volle Tage in einer Woche, und du siehst, wie nah sie deinen Zielen kam.
+Ready-made goals => Fertige Ziele
+Focused work => Konzentrierte Arbeit
+90 min on weekdays => 90 Min. an Werktagen
+30 min a day => 30 Min. am Tag
+60 min a day => 60 Min. am Tag
+7.5 h of sleep a day => 7,5 h Schlaf am Tag
+at most 2 h a day => höchstens 2 h am Tag
+Regular mornings => Regelmäßige Morgen
+up by 07:00 on weekdays => bis 07:00 wach an Werktagen
+You have your own => Du hast ein eigenes
 `)

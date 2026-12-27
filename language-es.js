@@ -2676,4 +2676,14 @@ Add to home screen => Añadir a la pantalla de inicio
 Tap the share button of your browser, then Add to Home Screen. => Toca el botón de compartir del navegador y luego Añadir a pantalla de inicio.
 Open the menu of your browser, then choose Install or Add to home screen. => Abre el menú del navegador y elige Instalar o Añadir a pantalla de inicio.
 Four full days in a week, and you see how close it came to your goals. => Cuatro días completos en una semana y verás lo cerca que quedó de tus objetivos.
+Ready-made goals => Objetivos listos
+Focused work => Trabajo concentrado
+90 min on weekdays => 90 min entre semana
+30 min a day => 30 min al día
+60 min a day => 60 min al día
+7.5 h of sleep a day => 7,5 h de sueño al día
+at most 2 h a day => como máximo 2 h al día
+Regular mornings => Mañanas regulares
+up by 07:00 on weekdays => en pie a las 07:00 entre semana
+You have your own => Ya tienes el tuyo
 `)
