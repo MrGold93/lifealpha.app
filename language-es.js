@@ -2647,4 +2647,6 @@ at => a las
 Review your week => Revisa tu semana
 Log your day => Registra tu día
 Print or save as PDF => Imprimir o guardar como PDF
+Show all # => Mostrar los {1}
+{}: show all # => {1}: mostrar los {2}
 `)

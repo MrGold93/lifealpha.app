@@ -2647,4 +2647,6 @@ at => ob
 Review your week => Preglej svoj teden
 Log your day => Zabeleži svoj dan
 Print or save as PDF => Natisni ali shrani kot PDF
+Show all # => Pokaži vseh {1}
+{}: show all # => {1}: pokaži vseh {2}
 `)

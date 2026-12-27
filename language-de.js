@@ -2647,4 +2647,6 @@ at => um
 Review your week => Blick auf deine Woche
 Log your day => Trag deinen Tag ein
 Print or save as PDF => Drucken oder als PDF speichern
+Show all # => Alle {1} zeigen
+{}: show all # => {1}: alle {2} zeigen
 `)

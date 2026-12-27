@@ -356,3 +356,7 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
   .print-review textarea{overflow:hidden;border:0!important;padding:0!important;resize:none;background:none!important;color:var(--ink)}.print-review :is(fieldset.empty,label:has(textarea.empty),.review-tap:not(:has(:checked))){display:none!important}
   .print-review .review-words{grid-template-columns:1fr}body:not(.print-review) #insightsView #reviewPrint{display:none}
 }
+/* Resources on a phone: the first three of every type, with small pictures. A computer shows everything. */
+.resource-all{display:none;margin-top:14px}
+@media(max-width:740px){.few .resource-item:nth-child(n+4){display:none}.few>.resource-all{display:block;width:100%}.resource-item:has(>.book-open){display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:12px;align-items:start}.resource-item:has(>.book-open)>*{grid-column:2}.resource-item>.book-open{grid-column:1;grid-row:1/span 5}.resource-item:has(>.book-open)>:is(.item-controls,.btn){grid-column:1/-1;justify-self:start}.resource-item:has(>.book-open)>.item-controls{justify-self:stretch}
+  .book-open .book-cover{height:118px;margin:0}.book-open .book-cover img{inset:6px;width:calc(100% - 12px);height:106px}.book-open .book-plain{width:74px;height:108px;padding:8px 6px;font-size:8px}.book-open .book-plain b{font-size:9.5px;overflow-wrap:anywhere}}
