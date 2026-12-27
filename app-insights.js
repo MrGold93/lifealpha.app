@@ -489,7 +489,7 @@ function renderExecutiveReport(span){
   const hours=v=>focusAverageFormat.format(Math.abs(v))+' h';
   $('execHeadline').textContent=(change===null?hours(tenth(m.focus[0]))+' of productive time a week.':Math.abs(change)<.05?'Productive time is as before.':'Productive time is '+(change>0?'up ':'down ')+hours(change)+' a week.')+
     (over===null?'':over<.05?' Screens are within your limit.':' Screens are '+hours(over)+' over your limit.');
-  $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' complete days'+(prev.length?' · compared with '+dateRange(span.priorA,span.priorEnd):'');
+  $('execScope').textContent=dateRange(span.a,span.end)+' · '+cur.length+' of '+(span.end-span.a+1)+' days fully logged'+(prev.length?' · compared with '+dateRange(span.priorA,span.priorEnd):'');
   // KPIs and KRIs
   const kpis=$('execKpis'),kris=$('execKris');kpis.replaceChildren();kris.replaceChildren();
   const t=(root,label,k,fmt,lower,hint)=>reportTile(root,{label,now:m[k][0],prior:m[k][1],all:all[k],target:T[k],lower,fmt,hint});
@@ -882,6 +882,11 @@ function showCalculation(){
   }));
   const day={'3.01':16,'1.03':18,'2.05':4,'4.01':10},rated=rateDay([0,1,...activities.map(a=>day[a.id]??0)]);
   $('howExample').textContent='Example: 9 h of work, 8 h of sleep, 2 h of screens and 5 h of meals. 100 + (18 − 16 − 4) × 2.1 = '+ratingText(rated.score)+'.';
+  // The whole scale of the rating, with the average of the last 90 days on it.
+  const recent=[...dailyRatings.values()].filter(r=>r.logged===48&&r.day>latest-90).map(r=>r.score),own=recent.length?recent.reduce((sum,n)=>sum+n,0)/recent.length:null;
+  $('howScale').lastElementChild.hidden=own===null;$('howScale').style.setProperty('--own',(own===null?50:clamp(own/2,0,100))+'%');
+  $('howScale').setAttribute('aria-label','Scale of the daily rating from 0% to 200%, starting at 100%');
+  $('howScaleOwn').textContent=own===null?'':'Your average of 90 days: '+ratingText(own);
   $('howDays').textContent=integers.format(complete.length)+' fully logged '+(complete.length===1?'day':'days');
   $('howDialog').showModal();
 }

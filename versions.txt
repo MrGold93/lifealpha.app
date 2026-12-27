@@ -146,3 +146,4 @@
 158 | 2026-12-28 | LifeAlpha on your home screen | LifeAlpha has its own icon and can be added to the home screen of a phone or to a computer, where it opens like an app. Profile shows how
 159 | 2026-12-28 | Log time where you left off | The button Log time opens today's time log at the first half hour that is still open, instead of the top of the page
 160 | 2026-12-28 | Goal vs. actual, week by week | Goals shows each goal you set as one bar a week with the goal as a line, and in how many weeks you reached it. Before, it asked for a goal although you had some
+163 | 2026-12-28 | What the rating says | How it is calculated shows the whole scale of the daily rating with your average on it, and says what happens with days that are not full. Insights says how many days of the period are fully logged

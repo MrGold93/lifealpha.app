@@ -2676,4 +2676,15 @@ Add to home screen => Ajouter à l’écran d’accueil
 Tap the share button of your browser, then Add to Home Screen. => Touche le bouton de partage du navigateur, puis Sur l’écran d’accueil.
 Open the menu of your browser, then choose Install or Add to home screen. => Ouvre le menu du navigateur, puis choisis Installer ou Ajouter à l’écran d’accueil.
 Four full days in a week, and you see how close it came to your goals. => Quatre jours complets dans une semaine, et tu vois à quel point elle s’est approchée de tes objectifs.
+# of # days fully logged => {1} jours sur {2} entièrement saisis
+The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => La note est un indice : 100% est le point de départ d’une journée, pas un objectif atteint. Le minimum est 0%, le maximum 200%.
+Your average of 90 days: #% => Ta moyenne sur 90 jours : {1}%
+Scale of the daily rating from 0% to 200%, starting at 100% => Échelle de la note du jour de 0% à 200%, à partir de 100%
+When something is missing => Quand il manque quelque chose
+Half hours without an entry => Demi-heures sans saisie
+The day has no rating yet and stays out of every average. => La journée n’a pas encore de note et ne compte dans aucune moyenne.
+Energy, results, discipline, review => Énergie, résultats, discipline, bilan
+What you leave out is never counted as zero. => Ce que tu laisses vide ne compte jamais comme zéro.
+A week with fewer than 4 full days => Une semaine avec moins de 4 journées complètes
+It has no bar in the goals, so it is neither reached nor missed. => Elle n’a pas de barre dans les objectifs : elle n’est ni atteinte ni manquée.
 `)
