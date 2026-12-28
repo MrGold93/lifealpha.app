@@ -133,18 +133,23 @@ function showCardData(id){
   void target.offsetWidth;   // starts the highlight again on a second visit
   target.classList.add('card-found');
 }
+function openCardData(event,page,target){
+  if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
+  getSelection().removeAllRanges();   // a double click also selects a word
+  addEventListener('hashchange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
+  location.hash='#'+page;
+}
+// The ratings of the character are drawn again with every change, so the page listens for them.
+const characterRatings=event=>event.target.closest?.('.card-ratings,.pg-overall');
+document.addEventListener('dblclick',event=>{if(characterRatings(event))openCardData(event,'ratings','dailyRatingsChart');});
+document.addEventListener('keydown',event=>{if(event.key==='Enter'&&characterRatings(event)===event.target){event.preventDefault();openCardData(event,'ratings','dailyRatingsChart');}});
 for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
   // With the keyboard: Tab to the card, then Enter.
   card.tabIndex=0;card.setAttribute('aria-description','Press Enter to open '+name);
   card.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target===card){event.preventDefault();card.dispatchEvent(new MouseEvent('dblclick'));}});
-  card.addEventListener('dblclick',event=>{
-    if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
-    getSelection().removeAllRanges();   // a double click also selects a word
-    addEventListener('hashchange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
-    location.hash='#'+page;
-  });
+  card.addEventListener('dblclick',event=>openCardData(event,page,target));
 }
 // The graphs that show values under the pointer do so with a tap and with the arrow keys as well.
 for(const id of ['trend','ratingDailyTrend']){

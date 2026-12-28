@@ -322,35 +322,66 @@ function drawRatingHistoryQuarterTicks(start,end,plot,x){
   }
   ctx.restore();
 }
+// The latest value of each average, with what it decides: the 14 days the rank, the 90 days the score on the character card.
+function renderRatingAverages(lines,asOf){
+  $('dailyRatingsAverages').hidden=asOf===undefined;
+  if(asOf===undefined)return;
+  const {measure,ranks,badge,curve}=window.lifeRanks,{shown,provisional}=measure(dailyRatings,asOf,curve);
+  $('dailyRatingsAverages').replaceChildren(...lines.map(({span,color,label})=>{
+    const {value}=rollingRating(asOf,span),item=element('div'),name=element('span');
+    item.dataset.days=span;
+    name.append(dot(color),' '+label);
+    item.append(name,element('strong',value===null?'—':ratingText(value)));
+    if(span===14){
+      const rank=element('small','Your rank · '+(provisional?'Provisional · ':'')+(ranks[shown-1]?.name??'No rank yet'));
+      if(shown){rank.insertAdjacentHTML('afterbegin',badge(shown));rank.firstChild.setAttribute('aria-hidden','true');}
+      item.append(rank);
+    }
+    if(span===90&&value!==null)item.append(element('small','90-day score · '+Math.round(value)));
+    return item;
+  }));
+}
 function drawDailyRatingsChart(suffix=''){
   const canvas=$('dailyRatingsChart'+suffix);
   if(!canvas.clientWidth||!dailyRatings)return;
   const records=[...dailyRatings.values()].filter(r=>r.logged===48).sort((a,b)=>a.day-b.day);
-  const end=records.at(-1)?.day,scope=$('dailyRatingsChartPeriod'+suffix).value;
+  const last=records.at(-1)?.day,scope=$('dailyRatingsChartPeriod'+suffix).value;
+  // The Daily ratings tab has all three averages. They run up to today, as the rank and the 90-day score do.
+  // After a break of two weeks they stop at the last full day.
+  const full=!suffix,today=localToday(),asOf=full&&rollingRating(today,14).count?today:last,end=full?Math.max(last,asOf):last;
   const start=scope==='all'?records[0]?.day:Math.max(records[0]?.day,end-Number(scope)+1);
   const days=records.filter(r=>r.day>=start);
-  const barColor=chartSeriesColor('#438c71'),lineColor=disciplineLineColor();
-  $('dailyRatingsChartNote'+suffix).textContent=days.length?dateRange(start,end)+' · Latest 7-day average '+ratingText(rollingRating(end).value)+' · Fully logged days':'No complete daily ratings.';
-  $('dailyRatingsChartLegend'+suffix).replaceChildren(...[['Daily rating',barColor],['7-day average',lineColor]].map(([label,color])=>{
+  const barColor=chartSeriesColor('#438c71');
+  const lines=[[7,disciplineLineColor(),full?2:3],...(full?[[14,chartTone('#c8590a','#e0669b'),2.5],[90,chartTone('#1590c8','#4a8fe0'),3]]:[])]
+    .map(([span,color,width])=>({span,color,width,label:span+'-day average'}));
+  $('dailyRatingsChartNote'+suffix).textContent=records.length?dateRange(start,end)+(full?'':' · Latest 7-day average '+ratingText(rollingRating(end).value))+' · Fully logged days':'No complete daily ratings.';
+  $('dailyRatingsChartLegend'+suffix).replaceChildren(...[{label:'Daily rating',color:barColor},...lines].map(({label,color})=>{
     const key=element('span');key.append(dot(color),' '+label);return key;
   }));
-  const averages=days.map(r=>rollingRating(r.day).value);
-  const values=days.map(r=>r.score).concat(averages);
+  if(full)renderRatingAverages(lines,asOf);
+  // In the tab a line goes on over a day that is not fully logged, as long as its days before have ratings.
+  const dates=full?Array.from({length:records.length?end-start+1:0},(_,i)=>start+i):days.map(r=>r.day);
+  for(const line of lines)line.points=dates.map(day=>[day,rollingRating(day,line.span).value]).filter(([,value])=>value!==null);
+  const values=days.map(r=>r.score).concat(lines.flatMap(line=>line.points.map(([,value])=>value)));
   const axis=disciplineAxis(Math.min(0,...values),Math.max(10,...values));
   const plot=disciplinePlot(canvas,axis,'Rating',scope==='all'?'':'Date',ratingText);
   const {ctx,left,right,y,tick}=plot;
-  if(!days.length)return;
+  if(!records.length)return;
   const step=(right-left)/(end-start+1),barWidth=Math.min(24,step*.76);
   const x=day=>left+(day-start+.5)*step;
   ctx.fillStyle=barColor;
   for(const {day,score} of days)ctx.fillRect(x(day)-barWidth/2,Math.min(y(score),y(0)),barWidth,Math.abs(y(score)-y(0)));
-  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
-  days.forEach(({day},i)=>{
-    if(i===0||day!==days[i-1].day+1)ctx.moveTo(x(day),y(averages[i]));
-    else ctx.lineTo(x(day),y(averages[i]));
-  });
-  ctx.strokeStyle=chartTone('#ffffff','#101b16');ctx.lineWidth=6;ctx.stroke();
-  ctx.strokeStyle=lineColor;ctx.lineWidth=3;ctx.stroke();ctx.restore();
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  for(const {points,color,width} of lines){
+    ctx.beginPath();
+    points.forEach(([day,value],i)=>{
+      if(i===0||day!==points[i-1][0]+1)ctx.moveTo(x(day),y(value));
+      else ctx.lineTo(x(day),y(value));
+    });
+    ctx.strokeStyle=chartTone('#ffffff','#101b16');ctx.lineWidth=width+3;ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  ctx.restore();
   if(scope==='all')drawRatingHistoryQuarterTicks(start,end,plot,day=>x(day)-step/2);
   else disciplineDateTicks(start,end,left,right,x,tick);
 }

@@ -167,3 +167,4 @@
 181 | 2026-12-29 | Goal score | In Insights, how close you came to your goals is now called Goal score and looks like the balance score: one row for each goal with its bar and percentage, and no other text
 182 | 2026-12-29 | Tab icon in dark green | The LifeAlpha icon in the browser tab is now dark green with light green graph lines. Before, it was the other way round
 183 | 2026-12-29 | Business quotes | Well-known business quotes stand where LifeAlpha does what they say: "What gets measured gets done" on the home page and at your goals, "What is rewarded gets repeated" at levels and achievements, and one on each public page. The quote of the day has seven new ones. Each links to its source.
+184 | 2026-12-29 | Three averages in Daily ratings | Double-click the rating on your character to open Daily ratings. The graph there has the 7-day, 14-day and 90-day average, with your rank next to the 14 days and your 90-day score next to the 90 days

@@ -185,3 +185,5 @@ form.checkin-step{align-items:flex-start;cursor:default}form.checkin-step>i{marg
 .share-shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.share-shapes [aria-pressed=true]{outline:2px solid var(--pg-fill);outline-offset:-1px;font-weight:700}
 .share-name{display:grid;gap:4px;margin-bottom:8px;font-weight:600}.share-name input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}
 .warnings li .btn{margin:2px 0 10px}@media print{.warnings li .btn{display:none}}
+/* The three averages above the graph in Daily ratings. */
+.rating-averages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 24px;margin:4px 0 16px}.rating-averages[hidden]{display:none}.rating-averages span{font-size:13px}.rating-averages strong{display:block;font-size:24px;font-weight:650;letter-spacing:-.035em;font-variant-numeric:tabular-nums}.rating-averages small{display:flex;align-items:center;gap:7px;color:var(--muted)}.rating-averages .rank-badge{flex:none;width:40px}
