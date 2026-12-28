@@ -2963,4 +2963,25 @@ Now # h => Ahora {1} h
 See why => Ver por qué
 Enter it in Daily input => Introdúcelo en el registro diario
 All goals reached => Todos los objetivos alcanzados
+// ---------- one action plan and one scorecard ----------
+Your action plan => Tu plan de acción
+in this order => en este orden
+All goals reached. Keep the week as it is. => Todos los objetivos alcanzados. Mantén la semana como está.
+Room for it: # h of your 168 h a week => Espacio para ello: {1} h de tus 168 h a la semana
+# h less screen time => {1} h menos de pantallas
+# h from the rest of the week => {1} h del resto de la semana
+Productive time, sleep and family stay as they are. => El tiempo productivo, el sueño y la familia se quedan como están.
+Goal reached: => Objetivo alcanzado:
+1 more goal waits until there is room. => 1 objetivo más espera hasta que haya espacio.
+# more goals wait until there is room. => {1} objetivos más esperan hasta que haya espacio.
+What it is based on => En qué se basa
+The strongest link => La relación más fuerte
+What helps the next day => Qué ayuda al día siguiente
+Performance scorecard => Cuadro de rendimiento
+what came out of the hours => lo que salió de las horas
+Days with all of it done => Días con todo hecho
+Action plan => Plan de acción
+Scorecard => Cuadro de mando
+What helps => Qué ayuda
+One plan with the next steps, worked out from the log. => Un plan con los próximos pasos, calculado a partir del registro.
 `)

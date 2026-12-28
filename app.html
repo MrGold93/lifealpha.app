@@ -375,26 +375,18 @@
     <h2 id="execHeadline" aria-live="polite"></h2><p class="small" id="execScope"></p>
     <button type="button" class="btn how-open">How it is calculated</button>
   </header>
-  <div id="summaryCharacter" data-in="summary"></div>
   <section class="exec-block" data-in="summary" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
+  <div id="summaryCharacter" data-in="summary"></div>
   <section class="exec-block" data-in="goals" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
-    <section class="exec-block" data-in="summary" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
-      <h2 id="dayBeforeTitle">Do this today for a better tomorrow</h2>
-      <div class="before-best" id="dayBeforeBest"></div>
-      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
-    </section>
-    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
-      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
-      <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
-    </section>
-    <section class="exec-block" data-in="summary" aria-labelledby="execKpiTitle">
-      <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
+    <section class="exec-block" data-in="summary" id="scorecard" aria-labelledby="scorecardTitle">
+      <h2 id="scorecardTitle">Performance scorecard</h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">Goal reached</span><span style="--c:var(--short)">Not better, and short of the goal</span></p>
+      <h3 id="execOutcomesTitle">Results <span class="small">what came out of the hours</span></h3>
+      <div class="exec-tiles" id="execOutcomes"></div>
+      <h3 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h3>
       <div class="exec-tiles" id="execKpis"></div>
-    </section>
-    <section class="exec-block" data-in="summary" aria-labelledby="execKriTitle">
-      <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h2>
+      <h3 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h3>
       <div class="exec-tiles" id="execKris"></div>
     </section>
     <section class="exec-block" data-in="goals" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
@@ -438,6 +430,15 @@
     <section class="exec-block" data-in="goals" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
       <div class="exec-matrix" id="execMatrix" role="list" aria-label="Life areas by goal and trend"></div>
+    </section>
+    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
+      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
+    </section>
+    <section class="exec-block" data-in="patterns" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
+      <h2 id="dayBeforeTitle">What helps the next day</h2>
+      <div class="before-best" id="dayBeforeBest"></div>
+      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
     <section class="exec-block" data-in="patterns" id="insightRatingDetail" aria-labelledby="ratingScatterTitle">
       <h2 id="ratingScatterTitle">Correlations <span class="small" id="ratingScatterScope"></span></h2>

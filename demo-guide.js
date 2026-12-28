@@ -21,7 +21,7 @@ const steps = [
   { title: 'Log some time', text: 'Press Log time. It opens today where the log ends.', target: () => shown(LOG) },
   { page: 'entry', link: LOG, title: 'What did you do?', text: () => picked() ? 'Now press Choose activity.' : 'Choose an open half hour, then an activity.', target: () => picked() ?? openTime() },
   { title: () => logged ? 'Logged!' : 'See what it says', text: 'A full day gets a rating. Now open Insights and see what 300 days say.', target: () => shown(INSIGHTS) },
-  { page: 'insights', link: INSIGHTS, title: 'This is what you get', text: 'The best step for today, worked out from the log.', target: () => shown('#dayBefore, #drivers') }
+  { page: 'insights', link: INSIGHTS, title: 'This is what you get', text: 'One plan with the next steps, worked out from the log.', target: () => shown('#execFocus, #scorecard') }
 ]
 const value = part => typeof part === 'function' ? part() : part
 let step = 0, logged = false, box = null, timer = 0, marked = null, before = null, waiting = 0, settled = 0

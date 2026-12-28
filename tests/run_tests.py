@@ -1016,7 +1016,7 @@ async def test_drivers(browser):
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
     check("insights: another period changes the summary", "Week over week" in (await p.inner_text("#insightReportDate")) and await p.get_attribute("#insightPeriods button >> nth=1", "aria-pressed") == "true")
     focus = await p.inner_text("#execFocus")
-    check("insights: one KPI to focus on, with its worth in rating points", "Your one focus" in focus and re.search(r"[\d.]+ (h|days)/wk\s+→\s+[\d.]+", focus) and re.search(r"about \+[1-9]\d* rating points", focus) and await p.locator("#execFocus strong").count() == 1, focus)
+    check("insights: one plan of at most three steps, each from now to its goal", "Your action plan" in focus and re.search(r"[\d.]+\s+→\s+[\d.]+ h/wk", focus) and 1 <= await p.locator(".plan-steps li").count() <= 3 and "Always the last 30 days" in focus, focus)
     best = await p.inner_text("#topRatedYears"); note = await p.inner_text("#bestPeriod")
     check("insights: best days by year, and the best 30 days", best.startswith("2022") and "of 200" in best and "Best 30 days" in await p.inner_text("#bestBars") and "best" in note, best + note)
     ranges = await p.locator("#insightRange option").all_inner_texts()
@@ -2008,8 +2008,8 @@ async def test_guide_in_demo(browser):
         check(f"guide, {kind}: says what to do in the list of activities", "for example Sport" in await p.inner_text("#activityDialog"))
         await press("#activityOptions button >> nth=3"); await step(4)
         check(f"guide, {kind}: notices that something was logged", await p.inner_text(box + " b") == "Logged!" and await p.locator("#guideHint").count() == 0); await until(p, free)
-        await press(here); await step(5); await until(p, "document.querySelector('#dayBefore.guide-here')"); await until(p, free)
-        check(f"guide, {kind}: ends in Insights at the best step for today", "Best step for today" in await p.inner_text(here))
+        await press(here); await step(5); await until(p, "document.querySelector('#execFocus.guide-here')"); await until(p, free)
+        check(f"guide, {kind}: ends in Insights at the action plan", "Your action plan" in await p.inner_text(here))
         await press(box + " .guide-next")
         check(f"guide, {kind}: then offers an account", await p.is_visible(box + " .guide-own") and await p.locator(here).count() == 0)
         await press(box + " .guide-stay"); await p.reload(); await p.wait_for_timeout(1500)
@@ -2616,7 +2616,7 @@ async def test_day_before(browser):
     check("day before: says how many days it rests on", re.search(r"\d+ days with, \d+ without", await best.get_attribute("title")) and "399 pairs" in text, text)
     said = [float(n) for n in re.search(r"with it\s+([\d.]+)%\s+After a day without it\s+([\d.]+)%", await best.inner_text()).groups()]
     check("day before: the two averages differ by exactly the change shown", gain and abs(said[0] - said[1] - float(gain.group(1))) < .01, str(said))
-    check("day before: the best step for today stands on top", re.search(r"Best step for today\s+Sport.*Average daily rating tomorrow", await best.inner_text(), re.S), text)
+    check("day before: the strongest link stands on top", re.search(r"The strongest link\s+Sport.*Average daily rating tomorrow", await best.inner_text(), re.S), text)
     check("day before: the best step is not repeated below", "Sport" not in await p.inner_text("#dayBeforeLinks"))
     text = await log(False)
     check("day before: claims nothing without a link", "Nothing in your 399 pairs" in text, text)
@@ -2702,7 +2702,7 @@ async def test_useful_advice(browser):
     topics = ["gaming" if n.startswith("Gaming") else "screens" if n.startswith("Screen") else n for n in every]
     check("advice: every habit is named once", len(topics) == len(set(topics)) > 0, str(every))
     more = await p.inner_text("#driversMore"); check("advice: gaming, screens and meals are never something to do more", not re.search(r"^(Gaming|Screen|Meals)", more, re.M), more)
-    steps = await p.evaluate("[document.querySelector('#execFocus>.small')?.textContent.replace(/ The points.*/,'')??'',...[...document.querySelectorAll('.exec-cell-next')].map(n=>n.textContent),...[...document.querySelectorAll('#warnings p')].map(n=>n.textContent)].flatMap(t=>t.split(/(?<=\\.) /)).filter(t=>t&&!/^(\\d+ min|Start with)/.test(t))")
+    steps = await p.evaluate("[...[...document.querySelectorAll('.plan-steps p>span')].map(n=>n.textContent),...[...document.querySelectorAll('.exec-cell-next')].map(n=>n.textContent),...[...document.querySelectorAll('#warnings p')].map(n=>n.textContent)].flatMap(t=>t.split(/(?<=\\.) /)).filter(t=>t&&!/^(\\d+ min|Start with)/.test(t))")
     check("advice: every step is given once", len(steps) == len(set(steps)) >= 4, str(steps))
     gaps = await p.locator("#execMatrix .exec-cell-next").all_inner_texts()
     check("advice: an area short of its goal says how much a day is missing", gaps and all(re.match(r"(\d+ min (more|less) a day (reaches|keeps)|Start with 30 min (more|less) a day)", g) for g in gaps), str(gaps))
@@ -2717,11 +2717,17 @@ async def test_useful_advice(browser):
 async def test_steps_first(browser):
     """Insights starts with what to do, and one tap turns the best step into an experiment of seven days."""
     errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500); await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
-    order = await p.evaluate("[...document.querySelectorAll('#execReport>section')].filter(s=>s.offsetHeight).map(s=>s.id||s.getAttribute('aria-labelledby'))")
-    check("steps: what to do stands above the figures", order[:3] == ["dayBefore", "drivers", "execKpiTitle"], str(order))
-    check("steps: a running experiment is shown instead of a second one", await p.inner_text("#dayBeforeBest .btn") == "See your experiment")
+    order = await p.evaluate("[...document.querySelectorAll('#insightsView section')].filter(s=>s.offsetHeight).map(s=>s.id)")
+    check("steps: what to do stands above the figures", order.index("execFocus") < order.index("scorecard") < order.index("drivers"), str(order))
+    check("steps: a running experiment is shown instead of a second one", await p.inner_text(".plan-steps .btn") == "See your experiment" and await p.locator(".plan-steps .btn").count() == 1)
+    text = await p.inner_text("#execFocus"); hours = [float(n) for n in re.findall(r"([\d.]+) h (?:less screen|from the rest)", text)]; total = float(re.search(r"Room for it: ([\d.]+) h of your 168", text)[1])
+    check("steps: the hours for the plan add up, and none come from sleep, work or family", abs(sum(hours) - total) < .01 and "sleep and family stay" in text, text)
+    await go_to(p, "#breakdown"); first = await p.inner_text(".today-step strong"); await go_to(p, "#insights")
+    check("steps: the Dashboard shows the first step of the same plan", first == await p.locator(".plan-steps strong").first.inner_text(), first)
+    tiles = await p.locator("#execOutcomes .exec-tile-label").all_inner_texts()
+    check("steps: the scorecard sets results apart from hours and limits", tiles == ["Done of what mattered", "Days with all of it done", "Morning energy"] and await p.locator("#scorecard .exec-tiles").count() == 3 and "No goal" not in await p.inner_text("#execOutcomes"), str(tiles))
     await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(400); await p.click("[data-remove=b]"); await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
-    step = await p.inner_text("#dayBeforeBest .before-row span"); await p.click("#dayBeforeBest .btn"); await p.wait_for_timeout(600); text = await p.inner_text("#experimentList")
+    step = await p.locator(".plan-steps strong").first.inner_text(); await p.click(".plan-steps .btn"); await p.wait_for_timeout(600); text = await p.inner_text("#experimentList")
     check("steps: one tap starts seven days", step in text and "Day 1 of 7" in text and await p.is_visible("#experimentCard"), step + " / " + text)
     check("no page errors (steps)", not errors, "; ".join(errors))
 
@@ -2895,7 +2901,7 @@ async def test_insight_graphics(browser):
     check("graphics: the parts of the week are in proportion", all(abs(w / h - week[0][0][1] / week[0][0][0]) < .1 for h, w in week[0]), str(week[0]))
     said = re.search(r"Productive time is (up|down) ([\d.]+) h a week|as before", await p.inner_text("#execHeadline")); change = round(week[0][0][0] - week[1][0][0], 1)
     check("graphics: the headline says what the bars show", said and (abs(change) < .05 if not said.group(1) else abs(change - float(said.group(2)) * (1 if said.group(1) == "up" else -1)) < .11), f"{change} {said}")
-    order = await p.evaluate("""[['#execWeek','#execHeadline'],['.step-rows','.focus-line'],['#energySleep','#energyFinding'],['#resultsBars','#resultsNote'],['#bestBars','#bestPeriod'],['#disciplineCorrelation','#disciplineFinding'],
+    order = await p.evaluate("""[['#execWeek','#execHeadline'],['.plan-steps .step-row','.plan-steps p'],['#energySleep','#energyFinding'],['#resultsBars','#resultsNote'],['#bestBars','#bestPeriod'],['#disciplineCorrelation','#disciplineFinding'],
       ...[...document.querySelectorAll('#ratingScatterCharts .card')].map(c=>[c.querySelector('svg'),c.querySelector('.finding')])].map(pair=>pair.map(x=>typeof x==='string'?document.querySelector(x):x)).map(([a,b])=>a.offsetParent===null&&!(a instanceof SVGElement)?'hidden':b.textContent&&a.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1?'':a.id||a.className)""")
     check("graphics: first the graphic, then the words", len(order) == 12 and not any(order), str(order))
     energy = [float(x) for x in await p.locator("#energySleep b").all_inner_texts()]; lift = float(re.search(r"[\d.]+", await p.inner_text("#energyFinding")).group())
@@ -3142,7 +3148,7 @@ async def test_screen_reader(browser):
     check("screen reader: lists hold list items only", lists)
     pale = await p.evaluate("""()=>{const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
       const back=n=>{for(;n;n=n.parentElement){const b=getComputedStyle(n).backgroundColor;if(!/, 0\\)$|transparent/.test(b))return b}return 'rgb(255,255,255)'};
-      return [...document.querySelectorAll('.focus-line b,.results-bars [data-few=true] :is(b,small)')].filter(n=>n.offsetParent).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(back(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.textContent]}).filter(([r])=>r<4.5)}""")
+      return [...document.querySelectorAll('.plan-gain,.results-bars [data-few=true] :is(b,small)')].filter(n=>n.offsetParent).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(back(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.textContent]}).filter(([r])=>r<4.5)}""")
     check("screen reader: pale words can be read", not pale, str(pale))
     check("no page errors (screen reader)", not errors, "; ".join(errors))
 
@@ -3553,7 +3559,7 @@ async def test_insight_parts(browser):
         check(f"insight parts: everything holds at the next visit at {width}", await p.inner_text("#insightParts [aria-current]") == "Everything"); await p.context.close()
     p = await new_page(browser, errors, insight_parts=True); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     chips = dict(await p.evaluate("[...document.querySelectorAll('#insightsView .period')].map(n=>[n.parentElement.id,n.textContent])"))
-    check("insight parts: each graph names its days", len(chips) >= 10 and chips.get("energyTitle") == "Always the last 30 days" and "2026" in chips.get("execKpiTitle", ""), str(chips))
+    check("insight parts: each graph names its days", len(chips) >= 10 and chips.get("energyTitle") == "Always the last 30 days" and "2026" in chips.get("scorecardTitle", ""), str(chips))
     await p.emulate_media(media="print"); await p.evaluate("dispatchEvent(new Event('beforeprint'))")
     printed = await p.evaluate("new Set([...document.querySelectorAll('#insightsView [data-in]')].filter(n=>n.offsetHeight).map(n=>n.dataset.in)).size")
     await p.evaluate("dispatchEvent(new Event('afterprint'))"); await p.emulate_media(media="screen")
@@ -3764,7 +3770,7 @@ async def test_done_first(browser):
     check("done: a new account is asked with one tap", await p.is_visible("#resultsAsk") and not await p.is_visible("#resultsBars") and "0 of 3 days" in await p.inner_text("#resultsAskNote"))
     before = await p.inner_text("#ratingTable") if await p.locator("#ratingTable").count() else ""
     await p.click("#resultsAsk .btn:nth-child(4)"); check("done: the answer is kept", await p.get_attribute("#resultsAsk .btn:nth-child(4)", "aria-pressed") == "true" and "1 of 3 days" in await p.inner_text("#resultsAskNote"))
-    order = await p.evaluate("[...document.querySelectorAll('#execReport>section')].filter(s=>s.offsetHeight).map(s=>s.id||s.getAttribute('aria-labelledby'))"); check("done: right after the key numbers", order.index("resultsDetail") == order.index("execKriTitle") + 1, str(order))
+    order = await p.evaluate("[...document.querySelectorAll('#execReport>section')].filter(s=>s.offsetHeight).map(s=>s.id||s.getAttribute('aria-labelledby'))"); check("done: right after the key numbers", order.index("resultsDetail") == order.index("scorecard") + 1, str(order))
     # Five kinds of pairs: the longer day got less done. The shorter one must come out best every time.
     for i, (short, long) in enumerate(((3, 1), (4, 2), (4, 0), (2, 1), (3, 2))):
         await fill_days(p, f"(()=>{{const f=i=>i>0&&i<40?{day}:null;f.state=t=>({{results:Object.fromEntries(Array.from({{length:38}},(_,k)=>[t-k-1,(k+1)%2?{short}:{long}]))}});return f}})()"); await go_to(p, "#insights")

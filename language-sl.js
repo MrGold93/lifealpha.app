@@ -2963,4 +2963,25 @@ Now # h => Zdaj {1} h
 See why => Poglej, zakaj
 Enter it in Daily input => Vpiši v Dnevni vnos
 All goals reached => Vsi cilji doseženi
+// ---------- one action plan and one scorecard ----------
+Your action plan => Tvoj akcijski načrt
+in this order => v tem vrstnem redu
+All goals reached. Keep the week as it is. => Vsi cilji so doseženi. Naj teden ostane tak, kot je.
+Room for it: # h of your 168 h a week => Prostor zanj: {1} h od tvojih 168 h na teden
+# h less screen time => {1} h manj časa za zasloni
+# h from the rest of the week => {1} h iz preostanka tedna
+Productive time, sleep and family stay as they are. => Produktivni čas, spanje in družina ostanejo, kot so.
+Goal reached: => Cilj dosežen:
+1 more goal waits until there is room. => Še 1 cilj počaka, dokler ni prostora.
+# more goals wait until there is room. => Še {1} cilji počakajo, dokler ni prostora.
+What it is based on => Na čem temelji
+The strongest link => Najmočnejša povezava
+What helps the next day => Kaj pomaga naslednjemu dnevu
+Performance scorecard => Kazalniki uspešnosti
+what came out of the hours => kaj je nastalo iz ur
+Days with all of it done => Dnevi, ko je bilo narejeno vse
+Action plan => Akcijski načrt
+Scorecard => Kazalniki
+What helps => Kaj pomaga
+One plan with the next steps, worked out from the log. => En načrt z naslednjimi koraki, izračunan iz dnevnika.
 `)
