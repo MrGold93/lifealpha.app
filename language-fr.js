@@ -2746,4 +2746,21 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Après 7 jours dans deux de ces groupes, la comparaison apparaît ici.
 No clear difference between shorter and longer days so far. => Pas de différence nette entre jours courts et longs pour l’instant.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Pour l’instant, les longues journées ne font pas avancer davantage l’essentiel. Commence par ce qui compte le plus.
+Early riser, up by # => Lève-tôt, debout à {1}
+Up by # => Debout à {1}
+Asleep by # => Sommeil dès {1}
+{} before # => {1} avant {2}
+{}, none after # => {1}, plus rien après {2}
+I am up by => Je suis debout à
+I am asleep by => Je dors à
+I do it before => Je le fais avant
+I stop it by => J’arrête à
+I do at least => Je fais au moins
+I do at most => Je fais au plus
+From your time log => D’après ton journal de temps
+✏️ Set your own => ✏️ Crée la tienne
+Your own streak => Ta propre série
+You have this streak already. => Tu as déjà cette série.
+Your time log shows it on # of the last 30 days. Best streak: #. => Ton journal de temps le montre sur {1} des 30 derniers jours. Meilleure série : {2}.
+Add streak => Ajouter la série
 `)

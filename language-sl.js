@@ -2746,4 +2746,21 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Po 7 dneh v dveh od teh skupin bo tu primerjava.
 No clear difference between shorter and longer days so far. => Med krajšimi in daljšimi dnevi za zdaj ni jasne razlike.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Za zdaj v daljših dneh ni opravljenega več pomembnega. Začni s tem, kar najbolj šteje.
+Early riser, up by # => Zgodnje vstajanje, pokonci do {1}
+Up by # => Pokonci do {1}
+Asleep by # => Spanje najpozneje ob {1}
+{} before # => {1} pred {2}
+{}, none after # => {1}, nič po {2}
+I am up by => Vstanem do
+I am asleep by => Zaspim do
+I do it before => To naredim pred
+I stop it by => S tem končam do
+I do at least => Naredim vsaj
+I do at most => Naredim največ
+From your time log => Iz tvojega zapisa časa
+✏️ Set your own => ✏️ Določi svoj niz
+Your own streak => Tvoj lastni niz
+You have this streak already. => Ta niz že imaš.
+Your time log shows it on # of the last 30 days. Best streak: #. => Tvoj zapis časa ga potrjuje v {1} od zadnjih 30 dni. Najdaljši niz: {2}.
+Add streak => Dodaj niz
 `)
