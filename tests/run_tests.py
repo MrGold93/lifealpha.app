@@ -219,7 +219,7 @@ async def test_import_plain(browser):
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1200)
     check("report shows 4 KPIs and 4 KRIs", await p.evaluate("document.querySelectorAll('#execKpis .exec-tile').length===4&&document.querySelectorAll('#execKris .exec-tile').length===4"))
     check("report shows a 4-part matrix, and no OKRs that repeat the tiles", await p.evaluate("!/OKR/.test(document.getElementById('insightsView').textContent)&&document.querySelectorAll('#execMatrix .exec-cell').length===4"))
-    check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>100&&!!document.querySelector('#summaryCharacter .rank-badge')"))
+    check("report has a headline, the character, level and rank", len(await p.inner_text("#execHeadline")) > 20 and await p.evaluate("document.querySelector('#summaryCharacter canvas').offsetHeight>50&&!!document.querySelector('#summaryCharacter .rank-badge')"))
     card = "q=>{const c=document.querySelector(q).cloneNode(true);c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));c.querySelector('.pg-rank').remove();c.querySelectorAll('canvas').forEach(n=>{n.removeAttribute('width');n.removeAttribute('height');n.removeAttribute('style')});return c.innerHTML.replace(/url\\(#[^)]*\\)/g,'')}"
     in_report = await p.evaluate(card, "#summaryCharacter .pg-hero")
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400); await p.evaluate("document.getElementById('progressLatest').click()"); await p.wait_for_timeout(300)
@@ -756,7 +756,7 @@ async def test_double_click(browser):
     check("double click: the right part of the page is in view", not missed, str(missed))
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     check("double click: no extra buttons", not await p.locator("#dashboardSections a.btn").count())
-    await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
+    await p.click("#pgProfile .pg-size"); await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
     check("double click: a button keeps its own click", p.url.endswith("#breakdown")); await p.click("#closeProgressDialog")
     check("no page errors (double click)", not errors, str(errors)); await p.close()
 
@@ -1023,7 +1023,7 @@ async def test_drivers(browser):
     check("insights: every quarter and year with data can be chosen", ranges == ["Quarter or year", "2022", "Q3 2022", "Q2 2022", "Q1 2022"], str(ranges))
     await p.select_option("#insightRange", "2022-Q2"); await p.wait_for_timeout(400)
     table = await p.inner_text("#rangeCompare"); heads = await p.locator("#rangeCompare .range-tile:first-child .range-columns small").all_inner_texts()
-    check("insights: a quarter is side by side with the one before", heads == ["Q1 2022", "Q2 2022"] and await p.locator(".range-tile").count() == 10 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.inner_text("#summaryCharacter"), str(heads) + table)
+    check("insights: a quarter is side by side with the one before", heads == ["Q1 2022", "Q2 2022"] and await p.locator(".range-tile").count() == 10 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.text_content("#summaryCharacter"), str(heads) + table)
     title = await p.evaluate("dispatchEvent(new Event('beforeprint')),document.title"); await p.evaluate("dispatchEvent(new Event('afterprint'))")
     check("insights: the PDF is named after the quarter", title == "LifeAlpha executive summary Q2 2022", title)
     await p.click("#insightLatest"); await p.wait_for_timeout(300)
@@ -1314,7 +1314,7 @@ async def test_progress(browser):
     own = [a - b for a, b in zip(gains, [0] + gains)][::-1]   # each period without the shorter ones in it
     check("recent XP: every part has its own shade", bar["names"][-1] == "pg-xp-day" and bar["shades"] == len(bar["names"]) and bar["inside"], str(bar))
     check("recent XP: the parts are as wide as their XP", all(abs(w / sum(bar["widths"]) - xp / (total + 10)) < .002 for w, xp in zip(bar["widths"][-4:], own)), f"{bar} {own}")
-    await p.click("#pgProfile [data-act=xp]")
+    await p.click("#pgProfile .pg-size"); await p.click("#pgProfile [data-act=xp]")
     check("recent XP: listed under How XP works", f"Last 7 days · +{gains[1]:,} XP" in await p.inner_text("#progressMessage"), await p.inner_text("#progressMessage"))
     await p.click("#closeProgressDialog")
     # Every calendar period that is filled from its first to its last day counts once.
@@ -2806,9 +2806,9 @@ async def test_year_end_card(browser):
     # The last 14 days of last year are far better than the rest of its last 90 days, and this year is worse again.
     await fill_days(p, """(i,day)=>{const end=Date.UTC(new Date().getFullYear()-1,11,31)/864e5,work=day>end?4:day>end-14?26:day>end-90?14:8;return i>0?'N'.repeat(16)+'C'.repeat(work)+'O'.repeat(32-work):null}""", 2500)
     last = datetime.date.today().year - 1
-    card = "(q=>({text:q('.pg-hero-text').innerText,rank:q('.pg-rank').title,score:q('.card-score').innerText,note:q('.card-score').title,level:q('.card-level').innerText,colour:q('.trading-card').className,medals:q('canvas').title}))(x=>document.querySelector('#pgProfile '+x))"
+    card = "(q=>({text:q('.pg-hero-text').innerText.replace(/\\s*Show small$/,''),rank:q('.pg-rank').title,score:q('.card-score').innerText,note:q('.card-score').title,level:q('.card-level').innerText,colour:q('.trading-card').className,medals:q('canvas').title}))(x=>document.querySelector('#pgProfile '+x))"
     choose = "([id,value])=>{const n=document.getElementById(id);n.value=value;n.dispatchEvent(new Event('change',{bubbles:true}))}"
-    await go_to(p, "#breakdown"); now = await p.evaluate(card)
+    await go_to(p, "#breakdown"); await p.click("#pgProfile .pg-size"); now = await p.evaluate(card)   # the full card, as in Year in review
     await open_dates(p); await p.evaluate(choose, ["progressDay", f"{last}-12-31"]); await p.wait_for_timeout(300); day = await p.evaluate(card)
     await p.click("[data-tab=year]"); await p.select_option("#progressYears", str(last)); await p.wait_for_timeout(300); year = await p.evaluate(card)
     check("year end: the card is the one of 31 December", year == day and f"31 Dec {last}" in year["text"], f"{year} {day}")
@@ -2828,7 +2828,7 @@ async def test_provisional_rank(browser):
     errors = []; p = await new_page(browser, errors); await sign_up(p, "provisional@example.com"); badge = lambda: p.get_attribute("#pgProfile .pg-rank", "title")
     day = "'N'.repeat(16)+'C'.repeat(24)+'H'.repeat(8)"
     await fill_days(p, f"i=>i>0&&i<4?{day}:null"); await go_to(p, "#breakdown"); early = await badge()
-    check("provisional: after three days the badge shows where the rank would start", early.startswith("Provisional · ") and "No rank" not in early and await p.is_visible(".pg-rank-note"), early)
+    check("provisional: after three days the badge shows where the rank would start", early.startswith("Provisional · ") and "No rank" not in early and await p.locator(".pg-rank-note").count(), early)
     check("provisional: it is not a rank yet", await p.evaluate("window.currentRank()") == 0 and not await p.evaluate("document.querySelector('#rankChange').open"))
     await p.click(".pg-rank"); check("provisional: the list says how many days are missing", "3 of 14 fully logged days until your first rank" in await p.inner_text("#progressMessage") and "provisional" in await p.inner_text("#progressMessage"))
     await fill_days(p, f"i=>i>0&&i<40?{day}:null"); await go_to(p, "#breakdown"); check("provisional: a rank from full weeks is certain", "Provisional" not in await badge() and await badge() == early.replace("Provisional · ", ""), await badge())
@@ -2997,7 +2997,7 @@ async def test_rating_in_card(browser):
     metal = "q=>{const r=document.querySelector(q+' .card-ratings'),f=document.querySelector(q+' .trading-card');return ['gold','silver','bronze'].filter(m=>f.classList.contains(m)&&r.classList.contains(m)).length===1&&!!f.querySelector('.dial')&&!!f.querySelector('canvas')}"
     check("portrait: the character's frame has the metal of the rating", await p.evaluate(metal, "#pgProfile"))
     await go_to(p, "#insights"); check("portrait: the same frame in Insights", await p.evaluate(metal, "#summaryCharacter")); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 1 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
-    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: also in Year in review", len(await plate("#pgProfile")) == 1); await p.click("[data-tab=overview]")
+    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: also in Year in review", len(await plate("#pgProfile")) == 1); await p.click("[data-tab=overview]"); await p.click("#pgProfile .pg-size")
     fits = "(()=>{const o=document.querySelector('#pgProfile .card-ratings'),box=n=>n.getBoundingClientRect(),r=box(o),c=box(document.querySelector('#pgExplorer')),t=box(document.querySelector('#pgProfile .pg-hero-text')),h=box(document.querySelector('#pgProfile')),k=box(document.querySelector('#pgProfile .pg-rank')),d=box(document.querySelector('#pgProfile .trading-card')),l=box(document.querySelector('#pgProfile .card-level')),m=box(document.querySelector('#pgProfile .card-score strong'));return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return box(t).right<=r.right})&&r.top>=c.bottom-1&&r.bottom<=h.bottom&&r.right<=h.right&&(t.right<=d.left||t.bottom<=d.top)&&[c,r,k,l].every(b=>b.left>=d.left-1&&b.right<=d.right+1&&b.top>=d.top&&b.bottom<=d.bottom)&&k.top>=c.bottom-1&&k.right<=m.left&&m.right<=l.left&&document.documentElement.scrollWidth<=innerWidth+1})()"
     bad = []
     for language in ("en", "sl", "de", "es", "fr"):
@@ -3105,7 +3105,7 @@ async def test_weak_area(browser):
     await status("Science of Exercise", "done"); check("weak area: at most 200 XP a day", await total() == [3, 200], str(await total()))
     older = await p.evaluate("window.lifeAlphaResources.finished([{kind:'book',status:'done',day:10},{kind:'product',status:'done',day:10},{kind:'film',status:'done',day:12}],11)")
     check("weak area: XP counts from its day, and buying earns none", older == {"count": 1, "xp": 100}, str(older))
-    await go_to(p, "#breakdown"); await p.click("[data-act=xp]"); text = await p.inner_text("dialog[open]")
+    await go_to(p, "#breakdown"); await p.click("#pgProfile .pg-size"); await p.click("[data-act=xp]"); text = await p.inner_text("dialog[open]")
     check("weak area: How XP works names it", "Finished in My list: 3 · 200 XP" in text and "20 XP for a podcast or film" in text, text)
     await p.keyboard.press("Escape"); await go_to(p, "#resources"); await p.wait_for_timeout(500)
     await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(200)
@@ -4061,6 +4061,27 @@ async def test_key_figures(browser):
         await p.set_viewport_size({"width": width, "height": 844}); await p.wait_for_timeout(200)
         check(f"figures: fit at {width} px", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1 and await p.evaluate("[...document.querySelectorAll('.figure')].every(n=>n.scrollWidth<=n.clientWidth+1)"))
     check("no page errors (figures)", not errors, "; ".join(errors))
+async def test_small_card(browser):
+    """The character card is small on the Dashboard and in Insights, full in Achievements and Year in review, and the choice is kept."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "card@example.com"); await fill_days(p, "i=>i&&i<30?'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(16):null")
+    tall = lambda where: p.evaluate("s=>document.querySelector(s).offsetHeight", where)
+    small = await tall("#pgProfile"); numbers = await p.inner_text("#pgOverall")
+    check("small card: the character, rank, score and level in one row", small < 190 and await tall("#pgExplorer") > 70 and all(t in numbers.upper() for t in ("90-DAY SCORE", "LEVEL")), f"{small} {numbers}")
+    await go_to(p, "#insights"); check("small card: the same in Insights", await tall("#summaryCharacter .pg-hero") < 190)
+    await go_to(p, "#breakdown"); await p.click("#progressTabs [data-tab=achievements]"); check("small card: Achievements has the full one", await tall("#pgProfile") > 300 and await p.locator("#dashboardView .pg-size").count() == 0)
+    await p.click("#progressTabs [data-tab=year]"); check("small card: Year in review too", await tall("#pgProfile") > 300); await p.click("#progressTabs [data-tab=overview]")
+    await p.click(".pg-size"); large = await tall("#pgProfile"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check("small card: large again with one press, also on the next visit", large > 300 and await tall("#pgProfile") > 300 and "Show small" in await p.inner_text(".pg-size"))
+    await go_to(p, "#insights"); await p.click("#summaryCharacter .pg-size"); await go_to(p, "#breakdown"); check("small card: one choice for both pages", await tall("#pgProfile") < 190)
+    bad = []
+    for language in ("en", "sl", "de", "es", "fr"):
+        await p.evaluate("l=>lifeLanguage.choose(l)", language); await p.wait_for_timeout(300)
+        for width in (320, 390, 700, 820, 1300):
+            await p.set_viewport_size({"width": width, "height": 860}); await p.wait_for_timeout(80)
+            if not await p.evaluate("""(()=>{const all=s=>[...document.querySelectorAll('#pgProfile '+s)],text=n=>{const t=document.createRange();t.selectNodeContents(n);return t.getBoundingClientRect()},c=all('.trading-card')[0].getBoundingClientRect(),parts=all('.card-main>*').map(n=>[...n.querySelectorAll('small:not(.pg-rank-note),strong,b,svg')].map(text));
+              return document.documentElement.scrollWidth<=innerWidth&&parts.flat().every(b=>b.left>=c.left+8&&b.right<=c.right-8&&b.bottom<=c.bottom-8)&&parts.slice(1).every((p,i)=>Math.min(...p.map(b=>b.left))>=Math.max(...parts[i].map(b=>b.right))-1)})()"""): bad.append(f"{language} {width}")
+    check("small card: every word has its place on every screen in every language", not bad, str(bad))
+    check("no page errors (small card)", not errors, "; ".join(errors))
 
 async def main():
     sample_files()
@@ -4068,7 +4089,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_key_figures, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_insight_parts, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
+        for test in (test_accounts, test_small_card, test_key_figures, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_insight_parts, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

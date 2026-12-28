@@ -2984,4 +2984,7 @@ Action plan => Akcijski načrt
 Scorecard => Kazalniki
 What helps => Kaj pomaga
 One plan with the next steps, worked out from the log. => En načrt z naslednjimi koraki, izračunan iz dnevnika.
+// ---------- the small character card ----------
+Show large => Pokaži veliko
+Show small => Pokaži majhno
 `)

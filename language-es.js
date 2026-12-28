@@ -2984,4 +2984,7 @@ Action plan => Plan de acción
 Scorecard => Cuadro de mando
 What helps => Qué ayuda
 One plan with the next steps, worked out from the log. => Un plan con los próximos pasos, calculado a partir del registro.
+// ---------- the small character card ----------
+Show large => Mostrar grande
+Show small => Mostrar pequeño
 `)

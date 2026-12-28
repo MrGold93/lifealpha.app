@@ -2984,4 +2984,7 @@ Action plan => Plan d’action
 Scorecard => Tableau de bord
 What helps => Ce qui aide
 One plan with the next steps, worked out from the log. => Un seul plan avec les prochaines étapes, calculé à partir du journal.
+// ---------- the small character card ----------
+Show large => Afficher en grand
+Show small => Afficher en petit
 `)

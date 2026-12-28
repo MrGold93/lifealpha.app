@@ -2984,4 +2984,7 @@ Action plan => Aktionsplan
 Scorecard => Übersicht
 What helps => Was hilft
 One plan with the next steps, worked out from the log. => Ein Plan mit den nächsten Schritten, aus dem Protokoll berechnet.
+// ---------- the small character card ----------
+Show large => Groß zeigen
+Show small => Klein zeigen
 `)
