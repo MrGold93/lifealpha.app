@@ -3354,7 +3354,7 @@ async def test_goal_weeks(browser):
     errors = []; p = await new_page(browser, errors); await sign_up(p, "weeks@example.com"); await go_to(p, "#goals")
     text = await p.inner_text("#goalResults"); check("goal weeks: a new account hears what is needed", "Four full days" in text and not await p.locator("#goalWeeks .goal-weeks").count(), text)
     # Every other week, counted from Monday, has one hour more of sport a day.
-    await fill_days(p, "(i,day)=>{if(i<1||i>70)return null;const even=Math.floor((day+3)/7)%2;return 'N'.repeat(16)+(even?'D'.repeat(4):'')+'C'.repeat(even?14:18)+'H'.repeat(14)}"); await go_to(p, "#goals")
+    await fill_days(p, "(i,day)=>{if(i<1||i>70)return null;if(Math.floor((day+i+3)/7)-Math.floor((day+3)/7)===6)return null;const even=Math.floor((day+3)/7)%2;return 'N'.repeat(16)+(even?'D'.repeat(4):'')+'C'.repeat(even?14:18)+'H'.repeat(14)}"); await go_to(p, "#goals")
     async def sport(): return await p.evaluate("(()=>{const r=[...document.querySelectorAll('.goal-weeks')].find(r=>r.querySelector('b').textContent==='Sport');return {text:r.lastChild.textContent,goal:r.querySelector('small').textContent,bars:[...r.querySelectorAll('i')].map(i=>i.dataset.met)}})()")
     await p.select_option("#goalPeriod", "30"); row = await sport()
     check("goal weeks: every other week reached the goal", row["text"] == "2 of 4 weeks" and row["bars"] in (["true", "false"] * 2, ["false", "true"] * 2), str(row))
