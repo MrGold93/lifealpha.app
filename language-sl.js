@@ -2993,4 +2993,8 @@ Key figures, level, goals, the week and your ratings => Ključne številke, stop
 All sections of your layout => Vsi razdelki tvoje postavitve
 What do I want to reach, and how close am I? => Kaj želim doseči in kako blizu sem?
 Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done. => Tu beležiš svoj čas. Dnevni vnos na nadzorni plošči vpraša za ostalo: disciplino, energijo in kaj je bilo narejeno.
+// ---------- one ratings chart ----------
+One bar for each => Po en stolpec za
+Average of the fully logged days in each bar => Povprečje v celoti zabeleženih dni v vsakem stolpcu
+Weekday => Dan v tednu
 `)

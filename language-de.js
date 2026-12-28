@@ -2993,4 +2993,8 @@ Key figures, level, goals, the week and your ratings => Kennzahlen, Level, Ziele
 All sections of your layout => Alle Bereiche deines Layouts
 What do I want to reach, and how close am I? => Was will ich erreichen, und wie nah bin ich dran?
 Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done. => Hier trägst du deine Zeit ein. Die Tageseingabe auf dem Dashboard fragt nach dem Rest: Disziplin, Energie und was geschafft wurde.
+// ---------- one ratings chart ----------
+One bar for each => Ein Balken je
+Average of the fully logged days in each bar => Durchschnitt der vollständig erfassten Tage je Balken
+Weekday => Wochentag
 `)
