@@ -2653,8 +2653,9 @@ async def test_results(browser):
 
 
 async def test_insight_graphics(browser):
-    """Insights shows every finding as a graphic first and then says it in one line, and the two agree."""
-    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500); await go_to(p, "#insights"); await p.wait_for_timeout(700)
+    """Insights shows every finding as a graphic first and then says it in one line, and the two agree.
+    The sample days depend on the weekday, so the date is fixed to one where the lengths of day clearly differ."""
+    errors = []; p = await new_page(browser, errors); await p.clock.set_fixed_time("2026-12-27T12:00:00+01:00"); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500); await go_to(p, "#insights"); await p.wait_for_timeout(700)
     week = await p.evaluate("[...document.querySelectorAll('#execWeek .week-bar')].map(b=>[...b.children].map(s=>[parseFloat(s.title.split(': ')[1]),s.getBoundingClientRect().width]))")
     check("graphics: the week adds up to 168 hours, now and before", len(week) == 2 and all(abs(sum(h for h, _ in bar) - 168) < .3 for bar in week), str(week))
     check("graphics: the parts of the week are in proportion", all(abs(w / h - week[0][0][1] / week[0][0][0]) < .1 for h, w in week[0]), str(week[0]))
