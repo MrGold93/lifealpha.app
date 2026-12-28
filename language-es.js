@@ -123,7 +123,14 @@ are public. No outside company has audited LifeAlpha. => son públicos. Ninguna 
 Other services => Otros servicios
 Book covers in Resources come from Open Library, which sees that your browser asks for a cover. => Las portadas de libros en Recursos vienen de Open Library, que ve que tu navegador pide una portada.
 If you connect a Google Sheet, your browser reads that sheet from Google. => Si conectas una hoja de Google, tu navegador la lee desde Google.
-The LifeAlpha pages contain no analytics or tracking scripts. => Las páginas de LifeAlpha no contienen scripts de análisis ni de seguimiento.
+Google Analytics counts visits to the public pages, only if you accept it. The app itself, where you log, contains no analytics or tracking scripts. => Google Analytics cuenta las visitas a las páginas públicas, solo si lo aceptas. La aplicación en sí, donde registras tu tiempo, no contiene scripts de análisis ni de seguimiento.
+Visitor statistics => Estadísticas de visitas
+If you accept, Google Analytics sets cookies and tells LifeAlpha how many people visit, which public pages they read, from which site they came, and their country and kind of device. Google receives this and processes it for LifeAlpha. => Si aceptas, Google Analytics guarda cookies e indica a LifeAlpha cuántas personas la visitan, qué páginas públicas leen, desde qué sitio llegaron, y su país y tipo de dispositivo. Google recibe estos datos y los trata para LifeAlpha.
+What you log, your name and your email are never part of it, and it is not used for ads. If you decline, nothing is loaded from Google Analytics. You can change your choice here at any time. => Lo que registras, tu nombre y tu correo nunca forman parte de ello, y no se usa para anuncios. Si rechazas, no se carga nada de Google Analytics. Puedes cambiar tu elección aquí en cualquier momento.
+May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included. => ¿Puede LifeAlpha contar tu visita con Google Analytics? Usa cookies. Lo que registras nunca se incluye.
+More about this => Más información
+Accept => Aceptar
+Decline => Rechazar
 Your copy => Tu copia
 Download a full backup in Profile, or an Excel file in Data, at any time. => Descarga cuando quieras una copia completa en Perfil o un archivo de Excel en Datos.
 

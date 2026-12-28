@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/ https://docs.google.com/spreadsheets/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://*.googleusercontent.com; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/ https://docs.google.com/spreadsheets/ https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://*.googleusercontent.com https://www.googletagmanager.com https://*.google-analytics.com; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="own-window.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Privacy · LifeAlpha</title>
@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="description" content="What LifeAlpha stores, where it is stored, and who can see it.">
 <script src="languages.js"></script>
+<script src="analytics.js" defer></script>
 <link rel="canonical" href="https://lifealpha.app/privacy.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LifeAlpha">
@@ -68,8 +69,13 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 40px;colo
   <ul>
     <li>Book covers in Resources come from Open Library, which sees that your browser asks for a cover.</li>
     <li>If you connect a Google Sheet, your browser reads that sheet from Google.</li>
-    <li>The LifeAlpha pages contain no analytics or tracking scripts.</li>
+    <li>Google Analytics counts visits to the public pages, only if you accept it. The app itself, where you log, contains no analytics or tracking scripts.</li>
   </ul>
+
+  <h2 id="statistics">Visitor statistics</h2>
+  <p>If you accept, Google Analytics sets cookies and tells LifeAlpha how many people visit, which public pages they read, from which site they came, and their country and kind of device. Google receives this and processes it for LifeAlpha.</p>
+  <p>What you log, your name and your email are never part of it, and it is not used for ads. If you decline, nothing is loaded from Google Analytics. You can change your choice here at any time.</p>
+  <div id="analyticsChoice" role="group" aria-label="Visitor statistics"></div>
 
   <h2>How long it is kept</h2>
   <p>Until you delete it. Delete my account in Profile removes your time log, goals, settings, profile and sign-in from LifeAlpha at once. Google can need longer to clear its own backup systems.</p>
