@@ -148,7 +148,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><h3>What should I change?</h3><p><b>Do more, do less.</b> A short list, with how many points higher or lower your days were.</p></div>
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg></span><h3>Is it working?</h3><p><b>Now and before.</b> Every goal shows this period next to the last one.</p></div>
       </div>
-      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/tour-en.webp" src="pictures/tour-en.mp4" aria-label="A short film of the app: log a day, see the result, learn what helps the next day"></video><figcaption>See it in 17 seconds. Filmed in the demo, without sound.</figcaption></figure>
+      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/play-en.webp" src="pictures/play-en.mp4" aria-label="A short film of the app: log a day, celebrate the full day, rank up and turn your card gold"></video><figcaption>See it in 11 seconds. With example data, without sound.</figcaption></figure>
       <p class="features-note">You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p>
     </div>
   </section>
@@ -283,7 +283,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 // The pictures of the app are there in every language. scripts/home_pictures.py takes them from the demo.
 (function(){
   const show=()=>{for(const node of document.querySelectorAll('.shot img,.shot source')){const name=node.tagName==='IMG'?'src':'srcset';node.setAttribute(name,node.getAttribute(name).replace(/-\w\w\.webp$/,'-'+window.lifeLanguage.code+'.webp'));}
-    const film=document.getElementById('tour'),name='pictures/tour-'+window.lifeLanguage.code;if(film.getAttribute('src')!==name+'.mp4'){film.poster=name+'.webp';film.src=name+'.mp4';}};
+    const film=document.getElementById('tour'),name='pictures/play-'+window.lifeLanguage.code;if(film.getAttribute('src')!==name+'.mp4'){film.poster=name+'.webp';film.src=name+'.mp4';}};
   show();new MutationObserver(show).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
 </script>

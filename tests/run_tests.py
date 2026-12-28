@@ -3250,7 +3250,7 @@ async def test_home_film(browser):
     for code in ("en", "sl", "de", "es", "fr"):
         await p.evaluate("c=>{localStorage.setItem('lifealpha-language',c)}", code); await p.reload(); await p.wait_for_timeout(300)
         source, poster = await p.get_attribute("#tour", "src"), await p.get_attribute("#tour", "poster")
-        check(f"film: {code} has its own film and picture", source == f"pictures/tour-{code}.mp4" and 50_000 < (ROOT / source).stat().st_size < 1_500_000 and (ROOT / poster).is_file(), source)
+        check(f"film: {code} has its own film and picture", source == f"pictures/play-{code}.mp4" and 50_000 < (ROOT / source).stat().st_size < 1_500_000 and (ROOT / poster).is_file(), source)
     check("no page errors (film)", not errors, "; ".join(errors))
 
 async def test_calculations(browser):
