@@ -382,3 +382,5 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 .driver-checked{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
 .experiment-next{margin-top:10px}
 .ready-goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0 18px}.ready-goals[hidden]{display:none}.ready-goal{display:grid;gap:2px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.ready-goal small{color:var(--muted)}.ready-goal[aria-pressed=true]{background:#215c46;border-color:#215c46;color:#fff}.ready-goal[aria-pressed=true] small{color:#d4e3d8}.ready-goal[aria-pressed=true] b::before{content:'✓ '}
+/* A well-known quote where the page does what it says */
+.saying{margin:0 0 16px;padding-left:14px;border-left:3px solid #37775a;text-align:left}.saying blockquote{margin:0;font:italic 15px/1.4 Georgia,serif;color:var(--ink)}.saying figcaption{margin-top:2px;font-size:12px;color:var(--muted)}.saying a{color:inherit}
