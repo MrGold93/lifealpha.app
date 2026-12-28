@@ -73,9 +73,11 @@ async def until(p, expression, seconds=30):
         await p.wait_for_timeout(50)
     raise TimeoutError(f"never true: {expression}")
 
-async def new_page(browser, errors, rank_popup=False, checkin_popup=False, **device):
+async def new_page(browser, errors, rank_popup=False, checkin_popup=False, statistics_asked=True, **device):
     ctx = await browser.new_context(**{"viewport": {"width": 1300, "height": 860}, "accept_downloads": True, **device})
     await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
+    if statistics_asked:   # the bar about visitor statistics is answered
+        await ctx.add_init_script("try{localStorage.getItem('lifealpha-analytics')??localStorage.setItem('lifealpha-analytics','no')}catch{}")
     await ctx.route(BASE + "**", serve)
     page = await ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)[:200]))
@@ -1721,7 +1723,7 @@ async def test_public_pages(browser):
     r = await fill("balance", sleep=8, work=55, commute=5, duties=12); check("tools: balance", "40 hours for yourself" in r and "55 hours or more" in r, r)
     r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start here: Screens" in r, r)
     r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
-    check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).length"), str(sent))
+    check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).filter(k=>k!=='lifealpha-analytics').length"), str(sent))
     for name in ("tools", "guide", "professionals", "entrepreneurs"):
         await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + name + ".html")
         links = await p.evaluate("[...document.querySelectorAll('a')].map(a=>a.href).filter(h=>h.startsWith(location.origin))"); broken = []
@@ -3087,9 +3089,11 @@ async def test_headers(browser):
     await sign_up(p, "headers@example.com"); check("headers: signing up works", "app.html" in p.url, p.url)
     for page in ("breakdown", "insights", "goals", "entry", "resources", "profile"): await go_to(p, "#" + page)
     await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1500); await go_to(p, "#insights")
-    # Without the headers of a server, the pages themselves carry the same policy.
-    own = [re.search(r'Content-Security-Policy" content="([^"]*)"', (ROOT / n).read_text(encoding="utf-8")).group(1) for n in sorted(x.name for x in ROOT.glob("*.html"))]
-    check("headers: every page carries the policy of the server", all(o + "; frame-ancestors 'none'" == sent["Content-Security-Policy"] for o in own))
+    # Without the headers of a server, the pages themselves carry the same policy. The app and Admin leave out Google Analytics.
+    own = {x.name: re.search(r'Content-Security-Policy" content="([^"]*)"', x.read_text(encoding="utf-8")).group(1) + "; frame-ancestors 'none'" for x in ROOT.glob("*.html")}
+    policy = sent["Content-Security-Policy"]; closed = policy.replace(" https://www.googletagmanager.com", "").replace(" https://*.google-analytics.com", "")
+    wrong = [n for n, o in own.items() if o != (closed if n in ("app.html", "admin.html") else policy)]
+    check("headers: every page carries the policy of the server", closed != policy and not wrong, str(wrong))
     ran = await p.evaluate("""()=>new Promise(done=>{const s=document.createElement('script');s.src='https://evil.example/x.js';s.onload=()=>done('ran');s.onerror=()=>done('blocked');document.addEventListener('securitypolicyviolation',e=>done('policy '+e.effectiveDirective),{once:true});document.head.append(s)})""")
     check("headers: code from another address is refused", ran.startswith("policy script-src"), ran); blocked[:] = [b for b in blocked if "evil.example" not in b]
     # Logging out leaves nothing of the time log behind in this browser.
@@ -3723,13 +3727,49 @@ async def test_ready_goals(browser):
     await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#goals"); check("ready: they are kept", await p.locator(".goal-result").count() == 3)
     check("no page errors (ready goals)", not errors, "; ".join(errors))
 
+async def test_statistics(browser):
+    """Google Analytics: only after Accept, only on lifealpha.app, only on the public pages, and without anything private."""
+    public = ("", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html", "privacy.html", "terms.html")
+    errors = []; p = await new_page(browser, errors, statistics_asked=False, viewport={"width": 390, "height": 844}); asked = []
+    LIVE = "https://lifealpha.app/"
+    async def live(route):
+        path = ROOT / (route.request.url[len(LIVE):].split("?")[0].split("#")[0] or "index.html")
+        if not path.is_file(): return await route.fulfill(status=404, body="")
+        await route.fulfill(status=200, body=path.read_bytes(), content_type=mimetypes.guess_type(str(path))[0] or "text/plain")
+    async def google(route):
+        asked.append(route.request.url); await route.fulfill(status=200, content_type="text/javascript", body="document.cookie='_ga=GA1.1.1; path=/';document.cookie='_ga_M3ES4DDP9Z=GS1; path=/'")
+    await p.context.route(LIVE + "**", live); await p.context.route(re.compile(r"https://[^/]*(googletagmanager|google-analytics)\.com/"), google)
+    for name in public:
+        await p.goto(LIVE + name); await p.wait_for_timeout(200); check(f"statistics: {name or 'home page'} asks, and loads nothing before", await p.is_visible("#analyticsBar") and not asked)
+    same = """(()=>{const b=[...document.querySelectorAll('#analyticsBar button')].map(x=>x.getBoundingClientRect());
+        return document.documentElement.scrollWidth<=innerWidth&&b.length===2&&Math.abs(b[0].width-b[1].width)<1&&b[0].top===b[1].top&&b[1].right<=innerWidth})()"""
+    check("phone: the bar fits, with two buttons of the same size", await p.evaluate(same))
+    await p.click("#analyticsBar [data-analytics=no]"); await p.goto(LIVE + "guide.html"); await p.wait_for_timeout(200)
+    check("statistics: after Decline nothing loads and nothing asks again", not asked and not await p.locator("#analyticsBar").count() and not await p.evaluate("'dataLayer' in window"))
+    await p.goto(LIVE + "privacy.html"); await p.wait_for_timeout(200)
+    check("statistics: Privacy shows the choice", await p.get_attribute("#analyticsChoice [data-analytics=no]", "aria-pressed") == "true" and "Google Analytics counts visits" in await p.inner_text("main"))
+    await p.click("#analyticsChoice [data-analytics=yes]"); await p.wait_for_timeout(300)
+    check("statistics: accepting there loads the tag once", len(asked) == 1 and asked[0].endswith("id=G-M3ES4DDP9Z"), str(asked))
+    await p.goto(LIVE + "?home&utm_source=letter&email=maja@example.com#secret"); await p.wait_for_timeout(300); layer = await p.evaluate("JSON.stringify([...dataLayer].map(a=>[...a]))")
+    check("statistics: only the plain address goes out", '"https://lifealpha.app/?utm_source=letter"' in layer and "maja" not in layer and "secret" not in layer and '"allow_google_signals":false' in layer and '"ad_storage":"denied"' in layer, layer)
+    check("statistics: no form gives the whole address away", await p.evaluate("document.forms.length>0&&[...document.forms].every(f=>f.action==='https://lifealpha.app/')"))
+    await p.goto(LIVE + "privacy.html"); await p.wait_for_timeout(300); had = await p.evaluate("document.cookie"); await p.click("#analyticsChoice [data-analytics=no]")
+    check("statistics: taking it back removes the cookies and stops", "_ga" in had and "_ga" not in await p.evaluate("document.cookie") and await p.evaluate("window['ga-disable-G-M3ES4DDP9Z']"), had)
+    asked.clear(); await p.evaluate("localStorage.setItem('lifealpha-analytics','yes')")
+    await p.goto(LIVE + "app.html?demo"); await p.wait_for_timeout(1500); check("statistics: never in the app, even after Accept", not asked and not await p.evaluate("'lifeAnalytics' in window"))
+    inside = [(ROOT / n).read_text(encoding="utf-8") for n in ("app.html", "admin.html")]; check("statistics: the app and Admin do not name it", not any("analytics.js" in t or "googletagmanager" in t for t in inside))
+    await p.goto(BASE + "guide.html"); await p.click("#analyticsBar [data-analytics=yes]"); await p.wait_for_timeout(300)
+    check("statistics: other addresses, such as staging, never count", not asked and not await p.evaluate("'dataLayer' in window"))
+    check("no page errors (statistics)", not errors, "; ".join(errors)); await p.context.close()
+
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_business_quotes, test_checkin_blocks, test_rating_averages):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_business_quotes, test_checkin_blocks, test_rating_averages, test_statistics):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

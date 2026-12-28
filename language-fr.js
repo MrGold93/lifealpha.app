@@ -123,7 +123,14 @@ are public. No outside company has audited LifeAlpha. => sont publics. Aucune en
 Other services => Autres services
 Book covers in Resources come from Open Library, which sees that your browser asks for a cover. => Les couvertures de livres dans Ressources viennent d’Open Library, qui voit que ton navigateur demande une couverture.
 If you connect a Google Sheet, your browser reads that sheet from Google. => Si tu connectes une feuille Google Sheets, ton navigateur la lit chez Google.
-The LifeAlpha pages contain no analytics or tracking scripts. => Les pages de LifeAlpha ne contiennent aucun script d’analyse ou de suivi.
+Google Analytics counts visits to the public pages, only if you accept it. The app itself, where you log, contains no analytics or tracking scripts. => Google Analytics compte les visites des pages publiques, uniquement si tu l’acceptes. L’application elle-même, où tu notes ton temps, ne contient aucun script d’analyse ou de suivi.
+Visitor statistics => Statistiques de visite
+If you accept, Google Analytics sets cookies and tells LifeAlpha how many people visit, which public pages they read, from which site they came, and their country and kind of device. Google receives this and processes it for LifeAlpha. => Si tu acceptes, Google Analytics dépose des cookies et indique à LifeAlpha combien de personnes la visitent, quelles pages publiques elles lisent, de quel site elles viennent, ainsi que leur pays et leur type d’appareil. Google reçoit ces données et les traite pour LifeAlpha.
+What you log, your name and your email are never part of it, and it is not used for ads. If you decline, nothing is loaded from Google Analytics. You can change your choice here at any time. => Ce que tu notes, ton nom et ton e-mail n’en font jamais partie, et rien n’est utilisé pour la publicité. Si tu refuses, rien n’est chargé depuis Google Analytics. Tu peux changer ton choix ici à tout moment.
+May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included. => LifeAlpha peut-elle compter ta visite avec Google Analytics ? Des cookies sont utilisés. Ce que tu notes n’est jamais inclus.
+More about this => En savoir plus
+Accept => Accepter
+Decline => Refuser
 Your copy => Ta copie
 Download a full backup in Profile, or an Excel file in Data, at any time. => Télécharge à tout moment une sauvegarde complète dans Profil, ou un fichier Excel dans Données.
 

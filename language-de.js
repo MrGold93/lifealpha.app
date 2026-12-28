@@ -123,7 +123,14 @@ are public. No outside company has audited LifeAlpha. => sind öffentlich. Keine
 Other services => Andere Dienste
 Book covers in Resources come from Open Library, which sees that your browser asks for a cover. => Buchcover in Ressourcen kommen von Open Library, die sieht, dass dein Browser ein Cover anfragt.
 If you connect a Google Sheet, your browser reads that sheet from Google. => Wenn du ein Google Sheet verbindest, liest dein Browser es bei Google.
-The LifeAlpha pages contain no analytics or tracking scripts. => Die LifeAlpha-Seiten enthalten keine Analyse- oder Tracking-Skripte.
+Google Analytics counts visits to the public pages, only if you accept it. The app itself, where you log, contains no analytics or tracking scripts. => Google Analytics zählt Besuche der öffentlichen Seiten, und nur, wenn du zustimmst. Die App selbst, in der du deine Zeit erfasst, enthält keine Analyse- oder Tracking-Skripte.
+Visitor statistics => Besucherstatistik
+If you accept, Google Analytics sets cookies and tells LifeAlpha how many people visit, which public pages they read, from which site they came, and their country and kind of device. Google receives this and processes it for LifeAlpha. => Wenn du zustimmst, setzt Google Analytics Cookies und sagt LifeAlpha, wie viele Menschen die Seiten besuchen, welche öffentlichen Seiten sie lesen, von welcher Website sie kommen sowie ihr Land und die Art ihres Geräts. Google erhält diese Daten und verarbeitet sie für LifeAlpha.
+What you log, your name and your email are never part of it, and it is not used for ads. If you decline, nothing is loaded from Google Analytics. You can change your choice here at any time. => Was du erfasst, dein Name und deine E-Mail-Adresse gehören nie dazu, und die Daten werden nicht für Werbung verwendet. Wenn du ablehnst, wird nichts von Google Analytics geladen. Du kannst deine Wahl hier jederzeit ändern.
+May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included. => Darf LifeAlpha deinen Besuch mit Google Analytics zählen? Dabei werden Cookies verwendet. Was du erfasst, ist nie dabei.
+More about this => Mehr dazu
+Accept => Zustimmen
+Decline => Ablehnen
 Your copy => Deine Kopie
 Download a full backup in Profile, or an Excel file in Data, at any time. => Lade jederzeit eine vollständige Sicherung im Profil oder eine Excel-Datei unter Daten herunter.
 
