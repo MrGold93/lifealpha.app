@@ -11,7 +11,10 @@ document.currentScript.insertAdjacentHTML('beforebegin', `<dialog id="loggingRew
   <button class="btn primary" type="button" id="closeLoggingReward">Continue</button><a class="btn entry-link" href="#level">See progress</a></div>
 </dialog>
 <dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><div class="rank-text"><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><div class="advice" id="rankAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div><button class="btn primary" type="button">Continue</button></div></dialog>
-<dialog id="metalChange" aria-labelledby="metalChangeTitle" aria-describedby="metalChangeDetails"><div class="metal-stage" id="metalStage" aria-hidden="true"></div><div class="dialog-inner"><p class="metal-kind">Overall rating</p><h2 id="metalChangeTitle"></h2><p id="metalChangeDetails"></p><div class="metal-scale" id="metalScale"></div><div class="advice" id="metalAdvice" hidden><h3>3 things to work on</h3><ul></ul></div><button class="btn primary" type="button">Continue</button></div></dialog>
+<dialog id="metalChange" aria-labelledby="metalChangeTitle" aria-describedby="metalChangeDetails"><div class="metal-inner"><div class="pg-art"></div>
+  <div class="metal-cards" id="metalCards" aria-hidden="true"></div>
+  <div class="metal-text"><span class="pg-tag">Overall rating</span><h2 id="metalChangeTitle"></h2><p id="metalChangeDetails"></p><div class="metal-scale" id="metalScale"></div><div class="advice" id="metalAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div>
+  <button class="btn" type="button">Continue</button></div></dialog>
 <div id="celebration" role="status" hidden><ul id="celebrationList"></ul><button type="button" id="closeCelebration" aria-label="Close">×</button></div>`)
 const el = id => document.getElementById(id)
 const number = n => n.toLocaleString('en-GB', { maximumFractionDigits: 1 })
@@ -68,24 +71,34 @@ function showRank({ from, to, average, missing, advice = [] }) {
 el('rankChange').addEventListener('click', event => { if (event.target === el('rankChange') || event.target.closest('button')) el('rankChange').close() })
 
 // ---------- a new colour of the overall rating ----------
-// The medal has the metal of the character card: bronze, silver or gold. from, to: the metals before and now
-// score: the 90-day score as shown · silver, gold: the scores where they start · advice: as for the rank, on the way down
+// The character card of the Dashboard changes its metal: bronze, silver or gold. from, to: the metals before and now
+// score: the 90-day score as shown, before: the one of the old card, or null · silver, gold: the scores where they start
+// card: what else is on it: { look, pins } of the character, rank, provisional, level, progress to the next level, 0 to 1
+// advice: as for the rank, on the way down
 const metals = ['bronze', 'silver', 'gold'], metalNames = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' }
-function showMetal({ from, to, score, silver, gold, advice = [] }) {
+function metalCard(metal, side, score, { rank, provisional, level, progress }) {
+  const { ranks, badge } = window.lifeRanks
+  return `<div class="trading-card ${metal} ${side}"><div class="card-art">${window.figures.dial(progress)}<canvas width="720" height="580"></canvas></div>
+    <div class="card-main"><div class="pg-rank${provisional ? ' provisional' : ''}">${badge(rank)}<small>${ranks[rank - 1]?.name ?? 'No rank yet'}</small>${provisional ? '<span class="pg-rank-note">Provisional</span>' : ''}</div><div class="card-score"><strong>${score ?? '—'}</strong><small>90-day score</small></div><div class="card-level"><b>${level}</b><small>Level</small></div></div></div>`
+}
+function showMetal({ from, to, score, before = null, silver, gold, card, advice = [] }) {
   const up = metals.indexOf(to) > metals.indexOf(from), starts = { bronze: 0, silver, gold }
   const target = up ? metals[metals.indexOf(to) + 1] : from, missing = target && starts[target] - score, points = missing === 1 ? 'point' : 'points'
   const next = !target ? 'This is the highest colour.' : `${missing} ${points} to ${up ? '' : 'get back to '}${metalNames[target]}`
   el('metalChange').className = `metal ${to} ${up ? 'up' : 'down'}`
   el('metalChangeTitle').textContent = up ? `You reached ${metalNames[to]}!` : `Down to ${metalNames[to]}`
   el('metalChangeDetails').textContent = `90-day score ${score} · ${next}`
-  el('metalStage').innerHTML = `<div class="coin metal old ${from}"><svg viewBox="0 0 40 40"><path d="M20 5l4.6 9.6 10.4 1.4-7.6 7.3 1.9 10.5-9.3-5.1-9.3 5.1 1.9-10.5L5 16l10.4-1.4z"/></svg></div><div class="coin new"><b>${score}</b></div>` +
-    (up ? Array.from({ length: 18 }, (_, i) => `<i style="--turn:${i * 20}deg;--far:${[120, 165, 142][i % 3]}px"></i>`).join('') : '')
+  el('metalCards').innerHTML = metalCard(from, 'old', before, card) + metalCard(to, 'new', score, card) +
+    (up ? Array.from({ length: 24 }, (_, i) => `<i style="--turn:${i * 15}deg;--far:${[250, 330, 290][i % 3]}px"></i>`).join('') : '')
   // Each metal has a third of the scale, and the mark stands as far into its third as the score is into that metal.
   const third = metals.indexOf(to), start = starts[to], end = [silver, gold, gold + (gold - silver)][third]
   el('metalScale').style.setProperty('--at', (third + Math.min(.94, Math.max(.06, (score - start) / (end - start)))) / 3 * 100 + '%')
   el('metalScale').innerHTML = metals.map(metal => `<span class="metal ${metal}"${metal === to ? ' aria-current="true"' : ''}><b>${metalNames[metal]}</b><small>${metal === 'bronze' ? `below ${silver}` : `from ${starts[metal]}`}</small></span>`).join('')
   fillAdvice('metalAdvice', advice)
   el('metalChange').showModal()
+  const [, canvas] = [...el('metalCards').querySelectorAll('canvas')].map(node => { window.figures.mountCharacter(node, card.look, card.pins, false); return node })
+  // On the way up the character salutes from its new card.
+  if (up && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { if (canvas.isConnected && el('metalChange').open) canvas.click() }, 2000)
 }
 el('metalChange').addEventListener('click', event => { if (event.target === el('metalChange') || event.target.closest('button')) el('metalChange').close() })
 

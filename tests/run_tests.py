@@ -592,8 +592,14 @@ async def test_popup_for_metal(browser):
     after_rank = await load(days(14, neutral)); text = await p.inner_text("#metalChange") if await popup() else ""
     check("metal pop-up: comes after the message about the rank", after_rank and bool(text), text)
     check("metal pop-up: up to gold", "You reached Gold!" in text and "90-day score 100" in text and "highest colour" in text and "3 things" not in text, text)
-    check("metal pop-up: the same colour as the character card", await p.evaluate("(()=>{const c=q=>getComputedStyle(document.querySelector(q)).getPropertyValue('--metal').trim();return c('#metalChange')===c('#pgProfile .trading-card')&&c('#metalChange')})()") == "#a87a22")
-    check("metal pop-up: the old medal turns into the new one", await p.evaluate("[...document.querySelectorAll('#metalStage .old, #metalStage .new')].map(n=>getComputedStyle(n).animationName).join()") == "rank-charge,rank-land")
+    check("metal pop-up: the same colour as the character card", await p.evaluate("(()=>{const c=q=>getComputedStyle(document.querySelector(q)).getPropertyValue('--metal').trim();return c('#metalCards .new')===c('#pgProfile .trading-card')&&c('#metalCards .new')})()") == "#a87a22")
+    parts = "q=>[...document.querySelectorAll(q+' .pg-rank small,'+q+' .card-score strong,'+q+' .card-level b')].map(n=>n.textContent)"
+    cards = [await p.evaluate(parts, q) for q in ("#metalCards .new", "#pgProfile .trading-card")]
+    check("metal pop-up: the same rank, score and level as on the Dashboard", cards[0] == cards[1] and len(cards[0]) == 3, str(cards))
+    drawn = await p.evaluate("[...document.querySelectorAll('#metalCards canvas')].map(c=>[...c.getContext('2d').getImageData(0,0,c.width,c.height).data].some(Boolean))")
+    check("metal pop-up: the character is on both cards", drawn == [True, True], str(drawn))
+    check("metal pop-up: the old card is bronze, without the score of now", await p.evaluate("(()=>{const o=document.querySelector('#metalCards .old');return o.classList.contains('bronze')&&o.querySelector('.card-score strong').textContent!=='100'})()"))
+    check("metal pop-up: the old card turns into the new one", await p.evaluate("[...document.querySelectorAll('#metalCards .old, #metalCards .new')].map(n=>getComputedStyle(n).animationName).join()") == "card-charge,card-land")
     await close(); await p.reload(); await p.wait_for_timeout(2000)
     check("metal pop-up: comes once", not await popup() and await seen() == "gold")
     # A mix that lands on silver: some low days among the neutral ones.
@@ -607,7 +613,7 @@ async def test_popup_for_metal(browser):
     check("metal pop-up: the number is the one on the card", bool(mixed) and f"90-day score {int(await score())}" in text, text)
     for size in ((390, 844), (320, 568)):
         await p.set_viewport_size({"width": size[0], "height": size[1]}); await p.wait_for_timeout(100)
-        check(f"phone: the metal pop-up fits {size[0]}", await p.evaluate("(()=>{const d=document.getElementById('metalChange'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&d.scrollWidth<=d.clientWidth+1})()"))
+        check(f"phone: the metal pop-up fits {size[0]}", await p.evaluate("(()=>{const d=document.getElementById('metalChange'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&d.scrollTop===0&&d.scrollWidth<=d.clientWidth+1})()"))
     await p.set_viewport_size({"width": 1300, "height": 860}); await close()
     # Other limits, set in Admin, are no achievement or failure of the person.
     tier = await seen(); await load({**days(14 - mixed, neutral, 1 + mixed), **days(mixed, low)}, [1, 2])
