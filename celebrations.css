@@ -39,7 +39,7 @@ body[data-theme=dark] .logging-reward{--stage:#2f7a5a;--stage-edge:#0d231a;--ray
 #rankChange.up .new:first-child{animation-delay:.2s}#rankChange.up .new:first-child~i{animation-delay:.2s}
 #rankChange.down .old{animation:rank-fall 1.5s ease-in}#rankChange.down .new{animation:rank-fade .7s 1.4s backwards}
 #rankChange .rank-text{animation:rank-fade .5s 1.8s backwards}
-#rankAdvice{margin-top:14px;text-align:left}#rankAdvice h3{margin:0 0 4px;font-size:15px}#rankAdvice ul{margin:0;padding:0;list-style:none}#rankAdvice li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}#rankAdvice small{display:block;color:var(--muted);font-size:12px;font-weight:400}#rankAdvice strong{text-align:right;white-space:nowrap}
+.advice{margin-top:14px;text-align:left}.advice h3{margin:0 0 4px;font-size:15px}.advice ul{margin:0;padding:0;list-style:none}.advice li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.advice small{display:block;color:var(--muted);font-size:12px;font-weight:400}.advice strong{text-align:right;white-space:nowrap}
 @keyframes rank-charge{0%{opacity:0;transform:scale(.8)}18%,45%{opacity:1;transform:none;filter:none}55%{transform:translateX(-4px) scale(1.03)}62%{transform:translateX(5px) scale(1.06)}69%{transform:translateX(-6px) scale(1.09)}76%{transform:translateX(6px) scale(1.12)}84%{opacity:1;filter:brightness(1.8)}100%{opacity:0;transform:scale(1.5);filter:brightness(6)}}
 @keyframes rank-land{from{opacity:0;transform:scale(2.6);filter:brightness(4)}60%{opacity:1;transform:scale(.94)}}
 @keyframes rank-fall{0%{opacity:0;transform:scale(.8)}18%,45%{opacity:1;transform:none;filter:none}60%{transform:rotate(-7deg);filter:grayscale(.6)}70%{transform:rotate(5deg);filter:grayscale(1)}100%{opacity:0;transform:translateY(130px) rotate(-24deg);filter:grayscale(1) brightness(.6)}}
@@ -47,6 +47,25 @@ body[data-theme=dark] .logging-reward{--stage:#2f7a5a;--stage-edge:#0d231a;--ray
 @keyframes rank-spark{0%{opacity:1;transform:rotate(var(--turn)) translateY(-30px)}100%{opacity:0;transform:rotate(var(--turn)) translateY(calc(-1*var(--far))) scale(.4)}}
 @keyframes rank-fade{from{opacity:0}}@keyframes rank-rays{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#rankChange *,#rankChangeBadges::before,#rankChangeBadges::after{animation:none!important}}
+/* The medal of the overall rating changes its metal. The colours are those of the character card, in card.css. */
+#metalChange{width:400px;text-align:center;overflow:hidden auto;border:2px solid var(--metal);border-radius:22px}#metalChange .dialog-inner{padding:16px 22px 22px}#metalChange p{margin:0}#metalChange h2{margin:2px 0 6px;font-size:26px;line-height:1.15}
+.metal-kind{color:var(--muted);font-size:13px}#metalChange .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:16px;box-sizing:border-box}
+.metal-stage{position:relative;display:grid;grid-template:100%/100%;place-items:center;height:226px;overflow:hidden;background:radial-gradient(circle,color-mix(in srgb,var(--metal) 75%,#070809),color-mix(in srgb,var(--shade) 60%,#070809) 52%,#070809)}
+#metalChange.down .metal-stage{background:radial-gradient(circle,color-mix(in srgb,var(--shade) 80%,#33373a),#070809 76%)}.metal-stage>*{grid-area:1/1}
+.coin{position:relative;display:grid;place-items:center;width:142px;height:142px;border-radius:50%;color:var(--shade);background:conic-gradient(from 20deg,var(--light),var(--shine) 12%,var(--metal) 27%,var(--light) 42%,var(--shine) 56%,var(--metal) 74%,var(--light));box-shadow:0 12px 26px #000a,inset 0 0 0 2px var(--shine)}
+.coin::before{content:"";position:absolute;inset:12px;border-radius:50%;background:linear-gradient(145deg,var(--shine),var(--light) 38%,var(--metal) 96%);box-shadow:inset 0 3px 7px color-mix(in srgb,var(--shade) 70%,#0000),0 1px 0 var(--shine)}
+.coin>*{position:relative}.coin b{font:600 62px/1 "LifeAlpha Digits",Georgia,serif;font-variant-numeric:lining-nums;text-shadow:0 1px 0 var(--shine)}.coin svg{width:72px;fill:currentColor;opacity:.8}.coin.old{opacity:0}
+#metalChange.up .metal-stage::before{content:"";grid-area:1/1;width:560px;height:560px;border-radius:50%;background:repeating-conic-gradient(color-mix(in srgb,var(--shine) 20%,#0000) 0 9deg,#0000 9deg 24deg);-webkit-mask:radial-gradient(circle,#000,#0000 62%);mask:radial-gradient(circle,#000,#0000 62%);animation:rank-rays 26s linear infinite,rank-fade .5s 1.5s backwards}
+#metalChange.up .metal-stage::after{content:"";grid-area:1/1;width:142px;height:142px;border-radius:50%;border:5px solid var(--shine);opacity:0;animation:rank-ring .7s 1.45s ease-out}
+.metal-stage i{width:8px;height:8px;border-radius:50%;background:var(--light);opacity:0;animation:rank-spark 1s 1.45s ease-out}.metal-stage i:nth-of-type(even){background:var(--shine)}
+#metalChange.up .old{animation:rank-charge 1.5s ease-in}#metalChange.up .new{animation:rank-land .6s 1.45s cubic-bezier(.2,.9,.3,1.2) backwards}
+#metalChange.down .old{animation:rank-fall 1.5s ease-in}#metalChange.down .new{animation:rank-fade .7s 1.4s backwards}
+#metalChange .dialog-inner>*{animation:rank-fade .5s 1.8s backwards}
+.metal-scale{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:20px}.metal-scale span{padding-top:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--metal) var(--full,45%),#0000),color-mix(in srgb,var(--light) var(--full,45%),#0000)) 0 0/100% 10px no-repeat}.metal-scale span:first-child{border-radius:9px 0 0}.metal-scale span:nth-child(3){border-radius:0 9px 0 0}.metal-scale [aria-current]{--full:100%}
+.metal-scale b{display:block;color:var(--muted);font-size:14px;font-weight:500}.metal-scale [aria-current] b{color:inherit;font-weight:700}.metal-scale small{color:var(--muted);font-size:12px}
+.metal-scale::after{content:"";position:absolute;left:var(--at);top:-5px;width:12px;height:12px;border:4px solid var(--ink);border-radius:50%;background:#fff;transform:translateX(-50%)}
+@media(max-height:660px){.metal-stage{height:176px}}
+@media(prefers-reduced-motion:reduce){#metalChange *,.metal-stage::before,.metal-stage::after{animation:none!important}}
 /* small message for a badge, a record, a record streak or a better week */
 #celebration{position:fixed;z-index:30;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-start;gap:10px;box-sizing:border-box;width:min(430px,calc(100vw - 24px));max-height:60dvh;overflow:auto;padding:14px 10px 14px 16px;border:1px solid #d9b64a;border-radius:16px;background:#12271f;color:#fff;box-shadow:0 14px 40px #0007;animation:celebrate .45s cubic-bezier(.2,.9,.3,1.2)}
 #celebration[hidden]{display:none}

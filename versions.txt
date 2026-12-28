@@ -165,3 +165,4 @@
 179 | 2026-12-29 | Streaks your time log proves | In Goals you can add an early riser streak, up by 06:00, or set your own: asleep by a time, an activity before a time or none after it, and at least or at most so many minutes a day
 180 | 2026-12-29 | Your username on the card | Choose a username in Profile. It stands on top of the picture when you share your profile card, and one switch shows or hides it
 184 | 2026-12-29 | Three averages in Daily ratings | Double-click the rating on your character to open Daily ratings. The graph there has the 7-day, 14-day and 90-day average, with your rank next to the 14 days and your 90-day score next to the 90 days
+185 | 2026-12-29 | New colour pop-ups | When the overall rating on your character changes between bronze, silver and gold, a pop-up shows the new medal in its colour, with the points to the next one. On the way down it names three things to work on
