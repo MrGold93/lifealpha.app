@@ -2746,4 +2746,6 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Après 7 jours dans deux de ces groupes, la comparaison apparaît ici.
 No clear difference between shorter and longer days so far. => Pas de différence nette entre jours courts et longs pour l’instant.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Pour l’instant, les longues journées ne font pas avancer davantage l’essentiel. Commence par ce qui compte le plus.
+LifeAlpha has a new version. => LifeAlpha a une nouvelle version.
+Load new version => Charger la nouvelle version
 `)

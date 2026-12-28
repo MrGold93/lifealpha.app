@@ -53,6 +53,7 @@
 <p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><a class="btn primary entry-link" href="./#signup">Create your free account</a></aside>
 <div class="other-device save-bar" id="saveBar" role="status" hidden><span id="saveText"></span><button type="button" class="btn" id="saveAgain">Try again</button></div>
+<div class="other-device save-bar" id="versionBar" role="status" hidden><span>LifeAlpha has a new version.</span><button type="button" class="btn" id="loadVersion">Load new version</button></div>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
 <div class="other-device" id="conflictBar" role="status" hidden><span>Two devices changed the same thing.</span><button type="button" class="btn" id="conflictOpen">Compare</button></div>
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -590,6 +591,7 @@
   <div class="dialog-footer"><button class="btn" type="button" id="cancelDelete">Keep my account</button><button class="btn danger" type="submit" id="confirmDelete">Delete everything</button></div></form></dialog>
 <dialog id="checkinDialog" aria-label="Daily input" tabindex="-1"><div class="dialog-inner"><button class="checkin-close" type="button" id="closeCheckin" aria-label="Close">×</button><div id="checkinBody"></div><div class="checkin-mute"><small id="muteNote" role="status"></small><button class="btn" type="button" id="muteCheckin"></button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
+<script src="fresh.js"></script>
 <script src="celebrations.js"></script>
 <script src="merge.js"></script>
 <script src="balance.js"></script>
