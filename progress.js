@@ -496,7 +496,7 @@ function ratings(end) {
   const { quarter, score, silver, gold, tier } = overall(end), whole = value => value === null ? '—' : Math.round(value)
   // A day has a rating once all 48 slots are logged. Until then the last rated day is shown, under its own date.
   const rated = rows.findLast(r => r.day <= end), day = !rated || rated.day === end ? 'This day' : ledger.fmt(rated.day).replace(/ \d{4}$/, '')
-  return { tier, score: whole(score), title: `Colour of the overall rating: bronze below ${silver}, silver from ${silver}, gold from ${gold}`,
+  return { tier, score: whole(score), title: `Colour of the overall rating: bronze below ${silver}, silver from ${silver}, gold from ${gold} · Double-click to open Daily ratings`,
     note: quarter.length ? '90-day average · ' + quarter.length + ' complete' : 'No complete days in the last 90',
     stats: stat(day, whole(rated?.rating ?? null)) + stat('7 days', whole(mean(rows.filter(r => r.day > end - 7 && r.day <= end), 'rating'))) + stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null)) }
 }
@@ -505,12 +505,12 @@ function cardRatings(end, level, rated) {
   const rank = rankBadge(end), levels = `<div class="card-level"><b>${level}</b><small>Level</small></div>`
   if (!rated) return `<div class="card-main two">${rank}${levels}</div>`
   const { tier, score, title, note } = ratings(end)
-  return `<div class="card-ratings ${tier}" id="pgOverall" title="${title}"><div class="card-main">${rank}<div class="card-score" id="pgOverallScore" title="${note}"><strong>${score}</strong><small>90-day score</small></div>${levels}</div></div>`
+  return `<div class="card-ratings ${tier} opens-page" id="pgOverall" tabindex="0" aria-description="Press Enter to open Daily ratings" title="${title}"><div class="card-main">${rank}<div class="card-score" id="pgOverallScore" title="${note}"><strong>${score}</strong><small>90-day score</small></div>${levels}</div></div>`
 }
 // Without the character, in plain mode, the ratings have a plate of their own.
 function ratingPlate(end = selected) {
   const { tier, score, title, note, stats } = ratings(end)
-  return `<div class="pg-overall ${tier}" id="pgOverall" title="${title}"><div class="pg-ovr"><strong>${score}</strong><small>Overall</small></div>
+  return `<div class="pg-overall ${tier} opens-page" id="pgOverall" tabindex="0" aria-description="Press Enter to open Daily ratings" title="${title}"><div class="pg-ovr"><strong>${score}</strong><small>Overall</small></div>
   <div><b>Daily rating</b><small>${note}</small><div class="pg-ovr-stats">${stats}</div></div></div>`
 }
 // The picture and its window are fetched the first time someone shares.
