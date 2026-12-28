@@ -2049,12 +2049,10 @@ We are what we repeatedly do. Excellence, then, is not an act but a habit. => Sm
 — Juvenal => — Juvenal
 
 // ---------- balance, warnings, budget, experiments, review, first week, copies and reminder ----------
-Goal score => Ocena ciljev
 Balance score => Ocena ravnovesja
 Execution => Izvedba
 Physical => Telo
 Balance score of the last # weeks: {} => Ocena ravnovesja v zadnjih tednih ({1}): {2}
-Goal score of the last # weeks: {} => Ocena ciljev v zadnjih tednih ({1}): {2}
 last 7 days against your goals => zadnjih 7 dni v primerjavi s tvojimi cilji
 more than a goal adds nothing => več od cilja ne prinese nič
 What counts how much => Kaj koliko šteje

@@ -2049,12 +2049,10 @@ We are what we repeatedly do. Excellence, then, is not an act but a habit. => Wi
 — Juvenal => — Juvenal
 
 // ---------- balance, warnings, budget, experiments, review, first week, copies and reminder ----------
-Goal score => Ziel-Wert
 Balance score => Balance-Wert
 Execution => Umsetzung
 Physical => Körper
 Balance score of the last # weeks: {} => Balance-Wert der letzten {1} Wochen: {2}
-Goal score of the last # weeks: {} => Ziel-Wert der letzten {1} Wochen: {2}
 last 7 days against your goals => letzte 7 Tage im Vergleich zu deinen Zielen
 more than a goal adds nothing => mehr als das Ziel bringt nichts
 What counts how much => Was wie viel zählt
