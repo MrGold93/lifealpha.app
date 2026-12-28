@@ -72,6 +72,9 @@ PAGES = [
   "The day you paint here stays on this page and is gone when you close it. With a free account your days are saved, and only your sign-in opens them."),
 ]
 
+# The template that does the same on paper or in Excel.
+TEMPLATES = {"assessment": "weekly-scorecard", "week": "168-hour-planner", "learning": "goal-tracker", "balance": "work-life-balance-planner", "audit": "time-audit"}
+
 def icon_of(tool):
     if tool in ("audit", "day"): return icon(AUDIT if tool == "audit" else DAY)
     return re.search(rf'<a href="#{tool}">(<span class="ico".*?</span>)', hub, re.S).group(1)
@@ -89,10 +92,10 @@ def page(entry):
     data = json.dumps({"@context": "https://schema.org", "@type": "WebApplication", "name": heading, "url": url, "description": lead, "applicationCategory": "LifestyleApplication", "operatingSystem": "Any, in the browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, ensure_ascii=False)
     text = text.replace("</head>", f'<script type="application/ld+json">{data}</script>\n</head>').replace('href="tools.html" aria-current="page"', 'href="tools.html" aria-current="true"')
     last = re.search(r'  <section class="card" id="start">.*?</section>\n', hub, re.S).group(0)
-    others = "".join(f'<li><a href="{a}.html">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool)
+    others = "".join(f'<li><a href="{a}.html">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool) + re.search(r'<li><a href="templates.html">.*?</li>', hub).group(0)
     main = (f'<main class="wrap">\n  <h1>{e(heading)}</h1>\n  <p class="lead">{e(lead)}</p>\n  {calculator(tool)}\n'
             f'  <div class="explain">\n    <section class="card"><h2>{"What your day tells you" if tool == "day" else "What the result tells you"}</h2>{"".join(f"<p>{e(t)}</p>" for t in tells)}</section>\n'
-            f'    <section class="card"><h2>What to do next</h2><ol>{"".join(f"<li>{e(t)}</li>" for t in steps)}</ol></section>\n  </div>\n'
+            f'    <section class="card"><h2>What to do next</h2><ol>{"".join(f"<li>{e(t)}</li>" for t in steps)}</ol>{f'<p class="more"><a href="templates.html#{TEMPLATES[tool]}">Download the free template for it</a></p>' if tool in TEMPLATES else ""}</section>\n  </div>\n'
             f'  <section class="card"><h2>{"What happens with this day" if tool == "day" else "How it is calculated"}</h2><p>{e(how)}</p></section>\n'
             f'{last}  <h2>More free tools</h2>\n  <ul class="toc">{others}</ul>\n</main>')
     return re.sub(r'<main class="wrap">.*</main>', lambda _: main, text, flags=re.S)
