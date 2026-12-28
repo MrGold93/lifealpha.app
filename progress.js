@@ -39,6 +39,7 @@ const settings = {
   // The flag on the arm: a country, or null for no patch. Until something is saved, the country of the time zone.
   country: figures.countries.includes(saved?.country) || saved?.country === null ? saved.country : figures.guessCountry(),
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
+  averages: Array.isArray(saved?.averages) ? [7, 14, 90].filter(days => saved.averages.includes(days)) : [7],   // shown in Daily ratings
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 window.progressRules.setEarly(settings.early)
