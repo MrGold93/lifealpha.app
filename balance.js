@@ -80,9 +80,13 @@ function renderGoals(facts, rows, end, weights) {
   if (score === null) return
   const history = weeksOf(end, day => total(reached(facts, rows, day), weights))
   const texts = numbers(facts, rows, end), close = known.filter(([key]) => shares[key] >= .995), far = known.reduce((a, b) => shares[b[0]] < shares[a[0]] ? b : a)
+  const row = ([key, name]) => {
+    const share = shares[key], reached = share !== null && share >= .995, percent = share === null ? '–' : Math.min(reached ? 100 : 99, Math.round(100 * share)) + '%'
+    return `<div data-reached="${reached}"><span><span>${name}</span><small>${texts[key].split(' · ').map(text => `<span>${text}</span>`).join('')}</small></span><i role="img" aria-label="${name}: ${share === null ? 'no data' : Math.round(100 * share) + '%'}"><u style="width:${100 * (share ?? 0)}%"></u></i><b>${percent}</b></div>`
+  }
   el('goalsList').innerHTML = `${ring(score, history[10].value)}
-  <div class="goal-reach">${parts.map(([key, name]) => { const share = shares[key], reached = share !== null && share >= .995; return `<div data-reached="${reached}"><span>${name}</span><b>${share === null ? '–' : Math.min(reached ? 100 : 99, Math.round(100 * share)) + '%'}</b><i role="img" aria-label="${name}: ${share === null ? 'no data' : Math.round(100 * share) + '%'}"><u style="width:${100 * (share ?? 0)}%"></u></i><small>${texts[key].split(' · ').map(text => `<span>${text}</span>`).join('')}</small></div>` }).join('')}</div>
-  <p class="finding">${known.length === close.length ? 'You reached all your goals.' : `<span>${close.length} of ${known.length} goals reached.</span> <span>Furthest away: ${far[1]}.</span>`}</p>`
+  <div><div class="balance-areas goal-reach">${parts.map(row).join('')}</div>
+  <p class="small goal-sum">${known.length === close.length ? 'You reached all your goals.' : `<span>${close.length} of ${known.length} goals reached.</span> <span>Furthest away: ${far[1]}.</span>`}</p></div>`
   showWeeks(facts, el('goalsWeeks'), history, 'How close you came in the last 12 weeks: ')
 }
 function render(facts, end, weights, change) {
