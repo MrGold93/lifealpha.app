@@ -334,7 +334,7 @@ if (!be.configured) {
   const done = () => location.assign(next);
   $('googleBtn').onclick = async () => {
     busy(true); say('');
-    try { await be.signInGoogle(); done(); } catch (e) { say(errorText(e)); } finally { busy(false); }
+    try { const user = await be.signInGoogle(); if (Date.now() - Date.parse(user?.created) < 120000) window.lifeAnalytics?.count('sign_up', { method: 'Google' }); done(); } catch (e) { say(errorText(e)); } finally { busy(false); }
   };
   $('authForm').onsubmit = async event => {
     event.preventDefault();
@@ -343,7 +343,7 @@ if (!be.configured) {
     if (mode === 'signup' && password.length < 10) return say('Use at least 10 characters for your password.');
     if (!password) return say('Enter your password.');
     busy(true); say(mode === 'signup' ? 'Creating your account…' : 'Signing in…', true);
-    try { mode === 'signup' ? await be.signUp(name, email, password) : await be.signIn(email, password); done(); }
+    try { if (mode === 'signup') { await be.signUp(name, email, password); window.lifeAnalytics?.count('sign_up', { method: 'email' }); } else await be.signIn(email, password); done(); }
     catch (e) { say(errorText(e)); } finally { busy(false); }
   };
   $('forgotBtn').onclick = async () => {
