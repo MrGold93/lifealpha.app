@@ -134,7 +134,7 @@ async function draw(shape, data, name) {
     }
     const s = shape === 'story' ? 1.12 : 1, top = shape === 'story' ? 1150 : 838, pad = 84, w = W - 2 * pad
     // The username stands on top. Without one, the name of the app does.
-    if (name) text(name, W / 2, shape === 'story' ? 232 : 102, shape === 'story' ? 84 : 58, w, { font: serif })
+    if (name) text(name, W / 2, shape === 'story' ? 232 : 90, shape === 'story' ? 84 : 50, w, { font: serif })
     else label('LifeAlpha', W / 2, shape === 'story' ? 236 : 92, 24, w, light, { gap: .42 })
     if (plain) { if (score) { text(score, x, y + r * .16, r * .62, r * 1.5, { font: serif, colour: foil }); label('90-day score', x, y + r * .36, 24, r * 1.4, light) } }
     if (plain) { text(say(days), W / 2, top + 210 * s, 48 * s, w); text(say(run), W / 2, top + 274 * s, 32 * s, w, { colour: quiet }) } else {
