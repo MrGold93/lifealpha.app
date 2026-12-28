@@ -2023,13 +2023,6 @@ We are what we repeatedly do. Excellence, then, is not an act but a habit. => Wi
 
 // ---------- balance, warnings, budget, experiments, review, first week, copies and reminder ----------
 How close you came to your goals => Wie nah du deinen Zielen bist
-last 7 days · more than a goal adds nothing => letzte 7 Tage · mehr als das Ziel bringt nichts dazu
-# of # points a day => {1} von {2} Punkten am Tag
-# of # h a night => {1} von {2} h pro Nacht
-# of # nights => {1} von {2} Nächten
-You reached all your goals. => Du hast alle deine Ziele erreicht.
-# of # goals reached. => {1} von {2} Zielen erreicht.
-Furthest away: {}. => Am weitesten entfernt: {1}.
 Balance score => Balance-Wert
 Execution => Umsetzung
 Physical => Körper

@@ -2023,13 +2023,6 @@ We are what we repeatedly do. Excellence, then, is not an act but a habit. => Sm
 
 // ---------- balance, warnings, budget, experiments, review, first week, copies and reminder ----------
 How close you came to your goals => Kako blizu ciljem si
-last 7 days · more than a goal adds nothing => zadnjih 7 dni · več kot cilj ne prinese nič
-# of # points a day => {1} od {2} točk na dan
-# of # h a night => {1} od {2} h na noč
-# of # nights => {1} od {2} noči
-You reached all your goals. => Vsi tvoji cilji so doseženi.
-# of # goals reached. => Doseženi cilji: {1} od {2}.
-Furthest away: {}. => Najdlje od cilja: {1}.
 Balance score => Ocena ravnovesja
 Execution => Izvedba
 Physical => Telo
