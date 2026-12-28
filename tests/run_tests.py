@@ -2277,7 +2277,14 @@ async def test_easier(browser):
     check("keyboard: Enter opens the page of a card", await p.is_visible("#goalsView"))
     # An account keeps its view.
     q = await new_page(browser, errors); await sign_up(q, "view@example.com"); await q.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await q.click("#openLayout"); await q.select_option("#layoutView", "essentials"); await q.click("#layoutDone"); await q.wait_for_timeout(500); await q.reload(); await q.wait_for_timeout(1500)
-    check("easier: the view is kept", await q.evaluate("document.body.dataset.view") == "essentials" and not await q.is_visible("#layoutNav a[href='#ratings']"))
+    check("easier: the view is kept", await q.evaluate("document.body.dataset.view") == "essentials" and not await q.is_visible("#layoutNav a[href='#connections']"))
+    # The switch on the Dashboard: Simple has six sections at most, Full brings back the own layout as it was.
+    await go_to(q, "#breakdown"); await fill_days(q, "i=>i>0&&i<60?'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(16):null"); await go_to(q, "#breakdown")
+    simple = await q.evaluate(DASHBOARD); check("simple: the main sections only", simple == ["today", "level", "goalBalance", "weekReview", "dailyRatingsCard"] and not await q.is_visible(".quote-banner"), str(simple))
+    await q.click("#viewSwitch [data-view=everything]"); await q.wait_for_timeout(300); every = await q.evaluate(DASHBOARD)
+    check("full: every section of the layout is there again", len(every) == 10 and await q.get_attribute("#viewSwitch [data-view=everything]", "aria-pressed") == "true", str(every))
+    await q.click("#viewSwitch [data-view=essentials]"); await q.wait_for_timeout(200); check("simple: one tap, and nothing of the own layout is lost", len(await q.evaluate(DASHBOARD)) == 5 and await q.evaluate("Object.values(localStorage).some(v=>v.includes('essentials')&&(v.match(/\"show\":true/g)??[]).length>=15)"))
+    await q.set_viewport_size({"width": 360, "height": 800}); await q.wait_for_timeout(300); check("simple: fits a phone", await q.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     check("no page errors (easier)", not errors, "; ".join(errors))
 
 
