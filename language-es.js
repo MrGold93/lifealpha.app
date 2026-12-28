@@ -1993,6 +1993,18 @@ Averages of the next day, from # pairs of days. A link is not proof of a cause, 
 Nothing in your # pairs of days stands out clearly yet. => Aún no destaca nada claro en tus {1} pares de días.
 Show levels, medals, ranks and the character => Mostrar niveles, medallas, rangos y el personaje
 
+// ---------- business quotes ----------
+What gets measured gets done. => Lo que se mide se hace.
+What is rewarded gets repeated. => Lo que se recompensa se repite.
+There is surely nothing quite so useless as doing with great efficiency what should not be done at all. => Seguramente no hay nada tan inútil como hacer con gran eficiencia lo que no debería hacerse en absoluto.
+The key is not to prioritize what’s on your schedule, but to schedule your priorities. => La clave no es priorizar lo que está en tu agenda, sino agendar tus prioridades.
+Work expands so as to fill the time available for its completion. => El trabajo se expande hasta llenar el tiempo disponible para su realización.
+When you can measure what you are speaking about, and express it in numbers, you know something about it. => Cuando puedes medir aquello de lo que hablas y expresarlo en números, sabes algo sobre ello.
+You do not rise to the level of your goals. You fall to the level of your systems. => No te elevas al nivel de tus metas. Caes al nivel de tus sistemas.
+Habits are the compound interest of self-improvement. => Los hábitos son el interés compuesto de la superación personal.
+Good is the enemy of great. => Lo bueno es enemigo de lo excelente.
+— Business saying => — Dicho empresarial
+
 // ---------- quotes in insights ----------
 Early to bed, and early to rise, makes a man healthy, wealthy and wise. => Acostarse temprano y levantarse temprano hace al hombre sano, rico y sabio.
 There is a time for many words and there is a time for sleep. => Hay un tiempo para muchas palabras y un tiempo para el sueño.

@@ -1993,6 +1993,18 @@ Averages of the next day, from # pairs of days. A link is not proof of a cause, 
 Nothing in your # pairs of days stands out clearly yet. => V tvojih parih dni ({1}) še nič jasno ne izstopa.
 Show levels, medals, ranks and the character => Prikaži stopnje, medalje, range in lik
 
+// ---------- business quotes ----------
+What gets measured gets done. => Kar se meri, se tudi naredi.
+What is rewarded gets repeated. => Kar je nagrajeno, se ponavlja.
+There is surely nothing quite so useless as doing with great efficiency what should not be done at all. => Zagotovo ni nič tako nekoristnega kot zelo učinkovito početi nekaj, česar sploh ne bi smeli početi.
+The key is not to prioritize what’s on your schedule, but to schedule your priorities. => Bistvo ni v tem, da razvrstiš, kar je na urniku, ampak da na urnik postaviš svoje prednostne naloge.
+Work expands so as to fill the time available for its completion. => Delo se razširi tako, da zapolni ves čas, ki je na voljo za njegovo dokončanje.
+When you can measure what you are speaking about, and express it in numbers, you know something about it. => Ko lahko izmeriš to, o čemer govoriš, in to izraziš s številkami, o tem nekaj veš.
+You do not rise to the level of your goals. You fall to the level of your systems. => Ne dvigneš se na raven svojih ciljev. Padeš na raven svojih sistemov.
+Habits are the compound interest of self-improvement. => Navade so obrestne obresti samoizboljševanja.
+Good is the enemy of great. => Dobro je sovražnik odličnega.
+— Business saying => — Poslovni rek
+
 // ---------- quotes in insights ----------
 Early to bed, and early to rise, makes a man healthy, wealthy and wise. => Zgodaj spat in zgodaj vstati, to človeku da zdravje, bogastvo in pamet.
 There is a time for many words and there is a time for sleep. => Je čas za veliko besed in je čas za spanje.
