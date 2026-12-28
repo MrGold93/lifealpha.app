@@ -150,6 +150,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 <script src="help-improve.js"></script>
 <script src="costs.js"></script>
 <script src="help-admin.js"></script>
+<script src="figures.js"></script>
 <script src="ranks.js"></script>
 <script src="resource-library.js"></script>
 <script src="resources.js"></script>
@@ -381,6 +382,7 @@ function setUpCelebrations() {
     work: messages.record('Work / Creation', 10, .5, ' h', date), learning: messages.record('Learning', 4, 1, ' h', date) };
   const streak = messages.streak('Reading', '📖', 9, 8), week = messages.week(61, 66), level = messages.level(12, 1760, 14930), small = (...items) => () => showItems(items);
   const advice = [['Work', '6 h a day, 1.5 h less than in the 14 days before', '−6.3'], ['Gaming', '2 h a day, 1 h more than in the 14 days before', '−4.2'], ['Reading', '0.5 h a day. Try half an hour more', '+2.1']];
+  const card = { look: { uniform: 0, sex: 'male', tone: 'medium', hair: null, country: null }, pins: [{ name: 'Silver', tier: '', icon: '🥈' }, ...['Active lifestyle', 'Bookworm', 'Weekend family'].map(name => rules.findIndex(rule => rule[0] === name)).filter(i => i >= 0).map(i => ({ name: rules[i][0], tier: '', icon: badgeIcons[i] }))], rank: 9, provisional: false, level: 11, progress: .8 };
   const groups = [
     ['Days and ranks', [
       ['Day fully logged', 'When all 48 slots of a day are filled', () => showDay({ ...sampleDay, run: 12 })],
@@ -389,9 +391,9 @@ function setUpCelebrations() {
       ['Rank up', 'When the 14-day average reaches a higher rank', () => showRank({ from: 12, to: 13, average: 98.4, missing: 5.2 })],
       ['Highest rank', 'When someone reaches the last rank', () => showRank({ from: 23, to: 24, average: 171, missing: null })],
       ['Rank down', 'When the average falls below the rank, with 3 things to work on', () => showRank({ from: 13, to: 12, average: 93.1, missing: 4.6, advice })],
-      ['Overall rating goes up', 'When the 90-day score reaches silver or gold', () => showMetal({ from: 'bronze', to: 'silver', score: 60, silver: 60, gold: 75 })],
-      ['Overall rating reaches gold', 'The highest colour', () => showMetal({ from: 'silver', to: 'gold', score: 75, silver: 60, gold: 75 })],
-      ['Overall rating goes down', 'When the 90-day score falls below its colour, with 3 things to work on', () => showMetal({ from: 'silver', to: 'bronze', score: 58, silver: 60, gold: 75, advice })]
+      ['Overall rating goes up', 'When the 90-day score reaches silver or gold', () => showMetal({ from: 'bronze', to: 'silver', score: 60, before: 59, card, silver: 60, gold: 75 })],
+      ['Overall rating reaches gold', 'The highest colour', () => showMetal({ from: 'silver', to: 'gold', score: 75, before: 74, card, silver: 60, gold: 75 })],
+      ['Overall rating goes down', 'When the 90-day score falls below its colour, with 3 things to work on', () => showMetal({ from: 'silver', to: 'bronze', score: 58, before: 60, card, silver: 60, gold: 75, advice })]
     ]],
     ['Achievements', [
       ['New level', 'When the XP and days for a level are reached', small(level)],

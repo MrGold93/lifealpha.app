@@ -233,7 +233,10 @@ function checkMetal() {
   save()
   if (!sameLimits) return
   const order = ['bronze', 'silver', 'gold'], up = order.indexOf(tier) > order.indexOf(last.tier)
-  showMetal({ from: last.tier, to: tier, score: Math.round(score), silver, gold, advice: up || advised === day ? [] : rankAdvice(ledger.latest) })
+  // The old card has the score of yesterday, if that was still its colour.
+  const old = overall(day - 1), history = rows.filter(r => r.day <= day), { total } = experience(history, day), { level, base, next } = levelFor(total, history.length)
+  const { rank: own, shown: rank = own, provisional = false } = rankAt(day, false), card = { look: settings, pins: medals(history, day).pins, rank, provisional, level, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) }
+  showMetal({ from: last.tier, to: tier, score: Math.round(score), before: old.tier === last.tier ? Math.round(old.score) : null, silver, gold, card, advice: up || advised === day ? [] : rankAdvice(ledger.latest) })
 }
 function showRanks(end, year = tab === 'year') {
   const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter, provisional, recent } = rankAt(end, year), few = `<br>Provisional: only ${recent} of the last 14 days ${recent === 1 ? 'is' : 'are'} fully logged. It becomes certain again from 7.`
