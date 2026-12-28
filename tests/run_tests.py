@@ -83,7 +83,7 @@ async def new_page(browser, errors, rank_popup=False, checkin_popup=False, stati
     if not demo_guide:   # the guide of the demo was closed
         await ctx.add_init_script("try{sessionStorage.setItem('lifealpha-demo-guide','closed')}catch{}")
     if not insight_parts:   # Insights shows the whole report, not one part at a time
-        await ctx.add_init_script("try{localStorage.setItem('life-alpha-insights','all')}catch{}")
+        await ctx.add_init_script("try{if(location.pathname.endsWith('app.html'))localStorage.setItem('life-alpha-insights','all')}catch{}")
     await ctx.route(BASE + "**", serve)
     page = await ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)[:200]))
