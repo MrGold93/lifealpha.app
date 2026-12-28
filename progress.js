@@ -40,6 +40,7 @@ const settings = {
   country: figures.countries.includes(saved?.country) || saved?.country === null ? saved.country : figures.guessCountry(),
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
   seenMetal: ['bronze', 'silver', 'gold'].includes(saved?.seenMetal?.tier) ? saved.seenMetal : null,   // the same for the colour of the overall rating, and where silver and gold started
+  averages: Array.isArray(saved?.averages) ? [7, 14, 90].filter(days => saved.averages.includes(days)) : [7],   // shown in Daily ratings
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 window.progressRules.setEarly(settings.early)

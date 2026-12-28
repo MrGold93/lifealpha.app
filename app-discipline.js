@@ -322,16 +322,26 @@ function drawRatingHistoryQuarterTicks(start,end,plot,x){
   }
   ctx.restore();
 }
+// Shows or hides an average in the Daily ratings tab: its value and its line on the graph. The choice belongs to the account.
+function toggleAverage(span){
+  const {settings}=progress;
+  settings.averages=settings.averages.includes(span)?settings.averages.filter(other=>other!==span):[...settings.averages,span];
+  persistLedger();
+  drawDailyRatingsChart();
+  $('dailyRatingsAverages').querySelector('[data-days="'+span+'"]').focus();   // the buttons are new
+}
 // The latest value of each average, with what it decides: the 14 days the rank, the 90 days the score on the character card.
 function renderRatingAverages(lines,asOf){
-  $('dailyRatingsAverages').hidden=asOf===undefined;
+  $('dailyRatingsAverages').hidden=$('dailyRatingsAveragesHint').hidden=asOf===undefined;
   if(asOf===undefined)return;
   const {measure,ranks,badge,curve}=window.lifeRanks,{shown,provisional}=measure(dailyRatings,asOf,curve);
   $('dailyRatingsAverages').replaceChildren(...lines.map(({span,color,label})=>{
-    const {value}=rollingRating(asOf,span),item=element('div'),name=element('span');
-    item.dataset.days=span;
+    const {value}=rollingRating(asOf,span),item=button(undefined,'rating-average',()=>toggleAverage(span)),name=element('span');
+    item.dataset.days=span;item.setAttribute('aria-pressed',String(progress.settings.averages.includes(span)));
     name.append(dot(color),' '+label);
-    item.append(name,element('strong',value===null?'—':ratingText(value)));
+    item.append(name);
+    if(!progress.settings.averages.includes(span))return item;
+    item.append(element('strong',value===null?'—':ratingText(value)));
     if(span===14){
       const rank=element('small','Your rank · '+(provisional?'Provisional · ':'')+(ranks[shown-1]?.name??'No rank yet'));
       if(shown){rank.insertAdjacentHTML('afterbegin',badge(shown));rank.firstChild.setAttribute('aria-hidden','true');}
@@ -346,19 +356,20 @@ function drawDailyRatingsChart(suffix=''){
   if(!canvas.clientWidth||!dailyRatings)return;
   const records=[...dailyRatings.values()].filter(r=>r.logged===48).sort((a,b)=>a.day-b.day);
   const last=records.at(-1)?.day,scope=$('dailyRatingsChartPeriod'+suffix).value;
-  // The Daily ratings tab has all three averages. They run up to today, as the rank and the 90-day score do.
+  // The Daily ratings tab has three averages, and a line for each chosen one. They run up to today, as the rank and the 90-day score do.
   // After a break of two weeks they stop at the last full day.
   const full=!suffix,today=localToday(),asOf=full&&rollingRating(today,14).count?today:last,end=full?Math.max(last,asOf):last;
   const start=scope==='all'?records[0]?.day:Math.max(records[0]?.day,end-Number(scope)+1);
   const days=records.filter(r=>r.day>=start);
   const barColor=chartSeriesColor('#438c71');
-  const lines=[[7,disciplineLineColor(),full?2:3],...(full?[[14,chartTone('#c8590a','#e0669b'),2.5],[90,chartTone('#1590c8','#4a8fe0'),3]]:[])]
+  const averages=[[7,disciplineLineColor(),full?2:3],...(full?[[14,chartTone('#c8590a','#e0669b'),2.5],[90,chartTone('#1590c8','#4a8fe0'),3]]:[])]
     .map(([span,color,width])=>({span,color,width,label:span+'-day average'}));
+  const lines=full?averages.filter(({span})=>progress.settings.averages.includes(span)):averages;
   $('dailyRatingsChartNote'+suffix).textContent=records.length?dateRange(start,end)+(full?'':' · Latest 7-day average '+ratingText(rollingRating(end).value))+' · Fully logged days':'No complete daily ratings.';
   $('dailyRatingsChartLegend'+suffix).replaceChildren(...[{label:'Daily rating',color:barColor},...lines].map(({label,color})=>{
     const key=element('span');key.append(dot(color),' '+label);return key;
   }));
-  if(full)renderRatingAverages(lines,asOf);
+  if(full)renderRatingAverages(averages,asOf);
   // In the tab a line goes on over a day that is not fully logged, as long as its days before have ratings.
   const dates=full?Array.from({length:records.length?end-start+1:0},(_,i)=>start+i):days.map(r=>r.day);
   for(const line of lines)line.points=dates.map(day=>[day,rollingRating(day,line.span).value]).filter(([,value])=>value!==null);
