@@ -357,10 +357,6 @@ async def test_ranks(browser):
     held = await p.evaluate(walk, [80, 77, 76.5, 77, 80, 60])
     check("ranks: the buffer keeps a rank on the way down only", held == [13, 13, 12, 12, 13, 10], str(held))
     check("ranks: need 14 fully logged days", [(await p.evaluate(measure, [n, 160]))[0] for n in (13, 14)] == [0, 24])
-    # Year in review: the average of the year's last quarter, or of an earlier one when that has too few days.
-    yearly = """([year,months])=>{const m=new Map();for(const [month,days,score] of months)for(let d=0;d<days;d++)m.set(Date.UTC(year,month,1)/864e5+d,{logged:48,score});const r=lifeRanks.measureYear(m,Date.UTC(year,11,31)/864e5,lifeRanks.defaults);return [r.quarter,r.rank,r.average===null?null:Math.round(r.average)]}"""
-    years = [await p.evaluate(yearly, [2025, m]) for m in ([[0, 31, 160], [8, 30, 160], [9, 31, 80], [11, 31, 100]], [[6, 20, 160], [9, 13, 20]], [[3, 13, 100]])]
-    check("ranks: a year has the rank of its last quarter", years == [["Q4 2025", 14, 90], ["Q3 2025", 24, 160], [None, 0, None]], str(years))
     check("ranks: equal steps of a bell curve", await p.evaluate("(s=>{const w=s.slice(2).map((v,i)=>v-s[i+1]);return s[0]===0&&Math.max(...w)-Math.min(...w)<1e-9&&Math.abs((s[1]+s[23])/2-80)<1e-9})(lifeRanks.starts(lifeRanks.defaults))"))
     try:
         await p.evaluate("window.__ledgerFakeBackend.saveRankCurve({middle:50,spread:10})"); check("ranks: users cannot change the curve", False)
@@ -379,7 +375,7 @@ async def test_ranks(browser):
     check("ranks: the user is not told about the buffer", "14-day average" in status and "keep" not in status and "buffer" not in status, status)
     await p.click("#closeProgressDialog"); await p.click("#progressTabs [data-tab=year]"); await p.wait_for_timeout(200); await p.click("#pgProfile .pg-rank")
     status = await p.inner_text("#progressMessage p")
-    check("ranks: Year in review names the quarter", re.match(r"Average rating of Q[1-4] 20\d\d", status) is not None, status)
+    check("ranks: Year in review uses the 14 days up to the end of the year", re.match(r"14-day average|Log all 48 slots", status) is not None and "Q" not in status, status)
     await p.click("#closeProgressDialog"); await p.reload(); await p.wait_for_timeout(2500)   # opening the app reports the rank
     await p.goto(BASE + "admin.html#ranks"); await p.wait_for_timeout(1000)
     ladder = await p.locator("#ladder>div").all_inner_texts()
@@ -2781,11 +2777,34 @@ async def test_same_rank(browser):
         await go_to(p, "#insights"); seen.append((dashboard, await title("#summaryCharacter")))
         await p.click("#summaryCharacter .pg-rank"); seen.append((dashboard, await p.get_attribute("#progressDialog .current", "title"))); await p.click("#closeProgressDialog")
     check("rank: Insights shows the one of the Dashboard", all(a == b for a, b in seen), str(seen))
-    await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="year"]'); year = await title("#pgProfile"); await go_to(p, "#insights"); now = await title("#summaryCharacter")
-    check("rank: Year in review on the Dashboard does not change Insights", year != dashboard and now == dashboard, f"{year} {dashboard} {now}")
+    await go_to(p, "#breakdown"); await p.click('#progressTabs [data-tab="year"]'); await p.select_option("#progressYears", "all"); year = await title("#pgProfile"); await go_to(p, "#insights"); now = await title("#summaryCharacter")
+    check("rank: All history in Year in review has the rank of today", year == dashboard and now == dashboard, f"{year} {dashboard} {now}")
     earlier = await p.evaluate("(d=>{d.value=new Date(new Date(d.max)-30*864e5).toISOString().slice(0,10);d.dispatchEvent(new Event('change'));return document.querySelector('#summaryCharacter .pg-rank').title})(document.getElementById('insightDate'))")
     check("rank: an earlier day keeps the rank it had then", earlier != dashboard, f"{earlier} {dashboard}")
     check("no page errors (rank)", not errors, "; ".join(errors)); await p.close()
+
+
+async def test_year_end_card(browser):
+    """Year in review shows the character card as the Dashboard shows it for the last day of that year."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "year-end@example.com")
+    # The last 14 days of last year are far better than the rest of its last 90 days, and this year is worse again.
+    await fill_days(p, """(i,day)=>{const end=Date.UTC(new Date().getFullYear()-1,11,31)/864e5,work=day>end?4:day>end-14?26:day>end-90?14:8;return i>0?'N'.repeat(16)+'C'.repeat(work)+'O'.repeat(32-work):null}""", 2500)
+    last = datetime.date.today().year - 1
+    card = "(q=>({text:q('.pg-hero-text').innerText,rank:q('.pg-rank').title,score:q('.card-score').innerText,note:q('.card-score').title,level:q('.card-level').innerText,colour:q('.trading-card').className,medals:q('canvas').title}))(x=>document.querySelector('#pgProfile '+x))"
+    choose = "([id,value])=>{const n=document.getElementById(id);n.value=value;n.dispatchEvent(new Event('change',{bubbles:true}))}"
+    await go_to(p, "#breakdown"); now = await p.evaluate(card)
+    await open_dates(p); await p.evaluate(choose, ["progressDay", f"{last}-12-31"]); await p.wait_for_timeout(300); day = await p.evaluate(card)
+    await p.click("[data-tab=year]"); await p.select_option("#progressYears", str(last)); await p.wait_for_timeout(300); year = await p.evaluate(card)
+    check("year end: the card is the one of 31 December", year == day and f"31 Dec {last}" in year["text"], f"{year} {day}")
+    check("year end: not the one of today", year["rank"] != now["rank"] and year["score"] != now["score"] and year["level"] != now["level"], f"{year} {now}")
+    await p.click("#pgProfile .pg-rank"); status = await p.inner_text("#progressMessage p"); await p.click("#closeProgressDialog")
+    check("year end: the rank is the average of its last 14 days", status.startswith("14-day average") and "90 complete" in year["note"], f"{status} {year['note']}")
+    await p.select_option("#progressYears", "all"); await p.wait_for_timeout(300); check("year end: All history has the card of today", await p.evaluate(card) == now, str(now))
+    # Without a full day in its last 14 or 90 days, the card says so, as on the Dashboard.
+    await fill_days(p, """(i,day)=>{const d=new Date(day*864e5),y=new Date().getFullYear();return i>0&&(d.getUTCFullYear()===y||d.getUTCMonth()<9)?'N'.repeat(16)+'C'.repeat(14)+'O'.repeat(18):null}""", 2500)
+    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); await p.select_option("#progressYears", str(last)); await p.wait_for_timeout(300); empty = await p.evaluate(card)
+    check("year end: a year without days at its end has no rank and no score", empty["rank"] == "No rank yet" and empty["score"].startswith("—"), str(empty))
+    check("no page errors (year end)", not errors, "; ".join(errors))
 
 
 async def test_provisional_rank(browser):
@@ -2962,7 +2981,7 @@ async def test_rating_in_card(browser):
     metal = "q=>{const r=document.querySelector(q+' .card-ratings'),f=document.querySelector(q+' .trading-card');return ['gold','silver','bronze'].filter(m=>f.classList.contains(m)&&r.classList.contains(m)).length===1&&!!f.querySelector('.dial')&&!!f.querySelector('canvas')}"
     check("portrait: the character's frame has the metal of the rating", await p.evaluate(metal, "#pgProfile"))
     await go_to(p, "#insights"); check("portrait: the same frame in Insights", await p.evaluate(metal, "#summaryCharacter")); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 1 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
-    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: not in Year in review", await p.is_visible("#pgProfile") and await plate("#pgProfile") == []); await p.click("[data-tab=overview]")
+    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: also in Year in review", len(await plate("#pgProfile")) == 1); await p.click("[data-tab=overview]")
     fits = "(()=>{const o=document.querySelector('#pgProfile .card-ratings'),box=n=>n.getBoundingClientRect(),r=box(o),c=box(document.querySelector('#pgExplorer')),t=box(document.querySelector('#pgProfile .pg-hero-text')),h=box(document.querySelector('#pgProfile')),k=box(document.querySelector('#pgProfile .pg-rank')),d=box(document.querySelector('#pgProfile .trading-card')),l=box(document.querySelector('#pgProfile .card-level')),m=box(document.querySelector('#pgProfile .card-score strong'));return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return box(t).right<=r.right})&&r.top>=c.bottom-1&&r.bottom<=h.bottom&&r.right<=h.right&&(t.right<=d.left||t.bottom<=d.top)&&[c,r,k,l].every(b=>b.left>=d.left-1&&b.right<=d.right+1&&b.top>=d.top&&b.bottom<=d.bottom)&&k.top>=c.bottom-1&&k.right<=m.left&&m.right<=l.left&&document.documentElement.scrollWidth<=innerWidth+1})()"
     bad = []
     for language in ("en", "sl", "de", "es", "fr"):
@@ -3870,7 +3889,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

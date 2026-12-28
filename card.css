@@ -9,7 +9,7 @@
 .card-art{position:relative;margin:8px -11px 0}.dial{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--light);stroke-width:1.5;mask-image:linear-gradient(#000 58%,transparent 72%)}.dial g{opacity:.16}.dial path{stroke:var(--shine);stroke-width:2.6}.dial .off{stroke:var(--metal);opacity:.55}
 .card-art canvas{position:relative;display:block;width:100%;height:auto;aspect-ratio:720/580;cursor:grab;touch-action:pan-y;filter:drop-shadow(0 0 1px var(--light)) drop-shadow(0 0 12px var(--metal));mask-image:linear-gradient(#000 80%,transparent)}.card-art canvas:focus-visible{outline:3px solid #ffdc91;outline-offset:-6px}
 /* Three columns, each with its name on the same line. */
-.card-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 10px;align-items:end;margin-top:4px;text-align:center}.card-main.two{grid-template-columns:1fr 1fr}
+.card-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 10px;align-items:end;margin-top:4px;text-align:center}
 /* The pages colour every small text, so the colours on the card have to insist. */
 .trading-card small{display:block;color:var(--light)!important;font-size:10.5px!important;font-weight:650;line-height:1.25}.card-main small{margin-top:7px;text-transform:uppercase;letter-spacing:.08em}
 .card-score strong,.card-level b{display:block;font:600 40px/.9 "LifeAlpha Digits",Georgia,serif;font-variant-numeric:lining-nums}.card-score strong{font-size:60px;color:var(--light);background:linear-gradient(var(--light) 14%,var(--shine) 44%,var(--metal) 56%,var(--light));background-clip:text;-webkit-text-fill-color:transparent}
