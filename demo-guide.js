@@ -69,6 +69,8 @@ function watch() {
   draw()
 }
 function pressed(event) {
+  // Someone quick logs before the first look at the day: the press itself comes before the change.
+  if (step === 2 && !before && at('entry')) before = day()
   // The salute is worth seeing before the next step moves the page.
   if (step === 0 && !waiting && event.target.closest?.('#pgExplorer')) waiting = setTimeout(() => go(1), 1500)
 }

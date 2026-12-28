@@ -2015,6 +2015,11 @@ async def test_guide_in_demo(browser):
         for n in range(2, 6): await press(box + " .guide-next"); await step(n)
         check(f"guide, {kind}: Next alone leads through it too", "#insights" in p.url)
         await press(box + " .guide-skip"); check(f"guide, {kind}: can be skipped", await p.locator(box).count() == 0 and await p.locator(here).count() == 0)
+    # Logging before the guide has had its first look at the day counts too. The slow clock makes that moment long enough to test.
+    p = await new_page(browser, errors, demo_guide=True); await p.add_init_script("const every=setInterval;window.setInterval=(f,ms,...rest)=>every(f,ms===250?3000:ms,...rest)")
+    await p.goto(BASE + "app.html?demo"); await p.click(box + " .guide-next"); await p.click(here); await until(p, f"document.querySelector('{box} small').textContent==='Step 3 of 5'")
+    await p.click(".slot.next-open"); await p.click("#activityOptions button >> nth=3"); await until(p, f"document.querySelector('{box} small').textContent==='Step 4 of 5'")
+    check("guide: notices someone who logs at once", await p.inner_text(box + " b") == "Logged!")
     p = await new_page(browser, errors, demo_guide=True); await p.goto(BASE + "app.html?demo#goals"); await p.wait_for_timeout(1500)
     check("guide: does not get in the way on another page", await p.locator(box).count() == 0 and await p.is_visible("#demoGuide"))
     await p.click("#demoGuide"); await until(p, f"document.querySelector('{box}')"); await p.evaluate("location.hash='#goals'"); await until(p, "document.querySelector('.sidebar a[href=\"#breakdown\"].guide-here')")
