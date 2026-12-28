@@ -16,6 +16,10 @@ Log your day in half hours. LifeAlpha rates every day, shows what your best days
 Create your free account => Créer ton compte gratuit
 Try the demo => Essayer la démo
 The demo is the full app with example data. No account needed. => La démo est l’application complète avec des données d’exemple. Aucun compte nécessaire.
+Rate my week in two minutes => Évaluer ma semaine en deux minutes
+Understand where your time goes, build discipline and achieve more, without giving up your health, your rest or your family. => Comprends où passe ton temps, gagne en discipline et accomplis plus, sans renoncer à ta santé, à ton repos ni à ta famille.
+How good is your week? => Que vaut ta semaine ?
+Six numbers, one score and one first step. No account, nothing is sent. Change the example to your own week. => Six nombres, un score et un premier pas. Sans compte, rien n’est envoyé. Remplace l’exemple par ta semaine.
 This week => Cette semaine
 # slots a day => {1} créneaux par jour
 Sleep a day => Sommeil par jour

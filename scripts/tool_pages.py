@@ -94,8 +94,6 @@ def page(entry):
     text = text.replace("</head>", f'<script type="application/ld+json">{data}</script>\n</head>').replace('href="tools.html" aria-current="page"', 'href="tools.html" aria-current="true"')
     last = re.search(r'  <section class="card" id="start">.*?</section>\n', hub, re.S).group(0)
     others = "".join(f'<li><a href="{a}.html">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool) + re.search(r'<li><a href="templates.html">.*?</li>', hub).group(0)
-    main = (f'<main class="wrap">\n  <h1>{e(heading)}</h1>\n  <p class="lead">{e(lead)}</p>\n  {calculator(tool)}\n'
-    others = "".join(f'<li><a href="{a}.html">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool)
     main = (f'<main class="wrap">\n  <h1>{e(heading)}</h1>\n  <p class="lead">{e(lead)}</p>\n  {calculator(tool)}\n  <p class="share"><button type="button" class="btn" id="shareTool">{SHARE}Share this calculator</button><span id="shareSaid" role="status"></span></p>\n'
             f'  <div class="explain">\n    <section class="card"><h2>{"What your day tells you" if tool == "day" else "What the result tells you"}</h2>{"".join(f"<p>{e(t)}</p>" for t in tells)}</section>\n'
             f'    <section class="card"><h2>What to do next</h2><ol>{"".join(f"<li>{e(t)}</li>" for t in steps)}</ol>{f'<p class="more"><a href="templates.html#{TEMPLATES[tool]}">Download the free template for it</a></p>' if tool in TEMPLATES else ""}</section>\n  </div>\n'

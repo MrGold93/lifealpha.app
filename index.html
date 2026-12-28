@@ -52,7 +52,12 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .questions{grid-template-columns:repeat(4,1fr)}.feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
-#features,#report{padding-top:8px}
+#features,#report,#assessment{padding-top:8px}#assessment{scroll-margin-top:72px}#assessment .features-note{margin-top:10px}#assessment .demo-note a{color:var(--green)}
+/* The free assessment: its numbers next to its result, as on the Free tools page */
+.assess{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px}.fields{grid-template-columns:1fr 1fr;align-content:center}.fields label{align-content:end}.fields input{min-height:42px}
+.result{padding:20px 22px;border-radius:14px;background:var(--deep);color:#d4e3d8}.result b{color:#fff}.result strong{display:block;font:400 34px/1.15 Georgia,serif;color:#fff}.result p{margin:6px 0 0}.result .start-goal{margin-top:14px;text-align:center}
+.bars{display:grid;gap:7px;margin:12px 0}.bars div{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:14px}.bars u{height:9px;border-radius:9px;background:#ffffff1f;overflow:hidden}.bars i{display:block;height:100%;border-radius:9px;background:#cce7b3}.bars .low i{background:#e7b357}
+@media(max-width:900px){.assess{grid-template-columns:1fr;padding:20px 18px}}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
 .shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.tour{max-width:900px;margin:34px auto 0}.tour video{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:18px;background:#151d1a;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
 .report-grid{display:grid;grid-template-columns:1.6fr 1fr;align-items:start;gap:26px 16px;margin-top:28px}.report-grid figcaption{color:var(--ink);font-weight:600;font-size:15px}
@@ -126,9 +131,10 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     <div>
       <span class="eyebrow">Personal performance, from your own data</span>
       <h1>The time tracker that shows you how to level up your life.</h1>
-      <p class="lead">Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less.</p>
+      <p class="lead">Understand where your time goes, build discipline and achieve more, without giving up your health, your rest or your family.</p>
       <div class="cta" id="ctaOut">
-        <a class="btn primary" href="#account" data-tab="signup">Create your free account</a>
+        <a class="btn primary" href="#assessment">Rate my week in two minutes</a>
+        <a class="btn" href="#account" data-tab="signup">Create your free account</a>
         <a class="btn" href="app.html?demo" id="tryDemo">Try the demo</a>
       </div>
       <p class="demo-note" id="demoNote">The demo is the full app with example data. No account needed.</p>
@@ -137,6 +143,15 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     <figure class="shot"><picture><img src="pictures/do-more-en.webp" width="1192" height="780" alt="What to do more and less: how many points each adds to or takes from the daily rating"></picture>
       <figcaption>From the demo, as the app shows it</figcaption></figure>
   </div>
+
+  <section id="assessment">
+    <div class="wrap">
+      <h2>How good is your week?</h2>
+      <p class="features-note">Six numbers, one score and one first step. No account, nothing is sent. Change the example to your own week.</p>
+      <div class="card assess"><form id="assessmentForm" class="fields"><label>Sleep, hours a night<input type="number" name="sleep" value="7" min="0" max="14" step="0.5" inputmode="decimal"></label><label>Sport and brisk walks, minutes a week<input type="number" name="sport" value="90" min="0" max="2000" step="10" inputmode="decimal"></label><label>Work, hours a week<input type="number" name="work" value="42" min="0" max="120" step="0.5" inputmode="decimal"></label><label>Family and friends, hours a week<input type="number" name="people" value="8" min="0" max="100" step="0.5" inputmode="decimal"></label><label>Reading and learning, hours a week<input type="number" name="learning" value="2" min="0" max="100" step="0.5" inputmode="decimal"></label><label>Phone and TV in free time, hours a day<input type="number" name="screens" value="3" min="0" max="18" step="0.5" inputmode="decimal"></label></form><div class="result" id="assessmentResult" role="status"></div></div>
+      <p class="demo-note">Full marks: 7 hours of sleep (<a href="https://www.cdc.gov/sleep/about/" target="_blank" rel="noopener">CDC</a>), 150 minutes of movement (<a href="https://www.who.int/news-room/fact-sheets/detail/physical-activity" target="_blank" rel="noopener">WHO</a>), and marks of our own for the rest: up to 45 hours of work, 10 hours with others, 3 hours of learning and up to 2 hours of screens a day. It is a starting point, not a diagnosis.</p>
+    </div>
+  </section>
 
   <section id="features">
     <div class="wrap">
@@ -245,6 +260,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 
 <footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="templates.html">Templates</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
 
+<script src="tools.js"></script>
 <script src="home-quotes.js"></script>
 <script src="versions.js"></script>
 <script src="figures.js"></script>
@@ -316,7 +332,7 @@ if (!be.configured) {
   function show(user) {
     const signedIn = Boolean(user);
     $('navOut').hidden = signedIn; $('navIn').hidden = !signedIn;
-    $('ctaOut').hidden = $('demoNote').hidden = signedIn; $('ctaIn').hidden = !signedIn;
+    $('ctaOut').hidden = $('demoNote').hidden = signedIn; $('ctaIn').hidden = !signedIn; $('assessment').hidden = signedIn;
     $('authBox').hidden = signedIn; $('signedIn').hidden = !signedIn;
     $('navAdmin').hidden = !(user && isAdminEmail(user.email) && user.verified);
     if (user) {
@@ -354,13 +370,20 @@ if (!be.configured) {
   const logout = async () => { await be.signOut(); location.assign('./'); };
   $('logoutBtn').onclick = logout; $('navLogout').onclick = logout;
 }
-if (location.hash === '#signup') setMode('signup');
+// Every "Create your free account" on the other pages leads to #signup: straight to the form.
+function openSignup() { setMode('signup'); showGoal(); $('account').scrollIntoView({ behavior: 'instant' }); }
 // Someone who comes from the free assessment sees the goal that waits for them.
-try {
-  const goal = sessionStorage.getItem('lifealpha-first-goal');
-  if (goal) { $('startNote').textContent = 'Your first goal is ready: ' + goal; $('startNote').hidden = false; }
-} catch { /* without storage there is nothing to show */ }
+function showGoal() {
+  try {
+    const goal = sessionStorage.getItem('lifealpha-first-goal');
+    if (goal) { $('startNote').textContent = 'Your first goal is ready: ' + goal; $('startNote').hidden = false; }
+  } catch { /* without storage there is nothing to show */ }
+}
+showGoal();
+document.addEventListener('click', event => { if (event.target.closest('#assessmentResult .start-goal')) { event.preventDefault(); openSignup(); } });
+addEventListener('hashchange', () => { if (location.hash === '#signup') openSignup(); });
 document.body.classList.remove('checking');
+if (location.hash === '#signup') openSignup();
 </script>
 </body>
 </html>
