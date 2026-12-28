@@ -287,16 +287,58 @@ const activityStreaks = () => [...streakRows, ...ledger.activities.filter(a => !
 const goalStreakKey = goal => ['goal', goal.type === 'wake' ? 'wake' : goal.activityId + ':' + goal.direction, goal.schedule].join(':')
 const goalStreaks = () => ledger.goals.filter((goal, i) => ledger.goals.findIndex(g => goalStreakKey(g) === goalStreakKey(goal)) === i)
   .map(goal => [goalName(goal) + (goal.type === 'wake' ? ' by ' + ledger.goalClock(goal.target) : `, ${goal.direction === 'min' ? 'at least' : 'at most'} ${goal.target} min`), '🎯', goalStreakKey(goal)])
+// A streak with a rule that the time log can prove, such as awake by 06:00. The rule is its key: time:kind:schedule:minutes:activity.
+const timeRules = {
+  wake: { label: 'I am up by', name: (time) => (time <= '07:00' ? 'Early riser, up by ' : 'Up by ') + time, icon: '🌅', start: 360 },
+  bed: { label: 'I am asleep by', name: time => 'Asleep by ' + time, icon: '🌙', start: 1380 },
+  before: { label: 'I do it before', name: (time, activity) => `${activity} before ${time}`, icon: '⏰', start: 480, activity: true },
+  after: { label: 'I stop it by', name: (time, activity) => `${activity}, none after ${time}`, icon: '⛔', start: 1320, activity: true },
+  min: { label: 'I do at least', name: (time, activity, minutes) => `${activity}, at least ${minutes} min`, icon: '📈', start: 60, activity: true, amount: true },
+  max: { label: 'I do at most', name: (time, activity, minutes) => `${activity}, at most ${minutes} min`, icon: '📉', start: 60, activity: true, amount: true }
+}
+// The choices of one kind, in minutes. Bedtimes run from the evening to the early morning, because that is how a night is found.
+const ruleChoices = kind => timeRules[kind].amount ? Array.from({ length: 25 }, (_, i) => i * 30).filter(n => n || kind === 'max')
+  : Array.from({ length: 47 }, (_, i) => (i + 1) * 30).filter(n => kind === 'wake' ? n <= 720 : kind === 'bed' ? n >= 1110 || n < 360 : true)
+const scheduleNames = { daily: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' }
+const ruleActivities = () => [['productive', 'Any productive activity'], ...ledger.activities.filter(a => !ledger.isDeleted(a.id)).map(a => [a.id, a.name])]
+const ruleKey = rule => ['time', rule.kind, rule.schedule, rule.minutes, ...(timeRules[rule.kind].activity ? [rule.activity] : [])].join(':')
+// null: no such rule, or its activity is gone
+function readRule(key) {
+  const [type, kind, schedule, minutes, ...activity] = String(key).split(':'), rule = { kind, schedule, minutes: Number(minutes), activity: activity.join(':') }
+  return type === 'time' && Object.hasOwn(timeRules, kind) && Object.hasOwn(scheduleNames, schedule) && ruleChoices(kind).includes(rule.minutes)
+    && (!timeRules[kind].activity || ruleActivities().some(([id]) => id === rule.activity)) ? rule : null
+}
+function ruleRow(key) {
+  const rule = readRule(key)
+  if (!rule) return null
+  const { name, icon } = timeRules[rule.kind], activity = ruleActivities().find(([id]) => id === rule.activity)?.[1]
+  return [name(ledger.goalClock(rule.minutes), activity, rule.minutes) + (rule.schedule === 'daily' ? '' : ' · ' + scheduleNames[rule.schedule]), icon, key]
+}
+// Whether the log of a day proves the rule. A day that is not over can already prove an early start. "At most" and "none after" need every slot they are about.
+function ruleMet({ kind, minutes, activity }, day) {
+  if (kind === 'wake') { const time = ledger.wakeTime(day); return time !== null && time <= minutes }
+  if (kind === 'bed') { const hours = ledger.bedtime(day); return hours !== null && hours * 60 <= (minutes + 360) % 1440 }   // both counted from 18:00
+  const slots = [...ledger.daySlots(day)], at = minutes / 30
+  const counts = slot => { const a = ledger.activities[slot.charCodeAt(0) - 65]; return !!a && (activity === 'productive' ? a.group.key === 'productive' : a.id === activity) }
+  if (kind === 'before') return slots.slice(0, at).some(counts)
+  if (kind === 'after') return !slots.slice(at).some(slot => slot === '-' || counts(slot))
+  const time = slots.filter(counts).length * 30
+  return kind === 'min' ? time >= minutes : !slots.includes('-') && time <= minutes
+}
+// Rules to start with, one tap each
+const readyRules = () => ['time:wake:daily:360', 'time:bed:daily:1380', 'time:before:daily:480:1.04', 'time:after:daily:1320:2.05'].map(ruleRow).filter(Boolean)
 const streakOptions = () => [...activityStreaks(), ...goalStreaks()]
 const streakKey = ([, , key]) => key ?? 'log'
 // The streaks a person chose in Goals, in the order they were added. Nothing chosen yet: the usual ones.
 const shownStreaks = () => settings.streaks
-  ? settings.streaks.flatMap(key => streakOptions().filter(row => streakKey(row) === key))
+  ? settings.streaks.flatMap(key => key.startsWith('time:') ? [ruleRow(key)].filter(Boolean) : streakOptions().filter(row => streakKey(row) === key))
   : streakRows
 // The days that count for a streak, and the streaks they make up to the day `end`.
 // A goal for weekdays or weekends skips the other days, so they do not break its streak.
 function streakOf(key, end) {
   const goal = key?.startsWith('goal:') && ledger.goals.find(g => goalStreakKey(g) === key)
+  const rule = key?.startsWith('time:') && readRule(key)
+  if (rule) return dueStreak(rule, new Set(ledger.startedDays.filter(day => day <= end && ledger.goalApplies(rule, day) && ruleMet(rule, day))), end)
   if (!goal) {
     const days = (key ? activityDays.get(key) || [] : rows.map(r => r.day)).filter(day => day <= end)
     let result = ledger.loggingStreaks(days, end, ledger.dayOff)
@@ -304,8 +346,12 @@ function streakOf(key, end) {
     if (key === 'discipline' && end === today && !result.current && (ledger.focus().get(end - 1)?.values[2] ?? null) === null) result = { ...result, current: ledger.loggingStreaks(days, end - 1, ledger.dayOff).current }
     return { ...result, days, start: result.longestEnd - result.longest + 1 }
   }
-  const { sleep, codes } = slotCodes(), due = []
-  const met = new Set(rows.filter(r => r.day <= end && ledger.goalApplies(goal, r.day) && ledger.goalOutcome(goal, r.day, sleep, codes.get(goal.activityId)).status === 'Met').map(r => r.day))
+  const { sleep, codes } = slotCodes()
+  return dueStreak(goal, new Set(rows.filter(r => r.day <= end && ledger.goalApplies(goal, r.day) && ledger.goalOutcome(goal, r.day, sleep, codes.get(goal.activityId)).status === 'Met').map(r => r.day)), end)
+}
+// The streak of something that is due on some days of the week only: the days in between do not break it.
+function dueStreak(goal, met, end) {
+  const due = []
   for (let day = ledger.first; day <= end; day++) if (ledger.goalApplies(goal, day) && (met.has(day) || !ledger.dayOff(day))) due.push(day)
   const { current, longest, longestEnd, last } = ledger.loggingStreaks(due.flatMap((day, i) => met.has(day) ? [i] : []), due.length - 1)
   return { current, longest, longestEnd: due[longestEnd] ?? null, last: due[last] ?? null, start: due[longestEnd - longest + 1], days: [...met] }
@@ -328,19 +374,35 @@ function streaks() {
   }).join('')
   return `<section class="card" id="pgStreaks"><h2>Streaks</h2>${items || '<p>No streaks chosen.</p>'}</section>`
 }
+// A streak of one's own: what, when and on which days. It says how often the log proves it already, before it is added.
+let newRule = null
+function ruleForm() {
+  if (!newRule) return ''
+  const kind = timeRules[newRule.kind], key = ruleKey(newRule), added = shownStreaks().some(row => streakKey(row) === key)
+  const { recent, longest } = streakDetail(ruleRow(key))
+  const select = (name, label, options, value) => `<label>${label}<select data-rule="${name}">${options.map(([id, text]) => `<option value="${escapeText(String(id))}"${id === value ? ' selected' : ''}>${escapeText(text)}</option>`).join('')}</select></label>`
+  return `<form id="streakRule" class="goal-fields" aria-label="Your own streak">
+    ${select('kind', 'What', Object.entries(timeRules).map(([id, { label }]) => [id, label]), newRule.kind)}
+    ${kind.activity ? select('activity', 'Activity', ruleActivities(), newRule.activity) : ''}
+    ${select('minutes', kind.amount ? 'Minutes a day' : 'Time', ruleChoices(newRule.kind).map(n => [n, kind.amount ? n + ' min' : ledger.goalClock(n)]), newRule.minutes)}
+    ${select('schedule', 'Days', Object.entries(scheduleNames), newRule.schedule)}
+    <p id="streakProof" role="status">${added ? 'You have this streak already.' : `Your time log shows it on ${recent.size} of the last 30 days. Best streak: ${number(longest)}.`}</p>
+    <div class="buttons"><button class="btn primary" type="submit"${added ? ' disabled' : ''}>Add streak</button><button class="btn" type="button" data-rule-cancel>Cancel</button></div></form>`
+}
 // The choice of streaks, in Goals, with all their numbers.
 function renderStreaks() {
   refresh()
   const shown = shownStreaks(), option = row => `<option value="${escapeText(streakKey(row))}">${row[1]} ${escapeText(row[0])}</option>`
   const free = rows => rows.filter(row => !shown.some(other => streakKey(other) === streakKey(row))).map(option).join('')
-  const activities = free(activityStreaks()), goals = free(goalStreaks())
+  const activities = free(activityStreaks()), goals = free(goalStreaks()), timed = free(readyRules())
   const lines = shown.map(row => {
     const { name, current, longest, longestEnd, tone, weeks, recent } = streakDetail(row)
     return `<tr><th scope="row">${name}</th><td class="${tone}">${number(current)}</td><td>${number(longest)}${longest ? ` <small>${ledger.fmt(longestEnd).replace(/^\d+ /, '')}</small>` : ''}</td><td>${number(weeks)}</td><td>${recent.size}</td>
     <td><button type="button" data-streak-remove="${escapeText(streakKey(row))}" aria-label="Remove the ${escapeText(row[0])} streak">×</button></td></tr>`
   }).join('')
   el('goalStreaks').innerHTML = `<section class="card" aria-labelledby="streakSettingsTitle"><div class="heading"><div><h2 id="streakSettingsTitle">Streaks</h2><p>Choose the activities and goals whose streaks the Dashboard shows.</p></div>
-    <select id="addStreak" aria-label="Add a streak"${activities || goals ? '' : ' disabled'}><option value="">+ Add a streak</option>${activities && `<optgroup label="Activities">${activities}</optgroup>`}${goals && `<optgroup label="Your goals">${goals}</optgroup>`}</select></div>
+    <select id="addStreak" aria-label="Add a streak"><option value="">+ Add a streak</option><optgroup label="From your time log">${timed}<option value="own">✏️ Set your own</option></optgroup>${activities && `<optgroup label="Activities">${activities}</optgroup>`}${goals && `<optgroup label="Your goals">${goals}</optgroup>`}</select></div>
+    ${ruleForm()}
     ${lines ? `<div class="table-scroll"><table class="pg-table streak-choice"><thead><tr><th>Streak</th><th>Days now</th><th>Best</th><th>Weeks in a row</th><th>Last 30 days</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${lines}</tbody></table></div>
     <p>An activity counts from 30 minutes a day, a goal when it is met, logging when all 48 slots are filled, and discipline when M.R., Focus and N.R. add up to more than zero. A week counts with at least one such day.</p>` : '<p>No streaks chosen</p>'}</section>`
 }
@@ -355,9 +417,25 @@ function changeStreaks(change) {
 el('goalStreaks').addEventListener('click', event => {
   const key = event.target.closest('[data-streak-remove]')?.dataset.streakRemove
   if (key) changeStreaks(keys => keys.filter(k => k !== key))
+  if (event.target.closest('[data-rule-cancel]')) { newRule = null; renderStreaks(); el('addStreak').focus() }
 })
 el('goalStreaks').addEventListener('change', event => {
-  if (event.target.id === 'addStreak' && event.target.value) changeStreaks(keys => [...keys, event.target.value])
+  const { id, value, dataset: { rule } } = event.target
+  if (id === 'addStreak' && value === 'own') newRule = { kind: 'wake', schedule: 'daily', minutes: timeRules.wake.start, activity: '1.04' }
+  else if (id === 'addStreak' && value) return changeStreaks(keys => [...keys, value])
+  else if (rule) {
+    newRule[rule] = rule === 'minutes' ? Number(value) : value
+    if (rule === 'kind') newRule.minutes = timeRules[value].start
+    if (!ruleActivities().some(([key]) => key === newRule.activity)) newRule.activity = 'productive'
+  } else return
+  renderStreaks()
+  el('goalStreaks').querySelector(`[data-rule=${rule ?? 'kind'}]`).focus()
+})
+el('goalStreaks').addEventListener('submit', event => {
+  event.preventDefault()
+  const key = ruleKey(newRule)
+  newRule = null
+  changeStreaks(keys => [...new Set([...keys, key])])
 })
 function weekCard(week) {
   return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div>${settings.enabled.some(Boolean) ? '' : '<a class="btn" href="#goals">Choose challenges</a>'}</div>

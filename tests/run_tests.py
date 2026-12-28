@@ -1001,6 +1001,45 @@ async def test_streaks(browser):
     check("phone: streaks fit the screen", wide <= 1, f"{wide}px too wide")
     check("no page errors (streaks)", not errors, "; ".join(errors))
 
+async def test_time_streaks(browser):
+    """Streaks the time log proves: awake by a time, asleep by a time, an activity before, after, at least and at most."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "early@example.com"); await go_to(p, "#goals")
+    # A = Mindset, B = Learning, D = Sport, J = Gaming, N = Sleep. i days ago, for 20 days: up at 06:00, but at 07:00 nine days ago.
+    # Sport from 06:00 to 07:00, asleep from 22:30, gaming from 20:00 to 21:00 and four days ago until 22:30.
+    # Today is logged until 10:00 only.
+    await fill_days(p, """(i,day)=>{if(i>20)return null;const late=i===9,day0=(late?'N'.repeat(14):'N'.repeat(12)+'DD')+'B'.repeat(26)+(i===4?'JJJJJ':'JJBBB')+'NNN';
+      return i?day0:day0.slice(0,20)+'-'.repeat(28)}""")
+    await go_to(p, "#goals")
+    rows = lambda: p.evaluate("Object.fromEntries([...document.querySelectorAll('.streak-choice tbody tr')].map(r=>[r.querySelector('th').textContent.replace(/^\\S+ /,''),[...r.querySelectorAll('td')].slice(0,2).map(c=>parseInt(c.textContent))]))")
+    ready = await p.locator("#addStreak optgroup >> nth=0").locator("option").all_inner_texts()
+    check("time streaks: an early riser is one tap away", "Early riser, up by 06:00" in ready[0] and "Set your own" in ready[-1], str(ready))
+    await p.select_option("#addStreak", "time:wake:daily:360"); found = await rows()
+    check("time streaks: today counts as soon as the log shows it, and a late morning ends the streak", found["Early riser, up by 06:00"] == [9, 11], str(found))
+    async def own(kind, minutes, activity=None, schedule="daily"):
+        await p.select_option("#addStreak", "own"); await p.select_option("[data-rule=kind]", kind)
+        if activity: await p.select_option("[data-rule=activity]", activity)
+        await p.select_option("[data-rule=minutes]", str(minutes)); await p.select_option("[data-rule=schedule]", schedule)
+        proof = await p.inner_text("#streakProof"); await p.click("#streakRule [type=submit]"); await p.wait_for_timeout(150); return proof
+    proof = await own("wake", 420); found = await rows()
+    check("time streaks: the form says what the log proves before it is added", "on 21 of the last 30 days. Best streak: 21." in proof and found["Early riser, up by 07:00"] == [21, 21], proof + str(found))
+    await own("bed", 1350); await own("bed", 1320); await own("before", 420, "1.04"); await own("after", 1320, "2.04"); await own("min", 60, "1.04"); await own("max", 60, "2.04"); found = await rows()
+    check("time streaks: asleep by a time is read from the night", found["Asleep by 22:30"][1] in (20, 21) and found["Asleep by 22:00"][1] == 0, str(found))
+    check("time streaks: an activity before a time", found["Sport before 07:00"] == [9, 11], str(found))
+    check("time streaks: none after a time waits for the whole evening", found["Gaming, none after 22:00"] == [3, 16], str(found))
+    check("time streaks: at least and at most", found["Sport, at least 60 min"] == [9, 11] and found["Gaming, at most 60 min"] == [3, 16], str(found))
+    await own("wake", 360, schedule="weekdays"); found = await rows()
+    # Only weekdays count, so a late morning on a weekend does not end this streak.
+    today = datetime.date.today(); workdays = lambda a, b: sum((today - datetime.timedelta(days=i)).weekday() < 5 for i in range(a, b + 1))
+    weekdays = [workdays(0, 8), max(workdays(0, 8), workdays(10, 20))] if workdays(9, 9) else [workdays(0, 20)] * 2
+    check("time streaks: weekdays only", found["Early riser, up by 06:00 · Weekdays"] == weekdays, str(found))
+    await p.select_option("#addStreak", "own"); check("time streaks: the same one is not added twice", "already" in await p.inner_text("#streakProof") and await p.locator("#streakRule [type=submit]").is_disabled())
+    await p.click("[data-rule-cancel]"); check("time streaks: Cancel closes the form", not await p.locator("#streakRule").count())
+    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800); await go_to(p, "#breakdown")
+    shown = await p.inner_text("#pgStreaks"); check("time streaks: the Dashboard shows them, also after a reload", "Early riser, up by 06:00" in shown and "Gaming, none after 22:00" in shown, shown)
+    await go_to(p, "#goals"); await p.set_viewport_size({"width": 390, "height": 844}); await p.select_option("#addStreak", "own"); await p.select_option("[data-rule=kind]", "after")
+    check("phone: a streak of one's own fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
+    check("no page errors (time streaks)", not errors, "; ".join(errors))
+
 async def test_week_columns(browser):
     """Dashboard: week over week as clustered columns, one column per week."""
     errors = []; p = await new_page(browser, errors)
@@ -3350,7 +3389,7 @@ async def test_goal_weeks(browser):
     errors = []; p = await new_page(browser, errors); await sign_up(p, "weeks@example.com"); await go_to(p, "#goals")
     text = await p.inner_text("#goalResults"); check("goal weeks: a new account hears what is needed", "Four full days" in text and not await p.locator("#goalWeeks .goal-weeks").count(), text)
     # Every other week, counted from Monday, has one hour more of sport a day.
-    await fill_days(p, "(i,day)=>{if(i<1||i>70)return null;const even=Math.floor((day+3)/7)%2;return 'N'.repeat(16)+(even?'D'.repeat(4):'')+'C'.repeat(even?14:18)+'H'.repeat(14)}"); await go_to(p, "#goals")
+    await fill_days(p, "(i,day)=>{if(i<1||i>70)return null;if(Math.floor((day+i+3)/7)-Math.floor((day+3)/7)===6)return null;const even=Math.floor((day+3)/7)%2;return 'N'.repeat(16)+(even?'D'.repeat(4):'')+'C'.repeat(even?14:18)+'H'.repeat(14)}"); await go_to(p, "#goals")
     async def sport(): return await p.evaluate("(()=>{const r=[...document.querySelectorAll('.goal-weeks')].find(r=>r.querySelector('b').textContent==='Sport');return {text:r.lastChild.textContent,goal:r.querySelector('small').textContent,bars:[...r.querySelectorAll('i')].map(i=>i.dataset.met)}})()")
     await p.select_option("#goalPeriod", "30"); row = await sport()
     check("goal weeks: every other week reached the goal", row["text"] == "2 of 4 weeks" and row["bars"] in (["true", "false"] * 2, ["false", "true"] * 2), str(row))
@@ -3593,7 +3632,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

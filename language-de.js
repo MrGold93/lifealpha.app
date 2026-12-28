@@ -2746,4 +2746,21 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Nach 7 Tagen in zwei dieser Gruppen steht hier der Vergleich.
 No clear difference between shorter and longer days so far. => Bisher kein klarer Unterschied zwischen kürzeren und längeren Tagen.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Bisher wird an längeren Tagen nicht mehr Wichtiges fertig. Beginne mit dem, was am meisten zählt.
+Early riser, up by # => Früh auf, spätestens um {1}
+Up by # => Auf spätestens um {1}
+Asleep by # => Im Schlaf spätestens um {1}
+{} before # => {1} vor {2}
+{}, none after # => {1}, nichts nach {2}
+I am up by => Ich bin auf spätestens um
+I am asleep by => Ich schlafe spätestens um
+I do it before => Ich mache es vor
+I stop it by => Ich höre auf spätestens um
+I do at least => Ich mache mindestens
+I do at most => Ich mache höchstens
+From your time log => Aus deinem Zeitprotokoll
+✏️ Set your own => ✏️ Eigene Serie festlegen
+Your own streak => Deine eigene Serie
+You have this streak already. => Diese Serie hast du schon.
+Your time log shows it on # of the last 30 days. Best streak: #. => Dein Zeitprotokoll zeigt es an {1} der letzten 30 Tage. Beste Serie: {2}.
+Add streak => Serie hinzufügen
 `)
