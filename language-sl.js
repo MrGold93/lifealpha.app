@@ -2022,19 +2022,12 @@ We are what we repeatedly do. Excellence, then, is not an act but a habit. => Sm
 — Juvenal => — Juvenal
 
 // ---------- balance, warnings, budget, experiments, review, first week, copies and reminder ----------
-How close you came to your goals => Kako blizu ciljem si
-last 7 days · more than a goal adds nothing => zadnjih 7 dni · več kot cilj ne prinese nič
-# of # points a day => {1} od {2} točk na dan
-# of # h a night => {1} od {2} h na noč
-# of # nights => {1} od {2} noči
-You reached all your goals. => Vsi tvoji cilji so doseženi.
-# of # goals reached. => Doseženi cilji: {1} od {2}.
-Furthest away: {}. => Najdlje od cilja: {1}.
+Goal score => Ocena ciljev
 Balance score => Ocena ravnovesja
 Execution => Izvedba
 Physical => Telo
 Balance score of the last # weeks: {} => Ocena ravnovesja v zadnjih tednih ({1}): {2}
-How close you came in the last # weeks: {} => Kako blizu ciljem si v zadnjih tednih ({1}): {2}
+Goal score of the last # weeks: {} => Ocena ciljev v zadnjih tednih ({1}): {2}
 last 7 days against your goals => zadnjih 7 dni v primerjavi s tvojimi cilji
 more than a goal adds nothing => več od cilja ne prinese nič
 What counts how much => Kaj koliko šteje
