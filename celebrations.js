@@ -1,4 +1,4 @@
-// Every pop-up that celebrates something, or tells about a changed rank. The app shows them, and Admin shows their samples,
+// Every pop-up that celebrates something, or tells about a changed rank or a new colour of the overall rating. The app shows them, and Admin shows their samples,
 // so a change here reaches both. The styles are in celebrations.css, and the ranks in ranks.js.
 window.lifeCelebrations = (() => {
 'use strict'
@@ -10,7 +10,11 @@ document.currentScript.insertAdjacentHTML('beforebegin', `<dialog id="loggingRew
   <div class="day-level"><div><b>Level <span id="loggingRewardLevel"></span></b><strong class="reward-xp" id="loggingRewardXp"></strong></div><div class="day-bar"><i></i></div><small id="loggingRewardLeft"></small></div>
   <button class="btn primary" type="button" id="closeLoggingReward">Continue</button><a class="btn entry-link" href="#level">See progress</a></div>
 </dialog>
-<dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><div class="rank-text"><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><div id="rankAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div><button class="btn primary" type="button">Continue</button></div></dialog>
+<dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><div class="rank-text"><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><div class="advice" id="rankAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div><button class="btn primary" type="button">Continue</button></div></dialog>
+<dialog id="metalChange" aria-labelledby="metalChangeTitle" aria-describedby="metalChangeDetails"><div class="metal-inner"><div class="pg-art"></div>
+  <div class="metal-cards" id="metalCards" aria-hidden="true"></div>
+  <div class="metal-text"><span class="pg-tag">Overall rating</span><h2 id="metalChangeTitle"></h2><p id="metalChangeDetails"></p><div class="metal-scale" id="metalScale"></div><div class="advice" id="metalAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div>
+  <button class="btn" type="button">Continue</button></div></dialog>
 <div id="celebration" role="status" hidden><ul id="celebrationList"></ul><button type="button" id="closeCelebration" aria-label="Close">×</button></div>`)
 const el = id => document.getElementById(id)
 const number = n => n.toLocaleString('en-GB', { maximumFractionDigits: 1 })
@@ -43,6 +47,11 @@ function showDay({ date, colours, run, past, xp, rating, usual, productive, slee
 }
 el('loggingReward').addEventListener('click', event => { if (event.target === el('loggingReward') || event.target.closest('button,a')) el('loggingReward').close() })
 
+const fillAdvice = (id, advice) => {
+  el(id).hidden = !advice.length
+  el(id).querySelector('ul').innerHTML = advice.map(([name, text, points]) => `<li><span><b>${escapeText(name)}</b><small>${escapeText(text)}</small></span><strong>${points}<small>rating</small></strong></li>`).join('')
+}
+
 // ---------- a changed rank ----------
 // from: 0 for the first rank · missing: percentage points to the next rank, or back to the old one; null at the top
 // advice: [name, text, points], shown on the way down
@@ -56,11 +65,42 @@ function showRank({ from, to, average, missing, advice = [] }) {
     (up ? Array.from({ length: 14 }, (_, i) => `<i style="--turn:${i * 360 / 14}deg;--far:${i % 2 ? 118 : 150}px"></i>`).join('') : '')
   el('rankChangeName').textContent = ranks[to - 1].name
   el('rankChangeDetails').textContent = `${from ? '' : 'Your first rank · '}14-day average ${oneDecimal(average)}% · ${next}`
-  el('rankAdvice').hidden = !advice.length
-  el('rankAdvice').querySelector('ul').innerHTML = advice.map(([name, text, points]) => `<li><span><b>${escapeText(name)}</b><small>${escapeText(text)}</small></span><strong>${points}<small>rating</small></strong></li>`).join('')
+  fillAdvice('rankAdvice', advice)
   el('rankChange').showModal()
 }
 el('rankChange').addEventListener('click', event => { if (event.target === el('rankChange') || event.target.closest('button')) el('rankChange').close() })
+
+// ---------- a new colour of the overall rating ----------
+// The character card of the Dashboard changes its metal: bronze, silver or gold. from, to: the metals before and now
+// score: the 90-day score as shown, before: the one of the old card, or null · silver, gold: the scores where they start
+// card: what else is on it: { look, pins } of the character, rank, provisional, level, progress to the next level, 0 to 1
+// advice: as for the rank, on the way down
+const metals = ['bronze', 'silver', 'gold'], metalNames = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' }
+function metalCard(metal, side, score, { rank, provisional, level, progress }) {
+  const { ranks, badge } = window.lifeRanks
+  return `<div class="trading-card ${metal} ${side}"><div class="card-art">${window.figures.dial(progress)}<canvas width="720" height="580"></canvas></div>
+    <div class="card-main"><div class="pg-rank${provisional ? ' provisional' : ''}">${badge(rank)}<small>${ranks[rank - 1]?.name ?? 'No rank yet'}</small>${provisional ? '<span class="pg-rank-note">Provisional</span>' : ''}</div><div class="card-score"><strong>${score ?? '—'}</strong><small>90-day score</small></div><div class="card-level"><b>${level}</b><small>Level</small></div></div></div>`
+}
+function showMetal({ from, to, score, before = null, silver, gold, card, advice = [] }) {
+  const up = metals.indexOf(to) > metals.indexOf(from), starts = { bronze: 0, silver, gold }
+  const target = up ? metals[metals.indexOf(to) + 1] : from, missing = target && starts[target] - score, points = missing === 1 ? 'point' : 'points'
+  const next = !target ? 'This is the highest colour.' : `${missing} ${points} to ${up ? '' : 'get back to '}${metalNames[target]}`
+  el('metalChange').className = `metal ${to} ${up ? 'up' : 'down'}`
+  el('metalChangeTitle').textContent = up ? `You reached ${metalNames[to]}!` : `Down to ${metalNames[to]}`
+  el('metalChangeDetails').textContent = `90-day score ${score} · ${next}`
+  el('metalCards').innerHTML = metalCard(from, 'old', before, card) + metalCard(to, 'new', score, card) +
+    (up ? Array.from({ length: 24 }, (_, i) => `<i style="--turn:${i * 15}deg;--far:${[250, 330, 290][i % 3]}px"></i>`).join('') : '')
+  // Each metal has a third of the scale, and the mark stands as far into its third as the score is into that metal.
+  const third = metals.indexOf(to), start = starts[to], end = [silver, gold, gold + (gold - silver)][third]
+  el('metalScale').style.setProperty('--at', (third + Math.min(.94, Math.max(.06, (score - start) / (end - start)))) / 3 * 100 + '%')
+  el('metalScale').innerHTML = metals.map(metal => `<span class="metal ${metal}"${metal === to ? ' aria-current="true"' : ''}><b>${metalNames[metal]}</b><small>${metal === 'bronze' ? `below ${silver}` : `from ${starts[metal]}`}</small></span>`).join('')
+  fillAdvice('metalAdvice', advice)
+  el('metalChange').showModal()
+  const [, canvas] = [...el('metalCards').querySelectorAll('canvas')].map(node => { window.figures.mountCharacter(node, card.look, card.pins, false); return node })
+  // On the way up the character salutes from its new card.
+  if (up && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { if (canvas.isConnected && el('metalChange').open) canvas.click() }, 2000)
+}
+el('metalChange').addEventListener('click', event => { if (event.target === el('metalChange') || event.target.closest('button')) el('metalChange').close() })
 
 // ---------- the small message ----------
 // People are compared only with their own past, and the text names what they did.
@@ -90,5 +130,5 @@ el('closeCelebration').addEventListener('click', () => { clearTimeout(timer); el
 for (const type of ['pointerenter', 'focusin']) el('celebration').addEventListener(type, () => clearTimeout(timer))
 for (const type of ['pointerleave', 'focusout']) el('celebration').addEventListener(type, hideLater)
 
-return { messages, badgeIcons, showDay, showRank, showItems }
+return { messages, badgeIcons, showDay, showRank, showMetal, showItems }
 })()
