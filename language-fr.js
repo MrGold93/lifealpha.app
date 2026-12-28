@@ -2932,4 +2932,7 @@ Choose a name => Choisis un nom
 Show it when I share my profile card => L’afficher quand je partage ma carte de profil
 Show my username => Afficher mon nom d’utilisateur
 How the day went => Comment s’est passée la journée
+// ---------- the small character card ----------
+Show large => Afficher en grand
+Show small => Afficher en petit
 `)

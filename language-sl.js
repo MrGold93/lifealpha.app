@@ -2932,4 +2932,7 @@ Choose a name => Izberi ime
 Show it when I share my profile card => Pokaži ga, ko delim svojo profilno kartico
 Show my username => Pokaži moje uporabniško ime
 How the day went => Kako je minil dan
+// ---------- the small character card ----------
+Show large => Pokaži veliko
+Show small => Pokaži majhno
 `)
