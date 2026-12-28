@@ -32,3 +32,5 @@ h2{display:flex;align-items:center;gap:10px}.ico{display:inline-flex}.ico svg{wi
 .keys b{font-weight:600}header [data-language]{margin-left:0}
 @media(max-width:740px){header nav{order:3}header [data-language]{margin-left:auto}}
 .result .start-goal{margin-top:14px;white-space:normal;text-align:center}.result .start-goal:hover{color:#fff}
+/* A well-known quote that fits the page, one at most */
+.saying{margin:26px 0;padding-left:14px;border-left:3px solid #37775a;text-align:left}.saying blockquote{margin:0;font:italic 19px/1.4 Georgia,serif;color:var(--ink)}.saying figcaption{margin-top:2px;font-size:12px;color:var(--muted)}.saying a{color:inherit}

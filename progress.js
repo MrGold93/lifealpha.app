@@ -638,6 +638,7 @@ function weekDetail(history, date) {
 }
 
 // ---------- achievements ----------
+const rewardQuote = `<figure class="saying"><blockquote>What is rewarded gets repeated.</blockquote><figcaption><a href="https://jamesclear.com/?p=40565" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span translate="no">— James Clear</span></a></figcaption></figure>`
 const periods = ['Day','Week','Month','Quarter','Half-year','Year']
 const periodNames = [['day','days'],['week','weeks'],['month','months'],['quarter','quarters'],['half-year','half-years'],['year','years']]
 function bounds(day, index) {
@@ -962,7 +963,7 @@ function render() {
     const parts = { level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
-  } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
+  } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
   figures.mountCharacter(el('pgExplorer'), settings, pins, !arrived)
   renderCheckin()
   arrived = true

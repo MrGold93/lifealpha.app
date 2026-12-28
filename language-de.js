@@ -1993,6 +1993,18 @@ Averages of the next day, from # pairs of days. A link is not proof of a cause, 
 Nothing in your # pairs of days stands out clearly yet. => In deinen {1} Tagespaaren sticht noch nichts klar heraus.
 Show levels, medals, ranks and the character => Level, Medaillen, Ränge und die Figur zeigen
 
+// ---------- business quotes ----------
+What gets measured gets done. => Was gemessen wird, wird getan.
+What is rewarded gets repeated. => Was belohnt wird, wird wiederholt.
+There is surely nothing quite so useless as doing with great efficiency what should not be done at all. => Es gibt gewiss nichts so Nutzloses, wie mit großer Effizienz etwas zu tun, das überhaupt nicht getan werden sollte.
+The key is not to prioritize what’s on your schedule, but to schedule your priorities. => Es kommt nicht darauf an, Prioritäten für das zu setzen, was im Terminplan steht, sondern Termine für deine Prioritäten festzulegen.
+Work expands so as to fill the time available for its completion. => Arbeit dehnt sich so weit aus, dass sie die Zeit ausfüllt, die für ihre Erledigung zur Verfügung steht.
+When you can measure what you are speaking about, and express it in numbers, you know something about it. => Wenn du messen kannst, wovon du sprichst, und es in Zahlen ausdrücken kannst, dann weißt du etwas darüber.
+You do not rise to the level of your goals. You fall to the level of your systems. => Du steigst nicht auf das Niveau deiner Ziele. Du fällst auf das Niveau deiner Systeme.
+Habits are the compound interest of self-improvement. => Gewohnheiten sind der Zinseszins der Selbstverbesserung.
+Good is the enemy of great. => Gut ist der Feind von großartig.
+— Business saying => — Geschäftsweisheit
+
 // ---------- quotes in insights ----------
 Early to bed, and early to rise, makes a man healthy, wealthy and wise. => Früh zu Bett und früh aufstehen macht den Menschen gesund, wohlhabend und weise.
 There is a time for many words and there is a time for sleep. => Es gibt eine Zeit für viele Worte und eine Zeit für den Schlaf.
