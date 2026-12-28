@@ -2943,4 +2943,8 @@ Now # h => Jetzt {1} h
 See why => Warum?
 Enter it in Daily input => In der Tageseingabe eintragen
 All goals reached => Alle Ziele erreicht
+// ---------- one ratings chart ----------
+One bar for each => Ein Balken je
+Average of the fully logged days in each bar => Durchschnitt der vollständig erfassten Tage je Balken
+Weekday => Wochentag
 `)

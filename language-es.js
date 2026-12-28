@@ -2943,4 +2943,8 @@ Now # h => Ahora {1} h
 See why => Ver por qué
 Enter it in Daily input => Introdúcelo en el registro diario
 All goals reached => Todos los objetivos alcanzados
+// ---------- one ratings chart ----------
+One bar for each => Una barra por cada
+Average of the fully logged days in each bar => Promedio de los días completos en cada barra
+Weekday => Día de la semana
 `)

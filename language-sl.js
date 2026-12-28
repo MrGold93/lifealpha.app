@@ -2943,4 +2943,8 @@ Now # h => Zdaj {1} h
 See why => Poglej, zakaj
 Enter it in Daily input => Vpiši v Dnevni vnos
 All goals reached => Vsi cilji doseženi
+// ---------- one ratings chart ----------
+One bar for each => Po en stolpec za
+Average of the fully logged days in each bar => Povprečje v celoti zabeleženih dni v vsakem stolpcu
+Weekday => Dan v tednu
 `)

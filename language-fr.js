@@ -2943,4 +2943,8 @@ Now # h => Actuellement {1} h
 See why => Voir pourquoi
 Enter it in Daily input => À saisir dans la saisie du jour
 All goals reached => Tous les objectifs atteints
+// ---------- one ratings chart ----------
+One bar for each => Une barre par
+Average of the fully logged days in each bar => Moyenne des jours entièrement notés dans chaque barre
+Weekday => Jour de la semaine
 `)
