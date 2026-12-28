@@ -2780,6 +2780,9 @@ For Google Sheets: open sheets.google.com, choose File and Import, and pick the 
 Or let LifeAlpha do the counting => Ali pa naj šteje LifeAlpha
 The same log, without formulas: tap your half hours, and the totals, the rating of the day and your progress are there. => Isti zapis brez formul: tapni svoje polurne termine in seštevki, ocena dneva in napredek so že tu.
 Download the free template for it => Prenesi brezplačno predlogo za to
+Share this calculator => Deli ta kalkulator
+Link copied => Povezava kopirana
+It also counts which calculator is used, which template is downloaded, and when someone shares a calculator, opens the demo or creates an account. The numbers you type into a calculator are never sent. => Šteje tudi, kateri kalkulator se uporablja, katera predloga se prenese in kdaj kdo deli kalkulator, odpre demo ali ustvari račun. Številke, ki jih vpišeš v kalkulator, se nikoli ne pošljejo.
 What the result means, and what to do with it => Kaj rezultat pomeni in kaj narediti z njim
 Free personal productivity test in two minutes · LifeAlpha => Brezplačen test osebne produktivnosti v dveh minutah · LifeAlpha
 Personal productivity test => Test osebne produktivnosti

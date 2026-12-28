@@ -2780,6 +2780,9 @@ For Google Sheets: open sheets.google.com, choose File and Import, and pick the 
 Or let LifeAlpha do the counting => Ou laisse LifeAlpha compter
 The same log, without formulas: tap your half hours, and the totals, the rating of the day and your progress are there. => Le même suivi, sans formules : touche tes demi-heures, et les totaux, la note du jour et tes progrès sont là.
 Download the free template for it => Télécharger le modèle gratuit pour le faire
+Share this calculator => Partager ce calculateur
+Link copied => Lien copié
+It also counts which calculator is used, which template is downloaded, and when someone shares a calculator, opens the demo or creates an account. The numbers you type into a calculator are never sent. => Il compte aussi quel calculateur est utilisé, quel modèle est téléchargé, et quand quelqu’un partage un calculateur, ouvre la démo ou crée un compte. Les nombres que tu saisis dans un calculateur ne sont jamais envoyés.
 What the result means, and what to do with it => Ce que le résultat veut dire, et qu’en faire
 Free personal productivity test in two minutes · LifeAlpha => Test gratuit de productivité personnelle en deux minutes · LifeAlpha
 Personal productivity test => Test de productivité personnelle
