@@ -165,3 +165,4 @@
 179 | 2026-12-29 | Streaks your time log proves | In Goals you can add an early riser streak, up by 06:00, or set your own: asleep by a time, an activity before a time or none after it, and at least or at most so many minutes a day
 180 | 2026-12-29 | Your username on the card | Choose a username in Profile. It stands on top of the picture when you share your profile card, and one switch shows or hides it
 181 | 2026-12-29 | Goals as clear as balance | In Insights, how close you came to your goals now looks like the balance score: one row for each goal with its bar and percentage, and no other text
+182 | 2026-12-29 | Tab icon in dark green | The LifeAlpha icon in the browser tab is now dark green with light green graph lines. Before, it was the other way round
