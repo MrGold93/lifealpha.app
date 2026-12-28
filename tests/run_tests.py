@@ -409,8 +409,8 @@ async def test_ranks(browser):
     check("no page errors (ranks)", not errors, "; ".join(errors))
 
 async def test_checkin_popup(browser):
-    """The daily check-in opens on a visit while today is below 100%, and can be muted."""
-    errors = []; p = await new_page(browser, errors, checkin_popup=True)
+    """The daily check-in opens on a visit while more than 4 half hours are unassigned, and can be muted."""
+    errors = []; p = await new_page(browser, errors, checkin_popup=True); await p.clock.install(time=datetime.datetime(2026, 12, 28, 12, 50))
     shown = lambda: p.evaluate("document.getElementById('checkinDialog').open")
     await sign_up(p, "visit@example.com")
     check("check-in: not on top of the first steps", not await shown()); await p.click("#firstWeekDone"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(2500)
@@ -455,6 +455,39 @@ async def test_checkin_popup(browser):
     await p.reload(); await p.wait_for_timeout(2500)
     check("check-in: stays closed at 100%", not await shown() and "100%" in await p.inner_text("#openCheckin"))
     check("no page errors (check-in)", not errors, str(errors)); await p.close()
+
+async def test_checkin_blocks(browser):
+    """It opens by itself only when more than 4 half hours of today have passed and are unassigned. Time logged ahead counts as logged."""
+    errors = []; p = await new_page(browser, errors, checkin_popup=True); await p.clock.install(time=datetime.datetime(2026, 12, 28, 12, 50))   # 25 half hours have passed
+    await sign_up(p, "blocks@example.com")
+    async def opens(day, page="app.html"):
+        await fill_days(p, "i=>i?i<9?'N'.repeat(16)+'C'.repeat(32):null:'%s'" % day)
+        await p.goto(BASE + page); await p.reload(); await p.wait_for_timeout(2500)
+        shown = await p.evaluate("document.getElementById('checkinDialog').open"); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); return shown
+    check("check-in: closed when sport is logged ahead to 13:00", not await opens("N" * 16 + "C" * 8 + "K" * 2 + "-" * 22))
+    check("check-in: closed with exactly 4 open blocks", not await opens("N" * 16 + "C" * 5 + "-" * 27))
+    check("check-in: opens with 5 open blocks", await opens("N" * 16 + "C" * 4 + "-" * 28))
+    check("check-in: open blocks between logged ones count too", await opens("N" * 14 + "-" * 5 + "C" * 7 + "-" * 22))
+    check("check-in: blocks later today do not count", not await opens("N" * 16 + "C" * 9 + "-" * 23))
+    check("check-in: closed, the button still opens it", await p.is_visible("#openCheckin")); await p.click("#openCheckin")
+    check("check-in: it says when it opens", await p.is_visible("#checkinDialog") and "more than 4 blocks are unassigned" in await p.inner_text("#muteNote"), await p.inner_text("#muteNote"))
+    # Everything the pop-up asks for can be entered in Data too, for the day that is open there.
+    await p.keyboard.press("Escape"); await go_to(p, "#entry")
+    kept = lambda: p.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)),n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5;return [s.results?.[t],s.energy?.[t],s.results?.[t-1],s.energy?.[t-1],s.progress.checked?.includes(t-1)]})()")
+    asked = "(box=>[...new Set([...document.querySelectorAll(box+' [data-result],'+box+' [data-energy]')].map(b=>Object.keys(b.dataset)[0]))].join())"
+    await p.click("#answersBody [data-result] >> nth=3"); await p.click("#answersBody [data-energy] >> nth=3"); await p.click("#answersBody [data-energy] >> nth=6"); now = await kept()
+    check("data: what got done and both energy answers are kept with today", now[:4] == [3, [4, 2], None, None], str(now))
+    check("data: the goals of an open day cannot be checked yet", await p.is_disabled("#answersBody [data-goals]"))
+    await p.click("#entryPrev"); await p.wait_for_timeout(200)
+    check("data: the day before starts empty", not await p.locator("#answersBody [aria-pressed=true]").count())
+    await p.click("#answersBody [data-result] >> nth=4"); await p.click("#answersBody [data-energy] >> nth=0"); await p.click("#answersBody [data-goals]"); await p.wait_for_timeout(300)
+    check("data: checking the goals gives its 10 XP", "+10 XP" in await p.inner_text("#progressDialog")); await p.click("#closeProgressDialog"); now = await kept()
+    check("data: another day keeps its own answers", now == [3, [4, 2], 4, [1, None], True] and "✓" in await p.inner_text("#answersBody [data-goals]"), str(now))
+    await go_to(p, "#breakdown"); await p.click("#openCheckin")
+    same = await p.evaluate("[...document.querySelectorAll('#checkinDialog [aria-pressed=true][data-result],#checkinDialog [aria-pressed=true][data-energy]')].map(b=>b.textContent).join()")
+    check("data: the pop-up shows the same answers", same == "Most,All,4,2", same)
+    check("data: asks for all the pop-up asks for", await p.evaluate(asked + "('#checkinDialog')") == await p.evaluate(asked + "('#answersBody')") and await p.locator("#dayType, #focusMR, #focusNR, #morningItems, #nightItems").count() == 5)
+    check("no page errors (check-in blocks)", not errors, str(errors)); await p.close()
 
 async def test_popup_for_rank(browser):
     errors = []; p = await new_page(browser, errors, rank_popup=True)
@@ -2480,9 +2513,9 @@ async def test_days_off(browser):
 async def test_energy(browser):
     """Morning and evening energy: two taps, kept, and shown in Insights with the sleep behind it."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "energy@example.com")
-    pressed = lambda: p.evaluate("[...document.querySelectorAll('[data-energy][aria-pressed=true]')].map(b=>b.textContent).join()")
+    pressed = lambda: p.evaluate("[...document.querySelectorAll('#checkinDialog [data-energy][aria-pressed=true]')].map(b=>b.textContent).join()")
     saved = lambda: p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).energy")
-    await check_in(p); rows = p.locator(".energy-row:not(.result-row)")
+    await check_in(p); rows = p.locator("#checkinDialog .energy-row:not(.result-row)")
     await rows.nth(0).locator("button").nth(3).click(); await rows.nth(1).locator("button").nth(1).click()
     check("energy: two taps enter both", await pressed() == "4,2")
     await p.wait_for_timeout(2800); await p.reload(); await p.wait_for_timeout(1500); await check_in(p)
@@ -2757,8 +2790,8 @@ async def test_results(browser):
     check("results: by the length of the day", re.search(r"6 to 8 h\s+75%\s+\d+ days", bars) and re.search(r"10 h or more\s+25%", bars), bars)
     check("results: longer days did not get more done", "longer days don’t get more of what matters done. Begin with what matters most" in await p.inner_text("#resultsNote"), await p.inner_text("#resultsNote"))
     await go_to(p, "#breakdown"); await check_in(p); score = await p.evaluate("document.querySelector('#dailyRatingsCard').textContent")
-    rows = p.locator(".result-row"); await rows.nth(1).locator("button", has_text="All").click(); await rows.nth(0).locator("button", has_text="Half").click()
-    pressed = lambda: p.evaluate("[...document.querySelectorAll('[data-result][aria-pressed=true]')].map(b=>b.textContent).join()"); check("results: one tap each", await pressed() == "Half,All", await pressed())
+    rows = p.locator("#checkinDialog .result-row"); await rows.nth(1).locator("button", has_text="All").click(); await rows.nth(0).locator("button", has_text="Half").click()
+    pressed = lambda: p.evaluate("[...document.querySelectorAll('#checkinDialog [data-result][aria-pressed=true]')].map(b=>b.textContent).join()"); check("results: one tap each", await pressed() == "Half,All", await pressed())
     await rows.nth(0).locator("button", has_text="Half").click(); check("results: a second tap takes it back", await pressed() == "All")
     check("results: the rating stays the same", await p.evaluate("document.querySelector('#dailyRatingsCard').textContent") == score)
     await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await check_in(p); check("results: are kept", await pressed() == "All")
@@ -3741,7 +3774,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

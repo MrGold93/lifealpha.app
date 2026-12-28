@@ -261,15 +261,25 @@ const shortDay = day => ledger.fmt(day).replace(/ \d{4}$/, '')
 // The Daily input pop-up: every step is one button, except that discipline is typed in here. N.R. is finished just before bed,
 // so it is the one of the day before. The Data page has the values of each day.  and the big button leads to the first open one.
 let shownScore = 0
-// One tap each. Both are about the day of the pop-up, and each is saved with that day.
-function energyForm() {
-  const days = [[selected, 0, selected === today ? 'This morning' : 'Morning'], [selected, 1, selected === today ? 'This evening' : 'Evening']]
+// One tap each. Both are about the day of the pop-up or the one open in Data, and each is saved with that day.
+function energyForm(about = selected) {
+  const days = [[about, 0, about === today ? 'This morning' : 'Morning'], [about, 1, about === today ? 'This evening' : 'Evening']]
   return `<div class="energy-form"><h3>Energy</h3>${days.map(([day, i, name]) => `<fieldset class="energy-row"><legend>${name}</legend><span>${[1, 2, 3, 4, 5].map(value => `<button type="button" data-energy="${day},${i},${value}" aria-label="${value} of 5" aria-pressed="${ledger.energy(day)[i] === value}">${value}</button>`).join('')}</span></fieldset>`).join('')}</div>`
 }
 // How much of what mattered got done, whatever the hours were.
 const resultNames = ['Nothing', 'A little', 'Half', 'Most', 'All']
-function resultForm() {
-  return `<div class="energy-form"><h3>How much of what mattered got done?</h3>${[[selected, selected === today ? 'Today' : 'This day'], [selected - 1, selected === today ? 'Yesterday' : 'Day before']].map(([day, name]) => `<fieldset class="energy-row result-row"><legend>${name}</legend><span>${resultNames.map((label, value) => `<button type="button" data-result="${day},${value}" aria-pressed="${ledger.result(day) === value}">${label}</button>`).join('')}</span></fieldset>`).join('')}</div>`
+function resultForm(days = [[selected, selected === today ? 'Today' : 'This day'], [selected - 1, selected === today ? 'Yesterday' : 'Day before']]) {
+  return `<div class="energy-form"><h3>How much of what mattered got done?</h3>${days.map(([day, name]) => `<fieldset class="energy-row result-row"><legend>${name}</legend><span>${resultNames.map((label, value) => `<button type="button" data-result="${day},${value}" aria-pressed="${ledger.result(day) === value}">${label}</button>`).join('')}</span></fieldset>`).join('')}</div>`
+}
+// Data has the same answers for the day that is open there, and the check of its goals.
+function renderAnswers(day) {
+  const full = logged(day) === halfHours, done = full && checked(day)
+  const html = resultForm([[day, day === today ? 'Today' : 'This day']]) + energyForm(day) +
+    `<div class="energy-form answer-goals"><button type="button" class="btn" data-goals="${day}"${full ? '' : ' disabled'}>${done ? '✓ ' : ''}<span>Check goals</span></button><small>${full ? 'Compare the day with your goals' : 'After the day is fully logged'}</small></div>`
+  el('answersDate').textContent = ledger.fmt(day)
+  const box = el('answersBody'), used = [...box.querySelectorAll('button')].indexOf(document.activeElement)
+  box.innerHTML = html
+  if (used >= 0) box.querySelectorAll('button')[used].focus({ preventScroll: true })
 }
 const routine = (kind, day) => ledger.routineButtons(kind, day).outerHTML
 function daily(row) {
@@ -991,14 +1001,15 @@ function renderCheckin() {
   el('openCheckin').textContent = `Daily input · ${checkinScore(row)}%`
   renderMute()
 }
-// On a visit it opens by itself while today is below 100%, unless this is muted or the person came to log time.
+// On a visit it opens by itself when more than 4 half hours of today have passed and are unassigned, unless this is muted or the
+// person came to log time. Time logged ahead counts as logged.
 function welcome() {
   if (ledger.guided() || settings.muteCheckin || location.hash === '#entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
   // One message at a time: a new rank comes first.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }
   refresh()
-  if (checkinScore(rows.find(r => r.day === selected)) === 100) return
+  if (ledger.unassigned(today) <= 4) return
   openCheckin(true)
 }
 // The ring fills from zero each time the pop-up opens.
@@ -1014,7 +1025,7 @@ function renderMute() {
   const muted = settings.muteCheckin
   el('muteCheckin').setAttribute('aria-pressed', muted)
   el('muteCheckin').innerHTML = bell + (muted ? 'Unmute' : 'Mute')
-  el('muteNote').textContent = muted ? 'Muted. It opens only from the button on the Dashboard.' : 'Opens when you visit, until the day is complete.'
+  el('muteNote').textContent = muted ? 'Muted. It opens only from the button on the Dashboard.' : 'Opens when you visit, if more than 4 blocks are unassigned.'
 }
 el('openCheckin').addEventListener('click', () => openCheckin(false))
 el('closeCheckin').addEventListener('click', () => el('checkinDialog').close())
@@ -1052,17 +1063,24 @@ el('checkinDialog').addEventListener('change', event => {
   render()
   el('checkinKind').focus()
 })
-el('checkinDialog').addEventListener('click', event => {
+for (const area of [el('checkinDialog'), el('answersBody')]) area.addEventListener('click', event => {
   if (!event.target.dataset.result) return
   const [day, value] = event.target.dataset.result.split(',').map(Number), same = ledger.result(day) === value
   ledger.setResult(day, same ? null : value)   // the same answer again takes it back
   for (const button of event.target.parentElement.children) button.setAttribute('aria-pressed', button === event.target && !same)
 })
-el('checkinDialog').addEventListener('click', event => {
+for (const area of [el('checkinDialog'), el('answersBody')]) area.addEventListener('click', event => {
   if (!event.target.dataset.energy) return
   const [day, i, value] = event.target.dataset.energy.split(',').map(Number), same = ledger.energy(day)[i] === value
   ledger.setEnergy(day, i, same ? null : value)   // the same number again takes it back
   for (const button of event.target.parentElement.children) button.setAttribute('aria-pressed', button === event.target && !same)
+})
+el('answersBody').addEventListener('click', event => {
+  const day = Number(event.target.closest('[data-goals]')?.dataset.goals)
+  if (!day) return
+  refresh()
+  const row = rows.find(r => r.day === day)
+  if (row) { showGoals(row); renderAnswers(day) }
 })
 function pick(day) { selected = day; render() }
 for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {
@@ -1320,6 +1338,7 @@ return {
   sleepGoal,
   renderStarGoals,
   renderStreaks,
+  renderAnswers,
   // The head of Insights: the same card as on the Dashboard, for that day. At its newest day the rank is the one of today, as on
   // the Dashboard, and never the yearly one, whatever tab is open there. An earlier day keeps the rank it had then.
   renderSummary(date) {

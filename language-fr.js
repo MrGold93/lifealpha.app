@@ -323,7 +323,7 @@ All done => Tout est fait
 Mute => Couper
 Unmute => Réactiver
 Muted. It opens only from the button on the Dashboard. => Coupé. S’ouvre seulement avec le bouton du tableau de bord.
-Opens when you visit, until the day is complete. => S’ouvre à ta visite, jusqu’à ce que la journée soit complète.
+Opens when you visit, if more than 4 blocks are unassigned. => S’ouvre à ta visite si plus de 4 blocs ne sont pas attribués.
 Streaks => Séries
 Streak => Série
 ✓ Done {} => ✓ Fait {}
@@ -2786,4 +2786,5 @@ Username => Nom d’utilisateur
 Choose a name => Choisis un nom
 Show it when I share my profile card => L’afficher quand je partage ma carte de profil
 Show my username => Afficher mon nom d’utilisateur
+How the day went => Comment s’est passée la journée
 `)
