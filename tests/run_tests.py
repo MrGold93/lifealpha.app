@@ -754,7 +754,7 @@ async def test_double_click(browser):
     check("double click: the right part of the page is in view", not missed, str(missed))
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     check("double click: no extra buttons", not await p.locator("#dashboardSections a.btn").count())
-    await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
+    await p.click("#pgProfile .pg-size"); await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
     check("double click: a button keeps its own click", p.url.endswith("#breakdown")); await p.click("#closeProgressDialog")
     check("no page errors (double click)", not errors, str(errors)); await p.close()
 
@@ -2797,9 +2797,9 @@ async def test_year_end_card(browser):
     # The last 14 days of last year are far better than the rest of its last 90 days, and this year is worse again.
     await fill_days(p, """(i,day)=>{const end=Date.UTC(new Date().getFullYear()-1,11,31)/864e5,work=day>end?4:day>end-14?26:day>end-90?14:8;return i>0?'N'.repeat(16)+'C'.repeat(work)+'O'.repeat(32-work):null}""", 2500)
     last = datetime.date.today().year - 1
-    card = "(q=>({text:q('.pg-hero-text').innerText,rank:q('.pg-rank').title,score:q('.card-score').innerText,note:q('.card-score').title,level:q('.card-level').innerText,colour:q('.trading-card').className,medals:q('canvas').title}))(x=>document.querySelector('#pgProfile '+x))"
+    card = "(q=>({text:q('.pg-hero-text').innerText.replace(/\\s*Show small$/,''),rank:q('.pg-rank').title,score:q('.card-score').innerText,note:q('.card-score').title,level:q('.card-level').innerText,colour:q('.trading-card').className,medals:q('canvas').title}))(x=>document.querySelector('#pgProfile '+x))"
     choose = "([id,value])=>{const n=document.getElementById(id);n.value=value;n.dispatchEvent(new Event('change',{bubbles:true}))}"
-    await go_to(p, "#breakdown"); now = await p.evaluate(card)
+    await go_to(p, "#breakdown"); await p.click("#pgProfile .pg-size"); now = await p.evaluate(card)   # the full card, as in Year in review
     await open_dates(p); await p.evaluate(choose, ["progressDay", f"{last}-12-31"]); await p.wait_for_timeout(300); day = await p.evaluate(card)
     await p.click("[data-tab=year]"); await p.select_option("#progressYears", str(last)); await p.wait_for_timeout(300); year = await p.evaluate(card)
     check("year end: the card is the one of 31 December", year == day and f"31 Dec {last}" in year["text"], f"{year} {day}")
@@ -2988,7 +2988,7 @@ async def test_rating_in_card(browser):
     metal = "q=>{const r=document.querySelector(q+' .card-ratings'),f=document.querySelector(q+' .trading-card');return ['gold','silver','bronze'].filter(m=>f.classList.contains(m)&&r.classList.contains(m)).length===1&&!!f.querySelector('.dial')&&!!f.querySelector('canvas')}"
     check("portrait: the character's frame has the metal of the rating", await p.evaluate(metal, "#pgProfile"))
     await go_to(p, "#insights"); check("portrait: the same frame in Insights", await p.evaluate(metal, "#summaryCharacter")); check("rating card: the same in Insights", len(await plate("#summaryCharacter")) == 1 and await p.locator("#summaryCharacter [id^=pg]").count() == 0)
-    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: also in Year in review", len(await plate("#pgProfile")) == 1); await p.click("[data-tab=overview]")
+    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("rating card: also in Year in review", len(await plate("#pgProfile")) == 1); await p.click("[data-tab=overview]"); await p.click("#pgProfile .pg-size")
     fits = "(()=>{const o=document.querySelector('#pgProfile .card-ratings'),box=n=>n.getBoundingClientRect(),r=box(o),c=box(document.querySelector('#pgExplorer')),t=box(document.querySelector('#pgProfile .pg-hero-text')),h=box(document.querySelector('#pgProfile')),k=box(document.querySelector('#pgProfile .pg-rank')),d=box(document.querySelector('#pgProfile .trading-card')),l=box(document.querySelector('#pgProfile .card-level')),m=box(document.querySelector('#pgProfile .card-score strong'));return o.scrollWidth<=o.clientWidth+1&&[...o.querySelectorAll('strong,small,b')].every(n=>{const t=document.createRange();t.selectNodeContents(n);return box(t).right<=r.right})&&r.top>=c.bottom-1&&r.bottom<=h.bottom&&r.right<=h.right&&(t.right<=d.left||t.bottom<=d.top)&&[c,r,k,l].every(b=>b.left>=d.left-1&&b.right<=d.right+1&&b.top>=d.top&&b.bottom<=d.bottom)&&k.top>=c.bottom-1&&k.right<=m.left&&m.right<=l.left&&document.documentElement.scrollWidth<=innerWidth+1})()"
     bad = []
     for language in ("en", "sl", "de", "es", "fr"):
@@ -3997,14 +3997,19 @@ async def test_small_card(browser):
     small = await tall("#pgProfile"); numbers = await p.inner_text("#pgOverall")
     check("small card: the character, rank, score and level in one row", small < 190 and await tall("#pgExplorer") > 70 and all(t in numbers.upper() for t in ("90-DAY SCORE", "LEVEL")), f"{small} {numbers}")
     await go_to(p, "#insights"); check("small card: the same in Insights", await tall("#summaryCharacter .pg-hero") < 190)
-    await go_to(p, "#breakdown"); await p.click("#progressTabs [data-tab=achievements]"); check("small card: Achievements has the full one", await tall("#pgProfile") > 300 and await p.locator(".pg-size").count() == 0)
+    await go_to(p, "#breakdown"); await p.click("#progressTabs [data-tab=achievements]"); check("small card: Achievements has the full one", await tall("#pgProfile") > 300 and await p.locator("#dashboardView .pg-size").count() == 0)
     await p.click("#progressTabs [data-tab=year]"); check("small card: Year in review too", await tall("#pgProfile") > 300); await p.click("#progressTabs [data-tab=overview]")
     await p.click(".pg-size"); large = await tall("#pgProfile"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     check("small card: large again with one press, also on the next visit", large > 300 and await tall("#pgProfile") > 300 and "Show small" in await p.inner_text(".pg-size"))
     await go_to(p, "#insights"); await p.click("#summaryCharacter .pg-size"); await go_to(p, "#breakdown"); check("small card: one choice for both pages", await tall("#pgProfile") < 190)
-    for width in (360, 390, 768):
-        await p.set_viewport_size({"width": width, "height": 844}); await p.wait_for_timeout(200)
-        check(f"small card: fits at {width} px", await p.evaluate("(()=>{const c=document.querySelector('.trading-card').getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.card-main>*')].every(n=>n.getBoundingClientRect().right<=c.right-6)})()"))
+    bad = []
+    for language in ("en", "sl", "de", "es", "fr"):
+        await p.evaluate("l=>lifeLanguage.choose(l)", language); await p.wait_for_timeout(300)
+        for width in (320, 390, 700, 820, 1300):
+            await p.set_viewport_size({"width": width, "height": 860}); await p.wait_for_timeout(80)
+            if not await p.evaluate("""(()=>{const all=s=>[...document.querySelectorAll('#pgProfile '+s)],text=n=>{const t=document.createRange();t.selectNodeContents(n);return t.getBoundingClientRect()},c=all('.trading-card')[0].getBoundingClientRect(),parts=all('.card-main>*').map(n=>[...n.querySelectorAll('small:not(.pg-rank-note),strong,b,svg')].map(text));
+              return document.documentElement.scrollWidth<=innerWidth&&parts.flat().every(b=>b.left>=c.left+8&&b.right<=c.right-8&&b.bottom<=c.bottom-8)&&parts.slice(1).every((p,i)=>Math.min(...p.map(b=>b.left))>=Math.max(...parts[i].map(b=>b.right))-1)})()"""): bad.append(f"{language} {width}")
+    check("small card: every word has its place on every screen in every language", not bad, str(bad))
     check("no page errors (small card)", not errors, "; ".join(errors))
 
 async def main():
