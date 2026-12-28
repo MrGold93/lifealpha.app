@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 hub = (ROOT / "tools.html").read_text(encoding="utf-8")
 icon = lambda path: f'<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg></span>'
 AUDIT, DAY = "M9 4h6v3H9zM7 5H5v15h14V5h-2M8 13l3 3 5-6", "M4 6h16v12H4zM8 6v12M12 6v12M16 6v12"
+SHARE = icon("M12 15V4M8 8l4-4 4 4M5 13v7h14v-7")
 areas = (("sleep", "Sleep", 52, 49), ("work", "Work", 45, 41), ("people", "Family and friends", 14, 9), ("learning", "Learning", 5, 2), ("screens", "Screens", 14, 23))
 number = lambda name, value, label: f'<input type="number" name="{name}" value="{value}" min="0" max="168" step="0.5" inputmode="decimal" aria-label="{label}">'
 audit = (f'<section class="card" id="audit"><h2>{icon(AUDIT)}Your guess against your count</h2>\n    <form id="auditForm" class="pairs"><b>Hours a week</b><b>Your guess</b><b>Counted</b>'
@@ -72,6 +73,9 @@ PAGES = [
   "The day you paint here stays on this page and is gone when you close it. With a free account your days are saved, and only your sign-in opens them."),
 ]
 
+# The template that does the same on paper or in Excel.
+TEMPLATES = {"assessment": "weekly-scorecard", "week": "168-hour-planner", "learning": "goal-tracker", "balance": "work-life-balance-planner", "audit": "time-audit"}
+
 def icon_of(tool):
     if tool in ("audit", "day"): return icon(AUDIT if tool == "audit" else DAY)
     return re.search(rf'<a href="#{tool}">(<span class="ico".*?</span>)', hub, re.S).group(1)
@@ -89,10 +93,10 @@ def page(entry):
     data = json.dumps({"@context": "https://schema.org", "@type": "WebApplication", "name": heading, "url": url, "description": lead, "applicationCategory": "LifestyleApplication", "operatingSystem": "Any, in the browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, ensure_ascii=False)
     text = text.replace("</head>", f'<script type="application/ld+json">{data}</script>\n</head>').replace('href="tools.html" aria-current="page"', 'href="tools.html" aria-current="true"')
     last = re.search(r'  <section class="card" id="start">.*?</section>\n', hub, re.S).group(0)
-    others = "".join(f'<li><a href="{a}.html">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool)
-    main = (f'<main class="wrap">\n  <h1>{e(heading)}</h1>\n  <p class="lead">{e(lead)}</p>\n  {calculator(tool)}\n'
+    others = "".join(f'<li><a href="{a}.html">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool) + re.search(r'<li><a href="templates.html">.*?</li>', hub).group(0)
+    main = (f'<main class="wrap">\n  <h1>{e(heading)}</h1>\n  <p class="lead">{e(lead)}</p>\n  {calculator(tool)}\n  <p class="share"><button type="button" class="btn" id="shareTool">{SHARE}Share this calculator</button><span id="shareSaid" role="status"></span></p>\n'
             f'  <div class="explain">\n    <section class="card"><h2>{"What your day tells you" if tool == "day" else "What the result tells you"}</h2>{"".join(f"<p>{e(t)}</p>" for t in tells)}</section>\n'
-            f'    <section class="card"><h2>What to do next</h2><ol>{"".join(f"<li>{e(t)}</li>" for t in steps)}</ol></section>\n  </div>\n'
+            f'    <section class="card"><h2>What to do next</h2><ol>{"".join(f"<li>{e(t)}</li>" for t in steps)}</ol>{f'<p class="more"><a href="templates.html#{TEMPLATES[tool]}">Download the free template for it</a></p>' if tool in TEMPLATES else ""}</section>\n  </div>\n'
             f'  <section class="card"><h2>{"What happens with this day" if tool == "day" else "How it is calculated"}</h2><p>{e(how)}</p></section>\n'
             f'{last}  <h2>More free tools</h2>\n  <ul class="toc">{others}</ul>\n</main>')
     return re.sub(r'<main class="wrap">.*</main>', lambda _: main, text, flags=re.S)

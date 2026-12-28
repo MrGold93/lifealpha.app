@@ -258,7 +258,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="templates.html">Templates</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
 
 <script src="tools.js"></script>
 <script src="home-quotes.js"></script>
@@ -350,7 +350,7 @@ if (!be.configured) {
   const done = () => location.assign(next);
   $('googleBtn').onclick = async () => {
     busy(true); say('');
-    try { await be.signInGoogle(); done(); } catch (e) { say(errorText(e)); } finally { busy(false); }
+    try { const user = await be.signInGoogle(); if (Date.now() - Date.parse(user?.created) < 120000) window.lifeAnalytics?.count('sign_up', { method: 'Google' }); done(); } catch (e) { say(errorText(e)); } finally { busy(false); }
   };
   $('authForm').onsubmit = async event => {
     event.preventDefault();
@@ -359,7 +359,7 @@ if (!be.configured) {
     if (mode === 'signup' && password.length < 10) return say('Use at least 10 characters for your password.');
     if (!password) return say('Enter your password.');
     busy(true); say(mode === 'signup' ? 'Creating your account…' : 'Signing in…', true);
-    try { mode === 'signup' ? await be.signUp(name, email, password) : await be.signIn(email, password); done(); }
+    try { if (mode === 'signup') { await be.signUp(name, email, password); window.lifeAnalytics?.count('sign_up', { method: 'email' }); } else await be.signIn(email, password); done(); }
     catch (e) { say(errorText(e)); } finally { busy(false); }
   };
   $('forgotBtn').onclick = async () => {

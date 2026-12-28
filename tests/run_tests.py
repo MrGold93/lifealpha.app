@@ -1781,7 +1781,7 @@ async def test_public_pages(browser):
     r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start here: Screens" in r, r)
     r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
     check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).filter(k=>k!=='lifealpha-analytics').length"), str(sent))
-    for name in ("tools", "guide", "professionals", "entrepreneurs", *TOOL_PAGES):
+    for name in ("tools", "guide", "professionals", "entrepreneurs", "templates", *TOOL_PAGES):
         await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + name + ".html")
         links = await p.evaluate("[...document.querySelectorAll('a')].map(a=>a.href).filter(h=>h.startsWith(location.origin))"); broken = []
         for link in sorted(set(links)):
@@ -2674,7 +2674,7 @@ async def test_search(browser):
     """Search engines and shared links get the public pages, and only those."""
     head = lambda name: (ROOT / name).read_text(encoding="utf-8").split("<style>")[0]
     listed = re.findall(r"<loc>https://lifealpha\.app/([^<]*)</loc>", (ROOT / "sitemap.xml").read_text())
-    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html", "terms.html", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html", *(name + ".html" for name in TOOL_PAGES)] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
+    check("search: the list names the public pages, and robots.txt names the list", listed == ["", "privacy.html", "terms.html", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html", *(name + ".html" for name in TOOL_PAGES), "templates.html"] and "https://lifealpha.app/sitemap.xml" in (ROOT / "robots.txt").read_text())
     for name in listed:
         text = head(name or "index.html")
         check(f"search: {name or 'index.html'} has its address, a description and a preview", f'rel="canonical" href="https://lifealpha.app/{name}"' in text and 'property="og:image"' in text and "noindex" not in text)
@@ -3424,7 +3424,7 @@ async def test_public_languages(browser):
     errors = []; keep = {"LifeAlpha", "CDC", "WHO", "akorsic", "WHO and ILO, 2021"}
     for code in ("sl", "de", "es", "fr"):
         p = await new_page(browser, errors, locale=code, viewport={"width": 390, "height": 844}); missing, wide = set(), []
-        for name in ("tools", "guide", "professionals", "entrepreneurs", *TOOL_PAGES):
+        for name in ("tools", "guide", "professionals", "entrepreneurs", "templates", *TOOL_PAGES):
             await p.goto(BASE + name + ".html"); await until(p, "document.documentElement.lang==='%s'" % code); await p.wait_for_timeout(200)
             if name == "tools":
                 for form, values in (("week", {"work": 100}), ("assessment", {"sleep": 99}), ("assessment", {"sleep": 7, "sport": 150, "work": 40, "people": 10, "learning": 3, "screens": 2}), ("assessment", {"sleep": 4}), ("assessment", {"sleep": 7, "sport": 0}), ("assessment", {"sport": 150, "work": 70}),
@@ -3861,7 +3861,7 @@ async def test_ready_goals(browser):
 
 async def test_statistics(browser):
     """Google Analytics: only after Accept, only on lifealpha.app, only on the public pages, and without anything private."""
-    public = ("", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html", "privacy.html", "terms.html", *(name + ".html" for name in TOOL_PAGES))
+    public = ("", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html", "privacy.html", "terms.html", "templates.html", *(name + ".html" for name in TOOL_PAGES))
     errors = []; p = await new_page(browser, errors, statistics_asked=False, viewport={"width": 390, "height": 844}); asked = []
     LIVE = "https://lifealpha.app/"
     async def live(route):
@@ -3907,7 +3907,7 @@ async def test_calculator_pages(browser):
         titles.add(await p.title()); leads.add(await p.get_attribute("meta[name=description]", "content")); texts.add(await p.inner_text(".explain"))
         data = json.loads(await p.evaluate("document.querySelector('script[type*=ld]').textContent"))
         others = await p.evaluate("[...document.querySelectorAll('main .toc a')].map(a=>a.getAttribute('href').replace('.html',''))")
-        check(f"calculator pages: {name} gives a result at once and leads on", await p.locator(f"#{tool}Result strong").count() == 1 and await p.locator("main .explain li").count() == 3 and data["url"] == f"https://lifealpha.app/{name}.html" == await p.get_attribute("link[rel=canonical]", "href") and await p.locator("main .btn.primary[href='./?home#signup']").count() >= 1 and set(others) == set(TOOL_PAGES) - {name}, str(others))
+        check(f"calculator pages: {name} gives a result at once and leads on", await p.locator(f"#{tool}Result strong").count() == 1 and await p.locator("main .explain li").count() == 3 and data["url"] == f"https://lifealpha.app/{name}.html" == await p.get_attribute("link[rel=canonical]", "href") and await p.locator("main .btn.primary[href='./?home#signup']").count() >= 1 and set(others) == set(TOOL_PAGES) - {name} | {"templates"}, str(others))
     check("calculator pages: each has its own title, description and text", len(titles) == len(leads) == len(texts) == len(TOOL_PAGES))
     await p.goto(BASE + "tools.html"); linked = await p.evaluate("[...document.querySelectorAll('main a')].map(a=>a.getAttribute('href').replace('.html',''))")
     check("calculator pages: Free tools links to all of them", set(TOOL_PAGES) <= set(linked), str(linked))
@@ -3927,6 +3927,53 @@ async def test_calculator_pages(browser):
     await p.evaluate("document.querySelectorAll('#daySlots button').forEach((b,i)=>{if(b.getAttribute('aria-label').endsWith('Empty'))b.click()})")
     check("time tracker: a full day", "A full day" in await p.inner_text("#dayResult") and await result() == "24 of 24 hours logged", await result())
     check("no page errors (calculator pages)", not errors, "; ".join(errors))
+
+
+async def test_templates(browser):
+    """Every template downloads without an account, in the chosen language, and is a working file."""
+    import zipfile
+    errors = []; kinds = {}
+    for code in ("en", "sl", "de", "es", "fr"):
+        p = await new_page(browser, errors, locale=code, viewport={"width": 390, "height": 844}); await p.goto(BASE + "templates.html"); await until(p, "document.documentElement.lang==='%s'" % code); await p.wait_for_timeout(200)
+        links = await p.evaluate("[...document.querySelectorAll('.template a')].map(a=>a.getAttribute('href'))"); wrong = []
+        for link in links:
+            file = ROOT / link
+            if f"-{code}." not in link or not file.is_file(): wrong.append(link); continue
+            if link.endswith(".pdf"): good = file.read_bytes().startswith(b"%PDF")
+            else:
+                with zipfile.ZipFile(file) as z: sheet, words = z.read("xl/worksheets/sheet1.xml").decode(), z.read("xl/sharedStrings.xml").decode(); good = "<f>" in sheet and "lifealpha.app" in words
+            if not good: wrong.append(link)
+            kinds.setdefault(link.rsplit("-", 1)[0], set()).add(code)
+        check(f"templates: seven working files in {code}", len(links) == 7 and not wrong, str(wrong))
+        async with p.expect_download() as waiting: await p.click("#time-audit a")
+        check(f"templates: one press downloads it in {code}", (await waiting.value).suggested_filename == f"time-audit-{code}.xlsx"); await p.context.close()
+    check("templates: no file without a link", len(kinds) == 7 and len(list((ROOT / "templates").iterdir())) == 35)
+    p = await new_page(browser, errors); await p.goto(BASE + "time-audit.html"); await p.click("a[href='templates.html#time-audit']"); await until(p, "document.querySelector('.template:target')")
+    check("templates: a calculator leads to its template", await p.evaluate("document.querySelector('.template:target').id") == "time-audit")
+    check("no page errors (templates)", not errors, "; ".join(errors))
+async def test_share_and_count(browser):
+    """A calculator is shared by its address alone. After consent, and only then, the public pages count what is used, without what was typed."""
+    errors = []; LIVE = "https://lifealpha.app/"
+    async def visit(answer):
+        p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.context.add_init_script(f"localStorage.setItem('lifealpha-analytics','{answer}');Object.defineProperty(navigator,'share',{{value:async d=>{{window.shared=d}}}})")
+        async def live(route):
+            path = ROOT / (route.request.url[len(LIVE):].split("?")[0].split("#")[0] or "index.html")
+            await route.fulfill(status=200 if path.is_file() else 404, body=path.read_bytes() if path.is_file() else b"", content_type=mimetypes.guess_type(str(path))[0] or "text/plain")
+        await p.context.route(LIVE + "**", live); await p.context.route(re.compile(r"https://[^/]*(googletagmanager|google-analytics)\.com/"), lambda r: r.fulfill(status=200, content_type="text/javascript", body="")); return p
+    counted = "JSON.stringify([...(window.dataLayer??[])].map(a=>[...a]).filter(a=>a[0]==='event').map(a=>a.slice(1)))"
+    p = await visit("yes"); await p.goto(LIVE + "168-hour-week-calculator.html"); await p.fill("#weekForm [name=work]", "61.5"); await p.fill("#weekForm [name=sleep]", "6.5"); await p.click("#shareTool"); await p.wait_for_timeout(100)
+    shared = await p.evaluate("window.shared"); check("share: the address of the calculator, and no number from it", shared["url"] == LIVE + "168-hour-week-calculator.html?utm_source=share&utm_medium=calculator" and "61.5" not in json.dumps(shared) and "168" in shared["text"], str(shared))
+    layer = json.loads(await p.evaluate(counted)); check("count: a calculator once, and the share, without the numbers", layer == [["use_calculator", {"calculator": "week"}], ["share", {"calculator": "168-hour-week-calculator"}]], str(layer))
+    await p.goto(LIVE + "time-tracker.html"); await p.click("#daySlots button:nth-of-type(30)"); await p.evaluate("document.addEventListener('click',e=>e.preventDefault())"); await p.click("a[href='./?home#signup']"); await p.click("a[href='app.html?demo']")
+    layer = [e[0] for e in json.loads(await p.evaluate(counted))]; check("count: the painted day, the way to an account and the demo", layer == ["use_calculator", "start_signup", "open_demo"], str(layer))
+    await p.goto(LIVE + "?home"); await until(p, "!document.body.classList.contains('checking')"); await p.evaluate("(g=>{window.gtag=(...a)=>{g(...a);if(a[0]==='event')localStorage.counted=(localStorage.counted??'')+JSON.stringify(a)}})(window.gtag)")
+    await p.click("#tabSignup"); await p.fill("#nameInput", "Maja Test"); await p.fill("#emailInput", "maja@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_url("**/app.html*")
+    sent = await p.evaluate("localStorage.counted"); check("count: a new account, without the name or the email", "sign_up" in sent and "maja" not in sent.lower(), sent); await p.context.close()
+    p = await visit("no"); await p.goto(LIVE + "168-hour-week-calculator.html"); await p.fill("#weekForm [name=work]", "50"); await p.click("#shareTool")
+    check("count: nothing after Decline, and sharing still works", await p.evaluate("!('dataLayer' in window)&&!!window.shared")); await p.context.close()
+    p = await new_page(browser, errors); await p.context.grant_permissions(["clipboard-read", "clipboard-write"]); await p.goto(BASE + "time-audit.html"); await p.evaluate("Object.defineProperty(navigator,'share',{value:undefined})"); await p.click("#shareTool"); await until(p, "document.querySelector('#shareSaid').textContent")
+    check("share: on a computer the link is copied", await p.inner_text("#shareSaid") == "Link copied" and "time-audit.html" in await p.evaluate("navigator.clipboard.readText()"))
+    check("no page errors (share and count)", not errors, "; ".join(errors))
 async def test_home_assessment(browser):
     """The home page offers the assessment first. Its goal, and every link to an account, lead straight to the sign-up form."""
     errors = []; seen = "(()=>{const b=document.querySelector('#nameInput').getBoundingClientRect();return b.height>0&&b.top>=0&&b.bottom<=innerHeight})()"
@@ -3949,7 +3996,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks, test_home_assessment):
+        for test in (test_accounts, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

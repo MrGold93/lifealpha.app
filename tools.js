@@ -100,4 +100,13 @@ if (el('daySlots')) {
   el('daySlots').addEventListener('click', event => { const b = event.target.closest('button'); if (b && !event.detail) { wipe = day[b.value] === paint; put(Number(b.value)) } })
   show()
 }
+// Sharing sends the address of the calculator, never the numbers in it.
+el('shareTool')?.addEventListener('click', async () => {
+  const url = document.querySelector('link[rel=canonical]').href + '?utm_source=share&utm_medium=calculator', said = text => { el('shareSaid').textContent = text }
+  try {
+    if (navigator.share) await navigator.share({ title: document.title, text: document.querySelector('.lead').textContent, url })
+    else { await navigator.clipboard.writeText(url); said('Link copied') }
+    window.lifeAnalytics?.count('share', { calculator: location.pathname.split('/').pop().replace('.html', '') })
+  } catch (error) { if (error.name !== 'AbortError') said(url) }   // closing the share window is no mistake
+})
 })()
