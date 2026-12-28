@@ -323,7 +323,7 @@ All done => Vse opravljeno
 Mute => Utišaj
 Unmute => Vklopi
 Muted. It opens only from the button on the Dashboard. => Utišano. Odpre se samo z gumbom na nadzorni plošči.
-Opens when you visit, until the day is complete. => Odpre se ob obisku, dokler dan ni popoln.
+Opens when you visit, if more than 4 blocks are unassigned. => Odpre se ob obisku, če imaš več kot 4 nedodeljene bloke.
 Streaks => Nizi
 Streak => Niz
 ✓ Done {} => ✓ Opravljeno {}
@@ -2786,4 +2786,5 @@ Username => Uporabniško ime
 Choose a name => Izberi ime
 Show it when I share my profile card => Pokaži ga, ko delim svojo profilno kartico
 Show my username => Pokaži moje uporabniško ime
+How the day went => Kako je minil dan
 `)

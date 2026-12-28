@@ -323,7 +323,7 @@ All done => Todo hecho
 Mute => Silenciar
 Unmute => Activar
 Muted. It opens only from the button on the Dashboard. => Silenciado. Solo se abre con el botón del panel.
-Opens when you visit, until the day is complete. => Se abre cuando entras, hasta que el día esté completo.
+Opens when you visit, if more than 4 blocks are unassigned. => Se abre cuando entras, si hay más de 4 bloques sin asignar.
 Streaks => Rachas
 Streak => Racha
 ✓ Done {} => ✓ Hecho {}
@@ -2786,4 +2786,5 @@ Username => Nombre de usuario
 Choose a name => Elige un nombre
 Show it when I share my profile card => Mostrarlo cuando comparto mi tarjeta de perfil
 Show my username => Mostrar mi nombre de usuario
+How the day went => Cómo fue el día
 `)
