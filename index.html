@@ -44,15 +44,15 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper)
 .btn:focus-visible,input:focus-visible{outline:3px solid #218d65;outline-offset:2px}
 .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:72px 0 56px}
 .eyebrow{display:inline-block;padding:5px 11px;border-radius:20px;background:#e6efdc;color:#2f5a3f;font-size:12px;font-weight:650;margin-bottom:18px}
-.hero h1{font:400 clamp(40px,6vw,68px)/1.02 Georgia,serif;letter-spacing:-.055em}
+.hero h1{font:400 clamp(34px,4.6vw,54px)/1.06 Georgia,serif;letter-spacing:-.045em}
 .hero p.lead{margin-top:18px;max-width:46ch;color:var(--muted);font-size:18px}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .demo-note{margin-top:12px;color:var(--muted);font-size:13px}
 section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,serif;letter-spacing:-.04em}
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
-.questions{grid-template-columns:repeat(4,1fr)}.feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
-#features,#report,#assessment{padding-top:8px}#assessment{scroll-margin-top:72px}#assessment .features-note{margin-top:10px}#assessment .demo-note a{color:var(--green)}
+.feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
+#preview,#features,#report,#assessment,#benefits,#tools{padding-top:8px}.cta.middle{justify-content:center}#preview .tour{margin-top:28px}.showcase-grid.one{grid-template-columns:1fr}.benefits-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:16px;margin-top:28px}.benefits-grid .features{grid-template-columns:1fr 1fr;margin:0}.benefits-grid .feature{display:grid;align-content:center}.benefits-grid h3{margin-top:0}#assessment{scroll-margin-top:72px}#assessment .features-note{margin-top:10px}#assessment .demo-note a{color:var(--green)}
 /* The free assessment: its numbers next to its result, as on the Free tools page */
 .assess{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px}.fields{grid-template-columns:1fr 1fr;align-content:center}.fields label{align-content:end}.fields input{min-height:42px}
 .result{padding:20px 22px;border-radius:14px;background:var(--deep);color:#d4e3d8}.result b{color:#fff}.result strong{display:block;font:400 34px/1.15 Georgia,serif;color:#fff}.result p{margin:6px 0 0}.result .start-goal{margin-top:14px;text-align:center}
@@ -103,8 +103,8 @@ footer a{color:var(--green);font-weight:600}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13px}footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 [hidden]{display:none!important}
 body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hidden}
-@media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features,.showcase-grid{grid-template-columns:1fr}.questions{grid-template-columns:1fr 1fr}.hero{padding-top:40px}}
-@media(max-width:520px){.questions{grid-template-columns:1fr}.ratings-plot{height:190px}.scene{grid-template-columns:minmax(0,1fr);padding:20px}.scene-art{opacity:.45}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav{min-width:0}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;line-height:1.2;text-align:center;min-width:0}.wrap{width:min(100% - 28px,1120px)}.bar{gap:6px}}
+@media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features,.showcase-grid{grid-template-columns:1fr}.benefits-grid{grid-template-columns:1fr}.hero{padding-top:40px}}
+@media(max-width:520px){.benefits-grid .features{grid-template-columns:1fr}.ratings-plot{height:190px}.scene{grid-template-columns:minmax(0,1fr);padding:20px}.scene-art{opacity:.45}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav{min-width:0}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;line-height:1.2;text-align:center;min-width:0}.wrap{width:min(100% - 28px,1120px)}.bar{gap:6px}}
 </style>
 </head>
 <body class="checking">
@@ -129,13 +129,12 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 <main>
   <div class="wrap hero">
     <div>
-      <span class="eyebrow">Personal performance, from your own data</span>
-      <h1>The time tracker that shows you how to level up your life.</h1>
-      <p class="lead">Understand where your time goes, build discipline and achieve more, without giving up your health, your rest or your family.</p>
+      <span class="eyebrow">Time tracker for personal performance</span>
+      <h1>Understand your time. Improve your performance. Build a better-balanced life.</h1>
+      <p class="lead">Discover what helps you perform better, stay disciplined, achieve meaningful goals and protect the time that matters most.</p>
       <div class="cta" id="ctaOut">
-        <a class="btn primary" href="#assessment">Rate my week in two minutes</a>
-        <a class="btn" href="#account" data-tab="signup">Create your free account</a>
-        <a class="btn" href="app.html?demo" id="tryDemo">Try the demo</a>
+        <a class="btn primary" href="#assessment">Get your free productivity assessment</a>
+        <a class="btn" href="app.html?demo" id="tryDemo">Explore the live demo</a>
       </div>
       <p class="demo-note" id="demoNote">The demo is the full app with example data. No account needed.</p>
       <div class="cta" id="ctaIn" hidden><a class="btn primary" href="app.html">Open my ledger</a></div>
@@ -153,18 +152,23 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     </div>
   </section>
 
+  <section id="preview">
+    <div class="wrap">
+      <h2>See the app at work.</h2>
+      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/play-en.webp" src="pictures/play-en.mp4" aria-label="A short film of the app: log a day, celebrate the full day, rank up and turn your card gold"></video><figcaption>See it in 11 seconds. With example data, without sound.</figcaption></figure>
+      <div class="cta middle"><a class="btn" href="app.html?demo">Explore the live demo</a></div>
+    </div>
+  </section>
+
   <section id="features">
     <div class="wrap">
-      <h2>Four questions, answered from your own days.</h2>
+      <h2>Track. Understand. Improve.</h2>
       <figure class="saying"><blockquote>What gets measured gets done.</blockquote><figcaption><a href="https://tompeters.com/columns/what-gets-measured-gets-done/" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span>— Business saying</span></a></figcaption></figure>
-      <div class="features questions">
-        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19a8 8 0 1116 0M12 19l4-6"/></svg></span><h3>How am I doing?</h3><p><b>One daily rating.</b> Every full day gets a score. Your rank and your overall score are averages of it.</p></div>
-        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5M8.500 12.500l2-2.500 1.500 1.500 2-3"/></svg></span><h3>Why?</h3><p><b>Your patterns.</b> See how sleep, bedtime, screens and the order of your day go together with better days.</p></div>
-        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><h3>What should I change?</h3><p><b>Do more, do less.</b> A short list, with how many points higher or lower your days were.</p></div>
-        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg></span><h3>Is it working?</h3><p><b>Now and before.</b> Every goal shows this period next to the last one.</p></div>
+      <div class="features steps">
+        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19a8 8 0 1116 0M12 19l4-6"/></svg></span><h3>1. Track</h3><p>You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p></div>
+        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5M8.500 12.500l2-2.500 1.500 1.500 2-3"/></svg></span><h3>2. Understand</h3><p>See how sleep, bedtime, screens and the order of your day go together with better days.</p></div>
+        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><h3>3. Improve</h3><p>You get a short plan for the week. Then every goal shows whether it works.</p></div>
       </div>
-      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/play-en.webp" src="pictures/play-en.mp4" aria-label="A short film of the app: log a day, celebrate the full day, rank up and turn your card gold"></video><figcaption>See it in 11 seconds. With example data, without sound.</figcaption></figure>
-      <p class="features-note">You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p>
     </div>
   </section>
 
@@ -173,24 +177,21 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <h2>Tracking says where your time went. This says what to do next week.</h2>
       <div class="report-grid">
         <figure class="shot"><picture><source media="(max-width:640px)" srcset="pictures/week-phone-en.webp"><img src="pictures/week-en.webp" width="1812" height="544" alt="Where the time went: hours a day in each of the last four weeks" loading="lazy"></picture><figcaption>Where your time went</figcaption></figure>
-        <figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="654" alt="What to do today, and what it does to the next day" loading="lazy"></picture><figcaption>What to do next</figcaption></figure>
+        <figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="642" alt="The action plan: the next step, and where the hours for it come from" loading="lazy"></picture><figcaption>What to do next</figcaption></figure>
       </div>
-      <div class="report-links"><a href="productivity-assessment.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="guide.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="professionals.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="entrepreneurs.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
     </div>
   </section>
-  <section class="showcase" id="showcase">
+  <section id="benefits">
     <div class="wrap">
-      <h2>Level up your character. Keep your life in balance.</h2>
-      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The star graph shows how close you are to each goal, and the score on your card sums up your daily ratings.</p>
-      <figure class="saying"><blockquote>What is rewarded gets repeated.</blockquote><figcaption><a href="https://jamesclear.com/?p=40565" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span translate="no">— James Clear</span></a></figcaption></figure>
-      <div class="showcase-grid">
-        <div class="scene"><div class="scene-art"></div>
-          <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
-            <div class="xp"><b>22,960 XP</b><small>30,000 XP</small></div><div class="xp-bar"><i></i></div>
-            <p>Click to salute. Drag to turn.</p></div>
-          <div class="trading-card" id="homeCard"><div class="card-art"><canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas></div><div id="homeOverall"></div></div>
-        </div>
+      <h2>More than hours: goals, discipline, energy and balance.</h2>
+      <div class="benefits-grid">
         <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
+        <div class="features">
+        <div class="feature"><h3>Goals</h3><p>Say how many hours a week you want for what matters, and see how close you are.</p></div>
+        <div class="feature"><h3>Discipline</h3><p>Tick off your morning and night routine, and watch it become a habit.</p></div>
+        <div class="feature"><h3>Energy</h3><p>Rate your mornings and evenings from 1 to 5, and see what goes with a good start.</p></div>
+        <div class="feature"><h3>Balance</h3><p>One score from your own goals. More work than planned never raises it, and enough sleep does.</p></div>
+        </div>
       </div>
       <div class="balance ratings">
         <div class="head"><div><span class="tag">Example · Last 90 days</span><h3>Daily rating</h3><p>Every fully logged day gets a score from how you spent it. The line shows whether you are improving.</p></div>
@@ -198,6 +199,30 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
         <div class="ratings-plot" id="homeRatings"></div>
         <div class="ratings-axis"><span>90 days ago</span><span class="at" style="left:33.3%">60</span><span class="at" style="left:66.7%">30</span><span>Today</span></div>
       </div>
+    </div>
+  </section>
+
+  <section class="showcase" id="showcase">
+    <div class="wrap">
+      <h2>Level up your character.</h2>
+      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings.</p>
+      <figure class="saying"><blockquote>What is rewarded gets repeated.</blockquote><figcaption><a href="https://jamesclear.com/?p=40565" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span translate="no">— James Clear</span></a></figcaption></figure>
+      <div class="showcase-grid one">
+        <div class="scene"><div class="scene-art"></div>
+          <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
+            <div class="xp"><b>22,960 XP</b><small>30,000 XP</small></div><div class="xp-bar"><i></i></div>
+            <p>Click to salute. Drag to turn.</p></div>
+          <div class="trading-card" id="homeCard"><div class="card-art"><canvas id="homeCharacter" width="720" height="580" role="button" tabindex="0" aria-label="Example character. Salute, or drag to turn."></canvas></div><div id="homeOverall"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="wrap">
+      <h2>Free tools, without an account.</h2>
+      <div class="report-links"><a href="productivity-assessment.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="168-hour-week-calculator.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg></span>168-hour week</a><a href="screen-time-calculator.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>Screen time</a><a href="time-audit.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2M8 13l3 3 5-6"/></svg></span>Time audit</a><a href="templates.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>Templates</a><a href="guide.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="professionals.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="entrepreneurs.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
+      <p class="features-note"><a href="tools.html">All free tools</a></p>
     </div>
   </section>
 

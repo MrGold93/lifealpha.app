@@ -445,15 +445,16 @@ function renderWeekSplit(cur,prev){
   }));
   box.setAttribute('aria-label',rows.map(({name,hours})=>name+': '+hours.map((h,i)=>names[i][0]+': '+focusAverageFormat.format(h)+' h').join(' · ')).join(' · '));
 }
-function reportTile(root,{label,now,prior,all,target,lower,fmt,hint}){
+function reportTile(root,{label,now,prior,all,target,lower,fmt,hint,entered}){
   const status=reportStatus(now,prior,target,lower,fmt),known=prior!==null&&Number.isFinite(prior);
   const tile=element('div',undefined,'exec-tile '+status),top=element('div',undefined,'exec-tile-top'),value=element('div',undefined,'exec-now');
   const bar=reportBar(known?[['Now',now??0],['Before',prior]]:[['Now',now??0]],target,1.15*Math.max(now??0,known?prior:0,target??0)||1,target===null?'':(lower?'Limit ':'Goal ')+fmt(target));
   top.append(element('span',label,'exec-tile-label'),element('span',{up:'Improved',met:lower?'Within limit':'Goal reached',short:lower?'Over limit':'Short',none:'No data',open:'No goal'}[status],'exec-badge'));
   value.append(element('strong',fmt(now),'exec-value'));
-  if(known)value.append(element('span','before '+fmt(prior).replace(/ h\/.*/,''),'small'));
+  if(known)value.append(element('span','before '+fmt(prior).replace(/ (h\/|of ).*/,''),'small'));
   const words=label+(hint?' ('+hint+')':'')+': '+fmt(now)+(target===null?'':'. Goal: '+(lower?'at most ':'at least ')+fmt(target))+'. Period before: '+fmt(prior)+'. All data: '+fmt(all)+'.';
   bar.setAttribute('role','img');bar.setAttribute('aria-label',words);tile.title=words;
+  if(entered&&status==='open')top.lastChild.remove();   // it never has a goal
   tile.append(top,value,bar);
   root.append(tile);
 }
@@ -479,7 +480,7 @@ function renderExecutiveReport(span){
   if(!cur.length){
     $('execHeadline').textContent='Log a few complete days to see your report.';
     for(const id of ['execKpis','execKris','execMatrix'])$(id).replaceChildren();
-    $('execFocus').hidden=true;$('execWeek').replaceChildren();$('execWeek').removeAttribute('aria-label');
+    $('execFocus').hidden=true;$('execOutcomes').replaceChildren();$('execOutcomesTitle').hidden=true;$('execWeek').replaceChildren();$('execWeek').removeAttribute('aria-label');
     $('execScope').textContent='';return;
   }
   const hFmt=reportWeekH;
@@ -501,7 +502,17 @@ function renderExecutiveReport(span){
   t(kris,'Gaming','gaming',hFmt,true);
   t(kris,'Screens after 23:00','late',reportWeekDays,true);
   t(kris,'Nights under '+progress.sleepGoal().toLocaleString('en-GB',{maximumFractionDigits:1})+' h','short',reportWeekDays,true);
-  const focusTopic=renderFocus(m,T,span);
+  const planned=renderPlan(span.end);
+  // What came out of it: entered by the person, never worked out from hours.
+  const inSpan=(a,end,of)=>{const list=[];for(let day=a;day<=end;day++){const v=of(day);if(Number.isFinite(v))list.push(v);}return list;},average=list=>list.length?list.reduce((sum,v)=>sum+v,0)/list.length:null;
+  const outcomes=$('execOutcomes');outcomes.replaceChildren();
+  for(const [label,of,fmt] of [['Done of what mattered',day=>results[day]===undefined?NaN:25*results[day],v=>v===null?'—':Math.round(v)+'%'],
+    ['Days with all of it done',day=>results[day]===undefined?NaN:100*(results[day]===4),v=>v===null?'—':Math.round(v)+'%'],
+    ['Morning energy',day=>energy[day]?.[0]??NaN,v=>v===null?'—':focusAverageFormat.format(v)+' of 5']]){
+    const now=average(inSpan(span.a,span.end,of));
+    if(now!==null)reportTile(outcomes,{label,now,prior:average(inSpan(span.priorA,span.priorEnd,of)),all:average(inSpan(first,last,of)),target:null,fmt,entered:true});
+  }
+  $('execOutcomesTitle').hidden=!outcomes.childElementCount;
   // development matrix
   const cells={keep:[],watch:[],building:[],act:[]};
   for(const area of reportAreas){
@@ -515,7 +526,7 @@ function renderExecutiveReport(span){
     const key=onTarget?(rising?'keep':'watch'):(rising?'building':'act');
     cells[key].push({name:area.name,change:prior===null?null:Math.round(70*now)/10-Math.round(70*prior)/10,lower:area.lower,value:hFmt(now)+(area.lower?' · limit ':' · goal ')+hFmt(target),
       share:now===0?(area.lower?1:0):Math.min(1,area.lower?target/now:now/target),
-      next:onTarget?'':reportGap(now,target,area.lower)+(area.topic===focusTopic?'':' '+reportSteps[area.topic])});
+      next:onTarget?'':reportGap(now,target,area.lower)+(planned.has(area.topic)?'':' '+reportSteps[area.topic])});
   }
   const matrix=$('execMatrix');matrix.replaceChildren();
   const labels={keep:['Keep','goal reached, improving'],watch:['Watch','goal reached, slipping'],building:['Building','goal not reached, improving'],act:['Act now','goal not reached, slipping']};
@@ -550,39 +561,39 @@ function reportGap(now,target,lower){
   const minutes=Math.max(5,5*Math.ceil(12*Math.abs(target-now)-1e-9)),way=lower?'less':'more';
   return minutes>60?'Start with 30 min '+way+' a day.':minutes+' min '+way+' a day '+(lower?'keeps you within your limit.':'reaches your goal.');
 }
-// The one KPI that is worth the most rating points: how the rating moves with it, times the way to its target.
-// Days are compared only with days of the same quarter, and weekends with weekends. Returns the topic of its step, or null.
-function renderFocus(m,T,span){
-  const box=$('execFocus'),days=complete.filter(row=>row[0]<=span.end&&dailyRatings.get(row[0])?.score!=null);
-  box.hidden=true;
-  if(days.length<60||span.end<last-30)return null;
-  const group=day=>{const d=date(day);return d.getUTCFullYear()+'-'+Math.floor(d.getUTCMonth()/3)+([0,6].includes(d.getUTCDay())?'w':'');};
-  const keys=days.map(row=>group(row[0])),scores=days.map(row=>dailyRatings.get(row[0]).score);
-  const centred=values=>{
-    const sums=new Map();
-    values.forEach((v,i)=>{const s=sums.get(keys[i])??[0,0];s[0]+=v;s[1]++;sums.set(keys[i],s);});
-    return values.map((v,i)=>v-sums.get(keys[i])[0]/sums.get(keys[i])[1]);
-  };
-  const y=centred(scores);
-  const gains=reportMetrics.map(metric=>{
-    const now=m[metric.key][0],target=T[metric.key];
-    if(now===null||target===null||(metric.lower?now<=target:now>=target))return {metric,gain:0};
-    const x=centred(days.map(row=>metricValue(metric,[row]))),spread=x.reduce((sum,v)=>sum+v*v,0);
-    return {metric,now,target,gain:spread?x.reduce((sum,v,i)=>sum+v*y[i],0)/spread*(target-now):0};
-  }).sort((a,b)=>b.gain-a.gain);
-  const {metric,now,target,gain}=gains[0];
-  if(!(gain>=.5))return null;
-  const head=element('h2','Your one focus ');head.id='execFocusTitle';head.append(element('span','next 30 days','small'));
-  const cur=days.filter(row=>row[0]>=span.a).map(row=>dailyRatings.get(row[0]).score),rating=(cur.length?cur:scores).reduce((sum,v)=>sum+v,0)/(cur.length||scores.length);
-  const steps=element('div',undefined,'step-rows');steps.classList.toggle('lower',!!metric.lower);
-  steps.append(reportStep(metric.name,now,target,1.15*Math.max(now,target),metricText(metric,now),metricText(metric,target)),
-    reportStep('Daily rating',rating,rating+gain,Math.max(120,1.05*(rating+gain)),Math.round(rating)+'%',Math.round(rating+gain)+'%'));
-  steps.lastElementChild.classList.add('gain');
-  const line=element('p',undefined,'focus-line');
-  line.append(element('strong',metric.name),element('b','about +'+Math.round(gain)+' rating points a day'));
-  box.replaceChildren(head,steps,line,element('p',reportSteps[metric.topic]+' The points are an estimate from your '+integers.format(days.length)+' rated days.','small'));
-  box.hidden=false;
-  return metric.topic;
+// One plan: up to three steps in their order, the hours they need, and where in the week these come from. Returns the topics of its steps.
+function renderPlan(end){
+  const box=$('execFocus'),plan=end<last-30?null:actionPlan(end);
+  box.hidden=!plan;box.replaceChildren();
+  if(!plan)return new Set();
+  const h=v=>focusAverageFormat.format(v),head=element('h2','Your action plan ');head.id='execFocusTitle';
+  head.append(element('span','in this order','small'));box.append(head);
+  const list=element('ol',undefined,'plan-steps'),running=window.lifeExperiments.running(experiments,localToday());
+  plan.steps.forEach((step,i)=>{
+    const item=element('li',undefined,step.less?'lower':''),row=reportStep(step.name,step.now,step.goal,1.15*Math.max(step.now,step.goal),h(step.now),h(step.goal)+' h/wk'),text=element('p');
+    item.dataset.topic=step.topic;row.firstChild.replaceWith(element('strong',step.name));
+    text.append(element('span',reportSteps[step.topic]),' ',element('small',!step.less&&step.goal-step.now>step.more+.01?'Start with 30 min more a day.':reportGap(step.now/7,step.goal/7,step.less)));
+    item.append(row,text);
+    if(Math.round(step.gain??0)>=1)item.append(element('b','about +'+Math.round(step.gain)+' rating points a day','plan-gain'));
+    // One change at a time: only the first step can be tried, and by the rating, but sleep takes from the rating, so it is measured in hours.
+    if(!i)item.append(running?button('See your experiment','btn',()=>showExperiments()):button('Try it for 7 days','btn primary',()=>{tryForWeek(step.name,step.topic==='sleep'?'sleep':'rating');showExperiments();}));
+    list.append(item);
+  });
+  if(plan.steps.length)box.append(list);
+  else box.append(element('p','All goals reached. Keep the week as it is.','finding'));
+  if(plan.more){
+    const room=element('div',undefined,'plan-room'),bar=element('div',undefined,'week-bar');bar.hidden=!plan.screens||!plan.other;
+    for(const [part,hours,name] of [['screens',plan.screens,'Screens + gaming'],['rest',plan.other,'Rest of the week']])if(hours){const piece=element('span',h(hours)+' h');piece.dataset.part=part;piece.style.flexGrow=hours;piece.title=name;bar.append(piece);}
+    const from=[[plan.screens,'less screen time'],[plan.other,'from the rest of the week']].filter(([hours])=>hours).map(([hours,name])=>element('span',h(hours)+' h '+name));
+    room.append(element('strong','Room for it: '+h(plan.more)+' h of your 168 h a week'),bar,...from,element('small','Productive time, sleep and family stay as they are.'));
+    box.append(room);
+  }
+  const notes=element('p',undefined,'small plan-notes');
+  if(plan.reached.length){notes.append(element('span','Goal reached:'),...plan.reached.map(({name})=>element('span','✓ '+name)));}
+  if(plan.waiting>0)notes.append(element('span',plan.waiting===1?'1 more goal waits until there is room.':plan.waiting+' more goals wait until there is room.'));
+  notes.append(button('What it is based on','btn',()=>{if(insightPart!=='all')showInsightPart('patterns',true);else $('drivers').scrollIntoView();}));
+  box.append(notes);
+  return new Set(plan.steps.map(step=>step.topic));
 }
 // A whole quarter or year, compared with the one before.
 let insightRange=null;
@@ -743,7 +754,7 @@ function renderEnergy(end){
   const average=(rows,i)=>{const list=rows.map(row=>row[i]).filter(Number.isFinite);return list.length?list.reduce((a,b)=>a+b)/list.length:null;};
   const text=value=>value===null?'–':focusAverageFormat.format(value);
   const morning=average(shown,1),evening=average(shown,2);
-  $('energyScope').textContent='last 30 days · 1 is empty, 5 is full';
+  $('energyScope').textContent='1 is empty, 5 is full';
   const x=day=>30+(day-start)/29*660,y=value=>130-(value-1)*28;
   const line=(i,name)=>{
     let path='',previous=null;
@@ -829,7 +840,7 @@ function renderResults(end){
   for(const id of ['resultsScope','resultsLine','resultsBars','resultsNote'])$(id).hidden=few;
   if(few)return;
   const mean=list=>list.reduce((a,b)=>a+b,0)/list.length,recent=days.filter(d=>d.day>end-7),before=days.filter(d=>d.day>end-14&&d.day<=end-7);
-  $('resultsScope').textContent='last 90 days · '+integers.format(days.length)+' days entered';
+  $('resultsScope').textContent=integers.format(days.length)+' days entered';
   const line=[['Done of what mattered',days=>mean(days.map(d=>d.done)),v=>Math.round(v)+'%'],['Productive time',days=>mean(days.map(d=>d.hours)),v=>focusAverageFormat.format(v)+' h a day']];
   $('resultsLine').replaceChildren(...line.map(([name,value,text])=>{
     const box=element('span'),now=recent.length?value(recent):null,prior=before.length?value(before):null;
@@ -878,7 +889,7 @@ function renderDayBefore(end){
   if(best){
     const box=show('div',best);
     box.querySelector('strong').after(element('em','Average daily rating tomorrow'));
-    $('dayBeforeBest').replaceChildren(element('small','Best step for today'),...box.childNodes);
+    $('dayBeforeBest').replaceChildren(element('small','The strongest link'),...box.childNodes);
     // From advice to a test of one's own.
     const active=window.lifeExperiments.running(experiments,localToday()),name=factorName(best);
     $('dayBeforeBest').append(active?button('See your experiment','btn',()=>showExperiments()):button('Try it for 7 days','btn primary',()=>{
@@ -914,15 +925,57 @@ function showCalculation(){
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
-const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
-  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+const insightSections=[['.summary-head','Summary'],['#execFocus','Action plan'],['#scorecard','Scorecard'],['#resultsDetail','Results'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#drivers','What helps'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+// Insights has five parts, each for one question. One is shown at a time, or all of them below each other, which is kept on this device.
+const insightParts={
+  summary:['Summary','What changed, what matters and what needs attention?'],
+  goals:['Performance & goals','Am I reaching what matters?'],
+  energy:['Energy & wellbeing','Can I keep this up?'],
+  patterns:['Patterns','What goes with my better and worse days?'],
+  review:['Review','What do I change, and is it working?'],
+  all:['Everything','The whole report on one page']
+};
+const insightPartKey='life-alpha-insights';
+let insightPart='summary';
+try{if(localStorage.getItem(insightPartKey)==='all')insightPart='all';}catch{/* Without storage it starts with the summary. */}
+const inInsights=selector=>[...$('insightsView').querySelectorAll(selector)];
+function showInsightPart(part,focus=false){
+  insightPart=part;
+  try{if(part==='all')localStorage.setItem(insightPartKey,'all');else localStorage.removeItem(insightPartKey);}catch{/* It holds until the page is closed. */}
+  renderInsightParts();
+  drawDisciplineCorrelation();drawChart();   // a canvas has no size while its part is hidden
+  $('insightsView').querySelector('.insight-parts').scrollIntoView({block:'nearest',behavior:'instant'});
+  if(focus)$('insightParts').querySelector('[aria-current]').focus({preventScroll:true});
+}
+// A part that has nothing to show yet has no button.
+function renderInsightParts(){
+  const view=$('insightsView');delete view.dataset.part;
+  const there=Object.keys(insightParts).filter(part=>part==='all'||inInsights('[data-in='+part+']').some(node=>node.offsetHeight));
+  if(!there.includes(insightPart))insightPart='summary';
+  $('insightParts').replaceChildren(...there.map(part=>{
+    const link=button(insightParts[part][0],'',()=>showInsightPart(part,true));link.dataset.part=part;
+    if(part===insightPart)link.setAttribute('aria-current','true');return link;
+  }));
+  $('insightQuestion').textContent=insightParts[insightPart][1];
+  view.dataset.part=insightPart;
+  renderInsightJump();
+}
+// Which days a part of the page is about. Those that do not follow the period chosen on top say so.
+const fixedPeriods={execFocusTitle:'Always the last 30 days',balanceTitle:'Always the last 7 days',weekDetailTitle:'Always the last 7 days',resultsTitle:'Always the last 90 days',outlookTitle:'Always the last 90 days',energyTitle:'Always the last 30 days',kindsTitle:'Always the last 365 days',ratingScatterTitle:'Always all your days',bestTitle:'Always all your days',dayBeforeTitle:'Always all your days'};
+function renderPeriods(){
+  for(const old of inInsights('.period'))old.remove();
+  const chosen=dateRange(performanceSpan.a,performanceSpan.end),put=(id,text,title)=>{const chip=element('span',text,'period');chip.title=title;$(id)?.append(chip);};
+  for(const id of ['scorecardTitle','execMatrixTitle'])put(id,chosen,'The period chosen at the top');
+  for(const [id,text] of Object.entries(fixedPeriods))put(id,text,'Does not follow the period chosen at the top');
+}
 function renderInsightJump(){
   const bar=$('insightJump'),parts=insightSections.map(([selector,name])=>({name,part:$('insightsView').querySelector(selector)})).filter(({part})=>part?.offsetHeight);
   bar.replaceChildren(...parts.map(({name,part})=>{
     const link=button(name,'',()=>{part.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});part.tabIndex=-1;part.focus({preventScroll:true});});
     link.section=part;return link;
   }));
-  bar.hidden=parts.length<3;markInsightJump();
+  bar.hidden=insightPart!=='all'||parts.length<3;markInsightJump();
 }
 function markInsightJump(){
   const bar=$('insightJump');
@@ -954,10 +1007,10 @@ function renderInsights(){
   fillRanges();
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
-  // The steps for today stand first, so they choose first, and the lists below only add to them.
+  // The links of the same day stand first, so they choose first, and the next day only adds to them.
   advised=new Set();
-  renderDayBefore(asOf);
   renderDrivers(performanceSpan.end);
+  renderDayBefore(asOf);
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
   window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
@@ -970,9 +1023,10 @@ function renderInsights(){
   renderTopRatedYears(asOf);
   renderRatingScatters();
   placeQuotes();
+  renderPeriods();
+  renderInsightParts();
   drawDisciplineCorrelation();
   drawChart();
-  renderInsightJump();
 }
 // One period for the graphs of ratings and discipline and for the goals: chosen on one page, it holds on the others, also at the next visit.
 const periodSelects=[...document.querySelectorAll('[data-period]')],periodKey='life-alpha-period:'+window.ledgerCloud.uid;
@@ -1009,12 +1063,13 @@ window.addEventListener('beforeprint',()=>{
   if($('insightsView').hidden)return;
   beforePrint={theme:document.body.dataset.theme,title:document.title};
   document.body.dataset.theme='original';
+  delete $('insightsView').dataset.part;   // on paper all parts are there
   document.title=document.body.classList.contains('print-review')?'LifeAlpha '+$('reviewPeriod').textContent:'LifeAlpha executive summary '+(performanceSpan.name??iso(performanceSpan.end));   // the name of the PDF
   drawDisciplineCorrelation();drawChart();
 });
 window.addEventListener('afterprint',()=>{
   if(!beforePrint)return;
-  document.body.dataset.theme=beforePrint.theme;document.title=beforePrint.title;beforePrint=null;
+  document.body.dataset.theme=beforePrint.theme;document.title=beforePrint.title;beforePrint=null;$('insightsView').dataset.part=insightPart;
   drawDisciplineCorrelation();drawChart();
 });
 

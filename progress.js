@@ -33,6 +33,7 @@ const settings = {
   early: Number.isInteger(saved?.early) && saved.early >= 2 && saved.early <= 46 ? saved.early : 18,   // a start before this half hour counts as early
   username: cleanName(saved?.username),       // stands on the picture of the profile card, unless showUsername is off
   showUsername: saved?.showUsername !== false,
+  largeCard: saved?.largeCard === true,       // the character card on the Dashboard and in Insights in its full size
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
   hair: Object.hasOwn(hairstyles, saved?.hair) ? saved.hair : null,   // null: follows the sex and the skin tone
@@ -244,15 +245,15 @@ function showRanks(end) {
     days < placement ? `${days} of ${placement} fully logged days until your first rank.${days ? ' Until then the badge is provisional: it shows where your days so far would lead.' : ''}` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
-// The level and its XP, and the trading card of the character.
-function levelCard(xp, count, end) {
+// The level and its XP, and the trading card of the character. `small`: in one row, for pages that are about something else.
+function levelCard(xp, count, end, small = null) {
   const { level, base, next, xpLeft, daysLeft } = levelFor(xp, count)
-  return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
+  return `<section class="pg-hero${small ? ' small-card' : ''}" id="pgProfile"><div class="pg-art"></div>
   <div class="pg-hero-text"><span class="pg-tag">${number(count)} days logged · Through ${ledger.fmt(end)}</span>
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
   ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
-  <div class="pg-actions"><button type="button" class="pg-share" data-act="share">Share</button><small>Click to salute · Drag to turn</small></div></div>
+  <div class="pg-actions"><button type="button" class="pg-share" data-act="share">Share</button><small>Click to salute · Drag to turn</small>${small === null ? '' : `<button type="button" class="pg-share pg-size" data-act="size">${small ? 'Show large' : 'Show small'}</button>`}</div></div>
   <div class="trading-card ${overall(end).tier}"><div class="card-art">${figures.dial((xp - base) / (next - base))}<canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></div>
   ${cardRatings(end, level)}</div></section>`
 }
@@ -987,11 +988,15 @@ function render() {
   const history = rows.filter(r => r.day <= end), row = history.find(r => r.day === selected)
   const { track, badges, highest, next, pins } = medals(history, end, since)
   shownEnd = end
-  const level = levelCard(experience(history, end).total, history.length, end)
+  // Achievements and Year in review are about the character, so there it always has its full size.
+  const level = levelCard(experience(history, end).total, history.length, end, tab === 'overview' ? !settings.largeCard : null)
   if (tab === 'overview') {
-    const parts = { level, streaks: streaks(), goalBalance: goalRadar(),
+    const own = ledger.reviewFocus()?.change ?? ''
+    const parts = { today: window.lifeToday.html(ledger.facts(), selected, { weights: ledger.balanceWeights(), plan: ledger.plan(selected), steps: ledger.steps, own }), level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
+    const words = page.querySelector('.today-own')
+    if (words) words.textContent = own   // the person's own text
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
   // The report lists the badges of its year. The character wears all medals it had by then, as on the Dashboard.
   figures.mountCharacter(el('pgExplorer'), settings, oneYear ? medals(history, end).pins : pins, !arrived)
@@ -1086,6 +1091,7 @@ el('answersBody').addEventListener('click', event => {
   const row = rows.find(r => r.day === day)
   if (row) { showGoals(row); renderAnswers(day) }
 })
+function changeSize() { settings.largeCard = !settings.largeCard; save() }
 function pick(day) { selected = day; render() }
 for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {
   const target = event.target.closest('[data-act]')
@@ -1111,6 +1117,7 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
   if (act === 'xp') showExperience(shownEnd)
   if (act === 'rank') showRanks(shownEnd)
   if (act === 'share') share()
+  if (act === 'size') { changeSize(); render(); page.querySelector('[data-act=size]').focus() }
 })
 el('progressTabs').addEventListener('click', event => {
   if (!event.target.dataset.tab) return
@@ -1348,12 +1355,13 @@ return {
   renderSummary(date) {
     refresh()
     const box = el('summaryCharacter'), history = rows.filter(r => r.day <= date), { total } = experience(history, date)
-    box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
+    box.innerHTML = levelCard(total, history.length, date, !settings.largeCard).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
     const rankDay = date >= ledger.latest ? today : date
     box.querySelector('.pg-rank').outerHTML = rankBadge(rankDay)
     figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
     box.querySelector('[data-act=rank]').onclick = () => showRanks(rankDay)
     box.querySelector('[data-act=share]').onclick = share
+    box.querySelector('[data-act=size]').onclick = () => { changeSize(); this.renderSummary(date); box.querySelector('[data-act=size]').focus() }
     box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
   },
   renderWeek(date) {
