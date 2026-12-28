@@ -44,6 +44,7 @@ function grain(ctx, x, y, w, h, strength) {
 // The score alone decides the metal.
 async function draw(shape, data, name) {
   await loadFonts()
+  if (data.character) await window.figures.patchReady(data.character.look)
   const [W, H] = shapes[shape], canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), wide = shape === 'wide', plain = !data.character
   canvas.width = W; canvas.height = H
   canvas.translate = false   // the texts are translated here, so that they can be set in capitals. A name stays as it is typed.

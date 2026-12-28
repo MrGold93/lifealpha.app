@@ -684,6 +684,7 @@ async def test_versions(browser):
     await sign_up(p, "versions@example.com")
     live = "\n".join(" | ".join(l) for l in lines if int(l[0]) != max(numbers))
     await p.route("https://lifealpha.app/versions.txt", lambda r: r.fulfill(body=live, headers={"access-control-allow-origin": "*"}))
+    await p.evaluate("document.querySelector('#openVersions').closest('footer').scrollIntoView()"); await p.wait_for_selector("#openVersions:not([hidden])")
     check("versions: the footer shows the newest number", await p.inner_text("footer #openVersions") == f"Version {codes[max(numbers)]}")
     await p.click("#openVersions"); await p.wait_for_timeout(500)
     rows = await p.evaluate("[...document.querySelectorAll('#versionList li')].map(n=>[n.querySelector('b').textContent,n.querySelector('.version-state')?.textContent])")
@@ -1351,6 +1352,28 @@ async def test_saved_choices(browser):
     check("choices: a backup includes the layout", json.loads(backup["layout"])["theme"] == "dark")
     check("no page errors (saved choices)", not errors, "; ".join(errors))
 
+async def test_country_patch(browser):
+    """The character wears the flag of a country on the arm: first that of the time zone, then the one chosen in Profile."""
+    errors = []; p = await new_page(browser, errors, timezone_id="Europe/Ljubljana", locale="en-US"); asked = []; p.on("request", lambda r: asked.append(r.url.split("/")[-1]))
+    await sign_up(p, "patch@example.com"); picture = lambda id: p.evaluate("id=>document.getElementById(id).toDataURL()", id)
+    async def go(view): await p.evaluate(f"location.hash='#{view}'"); await p.wait_for_timeout(1900)
+    # How many pixels of the sleeve have about this colour.
+    count = lambda rgb: p.evaluate("""([r,g,b])=>{const c=document.getElementById('profileCharacter'),k=c.width/720,d=c.getContext('2d').getImageData(520*k,330*k,130*k,130*k).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-r)+Math.abs(d[i+1]-g)+Math.abs(d[i+2]-b)<110)n++;return n}""", rgb)
+    await go("profile"); check("patch: starts with the country of the time zone", await p.input_value("#characterCountry") == "SI" and await count([225, 28, 36]) > 40, await p.input_value("#characterCountry"))
+    names = await p.locator("#characterCountry option").all_inner_texts(); check("patch: every country has a name, in order", len(names) == 244 and names[0] == "No patch" and "Slovenia" in names and not any(re.fullmatch("[A-Z]{2}", n) for n in names), str(names[:4]))
+    slovenia = await picture("profileCharacter"); await p.select_option("#characterCountry", "UA"); await p.wait_for_timeout(300)
+    check("patch: another country shows at once", await count([225, 28, 36]) == 0 and await picture("profileCharacter") != slovenia)
+    ukraine = await picture("profileCharacter"); await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800); await go("profile")
+    check("patch: the choice comes back from the account", await p.input_value("#characterCountry") == "UA" and await picture("profileCharacter") == ukraine)
+    await p.select_option("#characterCountry", ""); await p.wait_for_timeout(300); bare = await picture("profileCharacter"); check("patch: can be taken off", bare != ukraine)
+    await p.wait_for_timeout(3000); asked.clear(); await p.reload(); await p.wait_for_timeout(1800); await go("profile")
+    check("patch: stays off, and then the flags are not loaded", await p.input_value("#characterCountry") == "" and await picture("profileCharacter") == bare and "flags.webp" not in asked, str(asked[-5:]))
+    sizes = await p.evaluate("['SI','GB','US','DE','FR','BE','CH','NP','QA'].map(code=>{const [w,h]=figures.flagSize(code);return w/h})")
+    check("patch: flags keep their real proportions", all(abs(a / b - 1) < .02 for a, b in zip(sizes, (2, 2, 1.9, 5 / 3, 1.5, 15 / 13, 1, .82, 28 / 11))) and await p.evaluate("figures.countries.every(code=>{const [w,h]=figures.flagSize(code);return w<=96&&h<=72&&(w===96||h===72)})"), str(sizes))
+    check("patch: all flags fit in one small file", (ROOT / "pictures/flags.webp").stat().st_size < 120_000)
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.wait_for_timeout(300); check("phone: the choice of country fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
+    check("no page errors (patch)", not errors, "; ".join(errors))
+
 async def test_character(browser):
     errors = []; p = await new_page(browser, errors)
     await sign_up(p, "character@example.com")
@@ -1889,7 +1912,7 @@ async def test_how_calculated(browser):
 
 async def test_two_devices(browser):
     """Two open copies of one account keep each other's changes, also when one of them was closed or offline."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "two@example.com")
+    errors = []; p = await by_year(browser, errors); await sign_up(p, "two@example.com")
     # The second device: the same account and the same server, but its own browser storage for everything the app itself keeps.
     q = await p.context.new_page(); q.on("pageerror", lambda e: errors.append(str(e)[:200])); q.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await q.add_init_script("""(()=>{const own={},L=Storage.prototype,[get,set,del]=[L.getItem,L.setItem,L.removeItem],mine=k=>k.startsWith('time-ledger')&&'device2:'+k;
@@ -1900,7 +1923,7 @@ async def test_two_devices(browser):
     async def log(page, slot, name):
         await page.bring_to_front(); await page.click(f".slot[data-slot='{slot}']"); await page.fill("#activitySearch", name); await page.click("#activityOptions button"); await page.wait_for_timeout(200)
     async def account():
-        return await p.evaluate("(JSON.parse(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid].state))")
+        return await p.evaluate(HELD)
     async def slots():
         return next(iter((await account())["slots"].values()), "")
     await log(p, 4, "Work"); await p.wait_for_timeout(3000); await log(q, 8, "Sport"); await q.wait_for_timeout(3000)
@@ -2500,6 +2523,7 @@ async def test_every_screen(browser):
             except Exception: pass
     p.on("response", note); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
     code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
+    check("speed: the list of versions waits until its number is in view", "versions.txt" not in loaded)
     check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
     check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js", "resource-page.js"} & set(loaded))
     check("speed: the picture to share waits too", "share.js" not in loaded and "share-fonts.js" not in loaded)
@@ -3089,29 +3113,46 @@ async def test_experimenter(browser):
     check("no page errors (experimenter)", not errors, "; ".join(errors))
 
 
+async def by_year(browser, errors, **device):
+    """A page whose stand-in keeps the days by year, as the real accounts do. The others keep one piece, which is easier to read in a test."""
+    p = await new_page(browser, errors, **device); await p.context.add_init_script("window.__byYear=true"); return p
+
+# What the account holds, joined from its years.
+HELD = "(async()=>{const {joined}=await import('/by-year.js');return JSON.parse(joined(JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid]).state)})()"
+
 async def test_smaller_saves(browser):
-    """Nothing is sent when nothing changed, and days kept year by year are read, merged, copied and backed up like the others."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "saves@example.com")
+    """Nothing is sent when nothing changed, a change sends its own year only, and whatever an earlier version saved stays complete."""
+    errors = []; p = await by_year(browser, errors); await sign_up(p, "saves@example.com")
     await fill_days(p, "i=>i>0?'N'.repeat(16)+'C'.repeat(i%9+1)+'H'.repeat(31-i%9):null"); await p.wait_for_timeout(3200)
-    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=0;b.saveLedger=function(u,d){if('state' in d)sent++;return save.call(this,u,d)}})()")
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=[];b.saveLedger=function(u,d){if('state' in d)sent.push(d);return save.call(this,u,d)}})()")
     async def pick(name): await p.click(".slot[data-slot='4']"); await p.fill("#activitySearch", name); await p.click("#activityOptions button"); await p.wait_for_timeout(150)
-    await go_to(p, "#entry"); start = await p.evaluate("sent")
-    await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
-    check("saves: changed and changed back sends nothing", await p.evaluate("sent") == start and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
-    await pick("Work"); await p.wait_for_timeout(3000); check("saves: a change is sent once", await p.evaluate("sent") == start + 1, str(await p.evaluate("sent")))
-    key = "'ledger/'+ledgerCloud.uid"
-    # The same account, kept year by year, in a browser that has no copy of its own.
-    before = await p.evaluate("""()=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db[%s],s=JSON.parse(r.state),days=s.slots,years={};delete s.slots;
-      for(const [day,slots] of Object.entries(days)){const y=new Date(day*864e5).getUTCFullYear();(years[y]??={})[day]=slots}
-      r.years=Object.fromEntries(Object.entries(years).map(([y,d])=>[y,JSON.stringify(d)]));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db));localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid);return days}""" % key)
-    await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
-    check("saves: days kept year by year are all there", await profile_days(p) == str(sum(1 for s in before.values() if "-" not in s)) and len(before) > 400, await profile_days(p))
-    await go_to(p, "#entry"); await pick("Sport"); await p.wait_for_timeout(3200)
-    after = await p.evaluate("JSON.parse(JSON.parse(localStorage.getItem('fake:db'))[%s].state).slots" % key)
-    changed = [day for day in before if after.get(day) != before[day]]
-    check("saves: the next save has every day, and one change", set(before) <= set(after) and len(changed) <= 1 and len([d for d in after if after[d] != before.get(d)]) == 1, str(changed))
-    await p.reload(); await p.wait_for_timeout(1800); again = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots")
-    check("saves: a complete state wins over older years", again == after)
+    count = lambda: p.evaluate("sent.length"); raw = "JSON.parse(localStorage.getItem('fake:db'))['ledger/'+ledgerCloud.uid]"
+    await go_to(p, "#entry"); await pick("Work"); await p.click(".slot[data-slot='4']"); await p.click("#clearSlots"); await p.wait_for_timeout(3000)
+    check("saves: changed and changed back sends nothing", await count() == 0 and "Not saved" not in await p.inner_text("#sidebarSync") and "Unsaved" not in await p.inner_text("#sidebarSync"), await p.inner_text("#sidebarSync"))
+    await pick("Work"); await p.wait_for_timeout(3000); last = await p.evaluate("sent.at(-1)"); kept = await p.evaluate(raw)
+    check("saves: a change is sent once, with its own year only", await count() == 1 and len(last["years"]) == 1 and json.loads(last["state"])["slots"] is None, str(list(last.get("years", {}))))
+    check("saves: the account keeps every year", len(kept["years"]) >= 2 and '"slots":null' in kept["state"], str(list(kept["years"])))
+    before = (await p.evaluate(HELD))["slots"]
+    async def reopen(): await p.evaluate("localStorage.removeItem('time-ledger-state-v2:'+ledgerCloud.uid)"); await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    full = lambda days: str(sum(1 for s in days.values() if "-" not in s))
+    await reopen(); check("saves: a browser without a copy opens every day", await profile_days(p) == full(before) and len(before) > 400, await profile_days(p))
+    # A colour, a goal or another setting has no days at all, and must not touch the years.
+    await p.evaluate("(()=>{const b=__ledgerFakeBackend,save=b.saveLedger;window.sent=[];b.saveLedger=function(u,d){if('state' in d)sent.push(d);return save.call(this,u,d)}})()")
+    await go_to(p, "#goals"); await p.fill("#starRows input >> nth=0", "33"); await p.click("#starForm [type=submit]"); await p.wait_for_timeout(3200)
+    check("saves: a setting sends no days", await count() == 1 and "years" not in await p.evaluate("sent[0]") and (await p.evaluate(HELD))["slots"] == before, str(await count()))
+    # A page of an earlier version that is still open saves one piece with every day, or only with the days it knew.
+    old = "(keep=>{const db=JSON.parse(localStorage.getItem('fake:db')),r=db['ledger/'+ledgerCloud.uid],s=JSON.parse(r.state),days=%s;s.slots=Object.fromEntries(Object.entries(days).slice(-keep));r.state=JSON.stringify(s);localStorage.setItem('fake:db',JSON.stringify(db))})" % json.dumps(before)
+    for name, keep in (("every day", 9999), ("a few days", 3), ("no days", 0)):
+        await p.evaluate(old + f"({keep or -1})" if keep else old.replace("slice(-keep)", "slice(0,0)") + "(0)"); await reopen()
+        check(f"saves: complete after an earlier version saved {name}", await profile_days(p) == full(before), await profile_days(p))
+    # The last day of a year is cleared: it stays cleared.
+    gone = await p.evaluate("""async()=>{const {savedByYear,joined,split}=await import('/by-year.js');let r={state:'{"a":1,"slots":{"10":"x","20000":"y"},"b":2}'};const calls=[];
+      const be=savedByYear({loadLedger:async()=>r,saveLedger:async(u,d)=>{calls.push(d);r={...r,...d,years:d.years?{...r.years,...d.years}:r.years}}});
+      const first=(await be.loadLedger('u')).state;await be.saveLedger('u',{state:first});const same=(await be.loadLedger('u')).state===first;
+      await be.saveLedger('u',{state:'{"a":1,"slots":{"20000":"y"},"b":2}'});return {same,left:JSON.parse((await be.loadLedger('u')).state).slots,sent:Object.keys(calls[1].years)}}""")
+    check("saves: joined again it is the same text, and a cleared year stays empty", gone == {"same": True, "left": {"20000": "y"}, "sent": ["1970"]}, str(gone))
+    copy = await p.evaluate("Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('restore/')).map(([,v])=>Object.keys(JSON.parse(v.state).slots).length)")
+    check("saves: the weekly copy has every day", bool(copy) and copy[0] >= int(full(before)), str(copy))
     check("no page errors (saves)", not errors, "; ".join(errors))
 
 
@@ -3337,6 +3378,30 @@ async def test_excel_file(browser):
     review = await p.inner_text("#connectionsView"); check("excel: choosing the file shows what is in it before anything is saved", await p.is_visible("#applyConnectionImport") or "already" in review or "No changes" in review, review[-500:])
     check("no page errors (excel)", not errors, "; ".join(errors))
 
+async def test_both_answers(browser):
+    """Two devices that change the same thing: no answer is lost, and the person chooses."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "both@example.com"); await fill_days(p, "i=>i===1?'N'.repeat(48):null"); await go_to(p, "#entry")
+    # 200 pairs of random changes: whatever one side entered is in the result or in the list of conflicts.
+    lost = await p.evaluate("""()=>{const o={activities:[...'ABCDEFGH'].map((c,i)=>({code:'1.0'+(i+1)})),slots:{}};let seed=7;const rnd=n=>(seed=(seed*1103515245+12345)%2147483648)%n,L='-ABCDEFGH';let lost=0,seen=0;
+      for(let k=0;k<200;k++){const text=()=>[...Array(48)].map(()=>L[rnd(9)]).join(''),edit=s=>[...s].map(c=>rnd(4)?c:L[rnd(9)]).join(''),b=text(),m=edit(b),t=edit(b),e=()=>[rnd(5)+1,rnd(5)+1],be=e(),me=e(),te=e();
+        const r=mergeLedgers.merge({slots:{9:b},energy:{9:be}},{slots:{9:m},energy:{9:me}},{slots:{9:t},energy:{9:te}},o),s=r.slots[9]??'-'.repeat(48),c=r.conflicts??[];
+        for(let i=0;i<48;i++){const at=c.find(x=>x.field==='slots'&&i>=x.from&&i<x.to);if(at)seen++;
+          if(m[i]!==b[i]&&s[i]!==m[i])lost++;if(t[i]!==b[i]&&t[i]!=='-'&&s[i]!==t[i]&&at?.other!==t[i])lost++;if(at&&(at.kept!==m[i]||m[i]===t[i]))lost++}
+        for(const i of [0,1])if(te[i]!==be[i]&&r.energy[9][i]!==te[i]&&!c.some(x=>x.field==='energy'&&x.i===i&&x.other===te[i]))lost++}
+      return {lost,seen}}""")
+    check("both answers: nothing is lost in 200 pairs of changes", lost["lost"] == 0 and lost["seen"] > 200, str(lost))
+    later = await p.evaluate("""()=>{const o={activities:[{code:'1.01'}],slots:{}},c={field:'results',key:'5',kept:1,other:3},s=x=>({slots:{},...x}),m=(b,x,y)=>mergeLedgers.merge(s(b),s(x),s(y),o).conflicts?.length??0;
+      return [m({},{},{conflicts:[c]}),m({conflicts:[c]},{},{conflicts:[c]}),m({conflicts:[c]},{conflicts:[c]},{conflicts:[c]})]}""")
+    check("both answers: a question reaches the other device, and stays answered once it is", later == [1, 0, 1], str(later))
+    day = await p.evaluate("Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)-1")
+    await p.evaluate("""day=>{const key='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(key));s.conflicts=[{field:'slots',key:String(day),from:20,to:22,kept:'N',other:'C'},{field:'energy',key:String(day),i:0,kept:2,other:4}];s.savedAt=Date.now()+1e6;localStorage.setItem(key,JSON.stringify(s))}""", day)
+    await p.reload(); await p.wait_for_timeout(2000); check("both answers: a bar says so", await p.is_visible("#conflictBar"))
+    await p.click("#conflictOpen"); text = await p.inner_text("#conflictList"); check("both answers: the time and both activities", "10:00–11:00" in text and "Sleep" in text and "Work" in text and "Morning energy" in text, text)
+    await p.click("#conflictList li:first-child .btn:not(.primary)"); await p.wait_for_timeout(200)
+    await p.click("#conflictAll"); await p.wait_for_timeout(3000); state = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid))")
+    check("both answers: one tap takes the other one, and the question is gone", state["slots"][str(day)][19:23] == "NCCN" and "conflicts" not in state and not await p.is_visible("#conflictBar"), str(state["slots"]))
+    check("no page errors (both answers)", not errors, "; ".join(errors))
+
 
 async def test_start_speed(browser):
     """The demo is usable quickly on a slow phone, shows that it is loading until then, and reports no errors."""
@@ -3528,7 +3593,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
