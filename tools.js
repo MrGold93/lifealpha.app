@@ -60,6 +60,14 @@ const tools = {
     const own = 168 - 7 * v.sleep - v.work - v.commute - v.duties, share = v.work + v.commute + v.duties
     if (own < 0) return '<strong>More than a week has</strong><p>These numbers add up to more than 168 hours.</p>'
     return `<strong>${one(own)} hours for yourself</strong>${split([['Work and the way there', v.work + v.commute], ['Duties at home', v.duties], ['For yourself and others', own]], share + own)}<p>For every hour of work and duties you have ${one(own / (share || 1))} hours of your own.${v.work >= 55 ? ' Weeks of 55 hours or more are linked with more strokes and heart disease.' : ''}</p>`
+  },
+  // 7. The time audit: what was guessed against what was counted, the biggest difference first.
+  audit(v) {
+    const gaps = [['Sleep', 'sleep'], ['Work', 'work'], ['Family and friends', 'people'], ['Learning', 'learning'], ['Screens', 'screens']].map(([name, key]) => ({ name, guess: v[key + 'Guess'], real: v[key + 'Real'], gap: v[key + 'Real'] - v[key + 'Guess'] })).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))
+    const top = gaps[0], total = key => gaps.reduce((sum, g) => sum + g[key], 0), most = Math.max(...gaps.map(g => Math.max(g.guess, g.real)), 1)
+    if (Math.max(total('guess'), total('real')) > 168) return '<strong>More than a week has</strong><p>These numbers add up to more than 168 hours.</p>'
+    return `<strong>${top.gap ? `${top.name}: ${one(Math.abs(top.gap))} hours ${top.gap > 0 ? 'more' : 'less'} than you thought` : 'Your guess was right'}</strong><div class="gaps">${gaps.map(g => `<div><span>${g.name}</span><u><i style="width:${100 * g.guess / most}%"></i><i class="real" style="width:${100 * g.real / most}%"></i></u><b>${g.gap > 0 ? '+' : g.gap < 0 ? '−' : ''}${one(Math.abs(g.gap))} h</b></div>`).join('')}</div>
+      <div class="keys"><span style="--c:#9fb0a6">Your guess</span><span style="--c:#7fd3a0">Counted</span></div><p>${one(168 - total('real'))} hours of the week are not in this list.</p>`
   }
 }
 const split = (parts, total) => `<div class="split" aria-hidden="true">${parts.map(([, h], i) => `<i style="width:${100 * h / (total || 1)}%;background:${colours[i]}"></i>`).join('')}</div><div class="keys">${parts.map(([name, h], i) => `<span style="--c:${colours[i]}">${name} <b>${one(h)} h</b></span>`).join('')}</div>`
@@ -67,5 +75,29 @@ for (const [name, work] of Object.entries(tools)) {
   const form = el(name + 'Form'); if (!form) continue
   const show = () => { const v = numbers(form); el(name + 'Result').innerHTML = v ? work(v) : '<p>Fill in every field with a possible number.</p>' }
   form.addEventListener('input', show); form.addEventListener('submit', event => event.preventDefault()); show()
+}
+// 8. One day in half hours, painted like in the app. It stays on this page.
+if (el('daySlots')) {
+  const kinds = ['Sleep', 'Work', 'Household', 'Family and friends', 'Learning', 'Sport', 'Screens'], day = Array.from({ length: 48 }, (_, i) => i < 14 ? 0 : null)
+  let paint = 1, wipe = false
+  const time = i => `${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}`
+  el('dayPaints').innerHTML = kinds.map((name, k) => `<button type="button" value="${k}" style="--c:${colours[k]}">${name}</button>`).join('')
+  el('daySlots').innerHTML = [0, 12, 24, 36].map(from => `<span aria-hidden="true">${time(from)}</span>${day.slice(from, from + 12).map((_, i) => `<button type="button" value="${from + i}"></button>`).join('')}`).join('')
+  const slots = [...el('daySlots').querySelectorAll('button')]
+  const show = () => {
+    for (const b of el('dayPaints').children) b.setAttribute('aria-pressed', Number(b.value) === paint)
+    slots.forEach((b, i) => { b.style.background = day[i] === null ? '' : colours[day[i]]; b.setAttribute('aria-label', `${time(i)} · ${day[i] === null ? 'Empty' : kinds[day[i]]}`) })
+    const parts = kinds.map((name, k) => [name, day.filter(d => d === k).length / 2]), full = parts.reduce((sum, [, h]) => sum + h, 0)
+    el('dayResult').innerHTML = `<strong>${one(full)} of 24 hours logged</strong><div class="split" aria-hidden="true">${parts.map(([, h], k) => `<i style="width:${100 * h / 24}%;background:${colours[k]}"></i>`).join('')}</div><div class="keys">${parts.map(([name, h], k) => h ? `<span style="--c:${colours[k]}">${name} <b>${one(h)} h</b></span>` : '').join('')}</div><p>${full === 24 ? 'A full day. In LifeAlpha it would get its rating now.' : 'Tap or drag over the half hours. Tap again to empty one.'}</p>`
+  }
+  const put = i => { day[i] = wipe ? null : paint; show() }
+  el('dayPaints').addEventListener('click', event => { const b = event.target.closest('button'); if (b) { paint = Number(b.value); show() } })
+  let dragging = false
+  el('daySlots').addEventListener('pointerdown', event => { const b = event.target.closest('button'); if (!b) return; b.releasePointerCapture?.(event.pointerId); dragging = true; wipe = day[b.value] === paint; put(Number(b.value)) })
+  el('daySlots').addEventListener('pointermove', event => { if (!dragging) return; const b = document.elementFromPoint(event.clientX, event.clientY)?.closest('#daySlots button'); if (b) put(Number(b.value)) })
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { dragging = false })
+  // With the keyboard there is no pointer: detail is 0.
+  el('daySlots').addEventListener('click', event => { const b = event.target.closest('button'); if (b && !event.detail) { wipe = day[b.value] === paint; put(Number(b.value)) } })
+  show()
 }
 })()
