@@ -2932,4 +2932,24 @@ Choose a name => Elige un nombre
 Show it when I share my profile card => Mostrarlo cuando comparto mi tarjeta de perfil
 Show my username => Mostrar mi nombre de usuario
 How the day went => Cómo fue el día
+// ---------- Insights in five parts ----------
+Parts of Insights => Partes de los análisis
+against your goals => frente a tus objetivos
+Does not follow the period chosen at the top => No sigue el período elegido arriba
+The period chosen at the top => El período elegido arriba
+Always the last 7 days => Siempre los últimos 7 días
+Always the last 30 days => Siempre los últimos 30 días
+Always the last 90 days => Siempre los últimos 90 días
+Always the last 365 days => Siempre los últimos 365 días
+Always all your days => Siempre todos tus días
+Performance & goals => Rendimiento y objetivos
+Energy & wellbeing => Energía y bienestar
+Patterns => Patrones
+Everything => Todo
+The whole report on one page => Todo el informe en una página
+What changed, what matters and what needs attention? => ¿Qué ha cambiado, qué importa y qué necesita atención?
+Am I reaching what matters? => ¿Estoy logrando lo que importa?
+Can I keep this up? => ¿Puedo mantener este ritmo?
+What goes with my better and worse days? => ¿Qué acompaña a mis mejores y peores días?
+What do I change, and is it working? => ¿Qué cambio, y funciona?
 `)

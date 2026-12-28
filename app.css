@@ -131,7 +131,7 @@ body[data-theme=dark] #insightSignals{--comparison-good:#98dcb1;--comparison-bad
   body:has(#insightsView:not([hidden])) main{padding:0!important;max-width:none!important}
   #insightsView{--ink:#17231e;--muted:#41534a;--line:#cbd6cf;--card:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-size:12px}
   #insightsView :is(.summary-tools,.buttons,#resetTrend,.week-numbers){display:none!important}
-  #insightsView .card-art{display:none}#insightsView .trading-card{padding-top:26px}#insightsView .pg-hero{min-height:0;padding:16px 20px;margin-bottom:10px;break-inside:avoid}#insightsView .summary-head h1{font-size:19px}#insightsView .pg-hero :is(.pg-actions,.pg-link){display:none}
+  #insightsView .card-art{display:none}#insightsView .trading-card{padding-top:26px}#insightsView .pg-hero{min-height:0;padding:16px 20px;margin-bottom:10px;break-inside:avoid}#insightsView .summary-head h2{font-size:19px}#insightsView .pg-hero :is(.pg-actions,.pg-link){display:none}
   #insightsView .exec-report{display:block}#insightsView .exec-block{padding:10px 12px;margin-bottom:10px;border-radius:10px}
   #insightsView :is(.exec-block:not(#insightRatingDetail),.card,.exec-tile,.exec-cell){break-inside:avoid}
   #insightsView h2{break-after:avoid;margin-bottom:8px}
@@ -247,7 +247,7 @@ body.loading>:not(#loadScreen){display:none!important}#loadScreen{display:none}b
 .focus-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:6px 0;font-size:17px}.focus-line b{color:#1f7a4f}body[data-theme=dark] .focus-line b{color:#7fd3a4}:is(#execFocus,#rangeCompare){margin-bottom:18px}
 .top-rated-years{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}.top-rated-years li{display:grid;grid-template-columns:3em minmax(0,1fr) 11em;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.top-rated-year-count{text-align:right}
 .summary-tools :is(input,select){border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink)}
-#summaryCharacter,.summary-head{margin-bottom:18px}.summary-head h1{margin:6px 0 10px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
+#summaryCharacter,.summary-head{margin-bottom:18px}.exec-block.summary-head h2{display:block;margin:6px 0 10px;font:400 clamp(21px,2.3vw,27px)/1.28 Georgia,serif;letter-spacing:-.01em;color:inherit}
 #ratingScatterCharts{display:contents}.rating-scatter-grid .card{margin:0}.week-numbers{margin-top:10px}.week-numbers summary{cursor:pointer;font-size:13px;font-weight:600}
 .exec-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .exec-block h2{font-size:16px;margin:0 0 12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
@@ -384,3 +384,10 @@ body[data-theme=dark] .exec-badge{background:#2c3832;color:#cfe0d6}.exec-tile.up
 .ready-goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0 18px}.ready-goals[hidden]{display:none}.ready-goal{display:grid;gap:2px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.ready-goal small{color:var(--muted)}.ready-goal[aria-pressed=true]{background:#215c46;border-color:#215c46;color:#fff}.ready-goal[aria-pressed=true] small{color:#d4e3d8}.ready-goal[aria-pressed=true] b::before{content:'✓ '}
 /* A well-known quote where the page does what it says */
 .saying{margin:0 0 16px;padding-left:14px;border-left:3px solid #37775a;text-align:left}.saying blockquote{margin:0;font:italic 15px/1.4 Georgia,serif;color:var(--ink)}.saying figcaption{margin-top:2px;font-size:12px;color:var(--muted)}.saying a{color:inherit}
+/* The five parts of Insights. The bar stays in view, and the ones that are not chosen are hidden on the screen, never on paper. */
+.insight-parts{position:sticky;top:0;z-index:10;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -6px;padding:8px 6px;background:var(--paper)}.insight-parts::-webkit-scrollbar{display:none}
+.insight-parts button{flex:none;border:1px solid var(--line);border-radius:10px;padding:9px 15px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.insight-parts [aria-current]{background:#24664e;border-color:#24664e;color:#fff}.insight-parts [data-part=all]{margin-left:auto;color:var(--muted)}.insight-parts [data-part=all][aria-current]{color:#fff}
+.insight-question{margin:8px 0 14px;font:400 clamp(20px,2.2vw,26px)/1.25 Georgia,serif}[data-part=all]>.insight-parts{position:static}
+.period{margin-left:auto;padding:2px 9px;border:1px solid var(--line);border-radius:20px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+@media screen{#insightsView[data-part=summary] [data-in]:not([data-in=summary]),#insightsView[data-part=goals] [data-in]:not([data-in=goals]),#insightsView[data-part=energy] [data-in]:not([data-in=energy]),#insightsView[data-part=patterns] [data-in]:not([data-in=patterns]),#insightsView[data-part=review] [data-in]:not([data-in=review]){display:none!important}}@media print{.insight-parts,.insight-question{display:none}}
+@media(pointer:coarse){.insight-parts button{min-height:42px}}

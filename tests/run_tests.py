@@ -75,13 +75,15 @@ async def until(p, expression, seconds=30):
         await p.wait_for_timeout(50)
     raise TimeoutError(f"never true: {expression}")
 
-async def new_page(browser, errors, rank_popup=False, checkin_popup=False, statistics_asked=True, demo_guide=False, **device):
+async def new_page(browser, errors, rank_popup=False, checkin_popup=False, statistics_asked=True, demo_guide=False, insight_parts=False, **device):
     ctx = await browser.new_context(**{"viewport": {"width": 1300, "height": 860}, "accept_downloads": True, **device})
     await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
     if statistics_asked:   # the bar about visitor statistics is answered
         await ctx.add_init_script("try{localStorage.getItem('lifealpha-analytics')??localStorage.setItem('lifealpha-analytics','no')}catch{}")
     if not demo_guide:   # the guide of the demo was closed
         await ctx.add_init_script("try{sessionStorage.setItem('lifealpha-demo-guide','closed')}catch{}")
+    if not insight_parts:   # Insights shows the whole report, not one part at a time
+        await ctx.add_init_script("try{localStorage.setItem('life-alpha-insights','all')}catch{}")
     await ctx.route(BASE + "**", serve)
     page = await ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)[:200]))
@@ -3526,6 +3528,40 @@ async def test_zoomed_graphs(browser):
     check("zoom: when the day starts, how the morning goes, and screens the day before", [g[0] for g in three] == ["Start of the day and productive hours", "Productive morning and the rest of the day", "Screens and the next day"] and all(g[1] and g[2] > 200 for g in three), str(three))
     check("no page errors (zoom)", not errors, "; ".join(errors))
 
+async def test_insight_parts(browser):
+    """Insights opens with its summary; each block belongs to one part, and Everything shows them all."""
+    errors = []
+    for width in (1300, 390):
+        p = await new_page(browser, errors, insight_parts=True, viewport={"width": width, "height": 844}); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        shown = "[...document.querySelectorAll('#insightsView [data-in]')].filter(n=>n.offsetHeight).map(n=>n.dataset.in)"
+        names = await p.locator("#insightParts button").all_inner_texts()
+        check(f"insight parts: five parts and everything at {width}", names == ["Summary", "Performance & goals", "Energy & wellbeing", "Patterns", "Review", "Everything"], str(names))
+        check(f"insight parts: opens with the summary at {width}", set(await p.evaluate(shown)) == {"summary"} and await p.is_visible("#execHeadline") and not await p.is_visible("#insightJump"))
+        counts = {}; wide = []
+        for name, part in zip(names[:5], ("summary", "goals", "energy", "patterns", "review")):
+            await p.click(f"#insightParts button[data-part={part}]"); await p.wait_for_timeout(250)
+            now = await p.evaluate(shown); counts[part] = len(now)
+            if set(now) != {part} or await p.inner_text("#insightParts [aria-current]") != name or await p.evaluate("document.documentElement.scrollWidth>innerWidth"): wide.append((part, now))
+        check(f"insight parts: a part shows its own blocks only at {width}", not wide and all(counts.values()), str(wide))
+        await p.click("#insightParts button[data-part=patterns]"); await p.wait_for_timeout(300)
+        check(f"insight parts: a graph of a hidden part is drawn when it opens at {width}", await p.evaluate("[...document.querySelectorAll('#insightsView canvas')].filter(c=>c.offsetHeight).every(c=>c.width>200)"))
+        await p.click("#insightParts button[data-part=all]"); await p.wait_for_timeout(300)
+        check(f"insight parts: everything has all of them at {width}", len(await p.evaluate(shown)) == sum(counts.values()) and await p.is_visible("#insightJump"), str(counts))
+        loose = await p.evaluate("[...document.querySelectorAll('#insightsView>*')].filter(n=>n.offsetHeight&&!n.dataset.in&&!n.querySelector('[data-in]')).map(n=>n.className||n.id)")
+        check(f"insight parts: nothing else changes with the parts at {width}", len(loose) <= 5, str(loose))
+        await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        check(f"insight parts: everything holds at the next visit at {width}", await p.inner_text("#insightParts [aria-current]") == "Everything"); await p.context.close()
+    p = await new_page(browser, errors, insight_parts=True); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    chips = dict(await p.evaluate("[...document.querySelectorAll('#insightsView .period')].map(n=>[n.parentElement.id,n.textContent])"))
+    check("insight parts: each graph names its days", len(chips) >= 10 and chips.get("energyTitle") == "Always the last 30 days" and "2026" in chips.get("execKpiTitle", ""), str(chips))
+    await p.emulate_media(media="print"); await p.evaluate("dispatchEvent(new Event('beforeprint'))")
+    printed = await p.evaluate("new Set([...document.querySelectorAll('#insightsView [data-in]')].filter(n=>n.offsetHeight).map(n=>n.dataset.in)).size")
+    await p.evaluate("dispatchEvent(new Event('afterprint'))"); await p.emulate_media(media="screen")
+    check("insight parts: on paper all parts are there, after it the chosen one", printed >= 4 and set(await p.evaluate(shown)) == {"summary"}, str(printed))
+    p = await new_page(browser, errors, insight_parts=True); await sign_up(p, "parts@example.com"); await go_to(p, "#insights")
+    check("insight parts: a new account has no empty part", await p.evaluate("[...document.querySelectorAll('#insightParts button')].every(b=>{b.click();return [...document.querySelectorAll('#insightsView [data-in]')].some(n=>n.offsetHeight)})") )
+    check("no page errors (insight parts)", not errors, "; ".join(errors))
+
 async def test_insight_jump(browser):
     """The bar names the parts that are there, brings each one up, and marks where the page is."""
     errors = []
@@ -3996,7 +4032,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
+        for test in (test_accounts, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_insight_parts, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

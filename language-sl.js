@@ -2932,4 +2932,24 @@ Choose a name => Izberi ime
 Show it when I share my profile card => Pokaži ga, ko delim svojo profilno kartico
 Show my username => Pokaži moje uporabniško ime
 How the day went => Kako je minil dan
+// ---------- Insights in five parts ----------
+Parts of Insights => Deli vpogledov
+against your goals => glede na tvoje cilje
+Does not follow the period chosen at the top => Ne sledi obdobju, izbranemu na vrhu
+The period chosen at the top => Obdobje, izbrano na vrhu
+Always the last 7 days => Vedno zadnjih 7 dni
+Always the last 30 days => Vedno zadnjih 30 dni
+Always the last 90 days => Vedno zadnjih 90 dni
+Always the last 365 days => Vedno zadnjih 365 dni
+Always all your days => Vedno vsi tvoji dnevi
+Performance & goals => Uspešnost in cilji
+Energy & wellbeing => Energija in počutje
+Patterns => Vzorci
+Everything => Vse
+The whole report on one page => Celotno poročilo na eni strani
+What changed, what matters and what needs attention? => Kaj se je spremenilo, kaj je pomembno in kaj potrebuje pozornost?
+Am I reaching what matters? => Ali dosegam to, kar šteje?
+Can I keep this up? => Ali lahko tako nadaljujem?
+What goes with my better and worse days? => Kaj spremlja moje boljše in slabše dni?
+What do I change, and is it working? => Kaj spremenim in ali deluje?
 `)
