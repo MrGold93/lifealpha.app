@@ -2952,4 +2952,15 @@ Am I reaching what matters? => Est-ce que j'atteins ce qui compte ?
 Can I keep this up? => Est-ce que je peux tenir ce rythme ?
 What goes with my better and worse days? => Qu'est-ce qui accompagne mes meilleurs et mes moins bons jours ?
 What do I change, and is it working? => Qu'est-ce que je change, et est-ce que ça marche ?
+// ---------- key figures on the Dashboard ----------
+How am I doing, and what should I do today? => Où j’en suis, et que faire aujourd’hui ?
+Key figures and today’s focus => Chiffres clés et priorité du jour
+Time, discipline, energy and what got done => Temps, discipline, énergie et ce qui a été fait
+against the 7 days before => par rapport aux 7 jours précédents
+What got done => Ce qui a été fait
+Today’s focus => Priorité du jour
+Now # h => Actuellement {1} h
+See why => Voir pourquoi
+Enter it in Daily input => À saisir dans la saisie du jour
+All goals reached => Tous les objectifs atteints
 `)
