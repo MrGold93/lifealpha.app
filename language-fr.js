@@ -378,7 +378,6 @@ Shape => Format
 Post => Publication
 Story => Story
 Wide => Large
-Name on the picture => Nom sur l’image
 Optional => Facultatif
 Save picture => Enregistrer l’image
 90-day score => Score sur 90 jours
@@ -2763,4 +2762,8 @@ Your own streak => Ta propre série
 You have this streak already. => Tu as déjà cette série.
 Your time log shows it on # of the last 30 days. Best streak: #. => Ton journal de temps le montre sur {1} des 30 derniers jours. Meilleure série : {2}.
 Add streak => Ajouter la série
+Username => Nom d’utilisateur
+Choose a name => Choisis un nom
+Show it when I share my profile card => L’afficher quand je partage ma carte de profil
+Show my username => Afficher mon nom d’utilisateur
 `)

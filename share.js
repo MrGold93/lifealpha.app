@@ -6,7 +6,8 @@ document.currentScript.insertAdjacentHTML('beforebegin', `<dialog id="shareDialo
   <h2 id="shareTitle">Share your profile</h2>
   <div class="share-stage"><img id="sharePicture" alt="Your profile picture to share"></div>
   <div class="share-shapes" id="shareShapes" role="group" aria-label="Shape"><button type="button" class="btn" data-shape="post" aria-pressed="true">Post</button><button type="button" class="btn" data-shape="story" aria-pressed="false">Story</button><button type="button" class="btn" data-shape="wide" aria-pressed="false">Wide</button></div>
-  <label class="share-name">Name on the picture <input id="shareName" type="text" maxlength="30" autocomplete="off" placeholder="Optional"></label>
+  <label class="share-name">Username <input id="shareName" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Choose a name"></label>
+  <label class="game-switch"><input type="checkbox" id="shareShowName"> Show my username</label>
   <p class="small" id="shareColour"></p>
   <p class="small" id="shareNote" role="status"></p>
   <div class="dialog-footer"><button class="btn" type="button" id="closeShare">Close</button><button class="btn" type="button" id="shareSave">Save picture</button><button class="btn primary" type="button" id="shareSend">Share</button></div></div></dialog>`)
@@ -118,7 +119,7 @@ async function draw(shape, data, name) {
       ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * (r - (long ? 16 : 9)), y + Math.sin(a) * (r - (long ? 16 : 9))); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke()
     }
     ctx.restore()
-    if (!plain) { const size = { post: 1.5, story: 1.74, wide: 1.06 }[shape]; ctx.save(); if (wide) { ctx.beginPath(); ctx.rect(0, 0, W, H - 24); ctx.clip() } person(x, y - 268 * size + 24, size, wide ? 0 : name ? 490 : 505); ctx.restore() }
+    if (!plain) { const size = { post: 1.5, story: 1.74, wide: 1.06 }[shape]; ctx.save(); if (wide) { ctx.beginPath(); ctx.rect(0, 0, W, H - 24); ctx.clip() } person(x, y - 268 * size + 24, size, wide ? 0 : 505); ctx.restore() }
     grain(ctx, 0, 0, W, H, .09)
     // A hairline frame.
     const m = wide ? 24 : 34; ctx.lineWidth = 2; ctx.strokeStyle = sheen(m, m, W - 2 * m, H - 2 * m); ctx.strokeRect(m, m, W - 2 * m, H - 2 * m)
@@ -132,11 +133,12 @@ async function draw(shape, data, name) {
       return
     }
     const s = shape === 'story' ? 1.12 : 1, top = shape === 'story' ? 1150 : 838, pad = 84, w = W - 2 * pad
-    label('LifeAlpha', W / 2, shape === 'story' ? 236 : 92, 24, w, light, { gap: .42 })
+    // The username stands on top. Without one, the name of the app does.
+    if (name) text(name, W / 2, shape === 'story' ? 232 : 102, shape === 'story' ? 84 : 58, w, { font: serif })
+    else label('LifeAlpha', W / 2, shape === 'story' ? 236 : 92, 24, w, light, { gap: .42 })
     if (plain) { if (score) { text(score, x, y + r * .16, r * .62, r * 1.5, { font: serif, colour: foil }); label('90-day score', x, y + r * .36, 24, r * 1.4, light) } }
-    if (name) { text(name, W / 2, top + 62 * s, 66 * s, w, { font: serif }); line(W / 2 - 160, top + 92 * s, 320) }
     if (plain) { text(say(days), W / 2, top + 210 * s, 48 * s, w); text(say(run), W / 2, top + 274 * s, 32 * s, w, { colour: quiet }) } else {
-      const mid = 330 * s, side = (w - mid) / 2, foot = top + (name ? 316 : 286) * s
+      const mid = 330 * s, side = (w - mid) / 2, foot = top + 286 * s
       if (score) { text(score, W / 2, foot - 36 * s, 140 * s, mid, { font: serif, colour: foil }); label('90-day score', W / 2, foot + 14 * s, 21 * s, mid, light) }
       if (data.rank) { await badge(pad + side / 2, foot - 128 * s, 168 * s); label(rankName, pad + side / 2, foot + 14 * s, 21 * s, side - 8, ivory, { gap: .12 }); if (data.provisional) label('Provisional', pad + side / 2, foot + 50 * s, 16 * s, side - 8, quiet, { gap: .12 }) }
       const c = score ? W - pad - side / 2 : W / 2   // alone, it stands in the middle
@@ -154,10 +156,10 @@ async function draw(shape, data, name) {
 }
 
 // ---------- the dialog ----------
-let shown = null, shape = 'post', picture = null, turn = 0
+let shown = null, keepName = () => {}, shape = 'post', picture = null, turn = 0
 
 async function show() {
-  const mine = ++turn, blob = await new Promise(async (resolve, reject) => { try { (await draw(shape, shown, el('shareName').value.trim())).toBlob(resolve, 'image/png') } catch (error) { reject(error) } })
+  const mine = ++turn, blob = await new Promise(async (resolve, reject) => { try { (await draw(shape, shown, el('shareShowName').checked ? el('shareName').value.trim() : '')).toBlob(resolve, 'image/png') } catch (error) { reject(error) } })
   if (mine !== turn) return   // changed again in the meantime
   picture = new File([blob], `lifealpha-${shape}.png`, { type: 'image/png' })
   URL.revokeObjectURL(el('sharePicture').src)
@@ -170,8 +172,12 @@ function update() {
   el('shareSave').disabled = el('shareSend').disabled = true   // never the picture from before the change
   show().catch(() => { el('shareNote').textContent = 'The picture could not be made. Try again.' })
 }
-function open(data) {
+// keep(name, shown) saves the username and the choice to show it.
+function open(data, keep) {
   shown = data
+  keepName = keep
+  el('shareName').value = data.username
+  el('shareShowName').checked = data.showUsername
   el('shareNote').textContent = data.score === null ? 'Log one full day to get your 90-day score.' : data.character ? 'Shows your character with its medals, rank, level and 90-day score. Never what you did.' : 'Shows your 90-day score, full days and longest streak. Never what you did.'
   el('shareColour').textContent = `The colour is earned with the 90-day score: bronze below ${data.silver}, silver from ${data.silver}, gold from ${data.gold}.`
   el('shareDialog').showModal()
@@ -186,6 +192,8 @@ el('shareShapes').addEventListener('click', event => {
 })
 let typing = null
 el('shareName').addEventListener('input', () => { el('shareSave').disabled = el('shareSend').disabled = true; clearTimeout(typing); typing = setTimeout(update, 250) })
+for (const id of ['shareName', 'shareShowName']) el(id).addEventListener('change', () => keepName(el('shareName').value, el('shareShowName').checked))
+el('shareShowName').addEventListener('change', update)
 el('shareSave').addEventListener('click', () => { window.lifeReminder.save(picture, picture.name); el('shareNote').textContent = 'Saved as a picture.' })
 el('shareSend').addEventListener('click', async () => {
   try { await navigator.share({ files: [picture] }) } catch (error) { if (error.name !== 'AbortError') el('shareNote').textContent = 'Sharing did not work here. Save the picture instead.' }

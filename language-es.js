@@ -378,7 +378,6 @@ Shape => Formato
 Post => Publicación
 Story => Historia
 Wide => Horizontal
-Name on the picture => Nombre en la imagen
 Optional => Opcional
 Save picture => Guardar imagen
 90-day score => Media de 90 días
@@ -2763,4 +2762,8 @@ Your own streak => Tu propia racha
 You have this streak already. => Ya tienes esta racha.
 Your time log shows it on # of the last 30 days. Best streak: #. => Tu registro de tiempo lo muestra en {1} de los últimos 30 días. Mejor racha: {2}.
 Add streak => Añadir racha
+Username => Nombre de usuario
+Choose a name => Elige un nombre
+Show it when I share my profile card => Mostrarlo cuando comparto mi tarjeta de perfil
+Show my username => Mostrar mi nombre de usuario
 `)

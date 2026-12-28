@@ -2738,7 +2738,7 @@ async def test_reminder(browser):
     check("no page errors (reminder)", not errors, "; ".join(errors))
 
 async def test_share_profile(browser):
-    """A picture with the character, rank, level, XP and 90-day score, in three shapes, with a name only if one is typed."""
+    """A picture with the character, rank, level, XP and 90-day score, in three shapes, with the username on top unless it is hidden."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "share@example.com", name="Private Person")
     # Every text drawn on a canvas is noted, with the picture it is on.
     await p.context.add_init_script("window.drawn=[];{const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...r){if([1080,1200].includes(this.canvas.width))drawn.push(t.toUpperCase());return f.call(this,t,...r)}}")
@@ -2757,6 +2757,12 @@ async def test_share_profile(browser):
     for shape in ("story", "wide"): await p.click(f"[data-shape={shape}]"); await ready(); sizes.append(await size())
     check("share: a post, a story and a wide picture", sizes == [[1080, 1350], [1080, 1920], [1200, 630]], str(sizes))
     await p.evaluate("drawn.length=0"); await p.fill("#shareName", "Ana"); await ready(); check("share: with the name typed", "ANA" in await p.evaluate("drawn"), str(await p.evaluate("drawn")))
+    await p.click("[data-shape=post]"); await ready(); check("share: the username takes the top of the picture", "ANA" in (drawn := await p.evaluate("drawn"))[-12:] and "LIFEALPHA" not in drawn[drawn.index("ANA"):], str(drawn))
+    await p.evaluate("drawn.length=0"); await p.click("#shareShowName"); await ready(); check("share: one switch hides the username", "ANA" not in await p.evaluate("drawn") and "LIFEALPHA" in await p.evaluate("drawn"))
+    await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(1800); await p.evaluate("navigator.canShare=undefined"); await go_to(p, "#profile")
+    check("share: Profile has the username and the choice, also after a reload", await p.input_value("#username") == "Ana" and not await p.is_checked("#showUsername"))
+    await p.fill("#username", "  Ana   K "); await p.click("#showUsername"); await p.evaluate("drawn.length=0"); await p.click("#shareCard"); await ready()
+    check("share: a change in Profile is on the picture", "ANA K" in await p.evaluate("drawn") and await p.input_value("#shareName") == "Ana K", str(await p.evaluate("drawn"))); await p.click("[data-shape=wide]"); await ready()
     async with p.expect_download() as d: await p.click("#shareSave")
     data = Path(await (await d.value).path()).read_bytes(); check("share: is saved as a picture", data[:4] == b"\x89PNG" and len(data) > 50000, str(len(data)))
     await p.evaluate("()=>{navigator.canShare=()=>true;navigator.share=async d=>{window.sent=d.files[0].name}}"); await p.click("[data-shape=post]"); await ready(); await p.click("#shareSend")
@@ -2764,7 +2770,7 @@ async def test_share_profile(browser):
     # The score alone decides the colour, and nothing in the window changes it.
     tiers = await p.evaluate("""(async()=>{const r=progressRules.readRules().overall,open=lifeShare.open,seen=[];let s;lifeShare.open=d=>{s=d};document.querySelector('#shareCard').click();await new Promise(r=>setTimeout(r));lifeShare.open=open;return [s.score,s.tier,s.silver,s.gold,r]})()""")
     check("share: the colour follows the score", tiers[1] == ("gold" if tiers[0] >= tiers[3] else "silver" if tiers[0] >= tiers[2] else "bronze") and tiers[2:4] == tiers[4] and f"silver from {tiers[2]}, gold from {tiers[3]}" in await p.inner_text("#shareColour"), str(tiers))
-    check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape).join()") == "post,story,wide,shareName,closeShare,shareSave,shareSend")
+    check("share: the colour cannot be chosen", await p.evaluate("[...document.querySelectorAll('#shareDialog button,#shareDialog input,#shareDialog select')].map(b=>b.id||b.dataset.shape).join()") == "post,story,wide,shareName,shareShowName,closeShare,shareSave,shareSend")
     check("share: in the typefaces of the picture", await p.evaluate("[...document.fonts].filter(f=>f.family.includes('LifeAlpha')&&!f.family.includes('Digits')&&f.status==='loaded').length") == 4)
     await p.set_viewport_size({"width": 390, "height": 740}); await p.wait_for_timeout(200)
     check("phone: the picture and its buttons fit", await p.evaluate("(d=>{const b=d.getBoundingClientRect(),s=document.querySelector('#shareSend').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&d.scrollWidth<=d.clientWidth+1&&s.bottom<=innerHeight})(document.querySelector('#shareDialog'))"))

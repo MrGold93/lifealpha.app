@@ -378,7 +378,6 @@ Shape => Oblika
 Post => Objava
 Story => Zgodba
 Wide => Široka
-Name on the picture => Ime na sliki
 Optional => Neobvezno
 Save picture => Shrani sliko
 90-day score => 90-dnevna ocena
@@ -2763,4 +2762,8 @@ Your own streak => Tvoj lastni niz
 You have this streak already. => Ta niz že imaš.
 Your time log shows it on # of the last 30 days. Best streak: #. => Tvoj zapis časa ga potrjuje v {1} od zadnjih 30 dni. Najdaljši niz: {2}.
 Add streak => Dodaj niz
+Username => Uporabniško ime
+Choose a name => Izberi ime
+Show it when I share my profile card => Pokaži ga, ko delim svojo profilno kartico
+Show my username => Pokaži moje uporabniško ime
 `)
