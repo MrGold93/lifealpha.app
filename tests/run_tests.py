@@ -73,11 +73,13 @@ async def until(p, expression, seconds=30):
         await p.wait_for_timeout(50)
     raise TimeoutError(f"never true: {expression}")
 
-async def new_page(browser, errors, rank_popup=False, checkin_popup=False, statistics_asked=True, **device):
+async def new_page(browser, errors, rank_popup=False, checkin_popup=False, statistics_asked=True, demo_guide=False, **device):
     ctx = await browser.new_context(**{"viewport": {"width": 1300, "height": 860}, "accept_downloads": True, **device})
     await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
     if statistics_asked:   # the bar about visitor statistics is answered
         await ctx.add_init_script("try{localStorage.getItem('lifealpha-analytics')??localStorage.setItem('lifealpha-analytics','no')}catch{}")
+    if not demo_guide:   # the guide of the demo was closed
+        await ctx.add_init_script("try{sessionStorage.setItem('lifealpha-demo-guide','closed')}catch{}")
     await ctx.route(BASE + "**", serve)
     page = await ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)[:200]))
@@ -1986,6 +1988,48 @@ async def test_copy_day(browser):
     check("copy: a day that is now complete is celebrated", await day(today - 1) == "C" * 47 + "F" and await p.locator("dialog[open]").count() == 1)
     check("no page errors (copy)", not errors, "; ".join(errors))
 
+async def test_guide_in_demo(browser):
+    """The demo shows a visitor around: each step marks what to press and moves on when it is done."""
+    errors = []; box, here = "#demoGuideBox", ".guide-here"
+    for touch in (False, True):
+        kind = "phone" if touch else "computer"
+        p = await new_page(browser, errors, demo_guide=True, **({"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True} if touch else {"viewport": {"width": 1280, "height": 800}}))
+        press = p.tap if touch else p.click
+        async def step(n): await until(p, f"document.querySelector('{box} small')?.textContent==='Step {n} of 5'")
+        # Nothing may lie over the middle of what the step marks, and it has to be on the screen.
+        free = "(()=>{const n=document.querySelector('.guide-here'),b=n.getBoundingClientRect(),hit=document.elementFromPoint(b.left+b.width/2,b.top+Math.min(b.height,240)/2);return n.contains(hit)})()"
+        await p.goto(BASE + "app.html?demo"); await step(1); await until(p, free)
+        check(f"guide, {kind}: opens by itself and fits", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1 and not await p.is_visible("#demoGuide"))
+        await press("#pgExplorer"); await step(2); await until(p, free)
+        await press(here); await step(3); await until(p, free)
+        check(f"guide, {kind}: marks an open half hour of today", await p.get_attribute(here, "data-filled") == "false")
+        await press(here)
+        if touch: await until(p, "document.querySelector('#chooseActivity.guide-here')"); await p.tap("#chooseActivity")
+        check(f"guide, {kind}: says what to do in the list of activities", "for example Sport" in await p.inner_text("#activityDialog"))
+        await press("#activityOptions button >> nth=3"); await step(4)
+        check(f"guide, {kind}: notices that something was logged", await p.inner_text(box + " b") == "Logged!" and await p.locator("#guideHint").count() == 0); await until(p, free)
+        await press(here); await step(5); await until(p, "document.querySelector('#dayBefore.guide-here')"); await until(p, free)
+        check(f"guide, {kind}: ends in Insights at the best step for today", "Best step for today" in await p.inner_text(here))
+        await press(box + " .guide-next")
+        check(f"guide, {kind}: then offers an account", await p.is_visible(box + " .guide-own") and await p.locator(here).count() == 0)
+        await press(box + " .guide-stay"); await p.reload(); await p.wait_for_timeout(1500)
+        check(f"guide, {kind}: stays closed after that", await p.locator(box).count() == 0 and await p.is_visible("#demoGuide"))
+        await press("#demoGuide"); await step(1)
+        check(f"guide, {kind}: can be opened again", await p.is_visible(box))
+        for n in range(2, 6): await press(box + " .guide-next"); await step(n)
+        check(f"guide, {kind}: Next alone leads through it too", "#insights" in p.url)
+        await press(box + " .guide-skip"); check(f"guide, {kind}: can be skipped", await p.locator(box).count() == 0 and await p.locator(here).count() == 0)
+    p = await new_page(browser, errors, demo_guide=True); await p.goto(BASE + "app.html?demo#goals"); await p.wait_for_timeout(1500)
+    check("guide: does not get in the way on another page", await p.locator(box).count() == 0 and await p.is_visible("#demoGuide"))
+    await p.click("#demoGuide"); await until(p, f"document.querySelector('{box}')"); await p.evaluate("location.hash='#goals'"); await until(p, "document.querySelector('.sidebar a[href=\"#breakdown\"].guide-here')")
+    check("guide: shows the way back from another page", True)
+    for language in ("sl", "de", "es", "fr"):
+        words = (ROOT / f"language-{language}.js").read_text(encoding="utf-8"); source = (ROOT / "demo-guide.js").read_text(encoding="utf-8")
+        texts = [t for t in re.findall(r"(?:title: |text: |\? |: |>)'?([A-Z][^'<>`]{3,}[a-z.?!])['<]", source)] + ["Show me around", "Guide to the demo"]
+        left = [t for t in texts if f"\n{t} => " not in words]; check(f"guide: every text is there in {language}", len(texts) >= 17 and not left, " / ".join(left) + f" ({len(texts)} texts)")
+    p = await new_page(browser, errors, demo_guide=True); await sign_up(p, "own@example.com"); check("guide: only in the demo", await p.locator(box).count() == 0 and not await p.is_visible("#demoGuide"))
+    check("no page errors (guide)", not errors, "; ".join(errors))
+
 async def test_demo(browser):
     """The demo opens without an account, shows every part of the app, and leaves nothing behind."""
     errors = []; p = await new_page(browser, errors)
@@ -3826,7 +3870,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

@@ -20,7 +20,7 @@ async def main(base):
         browser = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}))
         for language in ('en', 'sl', 'de', 'es', 'fr'):
             context = await browser.new_context(device_scale_factor=2, viewport={'width': 1200, 'height': 2200})
-            await context.add_init_script(f"localStorage.setItem('lifealpha-language', '{language}')")
+            await context.add_init_script(f"localStorage.setItem('lifealpha-language', '{language}'); sessionStorage.setItem('lifealpha-demo-guide', 'closed')")
             page = await context.new_page()
             await page.goto(base + 'app.html?demo'); await page.wait_for_selector('#demoBar:not([hidden])', state='attached'); await page.wait_for_timeout(2500)
             await page.add_style_tag(content=HIDDEN)
