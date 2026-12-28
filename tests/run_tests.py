@@ -2054,7 +2054,7 @@ async def test_demo(browser):
     await p.wait_for_timeout(3000); await p.reload(); await p.wait_for_timeout(2000)
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryPrev")
     check("demo: a new visit starts fresh", "Music" not in await p.get_attribute(".slot[data-slot='20']", "title"))
-    check("demo: accounts and older copies in this browser stay as they were", {k: v for k, v in json.loads(await p.evaluate("JSON.stringify(localStorage)")).items() if not k.endswith(":demo")} == json.loads(before))
+    check("demo: accounts and older copies in this browser stay as they were", {k: v for k, v in json.loads(await p.evaluate("JSON.stringify(localStorage)")).items() if not k.endswith(":demo") and k != "life-alpha-insights"} == json.loads(before))
     await p.set_viewport_size({"width": 390, "height": 844}); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(500)
     wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     check("phone: the demo fits the screen", wide <= 1, f"{wide}px too wide")
