@@ -82,6 +82,7 @@ async def new_page(browser, errors, rank_popup=False, checkin_popup=False, **dev
     page.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     if not rank_popup:   # imported samples come with a first rank: close its message wherever it is in the way
         await page.add_locator_handler(page.locator("#rankChange[open]"), lambda: page.click("#rankChange button"))
+        await page.add_locator_handler(page.locator("#metalChange[open]"), lambda: page.click("#metalChange button"))
     if not checkin_popup:   # the check-in opens on every visit: close it the same way
         await page.add_locator_handler(page.locator("#checkinDialog.visit[open]"), lambda: page.click("#closeCheckin"))
     return page
@@ -531,6 +532,55 @@ async def test_popup_for_rank(browser):
     check("rank pop-up: a new day is noticed on an open page", await popup(), await p.evaluate("window.currentRank()"))
     check("no page errors (rank pop-up)", not errors, "; ".join(errors))
 
+async def test_popup_for_metal(browser):
+    """The overall rating changes between bronze, silver and gold: a pop-up on the way up and on the way down."""
+    errors = []; p = await new_page(browser, errors, rank_popup=True)
+    await sign_up(p, "metal@example.com"); await p.wait_for_timeout(600)
+    today = await p.evaluate("(()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5})()")
+    letters = [a["code"] for a in json.loads(re.search(r"const DEFAULT_ACTIVITIES = (\[.*?\]);", (ROOT / "app.html").read_text(encoding="utf-8")).group(1))]
+    of = lambda code: chr(65 + letters.index(code))
+    popup = lambda: p.is_visible("#metalChange")
+    async def load(slots, limits=None):
+        """Replaces the time log, as another device would, and opens the app again. A message about the rank comes first."""
+        await p.evaluate("""([slots,limits])=>{const k='time-ledger-state-v2:'+window.ledgerCloud.uid;window.ledgerCloud.queue(()=>{const s=JSON.parse(localStorage.getItem(k)||'{}');if(limits)s.progress.rules={...s.progress.rules,overall:limits};return JSON.stringify({...s,slots,savedAt:Date.now()+1000})});return window.ledgerCloud.flush().then(()=>localStorage.removeItem(k))}""", [slots, limits])
+        await p.reload(); await p.wait_for_timeout(2000)
+        ranked = await p.is_visible("#rankChange"); together = ranked and await popup()
+        if ranked: await p.click("#rankChange button"); await p.wait_for_timeout(300)
+        return ranked and not together
+    async def close(): await p.click("#metalChange button"); await p.wait_for_timeout(200)
+    seen = lambda: p.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('time-ledger-state-v2:'+window.ledgerCloud.uid)||'{}');return s.progress?.seenMetal?.tier??null})()")
+    # A neutral day is 100%, a day of gaming far below.
+    neutral = of("4.01") * 48; low = of("2.04") * 48
+    days = lambda n, slots, end=1: {str(today - end - i): slots for i in range(n)}
+    score = lambda: p.evaluate("Number(document.querySelector('#pgOverallScore strong').textContent)")
+    check("metal pop-up: none without a score", not await popup() and await seen() is None)
+    await load(days(14, low))
+    check("metal pop-up: the first colour is only remembered", not await popup() and await seen() == "bronze", str(await seen()))
+    after_rank = await load(days(14, neutral)); text = await p.inner_text("#metalChange") if await popup() else ""
+    check("metal pop-up: comes after the message about the rank", after_rank and bool(text), text)
+    check("metal pop-up: up to gold", "You reached Gold!" in text and "90-day score 100" in text and "highest colour" in text and "3 things" not in text, text)
+    check("metal pop-up: the same colour as the character card", await p.evaluate("(()=>{const c=q=>getComputedStyle(document.querySelector(q)).getPropertyValue('--metal').trim();return c('#metalChange')===c('#pgProfile .trading-card')&&c('#metalChange')})()") == "#a87a22")
+    check("metal pop-up: the old medal turns into the new one", await p.evaluate("[...document.querySelectorAll('#metalStage .old, #metalStage .new')].map(n=>getComputedStyle(n).animationName).join()") == "rank-charge,rank-land")
+    await close(); await p.reload(); await p.wait_for_timeout(2000)
+    check("metal pop-up: comes once", not await popup() and await seen() == "gold")
+    # A mix that lands on silver: some low days among the neutral ones.
+    mixed = None
+    for n in range(1, 14):
+        await load({**days(14 - n, neutral, 1 + n), **days(n, low)})
+        if await popup():
+            mixed = n; break
+    text = await p.inner_text("#metalChange") if mixed else ""
+    check("metal pop-up: down, with the way back", bool(mixed) and "Down to " in text and "to get back to Gold" in text, text)
+    check("metal pop-up: the number is the one on the card", bool(mixed) and f"90-day score {int(await score())}" in text, text)
+    for size in ((390, 844), (320, 568)):
+        await p.set_viewport_size({"width": size[0], "height": size[1]}); await p.wait_for_timeout(100)
+        check(f"phone: the metal pop-up fits {size[0]}", await p.evaluate("(()=>{const d=document.getElementById('metalChange'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&d.scrollWidth<=d.clientWidth+1})()"))
+    await p.set_viewport_size({"width": 1300, "height": 860}); await close()
+    # Other limits, set in Admin, are no achievement or failure of the person.
+    tier = await seen(); await load({**days(14 - mixed, neutral, 1 + mixed), **days(mixed, low)}, [1, 2])
+    check("metal pop-up: none when only the limits changed", not await popup() and tier != "gold" and await seen() == "gold", f"{tier} {await seen()}")
+    check("no page errors (metal pop-up)", not errors, "; ".join(errors)); await p.close()
+
 async def test_samples(browser):
     """Admin, Celebrations: a sample of every pop-up, which saves nothing."""
     errors = []; p = await new_page(browser, errors)
@@ -543,15 +593,16 @@ async def test_samples(browser):
     for button in await p.locator(".sample button").all():
         name = (await button.get_attribute("aria-label")).removeprefix("Show sample: "); await button.click(); await p.wait_for_timeout(60)
         box = None
-        for selector in ("#loggingReward", "#rankChange", "#celebration"):
+        for selector in ("#loggingReward", "#rankChange", "#metalChange", "#celebration"):
             if await p.is_visible(selector): box = selector
         found[name] = await p.inner_text(box) if box else ""
         if box == "#celebration": await p.click("#closeCelebration")
         elif box: await p.keyboard.press("Escape")
-    check("samples: every button shows its pop-up, in full", len(found) == 21 and all(len(t) > 40 and "undefined" not in t and "NaN" not in t for t in found.values()), str(found))
+    check("samples: every button shows its pop-up, in full", len(found) == 24 and all(len(t) > 40 and "undefined" not in t and "NaN" not in t for t in found.values()), str(found))
     day, week = found["Day fully logged"], found["Day fully logged, 7 days in a row"]
     check("samples: a full day, and a full week in a row", all(t in day for t in ("Day complete!", "12 days in a row", "+95 XP", "▲ 12 on your last 7 days", "7,760 XP to Level 12")) and "7 days in a row!" in week, day + week)
     check("samples: ranks up, down, first and highest", "Congratulations" in found["Rank up"] and "3 things to work on" in found["Rank down"] and "Your first rank" in found["First rank"] and "highest rank" in found["Highest rank"], str(found))
+    check("samples: the overall rating goes up and down", "You reached Silver!" in found["Overall rating goes up"] and "highest colour" in found["Overall rating reaches gold"] and "Down to Bronze" in found["Overall rating goes down"] and "3 things to work on" in found["Overall rating goes down"], str(found))
     check("samples: several at once are summed up", "And 2 more" in found["Several at once"], found["Several at once"])
     check("samples: nothing is saved", await p.evaluate("JSON.stringify(localStorage)") == before)
     await p.select_option("#sampleTheme", "dark"); await p.click("[aria-label='Show sample: Rank down']")
@@ -577,7 +628,7 @@ async def test_celebrations(browser):
         await p.fill("#activitySearch", activity); await p.click("#activityOptions button >> nth=0"); await p.wait_for_timeout(700)
         waited = await p.is_visible("#loggingReward") and not await shown()
         for _ in range(3):
-            for button in ("#closeLoggingReward", "#rankChange button"):
+            for button in ("#closeLoggingReward", "#rankChange button", "#metalChange button"):
                 if await p.is_visible(button): await p.click(button); await p.wait_for_timeout(400)
         return waited
     # Two weeks, the second one better, without its Sunday.
@@ -3690,7 +3741,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
