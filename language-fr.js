@@ -2932,4 +2932,15 @@ Choose a name => Choisis un nom
 Show it when I share my profile card => L’afficher quand je partage ma carte de profil
 Show my username => Afficher mon nom d’utilisateur
 How the day went => Comment s’est passée la journée
+// ---------- key figures on the Dashboard ----------
+How am I doing, and what should I do today? => Où j’en suis, et que faire aujourd’hui ?
+Key figures and today’s focus => Chiffres clés et priorité du jour
+Time, discipline, energy and what got done => Temps, discipline, énergie et ce qui a été fait
+against the 7 days before => par rapport aux 7 jours précédents
+What got done => Ce qui a été fait
+Today’s focus => Priorité du jour
+Now # h => Actuellement {1} h
+See why => Voir pourquoi
+Enter it in Daily input => À saisir dans la saisie du jour
+All goals reached => Tous les objectifs atteints
 `)

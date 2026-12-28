@@ -2932,4 +2932,15 @@ Choose a name => Izberi ime
 Show it when I share my profile card => Pokaži ga, ko delim svojo profilno kartico
 Show my username => Pokaži moje uporabniško ime
 How the day went => Kako je minil dan
+// ---------- key figures on the Dashboard ----------
+How am I doing, and what should I do today? => Kako mi gre in kaj naj naredim danes?
+Key figures and today’s focus => Ključne številke in današnji poudarek
+Time, discipline, energy and what got done => Čas, disciplina, energija in kaj je bilo narejeno
+against the 7 days before => v primerjavi s 7 dnevi prej
+What got done => Kaj je bilo narejeno
+Today’s focus => Današnji poudarek
+Now # h => Zdaj {1} h
+See why => Poglej, zakaj
+Enter it in Daily input => Vpiši v Dnevni vnos
+All goals reached => Vsi cilji doseženi
 `)
