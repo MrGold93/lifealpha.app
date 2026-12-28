@@ -162,3 +162,4 @@
 175 | 2026-12-28 | Energy of the same day | Both energy questions in the daily input are about the day itself: this morning and this evening. Before, the second one asked about yesterday evening. Answers you already gave stay on their days
 176 | 2026-12-28 | Balance score is back | Insights shows both scores: how close you came to your goals, with your real numbers, and below it the balance score with its six areas. Each has its own ring and the last twelve weeks
 177 | 2026-12-28 | Your country on the arm | Your character wears a patch with the flag of your country on the arm. It starts with the country of your time zone. In Profile you choose another country or no patch
+182 | 2026-12-29 | Tab icon in dark green | The LifeAlpha icon in the browser tab is now dark green with light green graph lines. Before, it was the other way round
