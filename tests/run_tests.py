@@ -2388,7 +2388,7 @@ async def test_languages(browser):
         check(f"phone: {name or 'home page'} in Slovenian fits the screen", wide <= 1, f"{wide}px too wide")
     await p.set_viewport_size({"width": 1300, "height": 860})
     await p.goto(BASE); await p.wait_for_timeout(500)
-    check("the language stays after a reload", "Štiri vprašanja" in await p.inner_text("main"))
+    check("the language stays after a reload", "Razumi svoj čas." in await p.inner_text("main"))
     await pick_language(p, ".language", "en"); await p.wait_for_timeout(300)
     check("English comes back exactly as it was", await p.inner_text("main") == english)
     await pick_language(p, ".language", "sl")
