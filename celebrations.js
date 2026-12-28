@@ -1,4 +1,4 @@
-// Every pop-up that celebrates something, or tells about a changed rank. The app shows them, and Admin shows their samples,
+// Every pop-up that celebrates something, or tells about a changed rank or a new colour of the overall rating. The app shows them, and Admin shows their samples,
 // so a change here reaches both. The styles are in celebrations.css, and the ranks in ranks.js.
 window.lifeCelebrations = (() => {
 'use strict'
@@ -10,7 +10,8 @@ document.currentScript.insertAdjacentHTML('beforebegin', `<dialog id="loggingRew
   <div class="day-level"><div><b>Level <span id="loggingRewardLevel"></span></b><strong class="reward-xp" id="loggingRewardXp"></strong></div><div class="day-bar"><i></i></div><small id="loggingRewardLeft"></small></div>
   <button class="btn primary" type="button" id="closeLoggingReward">Continue</button><a class="btn entry-link" href="#level">See progress</a></div>
 </dialog>
-<dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><div class="rank-text"><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><div id="rankAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div><button class="btn primary" type="button">Continue</button></div></dialog>
+<dialog id="rankChange" aria-labelledby="rankChangeTitle" aria-describedby="rankChangeDetails"><div class="dialog-inner"><h2 id="rankChangeTitle"></h2><div id="rankChangeBadges"></div><div class="rank-text"><p><b id="rankChangeName"></b></p><p id="rankChangeDetails"></p><div class="advice" id="rankAdvice" hidden><h3>3 things to work on</h3><ul></ul></div></div><button class="btn primary" type="button">Continue</button></div></dialog>
+<dialog id="metalChange" aria-labelledby="metalChangeTitle" aria-describedby="metalChangeDetails"><div class="metal-stage" id="metalStage" aria-hidden="true"></div><div class="dialog-inner"><p class="metal-kind">Overall rating</p><h2 id="metalChangeTitle"></h2><p id="metalChangeDetails"></p><div class="metal-scale" id="metalScale"></div><div class="advice" id="metalAdvice" hidden><h3>3 things to work on</h3><ul></ul></div><button class="btn primary" type="button">Continue</button></div></dialog>
 <div id="celebration" role="status" hidden><ul id="celebrationList"></ul><button type="button" id="closeCelebration" aria-label="Close">×</button></div>`)
 const el = id => document.getElementById(id)
 const number = n => n.toLocaleString('en-GB', { maximumFractionDigits: 1 })
@@ -43,6 +44,11 @@ function showDay({ date, colours, run, past, xp, rating, usual, productive, slee
 }
 el('loggingReward').addEventListener('click', event => { if (event.target === el('loggingReward') || event.target.closest('button,a')) el('loggingReward').close() })
 
+const fillAdvice = (id, advice) => {
+  el(id).hidden = !advice.length
+  el(id).querySelector('ul').innerHTML = advice.map(([name, text, points]) => `<li><span><b>${escapeText(name)}</b><small>${escapeText(text)}</small></span><strong>${points}<small>rating</small></strong></li>`).join('')
+}
+
 // ---------- a changed rank ----------
 // from: 0 for the first rank · missing: percentage points to the next rank, or back to the old one; null at the top
 // advice: [name, text, points], shown on the way down
@@ -56,11 +62,32 @@ function showRank({ from, to, average, missing, advice = [] }) {
     (up ? Array.from({ length: 14 }, (_, i) => `<i style="--turn:${i * 360 / 14}deg;--far:${i % 2 ? 118 : 150}px"></i>`).join('') : '')
   el('rankChangeName').textContent = ranks[to - 1].name
   el('rankChangeDetails').textContent = `${from ? '' : 'Your first rank · '}14-day average ${oneDecimal(average)}% · ${next}`
-  el('rankAdvice').hidden = !advice.length
-  el('rankAdvice').querySelector('ul').innerHTML = advice.map(([name, text, points]) => `<li><span><b>${escapeText(name)}</b><small>${escapeText(text)}</small></span><strong>${points}<small>rating</small></strong></li>`).join('')
+  fillAdvice('rankAdvice', advice)
   el('rankChange').showModal()
 }
 el('rankChange').addEventListener('click', event => { if (event.target === el('rankChange') || event.target.closest('button')) el('rankChange').close() })
+
+// ---------- a new colour of the overall rating ----------
+// The medal has the metal of the character card: bronze, silver or gold. from, to: the metals before and now
+// score: the 90-day score as shown · silver, gold: the scores where they start · advice: as for the rank, on the way down
+const metals = ['bronze', 'silver', 'gold'], metalNames = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' }
+function showMetal({ from, to, score, silver, gold, advice = [] }) {
+  const up = metals.indexOf(to) > metals.indexOf(from), starts = { bronze: 0, silver, gold }
+  const target = up ? metals[metals.indexOf(to) + 1] : from, missing = target && starts[target] - score, points = missing === 1 ? 'point' : 'points'
+  const next = !target ? 'This is the highest colour.' : `${missing} ${points} to ${up ? '' : 'get back to '}${metalNames[target]}`
+  el('metalChange').className = `metal ${to} ${up ? 'up' : 'down'}`
+  el('metalChangeTitle').textContent = up ? `You reached ${metalNames[to]}!` : `Down to ${metalNames[to]}`
+  el('metalChangeDetails').textContent = `90-day score ${score} · ${next}`
+  el('metalStage').innerHTML = `<div class="coin metal old ${from}"><svg viewBox="0 0 40 40"><path d="M20 5l4.6 9.6 10.4 1.4-7.6 7.3 1.9 10.5-9.3-5.1-9.3 5.1 1.9-10.5L5 16l10.4-1.4z"/></svg></div><div class="coin new"><b>${score}</b></div>` +
+    (up ? Array.from({ length: 18 }, (_, i) => `<i style="--turn:${i * 20}deg;--far:${[120, 165, 142][i % 3]}px"></i>`).join('') : '')
+  // Each metal has a third of the scale, and the mark stands as far into its third as the score is into that metal.
+  const third = metals.indexOf(to), start = starts[to], end = [silver, gold, gold + (gold - silver)][third]
+  el('metalScale').style.setProperty('--at', (third + Math.min(.94, Math.max(.06, (score - start) / (end - start)))) / 3 * 100 + '%')
+  el('metalScale').innerHTML = metals.map(metal => `<span class="metal ${metal}"${metal === to ? ' aria-current="true"' : ''}><b>${metalNames[metal]}</b><small>${metal === 'bronze' ? `below ${silver}` : `from ${starts[metal]}`}</small></span>`).join('')
+  fillAdvice('metalAdvice', advice)
+  el('metalChange').showModal()
+}
+el('metalChange').addEventListener('click', event => { if (event.target === el('metalChange') || event.target.closest('button')) el('metalChange').close() })
 
 // ---------- the small message ----------
 // People are compared only with their own past, and the text names what they did.
@@ -90,5 +117,5 @@ el('closeCelebration').addEventListener('click', () => { clearTimeout(timer); el
 for (const type of ['pointerenter', 'focusin']) el('celebration').addEventListener(type, () => clearTimeout(timer))
 for (const type of ['pointerleave', 'focusout']) el('celebration').addEventListener(type, hideLater)
 
-return { messages, badgeIcons, showDay, showRank, showItems }
+return { messages, badgeIcons, showDay, showRank, showMetal, showItems }
 })()

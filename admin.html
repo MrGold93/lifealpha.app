@@ -54,6 +54,7 @@ dialog .btn{min-height:34px;padding:6px 11px;border-color:var(--line);border-rad
 body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;background:#25332b}body[data-theme=dark] dialog .btn:not(.primary):hover{background:#304b3d}
 .mail{padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-align:left;cursor:pointer;min-height:0}.mail:hover{text-decoration:underline}
 </style>
+<link rel="stylesheet" href="card.css">
 <link rel="stylesheet" href="celebrations.css">
 </head>
 <body>
@@ -368,7 +369,7 @@ function showLibrary(users) {
 }
 // One sample of every pop-up. They use the app's own texts and styles, so what shows here is what people see.
 function setUpCelebrations() {
-  const { messages, badgeIcons, showDay, showRank, showItems } = window.lifeCelebrations, date = '23 Dec 2026';
+  const { messages, badgeIcons, showDay, showRank, showMetal, showItems } = window.lifeCelebrations, date = '23 Dec 2026';
   const slots = (n, colour) => Array(n).fill(colour);
   const sampleDay = { date, colours: [...slots(15, '#5b6fb5'), ...slots(2, '#c9964f'), ...slots(9, '#2f8f63'), ...slots(2, '#c9964f'), ...slots(8, '#4fb286'), ...slots(4, '#d2708a'), ...slots(5, '#b5653f'), ...slots(3, '#5b6fb5')],
     past: false, xp: 95, rating: 78, usual: 66, productive: 8.5, sleep: 7.5, level: 11, from: .8, to: .84, xpLeft: 7760, daysLeft: 0 };
@@ -387,7 +388,10 @@ function setUpCelebrations() {
       ['First rank', 'After the first 14 fully logged days', () => showRank({ from: 0, to: 9, average: 74.2, missing: 3.1 })],
       ['Rank up', 'When the 14-day average reaches a higher rank', () => showRank({ from: 12, to: 13, average: 98.4, missing: 5.2 })],
       ['Highest rank', 'When someone reaches the last rank', () => showRank({ from: 23, to: 24, average: 171, missing: null })],
-      ['Rank down', 'When the average falls below the rank, with 3 things to work on', () => showRank({ from: 13, to: 12, average: 93.1, missing: 4.6, advice })]
+      ['Rank down', 'When the average falls below the rank, with 3 things to work on', () => showRank({ from: 13, to: 12, average: 93.1, missing: 4.6, advice })],
+      ['Overall rating goes up', 'When the 90-day score reaches silver or gold', () => showMetal({ from: 'bronze', to: 'silver', score: 60, silver: 60, gold: 75 })],
+      ['Overall rating reaches gold', 'The highest colour', () => showMetal({ from: 'silver', to: 'gold', score: 75, silver: 60, gold: 75 })],
+      ['Overall rating goes down', 'When the 90-day score falls below its colour, with 3 things to work on', () => showMetal({ from: 'silver', to: 'bronze', score: 58, silver: 60, gold: 75, advice })]
     ]],
     ['Achievements', [
       ['New level', 'When the XP and days for a level are reached', small(level)],

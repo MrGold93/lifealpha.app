@@ -20,7 +20,7 @@ const stat = (label, value) => `<div><strong>${value}</strong><small>${label}</s
 const FULL_DAY = 48
 
 // ---------- settings ----------
-const { messages, badgeIcons, showRank, showItems } = window.lifeCelebrations
+const { messages, badgeIcons, showRank, showMetal, showItems } = window.lifeCelebrations
 const { challenges, badgeRules, nightDone, disciplineDone, readRules } = window.progressRules
 const { uniforms, characters, tones, hairstyles, hairOf, starGraph } = window.figures
 const cleanName = name => typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, 20) : ''
@@ -39,6 +39,7 @@ const settings = {
   // The flag on the arm: a country, or null for no patch. Until something is saved, the country of the time zone.
   country: figures.countries.includes(saved?.country) || saved?.country === null ? saved.country : figures.guessCountry(),
   seenRank: Number.isInteger(saved?.seenRank?.rank) ? saved.seenRank : null,   // the last rank this person was told about, and its curve
+  seenMetal: ['bronze', 'silver', 'gold'].includes(saved?.seenMetal?.tier) ? saved.seenMetal : null,   // the same for the colour of the overall rating, and where silver and gold started
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 window.progressRules.setEarly(settings.early)
@@ -214,7 +215,24 @@ function checkRank() {
   save()
   if (!seen || !rank || seen.rank === rank) return
   const up = rank > seen.rank, from = starts(curve), target = up ? rank + 1 : seen.rank
-  showRank({ from: seen.rank, to: rank, average, missing: ranks[target - 1] ? from[target - 1] - average : null, advice: up ? [] : rankAdvice(ledger.latest) })
+  const advice = up ? [] : rankAdvice(ledger.latest)
+  if (advice.length) advised = day
+  showRank({ from: seen.rank, to: rank, average, missing: ranks[target - 1] ? from[target - 1] - average : null, advice })
+}
+// The colour of the overall rating, after the rank. The first one is only remembered, and so are new limits set in Admin.
+let advised = null   // the day on which the rank already named 3 things to work on
+function checkMetal() {
+  if (!watchingRank || settings.plain) return
+  const day = ledger.today(), { score, tier, silver, gold } = overall(day), last = settings.seenMetal
+  const sameLimits = last?.silver === silver && last?.gold === gold
+  if (!tier || sameLimits && last.tier === tier) return   // no complete day in 90 days: the last colour stays
+  const open = document.querySelector('dialog[open]')
+  if (open) { open.addEventListener('close', () => setTimeout(checkMetal), { once: true }); return }
+  settings.seenMetal = { tier, silver, gold }
+  save()
+  if (!sameLimits) return
+  const order = ['bronze', 'silver', 'gold'], up = order.indexOf(tier) > order.indexOf(last.tier)
+  showMetal({ from: last.tier, to: tier, score: Math.round(score), silver, gold, advice: up || advised === day ? [] : rankAdvice(ledger.latest) })
 }
 function showRanks(end, year = tab === 'year') {
   const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter, provisional, recent } = rankAt(end, year), few = `<br>Provisional: only ${recent} of the last 14 days ${recent === 1 ? 'is' : 'are'} fully logged. It becomes certain again from 7.`
@@ -873,8 +891,6 @@ function improvements(old, now) {
   return found
 }
 function celebrate() {
-  if (!watchingRank) return
-  refresh()
   const old = before, now = before = achievements()
   // Changed requirements and a whole imported history are no achievement of the moment: only remember them.
   if (!old || old.rules !== now.rules || [...now.days.keys()].filter(day => !old.days.has(day)).length > 7) return
@@ -884,7 +900,7 @@ function celebrate() {
 }
 function showCelebration() {
   if (!waiting.length) return
-  // After "Day fully logged" and the rank, never on top of them.
+  // After "Day fully logged", the rank and the overall rating, never on top of them.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(showCelebration, 50), { once: true }); return }
   showItems(waiting.splice(0))
@@ -1288,14 +1304,14 @@ return {
   setEarly(slot) { settings.early = slot; window.progressRules.setEarly(slot); before = null; save(); refresh(); before = achievements(); if (page.offsetParent) render() },
   // The picture to share: always how things are now.
   share,
-  // After every change: first the rank, then the smaller celebrations.
-  changed() { checkRank(); celebrate() },
+  // After every change: first the rank, then the colour of the overall rating, then the smaller celebrations.
+  changed() { if (!watchingRank) return; checkRank(); refresh(); checkMetal(); celebrate() },
   // From now on, a changed rank is announced. Called once the curve is known.
   welcome,
   // A page that stays open notices a new day when the person comes back to it.
   watchRank() {
-    watchingRank = true; checkRank(); refresh(); before = achievements()
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkRank() })
+    watchingRank = true; checkRank(); refresh(); checkMetal(); before = achievements()
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkRank(); checkMetal() } })
   },
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
