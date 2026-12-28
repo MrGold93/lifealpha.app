@@ -16,6 +16,10 @@ Log your day in half hours. LifeAlpha rates every day, shows what your best days
 Create your free account => Ustvari brezplačen račun
 Try the demo => Preizkusi demo
 The demo is the full app with example data. No account needed. => Demo je celotna aplikacija s primeri podatkov. Računa ne potrebuješ.
+Rate my week in two minutes => Oceni moj teden v dveh minutah
+Understand where your time goes, build discipline and achieve more, without giving up your health, your rest or your family. => Spoznaj, kam gre tvoj čas, okrepi disciplino in dosezi več, brez odrekanja zdravju, počitku ali družini.
+How good is your week? => Kako dober je tvoj teden?
+Six numbers, one score and one first step. No account, nothing is sent. Change the example to your own week. => Šest številk, ena ocena in prvi korak. Brez računa, nič se ne pošlje. Primer spremeni v svoj teden.
 This week => Ta teden
 # slots a day => {1} terminov na dan
 Sleep a day => Spanja na dan
