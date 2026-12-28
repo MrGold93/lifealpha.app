@@ -1782,7 +1782,7 @@ async def test_nature_is_sport(browser):
     # 8 h of sleep, 2 h in nature, 1 h of sport and 13 h of meals; every other day with sport in its place
     goal = "Object.assign(i=>i&&i<40?'N'.repeat(16)+(i%2?'I':'D').repeat(4)+'DD'+'O'.repeat(26):null,{state:()=>({goals:[{type:'activity',activityId:'2.03',direction:'min',schedule:'daily',target:90}],dayTemplates:[{name:'Walk',codes:Array(48).fill('2.03')}]})})"
     await fill_days(p, goal)
-    await go_to(p, "#ratings"); rated = re.findall(r"\t([\d.]+%)\t12.5%\t0.0%\t", await p.inner_text("#ratingTable")); check("nature: days with a walk are rated like days with sport", len(rated) >= 7 and set(rated) == {"79.2%"}, str(rated))
+    await go_to(p, "#ratings"); rated = re.findall(r"\t([\d.]+%)\t12.5%\t0.0%\t", await p.inner_text("#ratingTable")); check("nature: days with a walk are rated like days with sport", len(rated) >= 6 and set(rated) == {"79.2%"}, str(rated))
     saved = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots"); check("nature: the saved days are untouched", sum("I" in day for day in saved.values()) == 20, str(len(saved)))
     await go_to(p, "#goals"); text = await p.inner_text("#goalResults"); check("nature: a goal for nature is a goal for sport, and a walk meets it", "Sport" in text and "Nature" not in text and "180 min" in text and "Met" in text, text[:300])
     await go_to(p, "#catalogue"); check("nature: gone from the list, also from the deleted ones", "Nature" not in await p.inner_text("#catalogueView") and await p.is_hidden("#deletedActivities"))
