@@ -378,7 +378,6 @@ Shape => Oblika
 Post => Objava
 Story => Zgodba
 Wide => Široka
-Name on the picture => Ime na sliki
 Optional => Neobvezno
 Save picture => Shrani sliko
 90-day score => 90-dnevna ocena
@@ -2746,4 +2745,8 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Po 7 dneh v dveh od teh skupin bo tu primerjava.
 No clear difference between shorter and longer days so far. => Med krajšimi in daljšimi dnevi za zdaj ni jasne razlike.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Za zdaj v daljših dneh ni opravljenega več pomembnega. Začni s tem, kar najbolj šteje.
+Username => Uporabniško ime
+Choose a name => Izberi ime
+Show it when I share my profile card => Pokaži ga, ko delim svojo profilno kartico
+Show my username => Pokaži moje uporabniško ime
 `)

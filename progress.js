@@ -23,6 +23,7 @@ const FULL_DAY = 48
 const { messages, badgeIcons, showRank, showItems } = window.lifeCelebrations
 const { challenges, badgeRules, nightDone, disciplineDone, readRules } = window.progressRules
 const { uniforms, characters, tones, hairstyles, hairOf, starGraph } = window.figures
+const cleanName = name => typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, 20) : ''
 const settings = {
   rules: readRules(saved),
   enabled: challenges.map((_, i) => saved?.enabled?.[i] !== false),
@@ -30,6 +31,8 @@ const settings = {
   sex: Object.hasOwn(characters, saved?.sex) ? saved.sex : 'male',
   plain: saved?.plain === true,               // no levels, XP, medals, ranks and character
   early: Number.isInteger(saved?.early) && saved.early >= 2 && saved.early <= 46 ? saved.early : 18,   // a start before this half hour counts as early
+  username: cleanName(saved?.username),       // stands on the picture of the profile card, unless showUsername is off
+  showUsername: saved?.showUsername !== false,
   muteCheckin: saved?.muteCheckin === true,   // the daily check-in doesn't open by itself
   tone: Object.hasOwn(tones, saved?.tone) ? saved.tone : 'medium',
   hair: Object.hasOwn(hairstyles, saved?.hair) ? saved.hair : null,   // null: follows the sex and the skin tone
@@ -440,17 +443,29 @@ const loadShare = () => sharing ??= new Promise((done, failed) => {
   code.onerror = () => { sharing = null; code.remove(); failed(new Error('No connection')) }
   document.body.append(code)
 })
+// The name and whether it is shown can be changed in Profile and in the window for sharing.
+function setUsername(name, shown) {
+  settings.username = cleanName(name)
+  settings.showUsername = shown
+  save()
+  renderUsername()
+}
+function renderUsername() {
+  el('username').value = settings.username
+  el('showUsername').checked = settings.showUsername
+}
+for (const id of ['username', 'showUsername']) el(id).addEventListener('change', () => setUsername(el('username').value, el('showUsername').checked))
 function share() {
   refresh()
   const full = rows.filter(r => r.day <= today), quarterTo = end => full.filter(r => r.day > end - 90 && r.day <= end)
   const quarter = quarterTo(today).length ? quarterTo(today) : quarterTo(ledger.latest)   // after a long break, the last 90 days that were logged
   const score = quarter.length ? Math.round(mean(quarter, 'rating')) : null, [silver, gold] = settings.rules.overall
-  const data = { score, silver, gold, tier: score === null ? '' : score >= gold ? 'gold' : score >= silver ? 'silver' : 'bronze', days: full.length, streak: streakOf(undefined, today).longest, character: null, rank: 0, level: null }
+  const data = { score, silver, gold, tier: score === null ? '' : score >= gold ? 'gold' : score >= silver ? 'silver' : 'bronze', days: full.length, streak: streakOf(undefined, today).longest, character: null, rank: 0, level: null, username: settings.username, showUsername: settings.showUsername }
   if (!settings.plain) {
     const { total } = experience(full, today), { level, base, next } = levelFor(total, full.length), { rank, shown = rank, provisional = false } = rankNow()
     Object.assign(data, { character: { look: settings, pins: medals(full, today).pins }, rank: shown, provisional, level, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) })
   }
-  loadShare().then(() => window.lifeShare.open(data), () => show('No connection', '<p>No connection. Check your internet and try again.</p>'))
+  loadShare().then(() => window.lifeShare.open(data, setUsername), () => show('No connection', '<p>No connection. Check your internet and try again.</p>'))
 }
 // How far the graph can be trusted: a day that is not fully logged is missing from it. This says something about the data, not about the person,
 // so it stands beside the graph and not in it. The goal for it is on the Goals page.
@@ -1105,6 +1120,7 @@ el('challengeForm').addEventListener('submit', event => {
 function applyPlain() {
   document.body.classList.toggle('plain', settings.plain)
   el('showGame').checked = !settings.plain
+  renderUsername()
   if (settings.plain && tab === 'achievements') tab = 'overview'
 }
 el('showGame').addEventListener('change', () => {

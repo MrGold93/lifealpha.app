@@ -378,7 +378,6 @@ Shape => Format
 Post => Beitrag
 Story => Story
 Wide => Breit
-Name on the picture => Name auf dem Bild
 Optional => Optional
 Save picture => Bild speichern
 90-day score => 90-Tage-Wert
@@ -2746,4 +2745,8 @@ Insights needs a connection the first time. Open this page again when you are on
 After 7 days in two of these groups, this compares them. => Nach 7 Tagen in zwei dieser Gruppen steht hier der Vergleich.
 No clear difference between shorter and longer days so far. => Bisher kein klarer Unterschied zwischen kürzeren und längeren Tagen.
 So far, longer days don’t get more of what matters done. Begin with what matters most. => Bisher wird an längeren Tagen nicht mehr Wichtiges fertig. Beginne mit dem, was am meisten zählt.
+Username => Benutzername
+Choose a name => Wähle einen Namen
+Show it when I share my profile card => Zeigen, wenn ich meine Profilkarte teile
+Show my username => Meinen Benutzernamen zeigen
 `)
