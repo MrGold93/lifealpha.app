@@ -163,3 +163,4 @@
 176 | 2026-12-28 | Balance score is back | Insights shows both scores: how close you came to your goals, with your real numbers, and below it the balance score with its six areas. Each has its own ring and the last twelve weeks
 177 | 2026-12-28 | Your country on the arm | Your character wears a patch with the flag of your country on the arm. It starts with the country of your time zone. In Profile you choose another country or no patch
 187 | 2026-12-29 | Visitor statistics | Google Analytics counts visits to the public pages, and only after a visitor accepts it in a small bar. The app itself stays free of it. Privacy says what is counted, and the choice can be changed there
+189 | 2026-12-29 | A guide in the demo | The demo shows you around in five short steps: greet the character, log half an hour and see what the log says. Each step marks what to press and moves on when you do it. You can skip it or start it again
