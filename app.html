@@ -463,8 +463,9 @@
   <header class="hero"><div><h1>Daily ratings</h1></div><div class="buttons"><button type="button" class="btn how-open">How it is calculated</button><a class="btn entry-link" href="#weekdayRatings">Weekday averages</a></div></header>
   <div class="stack">
   <section class="card" aria-labelledby="dailyRatingsChartTitle">
-    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNote"></p></div><label>Period <select id="dailyRatingsChartPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
-    <canvas id="dailyRatingsChart" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNote dailyRatingsChartLegend"></canvas>
+    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and averages</h2><p id="dailyRatingsChartNote"></p></div><label>Period <select id="dailyRatingsChartPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
+    <div class="rating-averages" id="dailyRatingsAverages" hidden></div>
+    <canvas id="dailyRatingsChart" class="discipline-plot" role="img" aria-label="Daily rating columns with lines for the 7-day, 14-day and 90-day average" aria-describedby="dailyRatingsAverages dailyRatingsChartNote dailyRatingsChartLegend"></canvas>
     <div class="entry-top small" id="dailyRatingsChartLegend"></div>
   </section>
   <section class="card" aria-labelledby="ratingTitle">
