@@ -123,7 +123,14 @@ are public. No outside company has audited LifeAlpha. => so javna. LifeAlphe ni 
 Other services => Druge storitve
 Book covers in Resources come from Open Library, which sees that your browser asks for a cover. => Naslovnice knjig v Virih prihajajo iz storitve Open Library, ki vidi, da tvoj brskalnik zahteva naslovnico.
 If you connect a Google Sheet, your browser reads that sheet from Google. => Če povežeš Google Preglednico, jo tvoj brskalnik prebere pri Googlu.
-The LifeAlpha pages contain no analytics or tracking scripts. => Strani LifeAlpha ne vsebujejo skript za analitiko ali sledenje.
+Google Analytics counts visits to the public pages, only if you accept it. The app itself, where you log, contains no analytics or tracking scripts. => Google Analytics šteje obiske javnih strani, in to samo, če to sprejmeš. Sama aplikacija, v kateri beležiš, ne vsebuje skript za analitiko ali sledenje.
+Visitor statistics => Statistika obiskov
+If you accept, Google Analytics sets cookies and tells LifeAlpha how many people visit, which public pages they read, from which site they came, and their country and kind of device. Google receives this and processes it for LifeAlpha. => Če sprejmeš, Google Analytics shrani piškotke in LifeAlphi pove, koliko ljudi jo obišče, katere javne strani berejo, s katere strani so prišli ter njihovo državo in vrsto naprave. Te podatke prejme Google in jih obdeluje za LifeAlpho.
+What you log, your name and your email are never part of it, and it is not used for ads. If you decline, nothing is loaded from Google Analytics. You can change your choice here at any time. => Kar beležiš, tvoje ime in tvoja e-pošta niso nikoli del tega, podatki pa se ne uporabljajo za oglase. Če zavrneš, se iz Google Analytics ne naloži nič. Svojo izbiro lahko tu kadar koli spremeniš.
+May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included. => Ali sme LifeAlpha tvoj obisk šteti z Google Analytics? Ta uporablja piškotke. Kar beležiš, ni nikoli vključeno.
+More about this => Več o tem
+Accept => Sprejmi
+Decline => Zavrni
 Your copy => Tvoja kopija
 Download a full backup in Profile, or an Excel file in Data, at any time. => Celotno varnostno kopijo lahko kadar koli preneseš v Profilu, Excelovo datoteko pa v Podatkih.
 

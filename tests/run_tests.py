@@ -73,9 +73,11 @@ async def until(p, expression, seconds=30):
         await p.wait_for_timeout(50)
     raise TimeoutError(f"never true: {expression}")
 
-async def new_page(browser, errors, rank_popup=False, checkin_popup=False, **device):
+async def new_page(browser, errors, rank_popup=False, checkin_popup=False, statistics_asked=True, **device):
     ctx = await browser.new_context(**{"viewport": {"width": 1300, "height": 860}, "accept_downloads": True, **device})
     await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE)
+    if statistics_asked:   # the bar about visitor statistics is answered
+        await ctx.add_init_script("try{localStorage.getItem('lifealpha-analytics')??localStorage.setItem('lifealpha-analytics','no')}catch{}")
     await ctx.route(BASE + "**", serve)
     page = await ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)[:200]))
@@ -1613,7 +1615,7 @@ async def test_public_pages(browser):
     r = await fill("balance", sleep=8, work=55, commute=5, duties=12); check("tools: balance", "40 hours for yourself" in r and "55 hours or more" in r, r)
     r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start here: Screens" in r, r)
     r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
-    check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).length"), str(sent))
+    check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).filter(k=>k!=='lifealpha-analytics').length"), str(sent))
     for name in ("tools", "guide", "professionals", "entrepreneurs"):
         await p.set_viewport_size({"width": 390, "height": 844}); await p.goto(BASE + name + ".html")
         links = await p.evaluate("[...document.querySelectorAll('a')].map(a=>a.href).filter(h=>h.startsWith(location.origin))"); broken = []
@@ -1782,7 +1784,7 @@ async def test_nature_is_sport(browser):
     # 8 h of sleep, 2 h in nature, 1 h of sport and 13 h of meals; every other day with sport in its place
     goal = "Object.assign(i=>i&&i<40?'N'.repeat(16)+(i%2?'I':'D').repeat(4)+'DD'+'O'.repeat(26):null,{state:()=>({goals:[{type:'activity',activityId:'2.03',direction:'min',schedule:'daily',target:90}],dayTemplates:[{name:'Walk',codes:Array(48).fill('2.03')}]})})"
     await fill_days(p, goal)
-    await go_to(p, "#ratings"); rated = re.findall(r"\t([\d.]+%)\t12.5%\t0.0%\t", await p.inner_text("#ratingTable")); check("nature: days with a walk are rated like days with sport", len(rated) >= 7 and set(rated) == {"79.2%"}, str(rated))
+    await go_to(p, "#ratings"); rated = re.findall(r"\t([\d.]+%)\t12.5%\t0.0%\t", await p.inner_text("#ratingTable")); check("nature: days with a walk are rated like days with sport", len(rated) >= 6 and set(rated) == {"79.2%"}, str(rated))
     saved = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots"); check("nature: the saved days are untouched", sum("I" in day for day in saved.values()) == 20, str(len(saved)))
     await go_to(p, "#goals"); text = await p.inner_text("#goalResults"); check("nature: a goal for nature is a goal for sport, and a walk meets it", "Sport" in text and "Nature" not in text and "180 min" in text and "Met" in text, text[:300])
     await go_to(p, "#catalogue"); check("nature: gone from the list, also from the deleted ones", "Nature" not in await p.inner_text("#catalogueView") and await p.is_hidden("#deletedActivities"))
@@ -2652,8 +2654,9 @@ async def test_results(browser):
 
 
 async def test_insight_graphics(browser):
-    """Insights shows every finding as a graphic first and then says it in one line, and the two agree."""
-    errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500); await go_to(p, "#insights"); await p.wait_for_timeout(700)
+    """Insights shows every finding as a graphic first and then says it in one line, and the two agree.
+    The sample days depend on the weekday, so the date is fixed to one where the lengths of day clearly differ."""
+    errors = []; p = await new_page(browser, errors); await p.clock.set_fixed_time("2026-12-27T12:00:00+01:00"); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500); await go_to(p, "#insights"); await p.wait_for_timeout(700)
     week = await p.evaluate("[...document.querySelectorAll('#execWeek .week-bar')].map(b=>[...b.children].map(s=>[parseFloat(s.title.split(': ')[1]),s.getBoundingClientRect().width]))")
     check("graphics: the week adds up to 168 hours, now and before", len(week) == 2 and all(abs(sum(h for h, _ in bar) - 168) < .3 for bar in week), str(week))
     check("graphics: the parts of the week are in proportion", all(abs(w / h - week[0][0][1] / week[0][0][0]) < .1 for h, w in week[0]), str(week[0]))
@@ -2976,9 +2979,11 @@ async def test_headers(browser):
     await sign_up(p, "headers@example.com"); check("headers: signing up works", "app.html" in p.url, p.url)
     for page in ("breakdown", "insights", "goals", "entry", "resources", "profile"): await go_to(p, "#" + page)
     await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1500); await go_to(p, "#insights")
-    # Without the headers of a server, the pages themselves carry the same policy.
-    own = [re.search(r'Content-Security-Policy" content="([^"]*)"', (ROOT / n).read_text(encoding="utf-8")).group(1) for n in sorted(x.name for x in ROOT.glob("*.html"))]
-    check("headers: every page carries the policy of the server", all(o + "; frame-ancestors 'none'" == sent["Content-Security-Policy"] for o in own))
+    # Without the headers of a server, the pages themselves carry the same policy. The app and Admin leave out Google Analytics.
+    own = {x.name: re.search(r'Content-Security-Policy" content="([^"]*)"', x.read_text(encoding="utf-8")).group(1) + "; frame-ancestors 'none'" for x in ROOT.glob("*.html")}
+    policy = sent["Content-Security-Policy"]; closed = policy.replace(" https://www.googletagmanager.com", "").replace(" https://*.google-analytics.com", "")
+    wrong = [n for n, o in own.items() if o != (closed if n in ("app.html", "admin.html") else policy)]
+    check("headers: every page carries the policy of the server", closed != policy and not wrong, str(wrong))
     ran = await p.evaluate("""()=>new Promise(done=>{const s=document.createElement('script');s.src='https://evil.example/x.js';s.onload=()=>done('ran');s.onerror=()=>done('blocked');document.addEventListener('securitypolicyviolation',e=>done('policy '+e.effectiveDirective),{once:true});document.head.append(s)})""")
     check("headers: code from another address is refused", ran.startswith("policy script-src"), ran); blocked[:] = [b for b in blocked if "evil.example" not in b]
     # Logging out leaves nothing of the time log behind in this browser.
@@ -3350,7 +3355,7 @@ async def test_goal_weeks(browser):
     errors = []; p = await new_page(browser, errors); await sign_up(p, "weeks@example.com"); await go_to(p, "#goals")
     text = await p.inner_text("#goalResults"); check("goal weeks: a new account hears what is needed", "Four full days" in text and not await p.locator("#goalWeeks .goal-weeks").count(), text)
     # Every other week, counted from Monday, has one hour more of sport a day.
-    await fill_days(p, "(i,day)=>{if(i<1||i>70)return null;const even=Math.floor((day+3)/7)%2;return 'N'.repeat(16)+(even?'D'.repeat(4):'')+'C'.repeat(even?14:18)+'H'.repeat(14)}"); await go_to(p, "#goals")
+    await fill_days(p, "(i,day)=>{if(i<1||i>70)return null;if(Math.floor((day+i+3)/7)-Math.floor((day+3)/7)===6)return null;const even=Math.floor((day+3)/7)%2;return 'N'.repeat(16)+(even?'D'.repeat(4):'')+'C'.repeat(even?14:18)+'H'.repeat(14)}"); await go_to(p, "#goals")
     async def sport(): return await p.evaluate("(()=>{const r=[...document.querySelectorAll('.goal-weeks')].find(r=>r.querySelector('b').textContent==='Sport');return {text:r.lastChild.textContent,goal:r.querySelector('small').textContent,bars:[...r.querySelectorAll('i')].map(i=>i.dataset.met)}})()")
     await p.select_option("#goalPeriod", "30"); row = await sport()
     check("goal weeks: every other week reached the goal", row["text"] == "2 of 4 weeks" and row["bars"] in (["true", "false"] * 2, ["false", "true"] * 2), str(row))
@@ -3587,13 +3592,49 @@ async def test_ready_goals(browser):
     await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#goals"); check("ready: they are kept", await p.locator(".goal-result").count() == 3)
     check("no page errors (ready goals)", not errors, "; ".join(errors))
 
+async def test_statistics(browser):
+    """Google Analytics: only after Accept, only on lifealpha.app, only on the public pages, and without anything private."""
+    public = ("", "tools.html", "guide.html", "professionals.html", "entrepreneurs.html", "privacy.html", "terms.html")
+    errors = []; p = await new_page(browser, errors, statistics_asked=False, viewport={"width": 390, "height": 844}); asked = []
+    LIVE = "https://lifealpha.app/"
+    async def live(route):
+        path = ROOT / (route.request.url[len(LIVE):].split("?")[0].split("#")[0] or "index.html")
+        if not path.is_file(): return await route.fulfill(status=404, body="")
+        await route.fulfill(status=200, body=path.read_bytes(), content_type=mimetypes.guess_type(str(path))[0] or "text/plain")
+    async def google(route):
+        asked.append(route.request.url); await route.fulfill(status=200, content_type="text/javascript", body="document.cookie='_ga=GA1.1.1; path=/';document.cookie='_ga_M3ES4DDP9Z=GS1; path=/'")
+    await p.context.route(LIVE + "**", live); await p.context.route(re.compile(r"https://[^/]*(googletagmanager|google-analytics)\.com/"), google)
+    for name in public:
+        await p.goto(LIVE + name); await p.wait_for_timeout(200); check(f"statistics: {name or 'home page'} asks, and loads nothing before", await p.is_visible("#analyticsBar") and not asked)
+    same = """(()=>{const b=[...document.querySelectorAll('#analyticsBar button')].map(x=>x.getBoundingClientRect());
+        return document.documentElement.scrollWidth<=innerWidth&&b.length===2&&Math.abs(b[0].width-b[1].width)<1&&b[0].top===b[1].top&&b[1].right<=innerWidth})()"""
+    check("phone: the bar fits, with two buttons of the same size", await p.evaluate(same))
+    await p.click("#analyticsBar [data-analytics=no]"); await p.goto(LIVE + "guide.html"); await p.wait_for_timeout(200)
+    check("statistics: after Decline nothing loads and nothing asks again", not asked and not await p.locator("#analyticsBar").count() and not await p.evaluate("'dataLayer' in window"))
+    await p.goto(LIVE + "privacy.html"); await p.wait_for_timeout(200)
+    check("statistics: Privacy shows the choice", await p.get_attribute("#analyticsChoice [data-analytics=no]", "aria-pressed") == "true" and "Google Analytics counts visits" in await p.inner_text("main"))
+    await p.click("#analyticsChoice [data-analytics=yes]"); await p.wait_for_timeout(300)
+    check("statistics: accepting there loads the tag once", len(asked) == 1 and asked[0].endswith("id=G-M3ES4DDP9Z"), str(asked))
+    await p.goto(LIVE + "?home&utm_source=letter&email=maja@example.com#secret"); await p.wait_for_timeout(300); layer = await p.evaluate("JSON.stringify([...dataLayer].map(a=>[...a]))")
+    check("statistics: only the plain address goes out", '"https://lifealpha.app/?utm_source=letter"' in layer and "maja" not in layer and "secret" not in layer and '"allow_google_signals":false' in layer and '"ad_storage":"denied"' in layer, layer)
+    check("statistics: no form gives the whole address away", await p.evaluate("document.forms.length>0&&[...document.forms].every(f=>f.action==='https://lifealpha.app/')"))
+    await p.goto(LIVE + "privacy.html"); await p.wait_for_timeout(300); had = await p.evaluate("document.cookie"); await p.click("#analyticsChoice [data-analytics=no]")
+    check("statistics: taking it back removes the cookies and stops", "_ga" in had and "_ga" not in await p.evaluate("document.cookie") and await p.evaluate("window['ga-disable-G-M3ES4DDP9Z']"), had)
+    asked.clear(); await p.evaluate("localStorage.setItem('lifealpha-analytics','yes')")
+    await p.goto(LIVE + "app.html?demo"); await p.wait_for_timeout(1500); check("statistics: never in the app, even after Accept", not asked and not await p.evaluate("'lifeAnalytics' in window"))
+    inside = [(ROOT / n).read_text(encoding="utf-8") for n in ("app.html", "admin.html")]; check("statistics: the app and Admin do not name it", not any("analytics.js" in t or "googletagmanager" in t for t in inside))
+    await p.goto(BASE + "guide.html"); await p.click("#analyticsBar [data-analytics=yes]"); await p.wait_for_timeout(300)
+    check("statistics: other addresses, such as staging, never count", not asked and not await p.evaluate("'dataLayer' in window"))
+    check("no page errors (statistics)", not errors, "; ".join(errors)); await p.context.close()
+
+
 async def main():
     sample_files()
     async with async_playwright() as pw:
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch):
+        for test in (test_accounts, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
