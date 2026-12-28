@@ -69,7 +69,7 @@ function renderGoals(facts, rows, end, weights) {
   const history = weeksOf(end, day => total(reached(facts, rows, day), weights))
   el('goalsList').innerHTML = `${ring(score, history[10].value)}
   ${bars(shares, 1)}`
-  showWeeks(facts, el('goalsWeeks'), history, 'How close you came in the last 12 weeks: ')
+  showWeeks(facts, el('goalsWeeks'), history, 'Goal score of the last 12 weeks: ')
 }
 function render(facts, end, weights, change) {
   const rows = facts.rows(end), shares = week(facts, rows, end), score = total(shares, weights)
