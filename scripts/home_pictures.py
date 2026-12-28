@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'pictures'
 # name, page, card, width of the window
-PICTURES = [('do-more', 'insights', '#drivers', 640), ('today', 'insights', '#dayBefore', 640), ('week', 'breakdown', '#weekReview', 1200), ('week-phone', 'breakdown', '#weekReview', 390)]
+PICTURES = [('do-more', 'insights', '#drivers', 640), ('today', 'insights', '#execFocus', 640), ('week', 'breakdown', '#weekReview', 1200), ('week-phone', 'breakdown', '#weekReview', 390)]
 HIDDEN = '#demoBar,#ledgerChat,.ledger-chat,[class*=staging],[class*=phone-nav]{display:none!important}.insight-quote{display:none!important}'
 AS_WEBP = """async png => { const picture = new Image(); picture.src = 'data:image/png;base64,' + png; await picture.decode();
   const canvas = Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.height }); canvas.getContext('2d').drawImage(picture, 0, 0);
@@ -20,7 +20,7 @@ async def main(base):
         browser = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}))
         for language in ('en', 'sl', 'de', 'es', 'fr'):
             context = await browser.new_context(device_scale_factor=2, viewport={'width': 1200, 'height': 2200})
-            await context.add_init_script(f"localStorage.setItem('lifealpha-language', '{language}'); sessionStorage.setItem('lifealpha-demo-guide', 'closed')")
+            await context.add_init_script(f"localStorage.setItem('lifealpha-language', '{language}'); sessionStorage.setItem('lifealpha-demo-guide', 'closed'); localStorage.setItem('life-alpha-insights', 'all')")
             page = await context.new_page()
             await page.goto(base + 'app.html?demo'); await page.wait_for_selector('#demoBar:not([hidden])', state='attached'); await page.wait_for_timeout(2500)
             await page.add_style_tag(content=HIDDEN)

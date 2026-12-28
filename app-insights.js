@@ -572,7 +572,7 @@ function renderPlan(end){
   plan.steps.forEach((step,i)=>{
     const item=element('li',undefined,step.less?'lower':''),row=reportStep(step.name,step.now,step.goal,1.15*Math.max(step.now,step.goal),h(step.now),h(step.goal)+' h/wk'),text=element('p');
     item.dataset.topic=step.topic;row.firstChild.replaceWith(element('strong',step.name));
-    text.append(element('span',reportSteps[step.topic]),' ',element('small',reportGap(step.now/7,step.goal/7,step.less)));
+    text.append(element('span',reportSteps[step.topic]),' ',element('small',!step.less&&step.goal-step.now>step.more+.01?'Start with 30 min more a day.':reportGap(step.now/7,step.goal/7,step.less)));
     item.append(row,text);
     if(Math.round(step.gain??0)>=1)item.append(element('b','about +'+Math.round(step.gain)+' rating points a day','plan-gain'));
     // One change at a time: only the first step can be tried, and by the rating, but sleep takes from the rating, so it is measured in hours.

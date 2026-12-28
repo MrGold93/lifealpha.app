@@ -2722,6 +2722,7 @@ async def test_steps_first(browser):
     check("steps: a running experiment is shown instead of a second one", await p.inner_text(".plan-steps .btn") == "See your experiment" and await p.locator(".plan-steps .btn").count() == 1)
     text = await p.inner_text("#execFocus"); hours = [float(n) for n in re.findall(r"([\d.]+) h (?:less screen|from the rest)", text)]; total = float(re.search(r"Room for it: ([\d.]+) h of your 168", text)[1])
     check("steps: the hours for the plan add up, and none come from sleep, work or family", abs(sum(hours) - total) < .01 and "sleep and family stay" in text, text)
+    check("steps: the text asks for the same hours as the room for it", total != 3.5 or "Start with 30 min more a day" in text, text)
     await go_to(p, "#breakdown"); first = await p.inner_text(".today-step strong"); await go_to(p, "#insights")
     check("steps: the Dashboard shows the first step of the same plan", first == await p.locator(".plan-steps strong").first.inner_text(), first)
     tiles = await p.locator("#execOutcomes .exec-tile-label").all_inner_texts()
