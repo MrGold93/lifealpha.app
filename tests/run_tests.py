@@ -2069,7 +2069,9 @@ async def test_home_message(browser):
     """The home page says what LifeAlpha answers, and links to a privacy page that matches the access rules."""
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE); await p.wait_for_timeout(500)
-    check("home: four questions", await p.locator(".questions .feature h3").all_inner_texts() == ["How am I doing?", "Why?", "What should I change?", "Is it working?"])
+    check("home: three steps", await p.locator(".steps .feature h3").all_inner_texts() == ["1. Track", "2. Understand", "3. Improve"])
+    order = await p.evaluate("[...document.querySelectorAll('main>section')].map(s=>s.id).filter(id=>id!=='quotes')")
+    check("home: value first, then the app, its benefits, the character, free tools, privacy and the account", order == ["assessment", "preview", "features", "report", "benefits", "showcase", "tools", "privacy", "account"], str(order))
     for width in (390, 768, 1300):
         await p.set_viewport_size({"width": width, "height": 860})
         wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
@@ -2083,7 +2085,7 @@ async def test_home_message(browser):
     await p.set_viewport_size({"width": 390, "height": 860})
     check("phone: the privacy page fits", await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1)
     await p.click("header a"); await p.wait_for_timeout(500)
-    check("privacy: leads back to the home page", await p.is_visible(".questions"))
+    check("privacy: leads back to the home page", await p.is_visible(".steps"))
     check("no page errors (home message)", not errors, "; ".join(errors))
 
 async def test_data_quality(browser):
@@ -2383,9 +2385,9 @@ async def test_languages(browser):
     errors = []; p = await new_page(browser, errors)
     await p.goto(BASE); await p.wait_for_timeout(500)
     english = await p.inner_text("main")
-    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "The time tracker that shows you how to level up your life." in english.replace("\n", " "))
+    check("home page is in English for an English browser", await p.evaluate("document.documentElement.lang") == "en" and "Understand your time." in english.replace("\n", " "))
     await pick_language(p, ".language", "sl"); await p.wait_for_timeout(500)
-    check("home page changes to Slovenian", "Beleženje časa, ki ti pokaže, kako svoje življenje dvigniti na višjo raven." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
+    check("home page changes to Slovenian", "Razumi svoj čas." in await p.inner_text("main") and await p.evaluate("document.documentElement.lang") == "sl")
     await p.fill("#emailInput", "nobody"); await p.fill("#passwordInput", "x"); await p.click("#submitBtn"); await p.wait_for_timeout(200)
     check("messages are in Slovenian too", await p.inner_text("#authMsg") == "Vnesi veljaven e-poštni naslov.", await p.inner_text("#authMsg"))
     await p.set_viewport_size({"width": 390, "height": 844})
@@ -2395,7 +2397,7 @@ async def test_languages(browser):
         check(f"phone: {name or 'home page'} in Slovenian fits the screen", wide <= 1, f"{wide}px too wide")
     await p.set_viewport_size({"width": 1300, "height": 860})
     await p.goto(BASE); await p.wait_for_timeout(500)
-    check("the language stays after a reload", "Štiri vprašanja" in await p.inner_text("main"))
+    check("the language stays after a reload", "Razumi svoj čas." in await p.inner_text("main"))
     await pick_language(p, ".language", "en"); await p.wait_for_timeout(300)
     check("English comes back exactly as it was", await p.inner_text("main") == english)
     await pick_language(p, ".language", "sl")
@@ -2456,7 +2458,7 @@ async def test_languages(browser):
     check("the arrow keys go through the languages", await q.evaluate("document.activeElement.value") == "fr")
     await q.keyboard.press("Escape")
     check("Escape closes the list", await q.locator(".language-menu").count() == 0 and await q.evaluate("document.activeElement.matches('.language')"))
-    for code, words, date in (("de", "Die Zeiterfassung, die dir zeigt", "24. Dez. 2026"), ("es", "El registro de tiempo que te enseña", "24 dic 2026"), ("fr", "Le suivi du temps qui te montre", "24 déc. 2026")):
+    for code, words, date in (("de", "Versteh deine Zeit", "24. Dez. 2026"), ("es", "Entiende tu tiempo", "24 dic 2026"), ("fr", "Comprends ton temps", "24 déc. 2026")):
         await q.goto(BASE); await q.wait_for_timeout(300)
         await pick_language(q, ".language", code); await q.wait_for_timeout(400)
         check(f"home page changes to {code}", words in await q.inner_text("h1"), await q.inner_text("h1"))
@@ -2469,7 +2471,7 @@ async def test_languages(browser):
 
     ctx = await browser.new_context(locale="sl-SI"); await ctx.add_init_script(f"window.__TEST_ADMIN__={json.dumps(ADMIN)};" + FAKE); await ctx.route(BASE + "**", serve)
     q = await ctx.new_page(); await q.goto(BASE); await q.wait_for_timeout(600)
-    check("a Slovenian browser starts in Slovenian", "Beleženje časa" in await q.inner_text("h1"))
+    check("a Slovenian browser starts in Slovenian", "Razumi svoj čas" in await q.inner_text("h1"))
     await ctx.close()
 
 
@@ -4029,7 +4031,7 @@ async def test_home_assessment(browser):
     errors = []; seen = "(()=>{const b=document.querySelector('#nameInput').getBoundingClientRect();return b.height>0&&b.top>=0&&b.bottom<=innerHeight})()"
     for width in (1300, 390):
         p = await new_page(browser, errors, viewport={"width": width, "height": 860}); await p.goto(BASE); await until(p, "!document.body.classList.contains('checking')")
-        check(f"home assessment: the first offer at {width} px", await p.get_attribute("#ctaOut .btn.primary", "href") == "#assessment" and await p.locator("#ctaOut .btn").count() == 3)
+        check(f"home assessment: the first offer at {width} px", await p.get_attribute("#ctaOut .btn.primary", "href") == "#assessment" and await p.locator("#ctaOut .btn").all_inner_texts() == ["Get your free productivity assessment", "Explore the live demo"])
         await p.click("#ctaOut .btn.primary"); await p.fill("#assessmentForm [name=sleep]", "8"); await p.fill("#assessmentForm [name=sport]", "0"); r = await p.inner_text("#assessmentResult")
         check(f"home assessment: gives a score and one first step at {width} px", "of 100" in r and "Start here: Movement" in r and await p.evaluate("document.documentElement.scrollWidth<=innerWidth"), r)
         await p.click("#assessmentResult .start-goal"); await until(p, seen, 5); check(f"home assessment: its goal waits at the form at {width} px", "Move every day" in await p.inner_text("#startNote"))
