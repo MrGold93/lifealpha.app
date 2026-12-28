@@ -810,7 +810,6 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|día|días} con valores registrados
 
 // ---------- goals ----------
-Compare your targets with your daily time log. => Compara tus metas con tu registro diario de tiempo.
 + Add goal => + Añadir objetivo
 Add goal => Añadir objetivo
 Edit goal => Editar objetivo
@@ -2191,9 +2190,9 @@ Good to see you again. Start with today, the days between can stay open. => Qué
 Filled # days with your usual week. Correct what was different in Data. => {1} {1|día rellenado|días rellenados} según tu semana habitual. Corrige en Datos lo que fue distinto.
 Filled # day with your usual week. Correct what was different in Data. => {1} día rellenado según tu semana habitual. Corrige en Datos lo que fue distinto.
 How much to show => Cuánto mostrar
-Essentials: level, streaks, goals and ratings => Lo esencial: nivel, rachas, objetivos y puntuaciones
+Simple: key figures, level, goals, the week and ratings => Simple: cifras clave, nivel, objetivos, la semana y valoraciones
 Standard: also reports and comparisons => Estándar: también informes y comparaciones
-Everything: also correlations and trends => Todo: también correlaciones y tendencias
+Full: also correlations and trends => Completo: también correlaciones y tendencias
 Quick menu => Menú rápido
 Press Enter to open {} => Pulsa Intro para abrir: {1}
 Left and right arrow keys show the values => Las flechas izquierda y derecha muestran los valores
@@ -2943,4 +2942,11 @@ Now # h => Ahora {1} h
 See why => Ver por qué
 Enter it in Daily input => Introdúcelo en el registro diario
 All goals reached => Todos los objetivos alcanzados
+// ---------- simple and full Dashboard ----------
+Simple => Simple
+Full => Completo
+Key figures, level, goals, the week and your ratings => Cifras clave, nivel, objetivos, la semana y tus valoraciones
+All sections of your layout => Todas las secciones de tu diseño
+What do I want to reach, and how close am I? => ¿Qué quiero lograr y qué tan cerca estoy?
+Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done. => Registra aquí tu tiempo. El registro diario del panel pregunta por lo demás: disciplina, energía y lo que se hizo.
 `)

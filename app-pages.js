@@ -460,6 +460,7 @@ function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
   document.body.dataset.density=dashboardLayout.density;
   document.body.dataset.view=dashboardLayout.view;
+  for(const choice of $('viewSwitch').children)choice.setAttribute('aria-pressed',String((choice.dataset.view==='essentials')===(dashboardLayout.view==='essentials')));
   const grid=$('dashboardSections');
   grid.classList.toggle('unlocked',!dashboardLayout.locked);
   const lock=$('layoutLock');
@@ -648,6 +649,11 @@ $('layoutLocked').addEventListener('change',()=>setLocked($('layoutLocked').chec
 $('emptyCustomize').addEventListener('click',openLayout);
 $('layoutTheme').addEventListener('change',()=>{dashboardLayout.theme=$('layoutTheme').value;saveLayout();});
 $('layoutView').addEventListener('change',()=>{dashboardLayout.view=$('layoutView').value;saveLayout();});
+$('viewSwitch').addEventListener('click',event=>{
+  const view=event.target.closest('button')?.dataset.view;
+  if(!view||(view==='essentials')===(dashboardLayout.view==='essentials'))return;
+  dashboardLayout.view=view;saveLayout();
+});
 $('layoutDensity').addEventListener('change',()=>{dashboardLayout.density=$('layoutDensity').value;saveLayout();});
 $('layoutReset').addEventListener('click',()=>{dashboardLayout=window.startingLayout?readLayout(window.startingLayout):defaultLayout();saveLayout();renderLayoutForm();});
 $('layoutDone').addEventListener('click',()=>$('layoutDialog').close());

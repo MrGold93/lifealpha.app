@@ -810,7 +810,6 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|dan|dneva|dnevi|dni} z vpisanimi vrednostmi
 
 // ---------- goals ----------
-Compare your targets with your daily time log. => Primerjaj svoje cilje z dnevnim časovnim dnevnikom.
 + Add goal => + Dodaj cilj
 Add goal => Dodaj cilj
 Edit goal => Uredi cilj
@@ -2191,9 +2190,9 @@ Good to see you again. Start with today, the days between can stay open. => Lepo
 Filled # days with your usual week. Correct what was different in Data. => {1} {1|dan izpolnjen|dneva izpolnjena|dnevi izpolnjeni|dni izpolnjenih} po tvojem običajnem tednu. Kar je bilo drugače, popravi v Podatkih.
 Filled # day with your usual week. Correct what was different in Data. => {1} dan izpolnjen po tvojem običajnem tednu. Kar je bilo drugače, popravi v Podatkih.
 How much to show => Koliko naj bo prikazano
-Essentials: level, streaks, goals and ratings => Osnovno: stopnja, nizi, cilji in ocene
+Simple: key figures, level, goals, the week and ratings => Preprosto: ključne številke, stopnja, cilji, teden in ocene
 Standard: also reports and comparisons => Standardno: tudi poročila in primerjave
-Everything: also correlations and trends => Vse: tudi povezave in trendi
+Full: also correlations and trends => Polno: tudi povezave in trendi
 Quick menu => Hitri meni
 Press Enter to open {} => Pritisni Enter za odpiranje: {1}
 Left and right arrow keys show the values => Smerni tipki levo in desno pokažeta vrednosti
@@ -2943,4 +2942,11 @@ Now # h => Zdaj {1} h
 See why => Poglej, zakaj
 Enter it in Daily input => Vpiši v Dnevni vnos
 All goals reached => Vsi cilji doseženi
+// ---------- simple and full Dashboard ----------
+Simple => Preprosto
+Full => Polno
+Key figures, level, goals, the week and your ratings => Ključne številke, stopnja, cilji, teden in tvoje ocene
+All sections of your layout => Vsi razdelki tvoje postavitve
+What do I want to reach, and how close am I? => Kaj želim doseči in kako blizu sem?
+Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done. => Tu beležiš svoj čas. Dnevni vnos na nadzorni plošči vpraša za ostalo: disciplino, energijo in kaj je bilo narejeno.
 `)

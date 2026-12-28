@@ -810,7 +810,6 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|jour|jours} avec des valeurs notées
 
 // ---------- goals ----------
-Compare your targets with your daily time log. => Compare tes cibles à ton journal de temps quotidien.
 + Add goal => + Ajouter un objectif
 Add goal => Ajouter un objectif
 Edit goal => Modifier l’objectif
@@ -2191,9 +2190,9 @@ Good to see you again. Start with today, the days between can stay open. => Quel
 Filled # days with your usual week. Correct what was different in Data. => {1} {1|jour rempli|jours remplis} selon ta semaine habituelle. Corrige dans Données ce qui était différent.
 Filled # day with your usual week. Correct what was different in Data. => {1} jour rempli selon ta semaine habituelle. Corrige dans Données ce qui était différent.
 How much to show => Ce qui est affiché
-Essentials: level, streaks, goals and ratings => L’essentiel : niveau, séries, objectifs et notes
+Simple: key figures, level, goals, the week and ratings => Simple : chiffres clés, niveau, objectifs, semaine et notes
 Standard: also reports and comparisons => Standard : aussi les rapports et les comparaisons
-Everything: also correlations and trends => Tout : aussi les corrélations et les tendances
+Full: also correlations and trends => Complet : aussi corrélations et tendances
 Quick menu => Menu rapide
 Press Enter to open {} => Appuie sur Entrée pour ouvrir : {1}
 Left and right arrow keys show the values => Les flèches gauche et droite montrent les valeurs
@@ -2943,4 +2942,11 @@ Now # h => Actuellement {1} h
 See why => Voir pourquoi
 Enter it in Daily input => À saisir dans la saisie du jour
 All goals reached => Tous les objectifs atteints
+// ---------- simple and full Dashboard ----------
+Simple => Simple
+Full => Complet
+Key figures, level, goals, the week and your ratings => Chiffres clés, niveau, objectifs, semaine et tes notes
+All sections of your layout => Toutes les sections de ta mise en page
+What do I want to reach, and how close am I? => Qu’est-ce que je veux atteindre, et où en suis-je ?
+Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done. => Note ton temps ici. La saisie du jour du tableau de bord demande le reste : discipline, énergie et ce qui a été fait.
 `)
