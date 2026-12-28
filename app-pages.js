@@ -20,7 +20,7 @@ const progress=window.createProgress({
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
   // An experiment counts when its time is over and enough days before and during it are fully logged, whatever came out.
   experimentDays:()=>experiments.filter(e=>{const r=window.lifeExperiments.result(lifeFacts,e);return r.done&&r.enough;}).map(e=>e.start+e.days-1).sort((a,b)=>a-b),
-  finishedDays:()=>window.lifeAlphaResources.finishedDays(library.items),bedtime:day=>overnightBedtime(day-1,day),
+  finishedDays:()=>window.lifeAlphaResources.finishedDays(library.items),bedtime:day=>overnightBedtime(day-1,day),wakeTime:day=>calculate.wakeMinutes(daySlots(day-1),daySlots(day),new Set(activities.flatMap((a,i)=>a.group.key==='sleep'?[String.fromCharCode(65+i)]:[]))),
   // One value of one day: 0 is M.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
     const values=(focusEdits[day]??focusBase[day]??[null,null,null]).map(cleanFocusValue);
