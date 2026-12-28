@@ -166,3 +166,4 @@
 180 | 2026-12-29 | Your username on the card | Choose a username in Profile. It stands on top of the picture when you share your profile card, and one switch shows or hides it
 181 | 2026-12-29 | Goal score | In Insights, how close you came to your goals is now called Goal score and looks like the balance score: one row for each goal with its bar and percentage, and no other text
 182 | 2026-12-29 | Tab icon in dark green | The LifeAlpha icon in the browser tab is now dark green with light green graph lines. Before, it was the other way round
+183 | 2026-12-29 | Business quotes | Well-known business quotes stand where LifeAlpha does what they say: "What gets measured gets done" on the home page and at your goals, "What is rewarded gets repeated" at levels and achievements, and one on each public page. The quote of the day has seven new ones. Each links to its source.

@@ -1993,6 +1993,18 @@ Averages of the next day, from # pairs of days. A link is not proof of a cause, 
 Nothing in your # pairs of days stands out clearly yet. => Rien ne ressort encore clairement de tes {1} paires de jours.
 Show levels, medals, ranks and the character => Afficher les niveaux, médailles, rangs et le personnage
 
+// ---------- business quotes ----------
+What gets measured gets done. => Ce qui se mesure se fait.
+What is rewarded gets repeated. => Ce qui est récompensé se répète.
+There is surely nothing quite so useless as doing with great efficiency what should not be done at all. => Il n’y a sûrement rien d’aussi inutile que de faire avec une grande efficacité ce qui ne devrait pas être fait du tout.
+The key is not to prioritize what’s on your schedule, but to schedule your priorities. => L’essentiel n’est pas de donner des priorités à ce qui figure dans ton agenda, mais d’inscrire tes priorités dans ton agenda.
+Work expands so as to fill the time available for its completion. => Le travail s’étale de façon à occuper le temps disponible pour son achèvement.
+When you can measure what you are speaking about, and express it in numbers, you know something about it. => Quand tu peux mesurer ce dont tu parles et l’exprimer en chiffres, tu en sais quelque chose.
+You do not rise to the level of your goals. You fall to the level of your systems. => Tu ne t’élèves pas au niveau de tes objectifs. Tu retombes au niveau de tes systèmes.
+Habits are the compound interest of self-improvement. => Les habitudes sont les intérêts composés du développement personnel.
+Good is the enemy of great. => Le bien est l’ennemi de l’excellent.
+— Business saying => — Adage du monde des affaires
+
 // ---------- quotes in insights ----------
 Early to bed, and early to rise, makes a man healthy, wealthy and wise. => Se coucher tôt et se lever tôt rend l’homme sain, riche et sage.
 There is a time for many words and there is a time for sleep. => Il y a un temps pour les longs discours et un temps pour le sommeil.
