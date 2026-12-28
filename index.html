@@ -6,7 +6,7 @@
 <script src="own-window.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeAlpha · Time tracker to level up your life</title>
-<link rel="icon" href="icons/icon-32.png" type="image/png">
+<link rel="icon" href="icons/tab-32.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="description" content="Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less.">
@@ -52,12 +52,18 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .questions{grid-template-columns:repeat(4,1fr)}.feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
-#features,#report{padding-top:8px}
+#features,#report,#assessment{padding-top:8px}#assessment{scroll-margin-top:72px}#assessment .features-note{margin-top:10px}#assessment .demo-note a{color:var(--green)}
+/* The free assessment: its numbers next to its result, as on the Free tools page */
+.assess{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px}.fields{grid-template-columns:1fr 1fr;align-content:center}.fields label{align-content:end}.fields input{min-height:42px}
+.result{padding:20px 22px;border-radius:14px;background:var(--deep);color:#d4e3d8}.result b{color:#fff}.result strong{display:block;font:400 34px/1.15 Georgia,serif;color:#fff}.result p{margin:6px 0 0}.result .start-goal{margin-top:14px;text-align:center}
+.bars{display:grid;gap:7px;margin:12px 0}.bars div{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:14px}.bars u{height:9px;border-radius:9px;background:#ffffff1f;overflow:hidden}.bars i{display:block;height:100%;border-radius:9px;background:#cce7b3}.bars .low i{background:#e7b357}
+@media(max-width:900px){.assess{grid-template-columns:1fr;padding:20px 18px}}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
 .shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.tour{max-width:900px;margin:34px auto 0}.tour video{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:18px;background:#151d1a;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
 .report-grid{display:grid;grid-template-columns:1.6fr 1fr;align-items:start;gap:26px 16px;margin-top:28px}.report-grid figcaption{color:var(--ink);font-weight:600;font-size:15px}
 .report-links{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.report-links a{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;font-size:14px;text-decoration:none}.report-links a:hover{background:#eef5ee}.report-links .ico{display:flex;color:var(--green)}.report-links svg{width:22px}
 @media(max-width:900px){.report-grid{grid-template-columns:1fr}.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-links{grid-template-columns:1fr}}
+.saying{max-width:60ch}.saying{margin:18px 0 0;padding-left:14px;border-left:3px solid #37775a;text-align:left}.saying blockquote{margin:0;font:italic 19px/1.4 Georgia,serif;color:var(--ink)}.saying figcaption{margin-top:2px;font-size:12px;color:var(--muted)}.saying a{color:inherit}
 /* The character, the star graph and the daily ratings, with example data. figures.js draws the first two. */
 .showcase{padding:8px 0 56px}.showcase .wrap>p{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}
 .showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
@@ -125,9 +131,10 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     <div>
       <span class="eyebrow">Personal performance, from your own data</span>
       <h1>The time tracker that shows you how to level up your life.</h1>
-      <p class="lead">Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less.</p>
+      <p class="lead">Understand where your time goes, build discipline and achieve more, without giving up your health, your rest or your family.</p>
       <div class="cta" id="ctaOut">
-        <a class="btn primary" href="#account" data-tab="signup">Create your free account</a>
+        <a class="btn primary" href="#assessment">Rate my week in two minutes</a>
+        <a class="btn" href="#account" data-tab="signup">Create your free account</a>
         <a class="btn" href="app.html?demo" id="tryDemo">Try the demo</a>
       </div>
       <p class="demo-note" id="demoNote">The demo is the full app with example data. No account needed.</p>
@@ -137,16 +144,26 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <figcaption>From the demo, as the app shows it</figcaption></figure>
   </div>
 
+  <section id="assessment">
+    <div class="wrap">
+      <h2>How good is your week?</h2>
+      <p class="features-note">Six numbers, one score and one first step. No account, nothing is sent. Change the example to your own week.</p>
+      <div class="card assess"><form id="assessmentForm" class="fields"><label>Sleep, hours a night<input type="number" name="sleep" value="7" min="0" max="14" step="0.5" inputmode="decimal"></label><label>Sport and brisk walks, minutes a week<input type="number" name="sport" value="90" min="0" max="2000" step="10" inputmode="decimal"></label><label>Work, hours a week<input type="number" name="work" value="42" min="0" max="120" step="0.5" inputmode="decimal"></label><label>Family and friends, hours a week<input type="number" name="people" value="8" min="0" max="100" step="0.5" inputmode="decimal"></label><label>Reading and learning, hours a week<input type="number" name="learning" value="2" min="0" max="100" step="0.5" inputmode="decimal"></label><label>Phone and TV in free time, hours a day<input type="number" name="screens" value="3" min="0" max="18" step="0.5" inputmode="decimal"></label></form><div class="result" id="assessmentResult" role="status"></div></div>
+      <p class="demo-note">Full marks: 7 hours of sleep (<a href="https://www.cdc.gov/sleep/about/" target="_blank" rel="noopener">CDC</a>), 150 minutes of movement (<a href="https://www.who.int/news-room/fact-sheets/detail/physical-activity" target="_blank" rel="noopener">WHO</a>), and marks of our own for the rest: up to 45 hours of work, 10 hours with others, 3 hours of learning and up to 2 hours of screens a day. It is a starting point, not a diagnosis.</p>
+    </div>
+  </section>
+
   <section id="features">
     <div class="wrap">
       <h2>Four questions, answered from your own days.</h2>
+      <figure class="saying"><blockquote>What gets measured gets done.</blockquote><figcaption><a href="https://tompeters.com/columns/what-gets-measured-gets-done/" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span>— Business saying</span></a></figcaption></figure>
       <div class="features questions">
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19a8 8 0 1116 0M12 19l4-6"/></svg></span><h3>How am I doing?</h3><p><b>One daily rating.</b> Every full day gets a score. Your rank and your overall score are averages of it.</p></div>
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5M8.500 12.500l2-2.500 1.500 1.500 2-3"/></svg></span><h3>Why?</h3><p><b>Your patterns.</b> See how sleep, bedtime, screens and the order of your day go together with better days.</p></div>
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><h3>What should I change?</h3><p><b>Do more, do less.</b> A short list, with how many points higher or lower your days were.</p></div>
         <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg></span><h3>Is it working?</h3><p><b>Now and before.</b> Every goal shows this period next to the last one.</p></div>
       </div>
-      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/tour-en.webp" src="pictures/tour-en.mp4" aria-label="A short film of the app: log a day, see the result, learn what helps the next day"></video><figcaption>See it in 17 seconds. Filmed in the demo, without sound.</figcaption></figure>
+      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/play-en.webp" src="pictures/play-en.mp4" aria-label="A short film of the app: log a day, celebrate the full day, rank up and turn your card gold"></video><figcaption>See it in 11 seconds. With example data, without sound.</figcaption></figure>
       <p class="features-note">You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p>
     </div>
   </section>
@@ -158,13 +175,14 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
         <figure class="shot"><picture><source media="(max-width:640px)" srcset="pictures/week-phone-en.webp"><img src="pictures/week-en.webp" width="1812" height="544" alt="Where the time went: hours a day in each of the last four weeks" loading="lazy"></picture><figcaption>Where your time went</figcaption></figure>
         <figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="654" alt="What to do today, and what it does to the next day" loading="lazy"></picture><figcaption>What to do next</figcaption></figure>
       </div>
-      <div class="report-links"><a href="tools.html#assessment"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="guide.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="professionals.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="entrepreneurs.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
+      <div class="report-links"><a href="productivity-assessment.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="guide.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="professionals.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="entrepreneurs.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
     </div>
   </section>
   <section class="showcase" id="showcase">
     <div class="wrap">
       <h2>Level up your character. Keep your life in balance.</h2>
       <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The star graph shows how close you are to each goal, and the score on your card sums up your daily ratings.</p>
+      <figure class="saying"><blockquote>What is rewarded gets repeated.</blockquote><figcaption><a href="https://jamesclear.com/?p=40565" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span translate="no">— James Clear</span></a></figcaption></figure>
       <div class="showcase-grid">
         <div class="scene"><div class="scene-art"></div>
           <div class="scene-text"><span class="tag">Example · 214 days logged</span><h3>Level 7</h3>
@@ -240,8 +258,9 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="templates.html">Templates</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
 
+<script src="tools.js"></script>
 <script src="home-quotes.js"></script>
 <script src="versions.js"></script>
 <script src="figures.js"></script>
@@ -280,7 +299,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
 // The pictures of the app are there in every language. scripts/home_pictures.py takes them from the demo.
 (function(){
   const show=()=>{for(const node of document.querySelectorAll('.shot img,.shot source')){const name=node.tagName==='IMG'?'src':'srcset';node.setAttribute(name,node.getAttribute(name).replace(/-\w\w\.webp$/,'-'+window.lifeLanguage.code+'.webp'));}
-    const film=document.getElementById('tour'),name='pictures/tour-'+window.lifeLanguage.code;if(film.getAttribute('src')!==name+'.mp4'){film.poster=name+'.webp';film.src=name+'.mp4';}};
+    const film=document.getElementById('tour'),name='pictures/play-'+window.lifeLanguage.code;if(film.getAttribute('src')!==name+'.mp4'){film.poster=name+'.webp';film.src=name+'.mp4';}};
   show();new MutationObserver(show).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
 </script>
@@ -313,7 +332,7 @@ if (!be.configured) {
   function show(user) {
     const signedIn = Boolean(user);
     $('navOut').hidden = signedIn; $('navIn').hidden = !signedIn;
-    $('ctaOut').hidden = $('demoNote').hidden = signedIn; $('ctaIn').hidden = !signedIn;
+    $('ctaOut').hidden = $('demoNote').hidden = signedIn; $('ctaIn').hidden = !signedIn; $('assessment').hidden = signedIn;
     $('authBox').hidden = signedIn; $('signedIn').hidden = !signedIn;
     $('navAdmin').hidden = !(user && isAdminEmail(user.email) && user.verified);
     if (user) {
@@ -331,7 +350,7 @@ if (!be.configured) {
   const done = () => location.assign(next);
   $('googleBtn').onclick = async () => {
     busy(true); say('');
-    try { await be.signInGoogle(); done(); } catch (e) { say(errorText(e)); } finally { busy(false); }
+    try { const user = await be.signInGoogle(); if (Date.now() - Date.parse(user?.created) < 120000) window.lifeAnalytics?.count('sign_up', { method: 'Google' }); done(); } catch (e) { say(errorText(e)); } finally { busy(false); }
   };
   $('authForm').onsubmit = async event => {
     event.preventDefault();
@@ -340,7 +359,7 @@ if (!be.configured) {
     if (mode === 'signup' && password.length < 10) return say('Use at least 10 characters for your password.');
     if (!password) return say('Enter your password.');
     busy(true); say(mode === 'signup' ? 'Creating your account…' : 'Signing in…', true);
-    try { mode === 'signup' ? await be.signUp(name, email, password) : await be.signIn(email, password); done(); }
+    try { if (mode === 'signup') { await be.signUp(name, email, password); window.lifeAnalytics?.count('sign_up', { method: 'email' }); } else await be.signIn(email, password); done(); }
     catch (e) { say(errorText(e)); } finally { busy(false); }
   };
   $('forgotBtn').onclick = async () => {
@@ -351,13 +370,20 @@ if (!be.configured) {
   const logout = async () => { await be.signOut(); location.assign('./'); };
   $('logoutBtn').onclick = logout; $('navLogout').onclick = logout;
 }
-if (location.hash === '#signup') setMode('signup');
+// Every "Create your free account" on the other pages leads to #signup: straight to the form.
+function openSignup() { setMode('signup'); showGoal(); $('account').scrollIntoView({ behavior: 'instant' }); }
 // Someone who comes from the free assessment sees the goal that waits for them.
-try {
-  const goal = sessionStorage.getItem('lifealpha-first-goal');
-  if (goal) { $('startNote').textContent = 'Your first goal is ready: ' + goal; $('startNote').hidden = false; }
-} catch { /* without storage there is nothing to show */ }
+function showGoal() {
+  try {
+    const goal = sessionStorage.getItem('lifealpha-first-goal');
+    if (goal) { $('startNote').textContent = 'Your first goal is ready: ' + goal; $('startNote').hidden = false; }
+  } catch { /* without storage there is nothing to show */ }
+}
+showGoal();
+document.addEventListener('click', event => { if (event.target.closest('#assessmentResult .start-goal')) { event.preventDefault(); openSignup(); } });
+addEventListener('hashchange', () => { if (location.hash === '#signup') openSignup(); });
 document.body.classList.remove('checking');
+if (location.hash === '#signup') openSignup();
 </script>
 </body>
 </html>

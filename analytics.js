@@ -42,6 +42,19 @@ function choose(next) {
   if (next === 'yes') load(); else stop()
   document.getElementById('analyticsBar')?.remove(); show()
 }
+// What visitors do with the public pages: only the name of it and which calculator or file, never a number they typed.
+function count(name, details = {}) { if (loaded && answer === 'yes') gtag('event', name, details) }
+const used = new Set()
+function use(calculator) { if (loaded && answer === 'yes' && !used.has(calculator)) { used.add(calculator); count('use_calculator', { calculator }) } }   // once on a page
+document.addEventListener('input', event => { const form = event.target.closest?.('form[id$=Form]'); if (form && document.getElementById(form.id.replace(/Form$/, 'Result'))) use(form.id.slice(0, -4)) })
+document.addEventListener('click', event => {
+  const at = selector => event.target.closest?.(selector), file = at('a[download]')
+  if (at('#daySlots button')) use('day')
+  if (at('.start-goal')) count('choose_first_goal')
+  if (at('a[href$="#signup"],a[data-tab=signup]')) count('start_signup')
+  if (at('a[href$="app.html?demo"]')) count('open_demo')
+  if (file) count('download_template', { template: file.getAttribute('href').split('/').pop() })
+})
 const buttons = '<button type="button" data-analytics="no">Decline</button><button type="button" data-analytics="yes">Accept</button>'
 function show() {
   for (const button of document.querySelectorAll('#analyticsChoice [data-analytics]')) button.setAttribute('aria-pressed', button.dataset.analytics === answer)
@@ -67,5 +80,5 @@ function start() {
   if (answer === 'yes') load(); else if (answer !== 'no') ask()
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start()
-return { plain }
+return { plain, count }
 })()

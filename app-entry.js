@@ -174,6 +174,7 @@ function renderEntry(){
   $('entryUndo').disabled=!entryUndo;
   renderCopies();
   renderEntryRating();
+  window.renderAnswers?.();
   $('dayType').replaceChildren(...dayTypeOptions(entryDay));$('dayTypeNote').hidden=!dayOff(entryDay);
   const streak=loggingStreaks(completeDates,localToday(),dayOff);
   $('loggingStreak').textContent='Logging streak: '+streak.current+' '+(streak.current===1?'day':'days')+' · Best: '+streak.longest;

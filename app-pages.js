@@ -16,11 +16,11 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,unassigned:day=>[...daySlots(day).slice(0,passedSlots(day))].filter(slot=>slot==='-').length,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
   // An experiment counts when its time is over and enough days before and during it are fully logged, whatever came out.
   experimentDays:()=>experiments.filter(e=>{const r=window.lifeExperiments.result(lifeFacts,e);return r.done&&r.enough;}).map(e=>e.start+e.days-1).sort((a,b)=>a-b),
-  finishedDays:()=>window.lifeAlphaResources.finishedDays(library.items),bedtime:day=>overnightBedtime(day-1,day),
+  finishedDays:()=>window.lifeAlphaResources.finishedDays(library.items),bedtime:day=>overnightBedtime(day-1,day),wakeTime:day=>calculate.wakeMinutes(daySlots(day-1),daySlots(day),new Set(activities.flatMap((a,i)=>a.group.key==='sleep'?[String.fromCharCode(65+i)]:[]))),
   // One value of one day: 0 is M.R., 2 is N.R. The other values of that day stay.
   setDiscipline(day,i,value){
     const values=(focusEdits[day]??focusBase[day]??[null,null,null]).map(cleanFocusValue);
@@ -38,6 +38,7 @@ const progress=window.createProgress({
   setResult(day,value){if(value===null)delete results[day];else results[day]=value;persistLedger();},
   openDay(day){setEntryDay(day);location.hash='#entry';}
 },savedProgress,persistLedger);
+window.renderAnswers=()=>progress.renderAnswers(entryDay);window.renderAnswers();
 window.currentRank=()=>progress.rank();
 // What the parts of Insights and Goals in their own files (balance.js and so on) may read of the ledger.
 let factRows=null,factSource=null;
@@ -133,18 +134,23 @@ function showCardData(id){
   void target.offsetWidth;   // starts the highlight again on a second visit
   target.classList.add('card-found');
 }
+function openCardData(event,page,target){
+  if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
+  getSelection().removeAllRanges();   // a double click also selects a word
+  addEventListener('hashchange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
+  location.hash='#'+page;
+}
+// The ratings of the character are drawn again with every change, so the page listens for them.
+const characterRatings=event=>event.target.closest?.('.card-ratings,.pg-overall');
+document.addEventListener('dblclick',event=>{if(characterRatings(event))openCardData(event,'ratings','dailyRatingsChart');});
+document.addEventListener('keydown',event=>{if(event.key==='Enter'&&characterRatings(event)===event.target){event.preventDefault();openCardData(event,'ratings','dailyRatingsChart');}});
 for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
   // With the keyboard: Tab to the card, then Enter.
   card.tabIndex=0;card.setAttribute('aria-description','Press Enter to open '+name);
   card.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target===card){event.preventDefault();card.dispatchEvent(new MouseEvent('dblclick'));}});
-  card.addEventListener('dblclick',event=>{
-    if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
-    getSelection().removeAllRanges();   // a double click also selects a word
-    addEventListener('hashchange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
-    location.hash='#'+page;
-  });
+  card.addEventListener('dblclick',event=>openCardData(event,page,target));
 }
 // The graphs that show values under the pointer do so with a tap and with the arrow keys as well.
 for(const id of ['trend','ratingDailyTrend']){

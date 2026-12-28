@@ -140,5 +140,5 @@ function editDistance(a, b) {
   }
   return previous[b.length]
 }
-return { pointWeights, excelWeight, rateDay, rateDays, rolling, cleanFocusValue, focusPoints, focusRows, focusRolling, loggingStreaks, bedtime, goalApplies, goalOutcome, editDistance }
+return { pointWeights, excelWeight, rateDay, rateDays, rolling, cleanFocusValue, focusPoints, focusRows, focusRolling, loggingStreaks, bedtime, wakeMinutes, goalApplies, goalOutcome, editDistance }
 })()
