@@ -161,11 +161,11 @@ function xpBar(recent, xp, next) {
   return `<div class="pg-bar pg-xp">${parts.join('')}</div>
   <div class="pg-xp-key">${periods.map(({ key, label, gain }) => `<span class="pg-xp-${key}">${label} <b>+${number(gain)}</b></span>`).join('')}</div>`
 }
-// The rank as a picture next to the character: of the 14-day average, or in Year in review of the year's last quarter.
+// The rank as a picture next to the character: of the 14-day average up to a day.
 // ranks.js has the ranks and the curve.
-const rankAt = (end, year) => window.lifeRanks[year ? 'measureYear' : 'measure'](ledger.dailyRatings, end, window.lifeRanks.curve)
-function rankBadge(end, year = tab === 'year') {
-  const { rank: own, shown: rank = own, provisional, recent } = rankAt(end, year), name = (provisional ? 'Provisional · ' : '') + (window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet')
+const rankAt = end => window.lifeRanks.measure(ledger.dailyRatings, end, window.lifeRanks.curve)
+function rankBadge(end) {
+  const { rank: own, shown: rank = own, provisional, recent } = rankAt(end), name = (provisional ? 'Provisional · ' : '') + (window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet')
   return `<button type="button" class="pg-rank${provisional ? ' provisional' : ''}" data-act="rank" title="${name}" aria-label="${name}. See all ranks">${window.lifeRanks.badge(rank)}<small>${window.lifeRanks.ranks[rank - 1]?.name ?? 'No rank yet'}</small>${provisional ? '<span class="pg-rank-note">Provisional</span>' : ''}</button>`
 }
 // Tells the person when their rank has changed since the last time. A new curve from the admin changes ranks
@@ -235,18 +235,17 @@ function checkMetal() {
   const order = ['bronze', 'silver', 'gold'], up = order.indexOf(tier) > order.indexOf(last.tier)
   // The old card has the score of yesterday, if that was still its colour.
   const old = overall(day - 1), history = rows.filter(r => r.day <= day), { total } = experience(history, day), { level, base, next } = levelFor(total, history.length)
-  const { rank: own, shown: rank = own, provisional = false } = rankAt(day, false), card = { look: settings, pins: medals(history, day).pins, rank, provisional, level, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) }
+  const { rank: own, shown: rank = own, provisional = false } = rankAt(day), card = { look: settings, pins: medals(history, day).pins, rank, provisional, level, progress: Math.max(0, Math.min(1, (total - base) / (next - base))) }
   showMetal({ from: last.tier, to: tier, score: Math.round(score), before: old.tier === last.tier ? Math.round(old.score) : null, silver, gold, card, advice: up || advised === day ? [] : rankAdvice(ledger.latest) })
 }
-function showRanks(end, year = tab === 'year') {
-  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, quarter, provisional, recent } = rankAt(end, year), few = `<br>Provisional: only ${recent} of the last 14 days ${recent === 1 ? 'is' : 'are'} fully logged. It becomes certain again from 7.`
-  const status = year ? (rank ? `Average rating of ${quarter} · ${oneDecimal(average)}% · ${days} fully logged days` : 'No quarter of this year has 14 fully logged days.') :
-    rank ? `14-day average ${oneDecimal(average)}%${best === null ? '' : ` · Your highest ${oneDecimal(best)}%`}${provisional ? few : ''}` :
+function showRanks(end) {
+  const { ranks, badge } = window.lifeRanks, { rank, days, placement, average, best, provisional, recent } = rankAt(end), few = `<br>Provisional: only ${recent} of the last 14 days ${recent === 1 ? 'is' : 'are'} fully logged. It becomes certain again from 7.`
+  const status = rank ? `14-day average ${oneDecimal(average)}%${best === null ? '' : ` · Your highest ${oneDecimal(best)}%`}${provisional ? few : ''}` :
     days < placement ? `${days} of ${placement} fully logged days until your first rank.${days ? ' Until then the badge is provisional: it shows where your days so far would lead.' : ''}` : 'Log all 48 slots of a day to get your rank back.'
   show('Ranks', `<p>${status}</p><div class="pg-ranks">${ranks.map((item, i) => `<div title="${item.name}"${i + 1 === rank ? ' class="current" aria-current="true"' : ''}>${badge(i + 1)}</div>`).join('')}</div>`)
 }
-// The level and its XP, and the trading card of the character. Year in review is not about one day, so its card has no ratings.
-function levelCard(xp, count, end, rated = true) {
+// The level and its XP, and the trading card of the character.
+function levelCard(xp, count, end) {
   const { level, base, next, xpLeft, daysLeft } = levelFor(xp, count)
   return `<section class="pg-hero" id="pgProfile"><div class="pg-art"></div>
   <div class="pg-hero-text"><span class="pg-tag">${number(count)} days logged · Through ${ledger.fmt(end)}</span>
@@ -255,7 +254,7 @@ function levelCard(xp, count, end, rated = true) {
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
   <div class="pg-actions"><button type="button" class="pg-share" data-act="share">Share</button><small>Click to salute · Drag to turn</small></div></div>
   <div class="trading-card ${overall(end).tier}"><div class="card-art">${figures.dial((xp - base) / (next - base))}<canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></div>
-  ${cardRatings(end, level, rated)}</div></section>`
+  ${cardRatings(end, level)}</div></section>`
 }
 
 // ---------- the explorer ----------
@@ -533,9 +532,8 @@ function ratings(end) {
     stats: stat(day, whole(rated?.rating ?? null)) + stat('7 days', whole(mean(rows.filter(r => r.day > end - 7 && r.day <= end), 'rating'))) + stat('Best day', whole(quarter.length ? Math.max(...quarter.map(r => r.rating)) : null)) }
 }
 // The lower half of the trading card.
-function cardRatings(end, level, rated) {
+function cardRatings(end, level) {
   const rank = rankBadge(end), levels = `<div class="card-level"><b>${level}</b><small>Level</small></div>`
-  if (!rated) return `<div class="card-main two">${rank}${levels}</div>`
   const { tier, score, title, note } = ratings(end)
   return `<div class="card-ratings ${tier} opens-page" id="pgOverall" tabindex="0" aria-description="Press Enter to open Daily ratings" title="${title}"><div class="card-main">${rank}<div class="card-score" id="pgOverallScore" title="${note}"><strong>${score}</strong><small>90-day score</small></div>${levels}</div></div>`
 }
@@ -984,17 +982,19 @@ function render() {
   }
   const oneYear = year && reviewYear !== 'all'
   const since = oneYear ? Date.UTC(reviewYear, 0, 1) / 86400000 : -Infinity
-  const end = year ? Math.min(ledger.latest, oneYear ? Date.UTC(reviewYear, 11, 31) / 86400000 : ledger.latest) : selected
+  // Year in review shows the card as it was on the last day of the year. A year that isn't over yet, and All history, show the one of today.
+  const end = year ? Math.min(today, oneYear ? Date.UTC(reviewYear, 11, 31) / 86400000 : today) : selected
   const history = rows.filter(r => r.day <= end), row = history.find(r => r.day === selected)
   const { track, badges, highest, next, pins } = medals(history, end, since)
   shownEnd = end
-  const level = levelCard(experience(history, end).total, history.length, end, !year)
+  const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
     const parts = { level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
-  figures.mountCharacter(el('pgExplorer'), settings, pins, !arrived)
+  // The report lists the badges of its year. The character wears all medals it had by then, as on the Dashboard.
+  figures.mountCharacter(el('pgExplorer'), settings, oneYear ? medals(history, end).pins : pins, !arrived)
   renderCheckin()
   arrived = true
 }
@@ -1344,15 +1344,15 @@ return {
   renderStreaks,
   renderAnswers,
   // The head of Insights: the same card as on the Dashboard, for that day. At its newest day the rank is the one of today, as on
-  // the Dashboard, and never the yearly one, whatever tab is open there. An earlier day keeps the rank it had then.
+  // the Dashboard, whatever tab is open there. An earlier day keeps the rank it had then.
   renderSummary(date) {
     refresh()
     const box = el('summaryCharacter'), history = rows.filter(r => r.day <= date), { total } = experience(history, date)
     box.innerHTML = levelCard(total, history.length, date).replace(/ id="pg\w+"/g, '')   // the Dashboard has the ids
     const rankDay = date >= ledger.latest ? today : date
-    box.querySelector('.pg-rank').outerHTML = rankBadge(rankDay, false)
+    box.querySelector('.pg-rank').outerHTML = rankBadge(rankDay)
     figures.mountCharacter(box.querySelector('canvas'), settings, medals(history, date).pins)
-    box.querySelector('[data-act=rank]').onclick = () => showRanks(rankDay, false)
+    box.querySelector('[data-act=rank]').onclick = () => showRanks(rankDay)
     box.querySelector('[data-act=share]').onclick = share
     box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
   },
