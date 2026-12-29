@@ -16,7 +16,7 @@ if(chatWindow){
 }
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  facts:()=>lifeFacts,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,unassigned:day=>[...daySlots(day).slice(0,passedSlots(day))].filter(slot=>slot==='-').length,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,balanceWeights:()=>balanceWeights,plan:end=>window.lifePlan.make(lifeFacts,end,window.lifeReview.focusLine(lifeFacts,reviews)?.key),steps:reportSteps,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,unassigned:day=>[...daySlots(day).slice(0,passedSlots(day))].filter(slot=>slot==='-').length,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
   // An experiment counts when its time is over and enough days before and during it are fully logged, whatever came out.
   experimentDays:()=>experiments.filter(e=>{const r=window.lifeExperiments.result(lifeFacts,e);return r.done&&r.enough;}).map(e=>e.start+e.days-1).sort((a,b)=>a-b),
@@ -359,9 +359,9 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['level','streaks','goalBalance','challenges','weekReview'];
+const progressSections=['today','level','streaks','goalBalance','challenges','weekReview'];
 const halfWidth=new Set(['ratingTrendCard','weekdayRatings']);
-const dashboardLabels={level:'Level',streaks:'Streaks',goalBalance:'Goals',challenges:'Weekly challenges',weekReview:'Week over week',
+const dashboardLabels={today:'Key figures and today’s focus',level:'Level',streaks:'Streaks',goalBalance:'Goals',challenges:'Weekly challenges',weekReview:'Week over week',
   dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
@@ -797,11 +797,18 @@ function weakestArea(){
   return lowest&&lowest.share<.9?lowest:null;
 }
 // The calculations that only Insights needs are fetched the first time it opens.
-let insightsLoading=null;
+let insightsLoading=null,insightsReady=false;
+function loadLook(address){
+  return new Promise((done,failed)=>{
+    const look=element('link');look.rel='stylesheet';look.href=address;look.onload=done;
+    look.onerror=()=>{look.remove();failed(new Error('No connection'));};
+    document.head.append(look);
+  });
+}
 function openInsights(){
-  if(window.lifeDrivers&&window.lifeOutlook&&window.lifeQuotes)return renderInsights();
-  insightsLoading??=Promise.all([window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
-  insightsLoading.then(()=>{if(layoutDestination()==='insights')renderInsights();},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
+  if(insightsReady)return renderInsights();
+  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
+  insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights')renderInsights();},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){
   if(resourcesReady)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger,today:localToday()});

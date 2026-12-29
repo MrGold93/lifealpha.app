@@ -989,9 +989,12 @@ function render() {
   shownEnd = end
   const level = levelCard(experience(history, end).total, history.length, end)
   if (tab === 'overview') {
-    const parts = { level, streaks: streaks(), goalBalance: goalRadar(),
+    const own = ledger.reviewFocus()?.change ?? ''
+    const parts = { today: window.lifeToday.html(ledger.facts(), selected, { weights: ledger.balanceWeights(), plan: ledger.plan(selected), steps: ledger.steps, own }), level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
+    const words = page.querySelector('.today-own')
+    if (words) words.textContent = own   // the person's own text
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
   // The report lists the badges of its year. The character wears all medals it had by then, as on the Dashboard.
   figures.mountCharacter(el('pgExplorer'), settings, oneYear ? medals(history, end).pins : pins, !arrived)
