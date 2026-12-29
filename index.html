@@ -52,20 +52,18 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
-#preview,#features,#report,#assessment,#benefits,#tools{padding-top:8px}.cta.middle{justify-content:center}.hero .tour{max-width:none;margin:0}#preview .sample{max-width:640px;margin:28px auto 0}.showcase-grid.one{grid-template-columns:1fr}.benefits-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:16px;margin-top:28px}.benefits-grid .features{grid-template-columns:1fr 1fr;margin:0}.benefits-grid .feature{display:grid;align-content:center}.benefits-grid h3{margin-top:0}#assessment{scroll-margin-top:72px}#assessment .features-note{margin-top:10px}#assessment .demo-note a{color:var(--green)}
+main>section{padding:0 0 72px;scroll-margin-top:96px}.sub{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}.steps{grid-template-columns:1fr 1fr}.steps .feature{display:flex;flex-direction:column;gap:20px}.steps .feature:first-child{grid-column:1/-1}.steps .btn{align-self:start;margin-top:auto;color:var(--ink)}#privacy h3{margin-top:0}.step{display:flex;gap:14px;align-items:start}.step .icon{flex:none}.step h3{margin:0 0 4px}.steps .shot img{border-radius:14px;box-shadow:none}.steps .shot figcaption{margin-top:10px}.showcase-grid.one{grid-template-columns:1fr}.benefits-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:16px;margin-top:28px}.benefits-grid .features{grid-template-columns:1fr;margin:0}.benefits-grid .feature{display:grid;align-content:center}.benefits-grid h3{margin-top:0}#assessment .demo-note a{color:var(--green)}
 /* The free assessment: its numbers next to its result, as on the Free tools page */
 .assess{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px}.fields{grid-template-columns:1fr 1fr;align-content:center}.fields label{align-content:end}.fields input{min-height:42px}
 .result{padding:20px 22px;border-radius:14px;background:var(--deep);color:#d4e3d8}.result b{color:#fff}.result strong{display:block;font:400 34px/1.15 Georgia,serif;color:#fff}.result p{margin:6px 0 0}.result .start-goal{margin-top:14px;text-align:center}
 .bars{display:grid;gap:7px;margin:12px 0}.bars div{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:14px}.bars u{height:9px;border-radius:9px;background:#ffffff1f;overflow:hidden}.bars i{display:block;height:100%;border-radius:9px;background:#cce7b3}.bars .low i{background:#e7b357}
 @media(max-width:900px){.assess{grid-template-columns:1fr;padding:20px 18px}}
 .icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e6efdc;color:#24664e}.icon svg{width:21px}
-.shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.tour{max-width:900px;margin:34px auto 0}.tour video{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:18px;background:#151d1a;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
-.report-grid{display:grid;grid-template-columns:1.6fr 1fr;align-items:start;gap:26px 16px;margin-top:28px}.report-grid figcaption{color:var(--ink);font-weight:600;font-size:15px}
+.shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 44px #12271f2e}.tour video{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:18px;background:#151d1a;box-shadow:0 18px 44px #12271f2e}.shot figcaption{margin-top:12px;color:var(--muted);font-size:13px}
 .report-links{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.report-links a{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;font-size:14px;text-decoration:none}.report-links a:hover{background:#eef5ee}.report-links .ico{display:flex;color:var(--green)}.report-links svg{width:22px}
-@media(max-width:900px){.report-grid{grid-template-columns:1fr}.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-links{grid-template-columns:1fr}}
+@media(max-width:900px){.report-links{grid-template-columns:1fr 1fr}}@media(max-width:560px){.report-links{grid-template-columns:1fr}}
 .saying{max-width:60ch}.saying{margin:18px 0 0;padding-left:14px;border-left:3px solid #37775a;text-align:left}.saying blockquote{margin:0;font:italic 19px/1.4 Georgia,serif;color:var(--ink)}.saying figcaption{margin-top:2px;font-size:12px;color:var(--muted)}.saying a{color:inherit}
 /* The character, the star graph and the daily ratings, with example data. figures.js draws the first two. */
-.showcase{padding:8px 0 56px}.showcase .wrap>p{margin-top:10px;max-width:60ch;color:var(--muted);font-size:16px}
 .showcase-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:28px}
 .scene{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,350px);gap:20px 30px;align-items:center;overflow:hidden;padding:28px 30px;border-radius:22px;background:linear-gradient(112deg,#183d35,#225b55 62%,#58877d);color:#f1f7f1}
 .scene-art,.scene-art::before,.scene-art::after{position:absolute;inset:0;z-index:-1;content:""}
@@ -104,7 +102,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 [hidden]{display:none!important}
 body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hidden}
 @media(max-width:900px){.hero,.auth-section{grid-template-columns:1fr}.features,.showcase-grid{grid-template-columns:1fr}.benefits-grid{grid-template-columns:1fr}.hero{padding-top:40px}}
-@media(max-width:520px){.benefits-grid .features{grid-template-columns:1fr}.ratings-plot{height:190px}.scene{grid-template-columns:minmax(0,1fr);padding:20px}.scene-art{opacity:.45}.balance{padding:20px 16px}.nav .hide-sm{display:none}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav{min-width:0}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;line-height:1.2;text-align:center;min-width:0}.wrap{width:min(100% - 28px,1120px)}.bar{gap:6px}}
+@media(max-width:767px){.nav .hide-sm{display:none}}
+@media(max-width:520px){.ratings-plot{height:190px}.scene{grid-template-columns:minmax(0,1fr);padding:20px}.scene-art{opacity:.45}.balance{padding:20px 16px}.stats strong{font-size:16px}.brand{font-size:19px;white-space:nowrap}.mark{width:30px;height:30px}.nav{gap:4px}.nav{min-width:0}.nav .btn{min-height:36px;padding:6px 11px;font-size:13px;line-height:1.2;text-align:center;min-width:0}.wrap{width:min(100% - 28px,1120px)}.bar{gap:6px}}
 </style>
 </head>
 <body class="checking">
@@ -145,49 +144,32 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   <section id="assessment">
     <div class="wrap">
       <h2>How good is your week?</h2>
-      <p class="features-note">Six numbers, one score and one first step. No account, nothing is sent. Change the example to your own week.</p>
+      <p class="sub">Six numbers, one score and one first step. No account, nothing is sent. Change the example to your own week.</p>
       <div class="card assess"><form id="assessmentForm" class="fields"><label>Sleep, hours a night<input type="number" name="sleep" value="7" min="0" max="14" step="0.5" inputmode="decimal"></label><label>Sport and brisk walks, minutes a week<input type="number" name="sport" value="90" min="0" max="2000" step="10" inputmode="decimal"></label><label>Work, hours a week<input type="number" name="work" value="42" min="0" max="120" step="0.5" inputmode="decimal"></label><label>Family and friends, hours a week<input type="number" name="people" value="8" min="0" max="100" step="0.5" inputmode="decimal"></label><label>Reading and learning, hours a week<input type="number" name="learning" value="2" min="0" max="100" step="0.5" inputmode="decimal"></label><label>Phone and TV in free time, hours a day<input type="number" name="screens" value="3" min="0" max="18" step="0.5" inputmode="decimal"></label></form><div class="result" id="assessmentResult" role="status"></div></div>
       <p class="demo-note">Full marks: 7 hours of sleep (<a href="https://www.cdc.gov/sleep/about/" target="_blank" rel="noopener">CDC</a>), 150 minutes of movement (<a href="https://www.who.int/news-room/fact-sheets/detail/physical-activity" target="_blank" rel="noopener">WHO</a>), and marks of our own for the rest: up to 45 hours of work, 10 hours with others, 3 hours of learning and up to 2 hours of screens a day. It is a starting point, not a diagnosis.</p>
-    </div>
-  </section>
-
-  <section id="preview">
-    <div class="wrap">
-      <h2>See the app at work.</h2>
-      <figure class="shot sample"><picture><img src="pictures/do-more-en.webp" width="1192" height="780" loading="lazy" alt="What to do more and less: how many points each adds to or takes from the daily rating"></picture>
-      <figcaption>From the demo, as the app shows it</figcaption></figure>
-      <div class="cta middle"><a class="btn" href="app.html?demo">Explore the live demo</a></div>
     </div>
   </section>
 
   <section id="features">
     <div class="wrap">
       <h2>Track. Understand. Improve.</h2>
+      <p class="sub">Tracking says where your time went. This says what to do next.</p>
       <figure class="saying"><blockquote>What gets measured gets done.</blockquote><figcaption><a href="https://tompeters.com/columns/what-gets-measured-gets-done/" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span>— Business saying</span></a></figcaption></figure>
       <div class="features steps">
-        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19a8 8 0 1116 0M12 19l4-6"/></svg></span><h3>1. Track</h3><p>You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p></div>
-        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5M8.500 12.500l2-2.500 1.500 1.500 2-3"/></svg></span><h3>2. Understand</h3><p>See how sleep, bedtime, screens and the order of your day go together with better days.</p></div>
-        <div class="feature"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><h3>3. Improve</h3><p>You get a short plan for the week. Then every goal shows whether it works.</p></div>
+        <div class="feature"><div class="step"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19a8 8 0 1116 0M12 19l4-6"/></svg></span><div><h3>1. Track</h3><p>You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p></div></div><figure class="shot"><picture><source media="(max-width:640px)" srcset="pictures/week-phone-en.webp"><img src="pictures/week-en.webp" width="1812" height="544" alt="Where the time went: hours a day in each of the last four weeks" loading="lazy"></picture><figcaption>Where your time went</figcaption></figure></div>
+        <div class="feature"><div class="step"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5M8.500 12.500l2-2.500 1.500 1.500 2-3"/></svg></span><div><h3>2. Understand</h3><p>See how sleep, bedtime, screens and the order of your day go together with better days.</p></div></div><figure class="shot"><picture><img src="pictures/do-more-en.webp" width="1192" height="780" loading="lazy" alt="What to do more and less: how many points each adds to or takes from the daily rating"></picture><figcaption>What lifts your day, and what pulls it down</figcaption></figure></div>
+        <div class="feature"><div class="step"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><div><h3>3. Improve</h3><p>You get one step for today. Then every goal shows whether it works.</p></div></div><figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="654" alt="What to do today, and what it does to the next day" loading="lazy"></picture><figcaption>What to do next</figcaption></figure><a class="btn" href="app.html?demo">Explore the live demo</a></div>
       </div>
+      <p class="demo-note">The pictures are from the demo, as the app shows it.</p>
     </div>
   </section>
 
-  <section id="report">
-    <div class="wrap">
-      <h2>Tracking says where your time went. This says what to do next week.</h2>
-      <div class="report-grid">
-        <figure class="shot"><picture><source media="(max-width:640px)" srcset="pictures/week-phone-en.webp"><img src="pictures/week-en.webp" width="1812" height="544" alt="Where the time went: hours a day in each of the last four weeks" loading="lazy"></picture><figcaption>Where your time went</figcaption></figure>
-        <figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="654" alt="What to do today, and what it does to the next day" loading="lazy"></picture><figcaption>What to do next</figcaption></figure>
-      </div>
-    </div>
-  </section>
   <section id="benefits">
     <div class="wrap">
       <h2>More than hours: goals, discipline, energy and balance.</h2>
       <div class="benefits-grid">
-        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>The closer to the edge, the closer to your goal.</p><div id="homeStar"></div></div>
+        <div class="balance"><span class="tag">Example · Last 14 days</span><h3>Goals</h3><p>Say how many hours a week you want for what matters, and see how close you are.</p><div id="homeStar"></div><p>The closer to the edge, the closer to your goal.</p></div>
         <div class="features">
-        <div class="feature"><h3>Goals</h3><p>Say how many hours a week you want for what matters, and see how close you are.</p></div>
         <div class="feature"><h3>Discipline</h3><p>Tick off your morning and night routine, and watch it become a habit.</p></div>
         <div class="feature"><h3>Energy</h3><p>Rate your mornings and evenings from 1 to 5, and see what goes with a good start.</p></div>
         <div class="feature"><h3>Balance</h3><p>One score from your own goals. More work than planned never raises it, and enough sleep does.</p></div>
@@ -205,7 +187,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   <section class="showcase" id="showcase">
     <div class="wrap">
       <h2>Level up your character.</h2>
-      <p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings.</p>
+      <p class="sub">Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings.</p>
       <figure class="saying"><blockquote>What is rewarded gets repeated.</blockquote><figcaption><a href="https://jamesclear.com/?p=40565" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span translate="no">— James Clear</span></a></figcaption></figure>
       <div class="showcase-grid one">
         <div class="scene"><div class="scene-art"></div>

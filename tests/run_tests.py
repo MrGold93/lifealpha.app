@@ -1790,7 +1790,7 @@ async def test_public_pages(browser):
             if not await p.evaluate("u=>fetch(u).then(r=>r.ok)", link): broken.append(link)
         anchors = await p.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].filter(a=>!document.querySelector(a.hash)).length")
         check(f"public pages: {name} fits a phone and has no broken link", not broken and not anchors and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("h1").count() == 1, str(broken))
-    await p.goto(BASE + "index.html"); check("home: pictures of the real app, and the way to the tools", await p.locator("#report .shot img").count() == 2 and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("a[href='tools.html']").count() >= 1)
+    await p.goto(BASE + "index.html"); check("home: pictures of the real app, and the way to the tools", await p.locator("#features .shot img").count() == 3 and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("a[href='tools.html']").count() >= 1)
     check("no page errors (public pages)", not errors, "; ".join(errors))
 
 
@@ -2084,8 +2084,8 @@ async def test_home_message(browser):
     await p.goto(BASE); await p.wait_for_timeout(500)
     check("home: three steps", await p.locator(".steps .feature h3").all_inner_texts() == ["1. Track", "2. Understand", "3. Improve"])
     order = await p.evaluate("[...document.querySelectorAll('main>section')].map(s=>s.id).filter(id=>id!=='quotes')")
-    check("home: value first, then the app, its benefits, the character, free tools, privacy and the account", order == ["assessment", "preview", "features", "report", "benefits", "showcase", "tools", "privacy", "account"], str(order))
-    for width in (390, 768, 1300):
+    check("home: value first, then the app, its benefits, the character, free tools, privacy and the account", order == ["assessment", "features", "benefits", "showcase", "tools", "privacy", "account"], str(order))
+    for width in (320, 390, 700, 768, 1300):
         await p.set_viewport_size({"width": width, "height": 860})
         wide = await p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(f"home: fits a screen of {width}", wide <= 1, f"{wide}px too wide")
@@ -3334,7 +3334,7 @@ async def test_home_film(browser):
     """The short film on the home page is there in every language and loads only when it is played."""
     errors = []; p = await new_page(browser, errors); asked = []; p.on("request", lambda r: asked.append(r.url)); await p.goto(BASE); await p.wait_for_timeout(500)
     check("film: not loaded before it is played", not [u for u in asked if u.endswith(".mp4")])
-    top = await p.locator("#tour").bounding_box(); check("film: next to the headline, on the first screen", await p.locator(".hero #tour").count() == 1 and top["y"] + top["height"] < 860 and await p.locator(".hero img").count() == 0 and await p.locator("#preview img").count() == 1, str(top))
+    top = await p.locator("#tour").bounding_box(); check("film: next to the headline, on the first screen", await p.locator(".hero #tour").count() == 1 and top["y"] + top["height"] < 860 and await p.locator(".hero img").count() == 0 and await p.locator("#features img").count() == 3, str(top))
     for code in ("en", "sl", "de", "es", "fr"):
         await p.evaluate("c=>{localStorage.setItem('lifealpha-language',c)}", code); await p.reload(); await p.wait_for_timeout(300)
         source, poster = await p.get_attribute("#tour", "src"), await p.get_attribute("#tour", "poster")
