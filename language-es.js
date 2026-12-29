@@ -2943,4 +2943,7 @@ Now # h => Ahora {1} h
 See why => Ver por qué
 Enter it in Daily input => Introdúcelo en el registro diario
 All goals reached => Todos los objetivos alcanzados
+// ---------- the small character card ----------
+Show large => Mostrar grande
+Show small => Mostrar pequeño
 `)

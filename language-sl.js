@@ -2943,4 +2943,7 @@ Now # h => Zdaj {1} h
 See why => Poglej, zakaj
 Enter it in Daily input => Vpiši v Dnevni vnos
 All goals reached => Vsi cilji doseženi
+// ---------- the small character card ----------
+Show large => Pokaži veliko
+Show small => Pokaži majhno
 `)
