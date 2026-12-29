@@ -126,6 +126,8 @@ const cardPages={streaks:['goals','Goals','goalStreaks'],
   disciplineCard:['focus','Discipline','disciplineTrend']};
 
 function showCardData(id){
+  const part=$(id).closest('[data-in]')?.dataset.in;
+  if(part&&insightPart!=='all'&&insightPart!==part)showInsightPart(part);
   const target=$(id).closest('.card')??$(id),details=target.closest('details');
   if(details)details.open=true;
   const bring=()=>target.scrollIntoView({block:target.offsetHeight>innerHeight*.8?'start':'center',behavior:'instant'});

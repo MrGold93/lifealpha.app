@@ -2932,6 +2932,26 @@ Choose a name => Wähle einen Namen
 Show it when I share my profile card => Zeigen, wenn ich meine Profilkarte teile
 Show my username => Meinen Benutzernamen zeigen
 How the day went => So war der Tag
+// ---------- Insights in five parts ----------
+Parts of Insights => Teile der Einblicke
+against your goals => gemessen an deinen Zielen
+Does not follow the period chosen at the top => Folgt nicht dem oben gewählten Zeitraum
+The period chosen at the top => Der oben gewählte Zeitraum
+Always the last 7 days => Immer die letzten 7 Tage
+Always the last 30 days => Immer die letzten 30 Tage
+Always the last 90 days => Immer die letzten 90 Tage
+Always the last 365 days => Immer die letzten 365 Tage
+Always all your days => Immer alle deine Tage
+Performance & goals => Leistung & Ziele
+Energy & wellbeing => Energie & Wohlbefinden
+Patterns => Muster
+Everything => Alles
+The whole report on one page => Der ganze Bericht auf einer Seite
+What changed, what matters and what needs attention? => Was hat sich geändert, was zählt und was braucht Aufmerksamkeit?
+Am I reaching what matters? => Erreiche ich, was zählt?
+Can I keep this up? => Kann ich so weitermachen?
+What goes with my better and worse days? => Was begleitet meine besseren und schlechteren Tage?
+What do I change, and is it working? => Was ändere ich, und wirkt es?
 // ---------- key figures on the Dashboard ----------
 How am I doing, and what should I do today? => Wie läuft es, und was soll ich heute tun?
 Key figures and today’s focus => Kennzahlen und Fokus für heute

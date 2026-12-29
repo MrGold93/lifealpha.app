@@ -367,50 +367,52 @@
     <select id="insightRange" aria-label="A whole quarter or year"></select>
     <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
   </div>
-  <div id="summaryCharacter"></div>
+  <h1 class="sr">Insights</h1>
+  <nav class="insight-parts" id="insightParts" aria-label="Parts of Insights"></nav><p class="insight-question" id="insightQuestion" aria-live="polite"></p>
   <nav class="insight-jump" id="insightJump" aria-label="Sections of Insights"></nav>
-  <header class="exec-block summary-head"><span class="small" id="insightReportDate"></span>
+  <header class="exec-block summary-head" data-in="summary"><span class="small" id="insightReportDate"></span>
     <div id="execWeek" class="week-split" role="img"></div>
-    <h1 id="execHeadline" aria-live="polite"></h1><p class="small" id="execScope"></p>
+    <h2 id="execHeadline" aria-live="polite"></h2><p class="small" id="execScope"></p>
     <button type="button" class="btn how-open">How it is calculated</button>
   </header>
-  <section class="exec-block" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
-  <section class="exec-block" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
+  <div id="summaryCharacter" data-in="summary"></div>
+  <section class="exec-block" data-in="summary" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
+  <section class="exec-block" data-in="goals" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
-    <section class="exec-block" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
+    <section class="exec-block" data-in="summary" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
       <h2 id="dayBeforeTitle">Do this today for a better tomorrow</h2>
       <div class="before-best" id="dayBeforeBest"></div>
       <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
-    <section class="exec-block" id="drivers" aria-label="What to do more and less for a higher daily rating">
+    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
       <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
     </section>
-    <section class="exec-block" aria-labelledby="execKpiTitle">
+    <section class="exec-block" data-in="summary" aria-labelledby="execKpiTitle">
       <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">Goal reached</span><span style="--c:var(--short)">Not better, and short of the goal</span></p>
       <div class="exec-tiles" id="execKpis"></div>
     </section>
-    <section class="exec-block" aria-labelledby="execKriTitle">
+    <section class="exec-block" data-in="summary" aria-labelledby="execKriTitle">
       <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h2>
       <div class="exec-tiles" id="execKris"></div>
     </section>
-    <section class="exec-block" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
+    <section class="exec-block" data-in="goals" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
       <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
       <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
       <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
     </section>
-    <section class="exec-block" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
-      <h2 id="balanceTitle">Balance score <span class="small">last 7 days against your goals · more than a goal adds nothing</span></h2>
+    <section class="exec-block" data-in="summary" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
+      <h2 id="balanceTitle">Balance score <span class="small">against your goals · more than a goal adds nothing</span></h2>
       <div class="balance-top" id="balanceScore"></div><div class="week-columns" id="balanceWeeks" role="img"></div>
       <details class="balance-more"><summary>What counts how much</summary><p class="small">Unlike the daily rating, sleep counts for you here, up to your goal. Parts without data don't count, and the others share their weight.</p>
       <form id="balanceForm"><div id="balanceWeights" class="balance-weights"></div><div class="buttons"><button class="btn primary" type="submit">Save weights</button><button class="btn" type="button" id="balanceUsual">Usual weights</button><span class="small" id="balanceStatus" role="status"></span></div></form></details>
     </section>
-    <section class="exec-block" id="outlook" aria-labelledby="outlookTitle" hidden>
+    <section class="exec-block" data-in="summary" id="outlook" aria-labelledby="outlookTitle" hidden>
       <h2 id="outlookTitle">Early warnings <span id="outlookState" role="img"></span></h2>
       <ul class="warnings" id="warnings"></ul>
     </section>
-    <section class="exec-block" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
+    <section class="exec-block" data-in="review" id="reviewBlock" aria-labelledby="reviewTitle" hidden>
       <div class="review-head"><h2 id="reviewTitle">Review <span class="small" id="reviewDone"></span></h2><div class="seg"><button type="button" id="reviewWeek">Week</button><button type="button" id="reviewMonth">Month</button></div>
         <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
       <div id="reviewFigures" class="review-figures"></div>
@@ -423,21 +425,21 @@
       </form>
       <div class="review-milestone"><span id="milestoneText"></span><div><i id="milestoneBar"></i></div></div>
     </section>
-    <section class="exec-block" id="energyDetail" aria-labelledby="energyTitle" hidden>
+    <section class="exec-block" data-in="energy" id="energyDetail" aria-labelledby="energyTitle" hidden>
       <h2 id="energyTitle">Energy <span class="small" id="energyScope"></span></h2><div class="energy-graph" id="energyGraph"></div><div class="results-bars energy-sleep" id="energySleep"></div><p class="finding" id="energyFinding"></p>
       <div id="energyBefore" hidden><h3>The day before your best mornings</h3><ul class="energy-before" id="energyBeforeList"></ul><div class="energy-wait" id="energyBeforeBar"><i></i></div><p class="small" id="energyBeforeNote"></p></div>
     </section>
-    <section class="exec-block" id="kindsDetail" aria-labelledby="kindsTitle" hidden>
-      <h2 id="kindsTitle">Kinds of day <span class="small">averages of the last 365 days</span></h2>
+    <section class="exec-block" data-in="energy" id="kindsDetail" aria-labelledby="kindsTitle" hidden>
+      <h2 id="kindsTitle">Kinds of day <span class="small">on average</span></h2>
       <div class="seg kinds-pick" id="kindsPick" role="group" aria-labelledby="kindsTitle"></div>
       <div class="kinds-graphs" id="kindsGraphs"></div><p class="small" id="kindsNote"></p>
     </section>
-    <section class="exec-block" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
-    <section class="exec-block" aria-labelledby="execMatrixTitle">
+    <section class="exec-block" data-in="goals" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
+    <section class="exec-block" data-in="goals" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
       <div class="exec-matrix" id="execMatrix" role="list" aria-label="Life areas by goal and trend"></div>
     </section>
-    <section class="exec-block" id="insightRatingDetail" aria-labelledby="ratingScatterTitle">
+    <section class="exec-block" data-in="patterns" id="insightRatingDetail" aria-labelledby="ratingScatterTitle">
       <h2 id="ratingScatterTitle">Correlations <span class="small" id="ratingScatterScope"></span></h2>
       <div class="rating-scatter-grid"><div id="ratingScatterCharts"></div>
         <article class="card"><h3>Discipline points and daily ratings</h3>
@@ -445,12 +447,12 @@
           <p class="finding" id="disciplineFinding"></p><details class="graph-note"><summary>About this graph</summary><p class="small" id="disciplineCorrelationNote"></p></details></article>
       </div>
     </section>
-    <section class="exec-block" aria-labelledby="bestTitle">
+    <section class="exec-block" data-in="patterns" aria-labelledby="bestTitle">
       <h2 id="bestTitle">Your best days by year <span class="small">the top 10% of your ratings</span></h2>
       <ul class="top-rated-years" id="topRatedYears"></ul><p class="small" id="bestNote"></p>
       <div class="results-bars best-bars" id="bestBars"></div><p class="finding" id="bestPeriod"></p>
     </section>
-    <section class="exec-block" id="insightTrend" aria-labelledby="trendTitle">
+    <section class="exec-block" data-in="patterns" id="insightTrend" aria-labelledby="trendTitle">
       <div class="heading"><div><h2 id="trendTitle">Activity trends <span class="small">hours a day</span></h2></div><div class="buttons"><label class="small">Group by <select id="granularity"><option value="auto">Auto</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label></div></div>
       <div class="toolbar"><div class="metric-buttons" id="metricButtons" aria-label="Trend categories"></div><button class="btn quiet" id="resetTrend">Reset to category totals</button></div>
       <div class="trend-activities" id="trendActivities" aria-label="Individual trend activities" hidden></div>
