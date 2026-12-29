@@ -3334,6 +3334,7 @@ async def test_home_film(browser):
     """The short film on the home page is there in every language and loads only when it is played."""
     errors = []; p = await new_page(browser, errors); asked = []; p.on("request", lambda r: asked.append(r.url)); await p.goto(BASE); await p.wait_for_timeout(500)
     check("film: not loaded before it is played", not [u for u in asked if u.endswith(".mp4")])
+    top = await p.locator("#tour").bounding_box(); check("film: next to the headline, on the first screen", await p.locator(".hero #tour").count() == 1 and top["y"] + top["height"] < 860 and await p.locator(".hero img").count() == 0 and await p.locator("#preview img").count() == 1, str(top))
     for code in ("en", "sl", "de", "es", "fr"):
         await p.evaluate("c=>{localStorage.setItem('lifealpha-language',c)}", code); await p.reload(); await p.wait_for_timeout(300)
         source, poster = await p.get_attribute("#tour", "src"), await p.get_attribute("#tour", "poster")
