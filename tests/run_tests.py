@@ -1345,7 +1345,7 @@ async def test_progress(browser):
     # The sections sit on the Dashboard in this order, above the earlier ones.
     await go("breakdown")
     order = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].filter(n=>n.offsetParent).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(n=>n.id)")
-    check("dashboard: the key figures, level, streaks and goal balance come first", order[:4] == ["today", "level", "streaks", "goalBalance"] and "dailyRatingsCard" in order[5:], str(order))
+    check("dashboard: the character, key figures, streaks and goal balance come first", order[:4] == ["level", "today", "streaks", "goalBalance"] and "dailyRatingsCard" in order[5:], str(order))
     check("dashboard: opens at the top", await p.evaluate("scrollY") == 0)
     check("dashboard: Progress is no longer a separate page", await p.evaluate("![...document.querySelectorAll('#layoutNav a')].some(a=>a.textContent.trim()==='Progress')"))
 
@@ -1511,7 +1511,7 @@ async def test_saved_choices(browser):
     await p.select_option(row + "select", "half"); await p.uncheck("#layoutItems [data-layout-id=challenges] input[type=checkbox]"); await p.click("#layoutDone")
     await p.wait_for_timeout(500); await forget_browser(); await reload(); await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(400)
     ids = await p.evaluate("[...document.querySelectorAll('#dashboardSections>*')].map(n=>n.id).slice(1,4)")
-    check("choices: section order comes back", ids == ["level", "goalBalance", "streaks"], str(ids))
+    check("choices: section order comes back", ids == ["today", "goalBalance", "streaks"], str(ids))
     check("choices: section width and visibility come back", await p.evaluate("document.getElementById('goalBalance').dataset.width") == "half" and not await p.is_visible("#challenges"))
 
     # Importing older time data keeps the colours and layout; a backup carries them.
@@ -1628,7 +1628,7 @@ async def test_dashboard_lock(browser):
         if await p.evaluate("scrollY") > top + 200: break
     check("unlocked: the page scrolls while dragging", await p.evaluate("scrollY") > top + 200); await p.mouse.up(); await p.wait_for_timeout(200)
     # Letting go in the gap between two sections uses the marked place.
-    now = await order(); below = "#" + now[now.index("level") + 1]
+    now = await order(); below = "#" + [n for n in now if n != "today"][[n for n in now if n != "today"].index("level") + 1]   # without a full day the key figures are empty
     await p.evaluate("s=>{document.querySelector(s).scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-600,behavior:'instant'})}", below)
     g = await p.locator(below).bounding_box()
     a = await p.locator("#level>.dashboard-grip").bounding_box()
@@ -1886,7 +1886,7 @@ async def test_built_in_setup(browser):
     """Without a setup saved in Admin, a new account starts with the built-in one, and Restore defaults leads back to it."""
     errors = []; p = await new_page(browser, errors); await p.add_init_script("window.__builtInSetup=true"); await sign_up(p, "first@example.com")
     look = lambda: p.evaluate("[document.body.dataset.theme,...[...document.querySelectorAll('#dashboardSections>*')].filter(n=>!n.hidden).map(n=>n.id+' '+n.dataset.width)]")
-    usual = ["dark", "today full", "level full", "goalBalance centered", "weekReview full", "dailyRatingsCard half", "disciplineCard half", "ratingTrendCard half", "weekdayRatings half", "streaks full"]
+    usual = ["dark", "level full", "today full", "goalBalance centered", "weekReview full", "dailyRatingsCard half", "disciplineCard half", "ratingTrendCard half", "weekdayRatings half", "streaks full"]
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300); check("built-in setup: theme, order and widths", await look() == usual, await look())
     categories = await p.evaluate("(location.hash='#catalogue',new Promise(r=>setTimeout(()=>r(document.querySelector('#catalogueView').innerText),500)))")
     check("built-in setup: the categories", all(name in categories for name in ("Productive Work", "Productive Leisure", "Unproductive Leisure")), categories[:300])
@@ -2058,7 +2058,7 @@ async def test_demo(browser):
     check("demo: opens from the homepage without an account", "app.html?demo" in p.url and await p.is_visible("#demoBar") and await p.is_visible("#pgProfile"), p.url)
     check("demo: is full of example data", int((await profile_days(p)).replace(",", "")) >= 300 and not await p.is_visible("#importCard") and not await p.is_visible("#logoutSide"))
     order = await p.evaluate("[...document.querySelectorAll('#dashboardSections > *')].filter(n => !n.hidden).map(n => n.id)")
-    check("demo: has the look of a new account", await p.evaluate("document.body.dataset.theme === window.startingLayout.theme") and [i for i in await p.evaluate("window.startingLayout.sections.filter(s => s.show).map(s => s.id)") if i in order] == [i for i in order if i != "today"] and order[0] == "today", str(order))
+    check("demo: has the look of a new account", await p.evaluate("document.body.dataset.theme === window.startingLayout.theme") and [i for i in await p.evaluate("window.startingLayout.sections.filter(s => s.show).map(s => s.id)") if i in order] == [i for i in order if i != "today"] and order[:2] == ["level", "today"], str(order))
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(900)
     check("demo: Insights has its KPIs and advice", await p.locator("#execKpis .exec-tile").count() == 4 and await p.locator("#driversMore li").count() > 0 and await p.locator("#driversLess li").count() > 0)
     await p.evaluate("location.hash='#entry'"); await p.wait_for_timeout(300); await p.click("#entryPrev")
@@ -3563,7 +3563,7 @@ async def test_insight_parts(browser):
         await p.click("#insightParts button[data-part=all]"); await p.wait_for_timeout(300)
         check(f"insight parts: everything has all of them at {width}", len(await p.evaluate(shown)) == sum(counts.values()) and await p.is_visible("#insightJump"), str(counts))
         loose = await p.evaluate("[...document.querySelectorAll('#insightsView>*')].filter(n=>n.offsetHeight&&!n.dataset.in&&!n.querySelector('[data-in]')).map(n=>n.className||n.id)")
-        check(f"insight parts: nothing else changes with the parts at {width}", len(loose) <= 5, str(loose))
+        check(f"insight parts: nothing else changes with the parts at {width}", len(loose) <= 6, str(loose))
         await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         check(f"insight parts: everything holds at the next visit at {width}", await p.inner_text("#insightParts [aria-current]") == "Everything"); await p.context.close()
     p = await new_page(browser, errors, insight_parts=True); await p.goto(BASE + "app.html?demo#insights"); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
@@ -4048,7 +4048,7 @@ async def test_key_figures(browser):
     # Last week 9 h of sleep and 5 h of work a day, this week 8 h and 6 h. What got done and the energy are entered for this week only.
     await fill_days(p, "(i=>{const f=i=>i&&i<40?(i<=7?'N'.repeat(16)+'C'.repeat(12)+'K'.repeat(20):'N'.repeat(18)+'C'.repeat(10)+'K'.repeat(20)):null;f.state=t=>({results:Object.fromEntries([1,2,3,4].map(n=>[t-n,3])),energy:Object.fromEntries([1,2,3].map(n=>[t-n,[4,null]]))});return f})()")
     tile = lambda name: p.locator(".figure", has_text=name).inner_text()
-    names = await p.locator(".figure>span").all_inner_texts(); check("figures: six of them, first on the page", names == ["Balance score", "What got done", "Sleep", "Discipline", "Family time", "Morning energy"] and (await p.evaluate(DASHBOARD))[0] == "today", str(names))
+    names = await p.locator(".figure>span").all_inner_texts(); check("figures: six of them, right below the character", names == ["Balance score", "What got done", "Sleep", "Discipline", "Family time", "Morning energy"] and (await p.evaluate(DASHBOARD))[:2] == ["level", "today"], str(names))
     sleep, done, felt = [" ".join((await tile(n)).split()) for n in ("Sleep", "What got done", "Morning energy")]
     check("figures: sleep of this week, against the week before", "8.0 h" in sleep and "▼ 1.0" in sleep and "Goal 7.0" in sleep, sleep)
     check("figures: what is entered counts, without a week to compare with", done.endswith("75%") and felt.endswith("4.0 of 5"), f"{done} | {felt}")
@@ -4076,6 +4076,9 @@ async def test_small_card(browser):
     small = await tall("#pgProfile"); numbers = await p.inner_text("#pgOverall")
     check("small card: the character, rank, score and level in one row", small < 190 and await tall("#pgExplorer") > 70 and all(t in numbers.upper() for t in ("90-DAY SCORE", "LEVEL")), f"{small} {numbers}")
     await go_to(p, "#insights"); check("small card: the same in Insights", await tall("#summaryCharacter .pg-hero") < 190)
+    above = "(()=>{const c=document.querySelector('#summaryCharacter').getBoundingClientRect(),n=document.querySelector('#insightParts').getBoundingClientRect();return c.height>50&&c.bottom<=n.top+1})()"; parts = []
+    for part in await p.locator("#insightParts button").evaluate_all("l=>l.map(b=>b.dataset.part)"): await p.click(f"#insightParts [data-part={part}]"); parts.append(await p.evaluate(above))
+    check("character: on top in every part of Insights", parts and all(parts), str(parts))
     await go_to(p, "#breakdown"); await p.click("#progressTabs [data-tab=achievements]"); check("small card: Achievements has the full one", await tall("#pgProfile") > 300 and await p.locator("#dashboardView .pg-size").count() == 0)
     await p.click("#progressTabs [data-tab=year]"); check("small card: Year in review too", await tall("#pgProfile") > 300); await p.click("#progressTabs [data-tab=overview]")
     await p.click(".pg-size"); large = await tall("#pgProfile"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")

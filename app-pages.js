@@ -361,9 +361,9 @@ $('ledgerChatForm').addEventListener('submit',async event=>{
   finally{send.disabled=clear.disabled=$('ledgerChatSignOut').disabled=false;}
 });
 
-const progressSections=['today','level','streaks','goalBalance','challenges','weekReview'];
+const progressSections=['level','today','streaks','goalBalance','challenges','weekReview'];
 const halfWidth=new Set(['ratingTrendCard','weekdayRatings']);
-const dashboardLabels={today:'Key figures and today’s focus',level:'Level',streaks:'Streaks',goalBalance:'Goals',challenges:'Weekly challenges',weekReview:'Week over week',
+const dashboardLabels={level:'Level',today:'Key figures and today’s focus',streaks:'Streaks',goalBalance:'Goals',challenges:'Weekly challenges',weekReview:'Week over week',
   dailyRatingsCard:'Daily ratings chart',disciplineCard:'Daily discipline chart',ratingTrendCard:'Daily ratings trend',weekdayRatings:'Average rating by weekday'};
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
@@ -426,7 +426,10 @@ function readLayout(from){
     const top=sections.findIndex(row=>isDashboard(row.id));
     if(top>=0)for(const [i,id] of progressSections.entries()){
       if(!pending.has(id))continue;
-      const before=sections.findIndex(row=>row.id===progressSections[i-1]);
+      let before=sections.findIndex(row=>row.id===progressSections[i-1]);
+      // The key figures follow the character only when it leads. Below another section they would be easy to miss, so then they go on top.
+      if(id==='today'&&before!==top)before=-1;
+      else if(progressSections[i-1]==='today'&&sections[before-1]?.id!=='level')before=sections.findIndex(row=>row.id==='level');
       sections.splice(before<0?top:before+1,0,pending.get(id));
       pending.delete(id);
     }
