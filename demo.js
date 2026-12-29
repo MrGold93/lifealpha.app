@@ -52,8 +52,9 @@ export function exampleState(now = new Date()) {
     slots[day] = makeDay(random, weekend, form)
     const points = () => Math.round((45 + 40 * form + 30 * (random() - .5)) / 5) * 5
     // A day carries on into the next: sport gives a fresher one with more learning, gaming a slower morning.
+    // Strong enough to stand out on every day of the week the demo is opened.
     const before = slots[day - 1] ?? '', fresh = before.includes(SPORT)
-    if (fresh) slots[day] = slots[day].replace(SCREEN.repeat(3), SCREEN + LEARNING + LEARNING)
+    if (fresh) slots[day] = slots[day].replace(SCREEN.repeat(3), LEARNING.repeat(3))
     focusEdits[day] = [Math.max(0, points() + (fresh ? 10 : 0) - (before.includes(GAMING) ? 15 : 0)), null, points()]
   }
   const passed = now.getHours() * 2 + Math.floor(now.getMinutes() / 30)
