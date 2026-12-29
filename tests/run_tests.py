@@ -1995,8 +1995,10 @@ async def test_demo_every_weekday(browser):
         p = await new_page(browser, errors, viewport={"width": 1280, "height": 800}); await p.clock.set_fixed_time(datetime.datetime(2026, 12, 28, 11, 20) + datetime.timedelta(days=days))
         await p.goto(BASE + "app.html?demo#insights"); await until(p, "document.querySelector('#dayBeforeNote')?.textContent")
         if not await p.is_visible("#dayBeforeBest"): without.append(days)
+        await until(p, "document.querySelector('#drivers h3, #drivers li')")
+        if not await p.locator("#drivers li strong").count(): without.append(f"drivers {days}")
         await p.context.close()
-    check("demo: Insights has a best step for today on every weekday", not without, str(without))
+    check("demo: Insights has a best step for today and advice on every weekday", not without, str(without))
     check("no page errors (demo on every weekday)", not errors, "; ".join(errors))
 
 async def test_guide_in_demo(browser):
