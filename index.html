@@ -52,7 +52,7 @@ section{padding:56px 0}section h2{font:400 clamp(28px,3.6vw,40px)/1.1 Georgia,se
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
 .feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}.feature h3{font-size:16px;margin:12px 0 6px}.feature p{color:var(--muted);font-size:14px}
 .feature p b{color:var(--ink)}.feature a,.features-note a{color:var(--green)}.features-note{margin-top:18px;color:var(--muted)}
-#preview,#features,#report,#assessment,#benefits,#tools{padding-top:8px}.cta.middle{justify-content:center}#preview .tour{margin-top:28px}.showcase-grid.one{grid-template-columns:1fr}.benefits-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:16px;margin-top:28px}.benefits-grid .features{grid-template-columns:1fr 1fr;margin:0}.benefits-grid .feature{display:grid;align-content:center}.benefits-grid h3{margin-top:0}#assessment{scroll-margin-top:72px}#assessment .features-note{margin-top:10px}#assessment .demo-note a{color:var(--green)}
+#preview,#features,#report,#assessment,#benefits,#tools{padding-top:8px}.cta.middle{justify-content:center}.hero .tour{max-width:none;margin:0}#preview .sample{max-width:640px;margin:28px auto 0}.showcase-grid.one{grid-template-columns:1fr}.benefits-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:16px;margin-top:28px}.benefits-grid .features{grid-template-columns:1fr 1fr;margin:0}.benefits-grid .feature{display:grid;align-content:center}.benefits-grid h3{margin-top:0}#assessment{scroll-margin-top:72px}#assessment .features-note{margin-top:10px}#assessment .demo-note a{color:var(--green)}
 /* The free assessment: its numbers next to its result, as on the Free tools page */
 .assess{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px}.fields{grid-template-columns:1fr 1fr;align-content:center}.fields label{align-content:end}.fields input{min-height:42px}
 .result{padding:20px 22px;border-radius:14px;background:var(--deep);color:#d4e3d8}.result b{color:#fff}.result strong{display:block;font:400 34px/1.15 Georgia,serif;color:#fff}.result p{margin:6px 0 0}.result .start-goal{margin-top:14px;text-align:center}
@@ -139,8 +139,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <p class="demo-note" id="demoNote">The demo is the full app with example data. No account needed.</p>
       <div class="cta" id="ctaIn" hidden><a class="btn primary" href="app.html">Open my ledger</a></div>
     </div>
-    <figure class="shot"><picture><img src="pictures/do-more-en.webp" width="1192" height="780" alt="What to do more and less: how many points each adds to or takes from the daily rating"></picture>
-      <figcaption>From the demo, as the app shows it</figcaption></figure>
+    <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/play-en.webp" src="pictures/play-en.mp4" aria-label="A short film of the app: log a day, celebrate the full day, rank up and turn your card gold"></video><figcaption>See it in 11 seconds. With example data, without sound.</figcaption></figure>
   </div>
 
   <section id="assessment">
@@ -155,7 +154,8 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   <section id="preview">
     <div class="wrap">
       <h2>See the app at work.</h2>
-      <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/play-en.webp" src="pictures/play-en.mp4" aria-label="A short film of the app: log a day, celebrate the full day, rank up and turn your card gold"></video><figcaption>See it in 11 seconds. With example data, without sound.</figcaption></figure>
+      <figure class="shot sample"><picture><img src="pictures/do-more-en.webp" width="1192" height="780" loading="lazy" alt="What to do more and less: how many points each adds to or takes from the daily rating"></picture>
+      <figcaption>From the demo, as the app shows it</figcaption></figure>
       <div class="cta middle"><a class="btn" href="app.html?demo">Explore the live demo</a></div>
     </div>
   </section>
