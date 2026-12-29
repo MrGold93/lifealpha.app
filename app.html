@@ -68,8 +68,8 @@
   <div id="progressContent"></div>
   <aside class="other-device" id="welcomeBack" hidden><span id="welcomeBackText"></span><button type="button" class="btn primary" id="backToday">Log today</button><button type="button" class="btn" id="backFill">Fill open days like usual</button><button type="button" class="btn" id="backUndo" hidden>Undo</button><div class="away-ask" id="awayAsk"><small>What kept you away? One tap helps to improve LifeAlpha.</small><span class="buttons" id="awayReasons"></span><small id="awayStatus" role="status"></small></div></aside>
   <div class="stack layout-grid" id="dashboardSections">
-  <div id="today"><div class="pg-slot" data-part="today"></div></div>
   <div id="level"><div class="pg-slot" data-part="level"></div></div>
+  <div id="today"><div class="pg-slot" data-part="today"></div></div>
   <div id="streaks"><div class="pg-slot" data-part="streaks"></div></div>
   <div id="goalBalance"><div class="pg-slot" data-part="goalBalance"></div></div>
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
@@ -368,6 +368,7 @@
     <label for="insightDate">Through</label><input id="insightDate" type="date"><button type="button" class="btn" id="insightLatest">Latest</button><button type="button" class="btn primary" id="exportInsightsPdf">Export PDF</button>
   </div>
   <h1 class="sr">Insights</h1>
+  <div id="summaryCharacter"></div>
   <nav class="insight-parts" id="insightParts" aria-label="Parts of Insights"></nav><p class="insight-question" id="insightQuestion" aria-live="polite"></p>
   <nav class="insight-jump" id="insightJump" aria-label="Sections of Insights"></nav>
   <header class="exec-block summary-head" data-in="summary"><span class="small" id="insightReportDate"></span>
@@ -375,7 +376,6 @@
     <h2 id="execHeadline" aria-live="polite"></h2><p class="small" id="execScope"></p>
     <button type="button" class="btn how-open">How it is calculated</button>
   </header>
-  <div id="summaryCharacter" data-in="summary"></div>
   <section class="exec-block" data-in="summary" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
   <section class="exec-block" data-in="goals" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
