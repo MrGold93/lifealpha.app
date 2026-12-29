@@ -803,6 +803,7 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|dan|dneva|dnevi|dni} z vpisanimi vrednostmi
 
 // ---------- goals ----------
+Compare your targets with your daily time log. => Primerjaj svoje cilje z dnevnim časovnim dnevnikom.
 + Add goal => + Dodaj cilj
 Add goal => Dodaj cilj
 Edit goal => Uredi cilj
@@ -2183,9 +2184,9 @@ Good to see you again. Start with today, the days between can stay open. => Lepo
 Filled # days with your usual week. Correct what was different in Data. => {1} {1|dan izpolnjen|dneva izpolnjena|dnevi izpolnjeni|dni izpolnjenih} po tvojem običajnem tednu. Kar je bilo drugače, popravi v Podatkih.
 Filled # day with your usual week. Correct what was different in Data. => {1} dan izpolnjen po tvojem običajnem tednu. Kar je bilo drugače, popravi v Podatkih.
 How much to show => Koliko naj bo prikazano
-Simple: key figures, level, goals, the week and ratings => Preprosto: ključne številke, stopnja, cilji, teden in ocene
+Essentials: level, streaks, goals and ratings => Osnovno: stopnja, nizi, cilji in ocene
 Standard: also reports and comparisons => Standardno: tudi poročila in primerjave
-Full: also correlations and trends => Polno: tudi povezave in trendi
+Everything: also correlations and trends => Vse: tudi povezave in trendi
 Quick menu => Hitri meni
 Press Enter to open {} => Pritisni Enter za odpiranje: {1}
 Left and right arrow keys show the values => Smerni tipki levo in desno pokažeta vrednosti
@@ -2387,7 +2388,7 @@ Where your time went => Kam je šel tvoj čas
 What to do next => Kaj narediti zdaj
 What to do more and less: how many points each adds to or takes from the daily rating => Česa več in česa manj: koliko točk doda ali vzame dnevni oceni
 Where the time went: hours a day in each of the last four weeks => Kam je šel čas: ure na dan v zadnjih štirih tednih
-The action plan: the next step, and where the hours for it come from => Akcijski načrt: naslednji korak in od kod pridejo ure zanj
+What to do today, and what it does to the next day => Kaj narediti danes in kaj to prinese jutri
 After a drop => Po padcu
 So long until your rating is back to usual. => Toliko traja, da je tvoja ocena spet običajna.
 So long until your rating is back to usual. Now: day #. => Toliko traja, da je tvoja ocena spet običajna. Zdaj: {1}. dan.
@@ -2955,41 +2956,9 @@ Now # h => Zdaj {1} h
 See why => Poglej, zakaj
 Enter it in Daily input => Vpiši v Dnevni vnos
 All goals reached => Vsi cilji doseženi
-// ---------- one action plan and one scorecard ----------
-Your action plan => Tvoj akcijski načrt
-in this order => v tem vrstnem redu
-All goals reached. Keep the week as it is. => Vsi cilji so doseženi. Naj teden ostane tak, kot je.
-Room for it: # h of your 168 h a week => Prostor zanj: {1} h od tvojih 168 h na teden
-# h less screen time => {1} h manj časa za zasloni
-# h from the rest of the week => {1} h iz preostanka tedna
-Productive time, sleep and family stay as they are. => Produktivni čas, spanje in družina ostanejo, kot so.
-Goal reached: => Cilj dosežen:
-1 more goal waits until there is room. => Še 1 cilj počaka, dokler ni prostora.
-# more goals wait until there is room. => Še {1} cilji počakajo, dokler ni prostora.
-What it is based on => Na čem temelji
-The strongest link => Najmočnejša povezava
-What helps the next day => Kaj pomaga naslednjemu dnevu
-Performance scorecard => Kazalniki uspešnosti
-what came out of the hours => kaj je nastalo iz ur
-Days with all of it done => Dnevi, ko je bilo narejeno vse
-Action plan => Akcijski načrt
-Scorecard => Kazalniki
-What helps => Kaj pomaga
-One plan with the next steps, worked out from the log. => En načrt z naslednjimi koraki, izračunan iz dnevnika.
 // ---------- the small character card ----------
 Show large => Pokaži veliko
 Show small => Pokaži majhno
-// ---------- simple and full Dashboard ----------
-Simple => Preprosto
-Full => Polno
-Key figures, level, goals, the week and your ratings => Ključne številke, stopnja, cilji, teden in tvoje ocene
-All sections of your layout => Vsi razdelki tvoje postavitve
-What do I want to reach, and how close am I? => Kaj želim doseči in kako blizu sem?
-Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done. => Tu beležiš svoj čas. Dnevni vnos na nadzorni plošči vpraša za ostalo: disciplino, energijo in kaj je bilo narejeno.
-// ---------- one ratings chart ----------
-One bar for each => Po en stolpec za
-Average of the fully logged days in each bar => Povprečje v celoti zabeleženih dni v vsakem stolpcu
-Weekday => Dan v tednu
 // ---------- home page in its new order ----------
 Time tracker for personal performance => Beleženje časa za osebno uspešnost
 Understand your time. Improve your performance. Build a better-balanced life. => Razumi svoj čas. Izboljšaj svojo uspešnost. Ustvari bolj uravnoteženo življenje.

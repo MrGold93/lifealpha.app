@@ -803,6 +803,7 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|día|días} con valores registrados
 
 // ---------- goals ----------
+Compare your targets with your daily time log. => Compara tus metas con tu registro diario de tiempo.
 + Add goal => + Añadir objetivo
 Add goal => Añadir objetivo
 Edit goal => Editar objetivo
@@ -2183,9 +2184,9 @@ Good to see you again. Start with today, the days between can stay open. => Qué
 Filled # days with your usual week. Correct what was different in Data. => {1} {1|día rellenado|días rellenados} según tu semana habitual. Corrige en Datos lo que fue distinto.
 Filled # day with your usual week. Correct what was different in Data. => {1} día rellenado según tu semana habitual. Corrige en Datos lo que fue distinto.
 How much to show => Cuánto mostrar
-Simple: key figures, level, goals, the week and ratings => Simple: cifras clave, nivel, objetivos, la semana y valoraciones
+Essentials: level, streaks, goals and ratings => Lo esencial: nivel, rachas, objetivos y puntuaciones
 Standard: also reports and comparisons => Estándar: también informes y comparaciones
-Full: also correlations and trends => Completo: también correlaciones y tendencias
+Everything: also correlations and trends => Todo: también correlaciones y tendencias
 Quick menu => Menú rápido
 Press Enter to open {} => Pulsa Intro para abrir: {1}
 Left and right arrow keys show the values => Las flechas izquierda y derecha muestran los valores
@@ -2387,7 +2388,7 @@ Where your time went => Adónde se fue tu tiempo
 What to do next => Qué hacer ahora
 What to do more and less: how many points each adds to or takes from the daily rating => Qué hacer más y qué menos: cuántos puntos suma o resta a la puntuación diaria
 Where the time went: hours a day in each of the last four weeks => Adónde se fue el tiempo: horas al día en las últimas cuatro semanas
-The action plan: the next step, and where the hours for it come from => El plan de acción: el siguiente paso y de dónde salen sus horas
+What to do today, and what it does to the next day => Qué hacer hoy y qué cambia al día siguiente
 After a drop => Tras un bajón
 So long until your rating is back to usual. => Lo que tarda tu puntuación en volver a lo habitual.
 So long until your rating is back to usual. Now: day #. => Lo que tarda tu puntuación en volver a lo habitual. Ahora: día {1}.
@@ -2955,41 +2956,9 @@ Now # h => Ahora {1} h
 See why => Ver por qué
 Enter it in Daily input => Introdúcelo en el registro diario
 All goals reached => Todos los objetivos alcanzados
-// ---------- one action plan and one scorecard ----------
-Your action plan => Tu plan de acción
-in this order => en este orden
-All goals reached. Keep the week as it is. => Todos los objetivos alcanzados. Mantén la semana como está.
-Room for it: # h of your 168 h a week => Espacio para ello: {1} h de tus 168 h a la semana
-# h less screen time => {1} h menos de pantallas
-# h from the rest of the week => {1} h del resto de la semana
-Productive time, sleep and family stay as they are. => El tiempo productivo, el sueño y la familia se quedan como están.
-Goal reached: => Objetivo alcanzado:
-1 more goal waits until there is room. => 1 objetivo más espera hasta que haya espacio.
-# more goals wait until there is room. => {1} objetivos más esperan hasta que haya espacio.
-What it is based on => En qué se basa
-The strongest link => La relación más fuerte
-What helps the next day => Qué ayuda al día siguiente
-Performance scorecard => Cuadro de rendimiento
-what came out of the hours => lo que salió de las horas
-Days with all of it done => Días con todo hecho
-Action plan => Plan de acción
-Scorecard => Cuadro de mando
-What helps => Qué ayuda
-One plan with the next steps, worked out from the log. => Un plan con los próximos pasos, calculado a partir del registro.
 // ---------- the small character card ----------
 Show large => Mostrar grande
 Show small => Mostrar pequeño
-// ---------- simple and full Dashboard ----------
-Simple => Simple
-Full => Completo
-Key figures, level, goals, the week and your ratings => Cifras clave, nivel, objetivos, la semana y tus valoraciones
-All sections of your layout => Todas las secciones de tu diseño
-What do I want to reach, and how close am I? => ¿Qué quiero lograr y qué tan cerca estoy?
-Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done. => Registra aquí tu tiempo. El registro diario del panel pregunta por lo demás: disciplina, energía y lo que se hizo.
-// ---------- one ratings chart ----------
-One bar for each => Una barra por cada
-Average of the fully logged days in each bar => Promedio de los días completos en cada barra
-Weekday => Día de la semana
 // ---------- home page in its new order ----------
 Time tracker for personal performance => Registro de tiempo para tu rendimiento personal
 Understand your time. Improve your performance. Build a better-balanced life. => Entiende tu tiempo. Mejora tu rendimiento. Construye una vida más equilibrada.

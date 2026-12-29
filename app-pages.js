@@ -14,11 +14,9 @@ if(chatWindow){
   document.title='Ask LifeAlpha';
   try{sharedChatSummary=sessionStorage.getItem(chatSummaryKey)??'';}catch{}
 }
-// The steps to take next. The Dashboard shows the first one, Insights all of them.
-function actionPlan(end){return window.lifePlan.make(lifeFacts,end,window.lifeReview.focusLine(lifeFacts,reviews)?.key);}
 const progress=window.createProgress({
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
-  facts:()=>lifeFacts,balanceWeights:()=>balanceWeights,plan:actionPlan,steps:reportSteps,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,unassigned:day=>[...daySlots(day).slice(0,passedSlots(day))].filter(slot=>slot==='-').length,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
+  facts:()=>lifeFacts,balanceWeights:()=>balanceWeights,plan:end=>window.lifePlan.make(lifeFacts,end,window.lifeReview.focusLine(lifeFacts,reviews)?.key),steps:reportSteps,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,unassigned:day=>[...daySlots(day).slice(0,passedSlots(day))].filter(slot=>slot==='-').length,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
   // An experiment counts when its time is over and enough days before and during it are fully logged, whatever came out.
   experimentDays:()=>experiments.filter(e=>{const r=window.lifeExperiments.result(lifeFacts,e);return r.done&&r.enough;}).map(e=>e.start+e.days-1).sort((a,b)=>a-b),
@@ -464,7 +462,6 @@ function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
   document.body.dataset.density=dashboardLayout.density;
   document.body.dataset.view=dashboardLayout.view;
-  for(const choice of $('viewSwitch').children)choice.setAttribute('aria-pressed',String((choice.dataset.view==='essentials')===(dashboardLayout.view==='essentials')));
   const grid=$('dashboardSections');
   grid.classList.toggle('unlocked',!dashboardLayout.locked);
   const lock=$('layoutLock');
@@ -653,11 +650,6 @@ $('layoutLocked').addEventListener('change',()=>setLocked($('layoutLocked').chec
 $('emptyCustomize').addEventListener('click',openLayout);
 $('layoutTheme').addEventListener('change',()=>{dashboardLayout.theme=$('layoutTheme').value;saveLayout();});
 $('layoutView').addEventListener('change',()=>{dashboardLayout.view=$('layoutView').value;saveLayout();});
-$('viewSwitch').addEventListener('click',event=>{
-  const view=event.target.closest('button')?.dataset.view;
-  if(!view||(view==='essentials')===(dashboardLayout.view==='essentials'))return;
-  dashboardLayout.view=view;saveLayout();
-});
 $('layoutDensity').addEventListener('change',()=>{dashboardLayout.density=$('layoutDensity').value;saveLayout();});
 $('layoutReset').addEventListener('click',()=>{dashboardLayout=window.startingLayout?readLayout(window.startingLayout):defaultLayout();saveLayout();renderLayoutForm();});
 $('layoutDone').addEventListener('click',()=>$('layoutDialog').close());

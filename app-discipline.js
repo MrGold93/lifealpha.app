@@ -351,42 +351,6 @@ function renderRatingAverages(lines,asOf){
     return item;
   }));
 }
-// The graph of daily ratings has one bar for each day, or for the average of a week, a month, a year or a weekday. Both pages show the same, also at the next visit.
-const ratingViews={day:['Day',0],week:['Week',90],month:['Month',365],year:['Year',Infinity],weekday:['Weekday',0]};   // name, and the fewest days worth a look
-const ratingViewKey='life-alpha-rating-view';
-let ratingView='day';
-try{const kept=localStorage.getItem(ratingViewKey);if(Object.hasOwn(ratingViews,kept))ratingView=kept;}catch{/* It starts with the days. */}
-for(const box of document.querySelectorAll('.rating-view')){
-  box.append(...Object.entries(ratingViews).map(([key,[name]])=>{const choice=button(name,'',()=>{
-    ratingView=key;try{localStorage.setItem(ratingViewKey,key);}catch{/* It holds until the page is closed. */}
-    drawDailyRatingsChart();drawDailyRatingsChart('Breakdown');
-  });choice.dataset.view=key;return choice;}));
-}
-function ratingGroups(days,view){
-  const groups=new Map();
-  if(view==='weekday')for(let i=0;i<7;i++)groups.set(i,{label:focusWeekdayFormat.format(date(4+i)),scores:[]});   // day 4 was a Monday
-  for(const {day,score} of days){
-    const d=date(day),monday=recordWeek(day),key=view==='weekday'?(d.getUTCDay()+6)%7:view==='week'?monday:view==='year'?d.getUTCFullYear():Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/dayMS;
-    if(!groups.has(key))groups.set(key,{label:view==='year'?String(key):view==='week'?shortChartDate.format(date(monday)):monthFmt.format(date(day)),scores:[]});
-    groups.get(key).scores.push(score);
-  }
-  return [...groups.values()].map(({label,scores})=>({label,count:scores.length,value:scores.length?scores.reduce((sum,v)=>sum+v,0)/scores.length:null}));
-}
-function drawRatingGroups(canvas,days,barColor){
-  const groups=ratingGroups(days,ratingView),values=groups.map(g=>g.value).filter(v=>v!==null);
-  const plot=disciplinePlot(canvas,disciplineAxis(Math.min(0,...values),Math.max(10,...values)),'Rating','',ratingText);
-  if(!values.length)return;
-  const {ctx,left,right,y,tick}=plot,step=(right-left)/groups.length,barWidth=Math.min(64,step*.72),labels=Math.max(1,Math.ceil(62/step)),best=Math.max(...values);
-  groups.forEach(({label,count,value},i)=>{
-    const x=left+(i+.5)*step;
-    if((groups.length-1-i)%labels===0)tick(label,clamp(x,left+16,right-16));
-    if(value===null)return;
-    ctx.globalAlpha=value===best||groups.length>12?1:.72;ctx.fillStyle=barColor;
-    ctx.fillRect(x-barWidth/2,Math.min(y(value),y(0)),barWidth,Math.abs(y(value)-y(0)));ctx.globalAlpha=1;
-    if(step>=34){ctx.fillStyle=chartTone('#ffffff','#101b16');ctx.font='600 11px system-ui';ctx.fillText(Math.round(value)+'%',x,y(value)+(value<0?-11:11));ctx.font='11px system-ui';}
-  });
-  canvas.setAttribute('aria-label',['Average of the fully logged days in each bar',...groups.filter(g=>g.value!==null).map(g=>g.label+': '+ratingText(g.value)+' ('+g.count+')')].join(' · '));
-}
 function drawDailyRatingsChart(suffix=''){
   const canvas=$('dailyRatingsChart'+suffix);
   if(!canvas.clientWidth||!dailyRatings)return;
@@ -395,11 +359,9 @@ function drawDailyRatingsChart(suffix=''){
   // The Daily ratings tab has three averages, and a line for each chosen one. They run up to today, as the rank and the 90-day score do.
   // After a break of two weeks they stop at the last full day.
   const full=!suffix,today=localToday(),asOf=full&&rollingRating(today,14).count?today:last,end=full?Math.max(last,asOf):last;
-  const grouped=ratingView!=='day',reach=scope==='all'?Infinity:Math.max(Number(scope),ratingViews[ratingView][1]);
-  const start=Math.max(records[0]?.day,end-reach+1);
+  const start=scope==='all'?records[0]?.day:Math.max(records[0]?.day,end-Number(scope)+1);
   const days=records.filter(r=>r.day>=start);
   const barColor=chartSeriesColor('#438c71');
-  for(const choice of canvas.closest('.card').querySelectorAll('.rating-view button'))choice.setAttribute('aria-pressed',String(choice.dataset.view===ratingView));
   const averages=[[7,disciplineLineColor(),full?2:3],...(full?[[14,chartTone('#c8590a','#e0669b'),2.5],[90,chartTone('#1590c8','#4a8fe0'),3]]:[])]
     .map(([span,color,width])=>({span,color,width,label:span+'-day average'}));
   const lines=full?averages.filter(({span})=>progress.settings.averages.includes(span)):averages;
@@ -408,13 +370,6 @@ function drawDailyRatingsChart(suffix=''){
     const key=element('span');key.append(dot(color),' '+label);return key;
   }));
   if(full)renderRatingAverages(averages,asOf);
-  if(grouped){
-    // A line of averages has no place over bars that are averages themselves.
-    $('dailyRatingsChartLegend'+suffix).replaceChildren(element('span','Average of the fully logged days in each bar'));
-    if(full)$('dailyRatingsAverages').hidden=$('dailyRatingsAveragesHint').hidden=true;
-    drawRatingGroups(canvas,days,barColor);return;
-  }
-  canvas.setAttribute('aria-label',full?'Daily rating columns with a line for each chosen average':'Daily rating columns and 7-day average line');
   // In the tab a line goes on over a day that is not fully logged, as long as its days before have ratings.
   const dates=full?Array.from({length:records.length?end-start+1:0},(_,i)=>start+i):days.map(r=>r.day);
   for(const line of lines)line.points=dates.map(day=>[day,rollingRating(day,line.span).value]).filter(([,value])=>value!==null);

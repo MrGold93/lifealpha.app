@@ -57,7 +57,7 @@
 <div class="other-device" id="conflictBar" role="status" hidden><span>Two devices changed the same thing.</span><button type="button" class="btn" id="conflictOpen">Compare</button></div>
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
 <div id="dashboardView">
-  <header class="hero"><div><h1>Dashboard</h1><p>How am I doing, and what should I do today?</p></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><div class="seg" id="viewSwitch" role="group" aria-label="How much to show"><button type="button" data-view="essentials" title="Key figures, level, goals, the week and your ratings">Simple</button><button type="button" data-view="everything" title="All sections of your layout">Full</button></div><a class="btn entry-link" href="#entry">+ Log time</a></div></header>
+  <header class="hero"><div><h1>Dashboard</h1><p>How am I doing, and what should I do today?</p></div><div class="buttons"><span class="source-chip" id="sourceChip"></span><button type="button" class="btn layout-lock" id="layoutLock"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path class="lock-closed" d="M8 11V7.5a4 4 0 018 0V11"/><path class="lock-open" d="M8 11V7.5a4 4 0 017.7-1.5"/><path d="M12 15v2"/></svg></button><a class="btn entry-link" href="#entry">+ Log time</a></div></header>
   <div class="pg-controls">
     <div class="seg" id="progressTabs"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="achievements" aria-pressed="false">Achievements</button><button type="button" data-tab="year" aria-pressed="false">Year in review</button></div>
     <div><select id="progressYears" aria-label="Review year" hidden></select><div class="buttons" id="progressDates" hidden><button type="button" class="btn" id="progressBack" aria-label="Previous day">←</button><input id="progressDay" type="date" aria-label="Review date"><button type="button" class="btn" id="progressNext" aria-label="Next day">→</button><button type="button" class="btn" id="progressToday">Today</button><button type="button" class="btn" id="progressLatest">Latest complete</button></div><button type="button" class="btn primary" id="openCheckin" title="Time, discipline, energy and what got done"></button><button type="button" class="btn" id="openDates" aria-expanded="false" aria-controls="progressDates" aria-label="Choose the day" title="Choose the day"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg><span id="shownDay"></span></button></div>
@@ -75,7 +75,7 @@
   <div id="challenges"><div class="pg-slot" data-part="challenges"></div></div>
   <div id="weekReview"><div class="pg-slot" data-part="weekReview"></div></div>
 <section class="card chart-card" id="dailyRatingsCard" aria-labelledby="dailyRatingsChartTitleBreakdown">
-    <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p><div class="seg rating-view" role="group" aria-label="One bar for each"></div></div><label>Period <select id="dailyRatingsChartPeriodBreakdown" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="dailyRatingsChartTitleBreakdown">Daily ratings and 7-day average</h2><p id="dailyRatingsChartNoteBreakdown"></p></div><label>Period <select id="dailyRatingsChartPeriodBreakdown" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
     <canvas id="dailyRatingsChartBreakdown" class="discipline-plot" role="img" aria-label="Daily rating columns and 7-day average line" aria-describedby="dailyRatingsChartNoteBreakdown dailyRatingsChartLegendBreakdown"></canvas>
     <div class="entry-top small" id="dailyRatingsChartLegendBreakdown"></div>
   </section>
@@ -115,7 +115,7 @@
 </div>
 
     <div id="entry" class="stack" hidden>
-      <header class="hero"><div><h1>Data</h1><p>Log your time here. Daily input on the Dashboard asks for the rest: discipline, energy and what got done.</p></div><div class="export-tools"><button class="btn" id="exportExcel" type="button">Export to Excel</button><span class="small export-status" id="exportStatus" role="status"></span></div></header>
+      <header class="hero"><h1>Data</h1><div class="export-tools"><button class="btn" id="exportExcel" type="button">Export to Excel</button><span class="small export-status" id="exportStatus" role="status"></span></div></header>
       <form id="focusForm" class="card" aria-labelledby="focusFormTitle">
         <div class="heading"><div><h2 id="focusFormTitle">Discipline</h2><p id="focusEntryDate"></p></div><a class="btn" href="#focus">View history</a></div>
         <div class="routines">
@@ -179,7 +179,7 @@
 </div>
 
 <div id="goalsView" hidden>
-  <header class="hero"><div><h1>Goals</h1><p>What do I want to reach, and how close am I?</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
+  <header class="hero"><div><h1>Goals</h1><p>Compare your targets with your daily time log.</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
   <div class="stack">
     <form class="card goal-form" id="roleForm" aria-labelledby="roleFormTitle">
       <div class="heading"><div><h2 id="roleFormTitle">What do I want to be or do?</h2><p>Name a profession or role. Resources then recommends books, courses and products for it.</p></div><a class="btn" href="#resources">See resources</a></div>
@@ -375,18 +375,26 @@
     <h2 id="execHeadline" aria-live="polite"></h2><p class="small" id="execScope"></p>
     <button type="button" class="btn how-open">How it is calculated</button>
   </header>
-  <section class="exec-block" data-in="summary" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
   <div id="summaryCharacter" data-in="summary"></div>
+  <section class="exec-block" data-in="summary" id="execFocus" aria-labelledby="execFocusTitle" hidden></section>
   <section class="exec-block" data-in="goals" id="rangeCompare" aria-labelledby="rangeCompareTitle" hidden></section>
   <div class="exec-report" id="execReport">
-    <section class="exec-block" data-in="summary" id="scorecard" aria-labelledby="scorecardTitle">
-      <h2 id="scorecardTitle">Performance scorecard</h2>
+    <section class="exec-block" data-in="summary" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
+      <h2 id="dayBeforeTitle">Do this today for a better tomorrow</h2>
+      <div class="before-best" id="dayBeforeBest"></div>
+      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
+    </section>
+    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
+      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
+    </section>
+    <section class="exec-block" data-in="summary" aria-labelledby="execKpiTitle">
+      <h2 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h2>
       <p class="exec-legend"><span style="--c:var(--up)">Improved: better than the period before</span><span style="--c:var(--met)">Goal reached</span><span style="--c:var(--short)">Not better, and short of the goal</span></p>
-      <h3 id="execOutcomesTitle">Results <span class="small">what came out of the hours</span></h3>
-      <div class="exec-tiles" id="execOutcomes"></div>
-      <h3 id="execKpiTitle">Key performance indicators (KPIs) <span class="small">your goals for a week · more is better</span></h3>
       <div class="exec-tiles" id="execKpis"></div>
-      <h3 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h3>
+    </section>
+    <section class="exec-block" data-in="summary" aria-labelledby="execKriTitle">
+      <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h2>
       <div class="exec-tiles" id="execKris"></div>
     </section>
     <section class="exec-block" data-in="goals" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
@@ -431,15 +439,6 @@
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
       <div class="exec-matrix" id="execMatrix" role="list" aria-label="Life areas by goal and trend"></div>
     </section>
-    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
-      <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
-      <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
-    </section>
-    <section class="exec-block" data-in="patterns" id="dayBefore" aria-labelledby="dayBeforeTitle" hidden>
-      <h2 id="dayBeforeTitle">What helps the next day</h2>
-      <div class="before-best" id="dayBeforeBest"></div>
-      <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
-    </section>
     <section class="exec-block" data-in="patterns" id="insightRatingDetail" aria-labelledby="ratingScatterTitle">
       <h2 id="ratingScatterTitle">Correlations <span class="small" id="ratingScatterScope"></span></h2>
       <div class="rating-scatter-grid"><div id="ratingScatterCharts"></div>
@@ -466,7 +465,7 @@
   <header class="hero"><div><h1>Daily ratings</h1></div><div class="buttons"><button type="button" class="btn how-open">How it is calculated</button><a class="btn entry-link" href="#weekdayRatings">Weekday averages</a></div></header>
   <div class="stack">
   <section class="card" aria-labelledby="dailyRatingsChartTitle">
-    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and averages</h2><p id="dailyRatingsChartNote"></p><div class="seg rating-view" role="group" aria-label="One bar for each"></div></div><label>Period <select id="dailyRatingsChartPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
+    <div class="heading"><div><h2 id="dailyRatingsChartTitle">Daily ratings and averages</h2><p id="dailyRatingsChartNote"></p></div><label>Period <select id="dailyRatingsChartPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
     <div class="rating-averages" id="dailyRatingsAverages" role="group" aria-label="Averages to show" hidden></div>
     <p class="small" id="dailyRatingsAveragesHint" hidden>Choose the averages to show here and on the graph.</p>
     <canvas id="dailyRatingsChart" class="discipline-plot" role="img" aria-label="Daily rating columns with a line for each chosen average" aria-describedby="dailyRatingsAverages dailyRatingsChartNote dailyRatingsChartLegend"></canvas>
@@ -545,7 +544,7 @@
   <div class="dialog-inner">
     <h2 id="layoutTitle">Customize layout</h2>
     <p class="picker-range">Drag a handle to reorder sections. Resize or hide them here, and rename menu items. The sidebar updates as you make changes.</p>
-    <label class="view-choice">How much to show <select id="layoutView"><option value="essentials">Simple: key figures, level, goals, the week and ratings</option><option value="standard">Standard: also reports and comparisons</option><option value="everything">Full: also correlations and trends</option></select></label>
+    <label class="view-choice">How much to show <select id="layoutView"><option value="essentials">Essentials: level, streaks, goals and ratings</option><option value="standard">Standard: also reports and comparisons</option><option value="everything">Everything: also correlations and trends</option></select></label>
     <div class="layout-settings">
       <label>Theme <select id="layoutTheme"><option value="original">Original</option><option value="slate">Slate</option><option value="warm">Warm</option><option value="dark">Dark</option></select></label>
       <label>Spacing <select id="layoutDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
