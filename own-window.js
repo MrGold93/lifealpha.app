@@ -7,3 +7,10 @@ if (window.top !== window.self && /(^|\.)lifealpha\.app$/.test(location.hostname
     try { window.top.location = location.href } catch { /* stays hidden */ }
   }
 }
+if (location.hostname === 'staging.lifealpha.app' && window.self === window.top) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const script = document.createElement('script')
+    script.src = '/staging-review.js'
+    document.head.append(script)
+  })
+}
