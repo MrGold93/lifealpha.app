@@ -78,6 +78,8 @@ function ownWeek(key, direction) {
   const parts = own.some(g => g.schedule === 'daily') ? own.filter(g => g.schedule === 'daily').slice(0, 1) : own.filter((g, i) => own.findIndex(o => o.schedule === g.schedule) === i)
   return parts.length ? parts.reduce((sum, g) => sum + goalWeek(g), 0) : null
 }
+// The Goals editor and dashboard must show the same enabled weekly targets.
+const showWeeklyGoal = (key, i) => active(i) && ownWeek(key, 'min') === null
 const areaWeek = i => ownWeek(challenges[i][1], 'min') ?? challengeWeek(i)
 const limitWeek = key => (key === 'gaming' ? ownWeek(key, 'max') : null) ?? settings.star.limits[key] ?? ledger.usualLimits()[key]
 // The one place that answers "what is the goal?": per week, or null when there is none.
@@ -508,8 +510,8 @@ function goalMetrics() {
     return ['Wake up', results.filter(r => r.status === 'Met').length, results.length, 'By ' + ledger.goalClock(goal.target) + ' · Avg ' + actual + ' · ' + goal.schedule + ' (' + scheduled.length + ' due)']
   })
   const measured = rows.filter(r => r.day >= dates[0] && r.day <= selected)
-  if (!axes.length) challenges.forEach(([name, key], i) => {
-    if (active(i)) axes.push(amount(name, mean(measured, key) * 60, areaWeek(i) * 60, 7, measured.length))
+  challenges.forEach(([name, key], i) => {
+    if (showWeeklyGoal(key, i)) axes.push(amount(name, mean(measured, key) * 60, areaWeek(i) * 60, 7, measured.length))
   })
   axes.unshift(amount('Work / Creation', mean(measured, 'workCreation') * 60, workWeek() * 60, 7, measured.length))
   // Every day with discipline values counts, a day with a negative total as 0. A day with nothing entered yet does not.
@@ -1147,7 +1149,7 @@ function renderStarGoals() {
     return row(name, (goal.direction === 'min' ? 'At least' : 'At most') + ', over ' + days + ' days a week', edit + field('starGoal' + i, name, goalWeek(goal), 'hours / week', 24 * days, .1, goal.direction === 'min' ? .1 : 0), 'starGoal' + i)
   })
   // A goal of the person's own takes the place of the challenge for the same activity.
-  const weekly = challenges.map(([name, key], i) => active(i) && ownWeek(key, 'min') === null ? row(name, perDay(challengeWeek(i)), field('starChallenge' + i, name, challengeWeek(i), 'hours / week', 168, .5), 'starChallenge' + i) : '')
+  const weekly = challenges.map(([name, key], i) => showWeeklyGoal(key, i) ? row(name, perDay(challengeWeek(i)), field('starChallenge' + i, name, challengeWeek(i), 'hours / week', 168, .5), 'starChallenge' + i) : '')
   const below = limits.map(([key, name, about, unit]) => key === 'gaming' && ownWeek(key, 'max') !== null ? '' : row(name, about + (settings.star.limits[key] === null ? ' · Automatic, from your last quarter' : ''),
     field('starLimit-' + key, name, limitWeek(key), unit + ' / week', unit === 'days' ? 7 : 168, unit === 'days' ? 1 : .5, 0), 'starLimit-' + key))
   el('starRows').innerHTML = [
