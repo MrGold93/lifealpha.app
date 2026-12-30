@@ -743,7 +743,7 @@ function renderEnergy(end){
   const average=(rows,i)=>{const list=rows.map(row=>row[i]).filter(Number.isFinite);return list.length?list.reduce((a,b)=>a+b)/list.length:null;};
   const text=value=>value===null?'–':focusAverageFormat.format(value);
   const morning=average(shown,1),evening=average(shown,2);
-  $('energyScope').textContent='last 30 days · 1 is empty, 5 is full';
+  $('energyScope').textContent='1 is empty, 5 is full';
   const x=day=>30+(day-start)/29*660,y=value=>130-(value-1)*28;
   const line=(i,name)=>{
     let path='',previous=null;
@@ -829,7 +829,7 @@ function renderResults(end){
   for(const id of ['resultsScope','resultsLine','resultsBars','resultsNote'])$(id).hidden=few;
   if(few)return;
   const mean=list=>list.reduce((a,b)=>a+b,0)/list.length,recent=days.filter(d=>d.day>end-7),before=days.filter(d=>d.day>end-14&&d.day<=end-7);
-  $('resultsScope').textContent='last 90 days · '+integers.format(days.length)+' days entered';
+  $('resultsScope').textContent=integers.format(days.length)+' days entered';
   const line=[['Done of what mattered',days=>mean(days.map(d=>d.done)),v=>Math.round(v)+'%'],['Productive time',days=>mean(days.map(d=>d.hours)),v=>focusAverageFormat.format(v)+' h a day']];
   $('resultsLine').replaceChildren(...line.map(([name,value,text])=>{
     const box=element('span'),now=recent.length?value(recent):null,prior=before.length?value(before):null;
@@ -916,13 +916,55 @@ $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
 const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
   ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+// Insights has five parts, each for one question. One is shown at a time, or all of them below each other, which is kept on this device.
+const insightParts={
+  summary:['Summary','What changed, what matters and what needs attention?'],
+  goals:['Performance & goals','Am I reaching what matters?'],
+  energy:['Energy & wellbeing','Can I keep this up?'],
+  patterns:['Patterns','What goes with my better and worse days?'],
+  review:['Review','What do I change, and is it working?'],
+  all:['Everything','The whole report on one page']
+};
+const insightPartKey='life-alpha-insights';
+let insightPart='summary';
+try{if(localStorage.getItem(insightPartKey)==='all')insightPart='all';}catch{/* Without storage it starts with the summary. */}
+const inInsights=selector=>[...$('insightsView').querySelectorAll(selector)];
+function showInsightPart(part,focus=false){
+  insightPart=part;
+  try{if(part==='all')localStorage.setItem(insightPartKey,'all');else localStorage.removeItem(insightPartKey);}catch{/* It holds until the page is closed. */}
+  renderInsightParts();
+  drawDisciplineCorrelation();drawChart();   // a canvas has no size while its part is hidden
+  $('insightsView').querySelector('.insight-parts').scrollIntoView({block:'nearest',behavior:'instant'});
+  if(focus)$('insightParts').querySelector('[aria-current]').focus({preventScroll:true});
+}
+// A part that has nothing to show yet has no button.
+function renderInsightParts(){
+  const view=$('insightsView');delete view.dataset.part;
+  const there=Object.keys(insightParts).filter(part=>part==='all'||inInsights('[data-in='+part+']').some(node=>node.offsetHeight));
+  if(!there.includes(insightPart))insightPart='summary';
+  $('insightParts').replaceChildren(...there.map(part=>{
+    const link=button(insightParts[part][0],'',()=>showInsightPart(part,true));link.dataset.part=part;
+    if(part===insightPart)link.setAttribute('aria-current','true');return link;
+  }));
+  $('insightQuestion').textContent=insightParts[insightPart][1];
+  view.dataset.part=insightPart;
+  renderInsightJump();
+}
+// Which days a part of the page is about. Those that do not follow the period chosen on top say so.
+const fixedPeriods={balanceTitle:'Always the last 7 days',weekDetailTitle:'Always the last 7 days',resultsTitle:'Always the last 90 days',outlookTitle:'Always the last 90 days',energyTitle:'Always the last 30 days',kindsTitle:'Always the last 365 days',ratingScatterTitle:'Always all your days',bestTitle:'Always all your days',dayBeforeTitle:'Always all your days'};
+function renderPeriods(){
+  for(const old of inInsights('.period'))old.remove();
+  const chosen=dateRange(performanceSpan.a,performanceSpan.end),put=(id,text,title)=>{const chip=element('span',text,'period');chip.title=title;$(id)?.append(chip);};
+  for(const id of ['execKpiTitle','execKriTitle','execMatrixTitle'])put(id,chosen,'The period chosen at the top');
+  for(const [id,text] of Object.entries(fixedPeriods))put(id,text,'Does not follow the period chosen at the top');
+}
 function renderInsightJump(){
   const bar=$('insightJump'),parts=insightSections.map(([selector,name])=>({name,part:$('insightsView').querySelector(selector)})).filter(({part})=>part?.offsetHeight);
   bar.replaceChildren(...parts.map(({name,part})=>{
     const link=button(name,'',()=>{part.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});part.tabIndex=-1;part.focus({preventScroll:true});});
     link.section=part;return link;
   }));
-  bar.hidden=parts.length<3;markInsightJump();
+  bar.hidden=insightPart!=='all'||parts.length<3;markInsightJump();
 }
 function markInsightJump(){
   const bar=$('insightJump');
@@ -970,9 +1012,10 @@ function renderInsights(){
   renderTopRatedYears(asOf);
   renderRatingScatters();
   placeQuotes();
+  renderPeriods();
+  renderInsightParts();
   drawDisciplineCorrelation();
   drawChart();
-  renderInsightJump();
 }
 // One period for the graphs of ratings and discipline and for the goals: chosen on one page, it holds on the others, also at the next visit.
 const periodSelects=[...document.querySelectorAll('[data-period]')],periodKey='life-alpha-period:'+window.ledgerCloud.uid;
@@ -1009,12 +1052,13 @@ window.addEventListener('beforeprint',()=>{
   if($('insightsView').hidden)return;
   beforePrint={theme:document.body.dataset.theme,title:document.title};
   document.body.dataset.theme='original';
+  delete $('insightsView').dataset.part;   // on paper all parts are there
   document.title=document.body.classList.contains('print-review')?'LifeAlpha '+$('reviewPeriod').textContent:'LifeAlpha executive summary '+(performanceSpan.name??iso(performanceSpan.end));   // the name of the PDF
   drawDisciplineCorrelation();drawChart();
 });
 window.addEventListener('afterprint',()=>{
   if(!beforePrint)return;
-  document.body.dataset.theme=beforePrint.theme;document.title=beforePrint.title;beforePrint=null;
+  document.body.dataset.theme=beforePrint.theme;document.title=beforePrint.title;beforePrint=null;$('insightsView').dataset.part=insightPart;
   drawDisciplineCorrelation();drawChart();
 });
 
