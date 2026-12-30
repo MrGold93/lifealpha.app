@@ -2,13 +2,13 @@
 (() => {
   if (location.hostname !== 'staging.lifealpha.app' || window.top !== window) return
   const targets = {
-    196: ['breakdown', 'Compare your dashboard figures and today’s focus.'],
-    197: ['breakdown', 'Switch between the compact and large character.','level'],
-    198: ['insights', 'Try the five tabs and Everything.'],
-    202: ['/', 'Review the headline and scroll through the sections.'],
-    203: ['insights', 'Switch tabs and check the character stays at the top.'],
-    204: ['/', 'Play the film beside the headline.'],
-    205: ['breakdown', 'Add a personal goal in Goals. Check that the other weekly goals still appear on the Dashboard.', 'goalBalance']
+    196: ['breakdown', 'Compare your dashboard figures and today’s focus.','#today'],
+    197: ['breakdown', 'Switch between the compact and large character.','#level'],
+    198: ['insights', 'Try the five tabs and Everything.','#insightParts'],
+    202: ['/', 'Review the headline and scroll through the sections.','.hero h1'],
+    203: ['insights', 'Switch tabs and check the character stays at the top.','#summaryCharacter'],
+    204: ['/', 'Play the film beside the headline.','#tour'],
+    205: ['breakdown', 'Add a personal goal in Goals. Check that the other weekly goals still appear on the Dashboard.', '#goalBalance']
   }
   const host = document.createElement('div')
   host.id = 'stagingReviews'
@@ -54,34 +54,70 @@
     if (active) active.scrollIntoView({block:'nearest'})
   }
   $('header button').onclick = () => dialog.close()
-  function jump(id) {
-    if (!id) {window.scrollTo(0,0);return}
-    let tries = 0
-    const timer = setInterval(() => {
-      const el = document.getElementById(id)
-      if (el?.offsetHeight > 60) {
-        clearInterval(timer)
-        el.scrollIntoView({block:'center'})
-      } else if (++tries > 50) clearInterval(timer)
-    },150)
+  style.textContent += `
+    [data-review-target]{outline:3px solid #ffc763!important;outline-offset:3px;box-shadow:0 0 0 7px #173a32aa!important;scroll-margin-block:90px}
+  `
+  let pending, clearMark
+  function jump(selector) {
+    clearInterval(pending)
+    clearTimeout(clearMark)
+    const reset = () => {
+      document.querySelector('[data-review-target]')?.removeAttribute('data-review-target')
+      dock.textContent = 'Review #' + selected + ' · All edits'
+    }
+    reset()
+    // The demo tour otherwise scrolls back to its own step for two seconds.
+    if (new URLSearchParams(location.search).has('demo')) {
+      document.querySelector('#demoGuideBox .guide-skip')?.click()
+      try {sessionStorage.setItem('lifealpha-demo-guide','closed')} catch {}
+    }
+    if (!selector) {window.scrollTo(0,0);return}
+    let tries = 0, last, stable = 0
+    pending = setInterval(() => {
+      const el = document.querySelector(selector)
+      const rect = el?.getBoundingClientRect()
+      const pos = rect && [rect.top,rect.height,rect.width].join(',')
+      stable = last === pos ? stable+1 : 0
+      last = pos
+      if (++tries > 100) {
+        clearInterval(pending)
+        dock.textContent = 'Section hidden · Review #' + selected
+        return
+      }
+      if (!rect?.height || !rect.width || stable < 2 || el.closest('[hidden]')) return
+      clearInterval(pending)
+      el.setAttribute('data-review-target','')
+      el.scrollIntoView({block:rect.height > innerHeight - 200 ? 'start':'center',behavior:'instant'})
+      clearMark = setTimeout(reset,5500)
+    },100)
   }
   function visit(item, page, anchor) {
     selected = item.id
     try {sessionStorage.setItem('previewItem',selected)} catch {}
     dialog.close()
-    dock.textContent = 'Review #' + selected + ' · All edits'
     const demo = location.pathname !== '/app.html' || new URLSearchParams(location.search).has('demo')
     const url = page === '/' ? '/' : '/app.html' + (demo?'?demo':'') + '#' + page
-    if (new URL(url,location.href).href === location.href) return jump(anchor)
-    try {sessionStorage.setItem('reviewJump', JSON.stringify([url,anchor]))} catch {}
-    location.assign(url)
-    if (location.pathname + location.search + location.hash === url) jump(anchor)
+    const next = new URL(url,location.href)
+    if (next.pathname === location.pathname && next.search === location.search) {
+      if (next.hash !== location.hash) location.hash = next.hash
+      jump(anchor)
+      return
+    }
+    next.searchParams.set('review',item.id)
+    if (anchor === '#challengeForm') next.searchParams.set('part','weekly')
+    if (anchor === '#addGoal') next.searchParams.set('part','add')
+    location.assign(next.href)
   }
-  try {
-    const [url,anchor] = JSON.parse(sessionStorage.getItem('reviewJump') || '[]')
-    sessionStorage.removeItem('reviewJump')
-    if (url === location.pathname + location.search + location.hash) jump(anchor)
-  } catch {}
+  const route = new URL(location.href)
+  const review = route.searchParams.get('review')
+  if (Object.hasOwn(targets,review)) {
+    selected = review
+    const part = route.searchParams.get('part')
+    route.searchParams.delete('review')
+    route.searchParams.delete('part')
+    history.replaceState(history.state,'',route.href.replace('?demo=', '?demo'))
+    jump(review==='205' && location.hash==='#goals' ? (part==='add'?'#addGoal':'#challengeForm') : targets[review][2])
+  }
   function refresh() {
     copy.disabled = !items.some(i=>i.result)
     $('main>textarea').hidden = true
@@ -108,7 +144,8 @@
       group.append(button)
     }
     add(links,'View ' + ({breakdown:'Dashboard',insights:'Insights','/':'home page'})[page],()=>visit(item,page,anchor),'primary')
-    if (item.id === '205') add(links,'View Goals',()=>visit(item,'goals'))
+    if (item.id === '205') add(links,'View Goals',()=>visit(item,'goals','#challengeForm'))
+    if (item.id === '205') add(links,'View Add goal',()=>visit(item,'goals','#addGoal'))
     function save(action,note='') {
       const value = action ? {action,note} : null
       try {
