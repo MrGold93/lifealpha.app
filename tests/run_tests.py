@@ -78,7 +78,10 @@ async def serve(route):
 async def until(p, expression, seconds=30):
     """Waits until the expression is true. The page's own polling needs eval, which the security policy of the site refuses."""
     for _ in range(seconds * 20):
-        if await p.evaluate(f"!!({expression})"): return
+        try:
+            if await p.evaluate(f"!!({expression})"): return
+        except Exception as e:   # asked while the page moved on to another address
+            if "context was destroyed" not in str(e): raise
         await p.wait_for_timeout(50)
     raise TimeoutError(f"never true: {expression}")
 
@@ -449,7 +452,7 @@ async def test_checkin_popup(browser):
     # Fill today, record discipline and check the goals: 100%.
     check("check-in: the big button leads to the first open step", await p.inner_text(".checkin-next") == "Log time")
     await p.click("#pgCheckin .checkin-step[data-act=entry]"); await p.wait_for_timeout(300)
-    check("check-in: Log time leads to Data", p.url.endswith("#entry") and not await shown())
+    check("check-in: Log time leads to Data", "/app/entry" in p.url and not await shown())
     await p.focus(".slot[data-slot='0']"); await p.keyboard.down("Shift")
     for _ in range(47): await p.keyboard.press("ArrowRight")
     await p.keyboard.up("Shift"); await p.keyboard.press("Enter"); await p.wait_for_timeout(200)
@@ -757,7 +760,7 @@ async def test_double_click(browser):
     for card in pages:
         await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
         await p.locator(f"#{card} h2").first.dblclick(); await p.wait_for_timeout(200)
-        opened[card] = p.url.split("#")[1]
+        opened[card] = await p.evaluate("lifeRoutes.page()")
         await p.wait_for_timeout(300)
         if not await p.evaluate(seen, parts[card]): missed.append((card, await p.evaluate("id=>{const n=document.getElementById(id),r=n.getBoundingClientRect(),c=n.closest('.card');return [r.top,r.bottom,innerHeight,c.offsetHeight,c.className,scrollY]}", parts[card])))
     check("double click: every card opens its data", opened == pages, str(opened))
@@ -765,7 +768,7 @@ async def test_double_click(browser):
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     check("double click: no extra buttons", not await p.locator("#dashboardSections a.btn").count())
     await p.click("#pgProfile .pg-size"); await p.locator("#pgProfile .pg-link").first.dblclick(); await p.wait_for_timeout(200)
-    check("double click: a button keeps its own click", p.url.endswith("#breakdown")); await p.click("#closeProgressDialog")
+    check("double click: a button keeps its own click", "/app/dashboard" in p.url); await p.click("#closeProgressDialog")
     check("no page errors (double click)", not errors, str(errors)); await p.close()
 
 async def test_rating_averages(browser):
@@ -778,7 +781,7 @@ async def test_rating_averages(browser):
     card = await p.evaluate("[document.querySelector('#pgOverall .card-score strong').textContent,document.querySelector('#pgProfile .pg-rank').title]")
     await p.click("#pgProfile .pg-rank"); average = float(re.search(r"14-day average ([\d.]+)%", await p.inner_text("#progressMessage")).group(1)); await p.click("#closeProgressDialog")
     await p.dblclick("#pgOverallScore strong"); await p.wait_for_timeout(600)
-    check("averages: a double click on the character rating opens Daily ratings", p.url.endswith("#ratings") and await p.evaluate("(()=>{const r=document.getElementById('dailyRatingsChart').getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight})()"))
+    check("averages: a double click on the character rating opens Daily ratings", "/app/insights/ratings" in p.url and await p.evaluate("(()=>{const r=document.getElementById('dailyRatingsChart').getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight})()"))
     tile = lambda n: p.inner_text(f"#dailyRatingsAverages [data-days='{n}']")
     pressed = lambda: p.evaluate("[...document.querySelectorAll('#dailyRatingsAverages button')].map(b=>b.getAttribute('aria-pressed')).join()")
     legend = await p.inner_text("#dailyRatingsChartLegend"); check("averages: at first only the 7 days are on the graph", await pressed() == "true,false,false" and "7-day average" in legend and "14-day" not in legend and "90-day" not in legend, legend)
@@ -796,8 +799,8 @@ async def test_rating_averages(browser):
     check("averages: all can be hidden", (await p.inner_text("#dailyRatingsChartLegend")).strip() == "Daily rating" and "%" not in await p.inner_text("#dailyRatingsAverages"))
     await p.click("#dailyRatingsAverages [data-days='7']"); await p.click("#dailyRatingsAverages [data-days='14']")
     await go_to(p, "#breakdown"); check("averages: the Dashboard keeps its 7 days", "14-day" not in await p.inner_text("#dailyRatingsChartLegendBreakdown"))
-    await p.focus("#pgOverall"); await p.keyboard.press("Enter"); await p.wait_for_timeout(400); check("averages: Enter opens it too", p.url.endswith("#ratings"))
-    await go_to(p, "#breakdown"); await p.click("#pgProfile .pg-rank"); check("averages: the rank keeps its own click", p.url.endswith("#breakdown") and await p.is_visible("#progressDialog"))
+    await p.focus("#pgOverall"); await p.keyboard.press("Enter"); await p.wait_for_timeout(400); check("averages: Enter opens it too", "/app/insights/ratings" in p.url)
+    await go_to(p, "#breakdown"); await p.click("#pgProfile .pg-rank"); check("averages: the rank keeps its own click", "/app/dashboard" in p.url and await p.is_visible("#progressDialog"))
     await p.set_viewport_size({"width": 360, "height": 740}); await go_to(p, "#ratings"); check("averages: they fit on a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     await p.evaluate("lifeLanguage.missing.clear();lifeLanguage.choose('sl')"); await p.wait_for_timeout(500); await go_to(p, "#breakdown"); await go_to(p, "#ratings"); left = await p.evaluate("[...lifeLanguage.missing]")
     check("averages: in Slovenian too", "Tvoj rang" in await tile(14) and not [x for x in left if "average" in x or "ouble" in x or "rank" in x], str(left))
@@ -1348,7 +1351,7 @@ async def test_progress(browser):
     await tab("overview")
     await check_in(p); await p.click("#pgCheckin [data-act=entry] >> nth=0"); await p.wait_for_timeout(400)
     day = await p.evaluate("document.getElementById('entryDate').value")
-    check("progress: check-in opens that day in Data", p.url.endswith("#entry") and day == (datetime.date(1970,1,1)+datetime.timedelta(days=20000+SAMPLE_DAYS-2)).isoformat(), day)
+    check("progress: check-in opens that day in Data", "/app/entry" in p.url and day == (datetime.date(1970,1,1)+datetime.timedelta(days=20000+SAMPLE_DAYS-2)).isoformat(), day)
 
     # The sections sit on the Dashboard in this order, above the earlier ones.
     await go("breakdown")
@@ -2038,7 +2041,7 @@ async def test_guide_in_demo(browser):
         await press("#demoGuide"); await step(1)
         check(f"guide, {kind}: can be opened again", await p.is_visible(box))
         for n in range(2, 6): await press(box + " .guide-next"); await step(n)
-        check(f"guide, {kind}: Next alone leads through it too", "#insights" in p.url)
+        check(f"guide, {kind}: Next alone leads through it too", "/app/insights" in p.url)
         await press(box + " .guide-skip"); check(f"guide, {kind}: can be skipped", await p.locator(box).count() == 0 and await p.locator(here).count() == 0)
     # Logging before the guide has had its first look at the day counts too. The slow clock makes that moment long enough to test.
     p = await new_page(browser, errors, demo_guide=True); await p.add_init_script("const every=setInterval;window.setInterval=(f,ms,...rest)=>every(f,ms===250?3000:ms,...rest)")
@@ -2063,7 +2066,7 @@ async def test_demo(browser):
     await p.evaluate("localStorage.setItem('time-ledger-state-v2',JSON.stringify({role:{title:'Old copy',field:''}}))")
     before = await p.evaluate("JSON.stringify(localStorage)")
     await p.click("#tryDemo"); await p.wait_for_timeout(2500)
-    check("demo: opens from the homepage without an account", "app.html?demo" in p.url and await p.is_visible("#demoBar") and await p.is_visible("#pgProfile"), p.url)
+    check("demo: opens from the homepage without an account", "/app/dashboard?demo" in p.url and await p.is_visible("#demoBar") and await p.is_visible("#pgProfile"), p.url)
     check("demo: is full of example data", int((await profile_days(p)).replace(",", "")) >= 300 and not await p.is_visible("#importCard") and not await p.is_visible("#logoutSide"))
     order = await p.evaluate("[...document.querySelectorAll('#dashboardSections > *')].filter(n => !n.hidden).map(n => n.id)")
     check("demo: has the look of a new account", await p.evaluate("document.body.dataset.theme === window.startingLayout.theme") and [i for i in await p.evaluate("window.startingLayout.sections.filter(s => s.show).map(s => s.id)") if i in order] == [i for i in order if i != "today"] and order[:2] == ["level", "today"], str(order))
@@ -2499,7 +2502,7 @@ async def test_delete_account(browser):
     check("delete: a wrong password deletes nothing", "Wrong" in await p.inner_text("#deleteStatus") and len(await left()) >= 2)
     await p.evaluate("ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))")   # a change that waits to be saved
     await p.fill("#deletePassword", "pass-12345678"); await p.click("#confirmDelete"); await p.wait_for_timeout(1500)
-    check("delete: leads to the home page, and nothing is left", "app.html" not in p.url and await p.is_visible("#navOut") and await left() == [], f"{p.url} {await left()}")
+    check("delete: leads to the home page, and nothing is left", "/app" not in p.url and await p.is_visible("#navOut") and await left() == [], f"{p.url} {await left()}")
     await other.evaluate("window.ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))"); await other.wait_for_timeout(3200)
     check("delete: another open window does not bring the data back", not [k for k in await left() if "/" in k], str(await left()))
     await p.click("#navOut [data-tab=signin]"); await p.fill("#emailInput", "leaving@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_timeout(300)
@@ -3202,11 +3205,11 @@ async def test_second_step(browser):
     async def sign_in():
         await p.fill("#emailInput", "step@example.com"); await p.fill("#passwordInput", "step-pass-123"); await p.click("#submitBtn"); await p.wait_for_selector("#codeInput", timeout=5000)
     await sign_in(); await p.click("#codeDialog button[type=button]"); await p.wait_for_timeout(200)
-    check("second step: the password alone does not sign in", "app.html" not in p.url and await p.is_enabled("#submitBtn"))
+    check("second step: the password alone does not sign in", "/app" not in p.url and await p.is_enabled("#submitBtn"))
     await sign_in(); await p.fill("#codeInput", "999999"); await p.keyboard.press("Enter"); await p.wait_for_timeout(200)
     check("second step: a wrong code can be corrected", "not right" in await p.inner_text("#codeDialog"))
     await p.fill("#codeInput", "123456"); await p.keyboard.press("Enter"); await p.wait_for_timeout(1800)
-    check("second step: the right code signs in", "app.html" in p.url, p.url)
+    check("second step: the right code signs in", "/app/" in p.url, p.url)
     await go_to(p, "#profile"); await p.click("#stepSwitch"); await p.wait_for_timeout(200)
     check("second step: off again", not await p.is_checked("#stepSwitch") and "Off." in await p.inner_text("#stepStatus"))
     # The real backend, with small stand-ins for Google's files: the code goes to the right place.
@@ -3238,7 +3241,7 @@ async def test_headers(browser):
     await p.context.route(BASE + "**", with_headers)
     p.on("console", lambda m: blocked.append(m.text[:160]) if "Content Security Policy" in m.text else None)
     for name in ("", "tools", "privacy", "admin"): await p.goto(BASE + name); await p.wait_for_timeout(300)
-    await sign_up(p, "headers@example.com"); check("headers: signing up works", "app.html" in p.url, p.url)
+    await sign_up(p, "headers@example.com"); check("headers: signing up works", "/app/" in p.url, p.url)
     for page in ("breakdown", "insights", "goals", "entry", "resources", "profile"): await go_to(p, "#" + page)
     await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1500); await go_to(p, "#insights")
     # Without the headers of a server, the pages themselves carry the same policy. The app and Admin leave out Google Analytics.
@@ -3618,12 +3621,12 @@ async def test_short_resources(browser):
 async def test_phone_menu(browser):
     """On a phone every page is in one of the two menus, none in both, and the one at the bottom marks the page or its parent."""
     errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await sign_up(p, "phonemenu@example.com"); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
-    seen = lambda box: p.evaluate("b=>[...document.querySelectorAll(b+' a')].filter(a=>a.offsetHeight).map(a=>a.hash)", box)
+    seen = lambda box: p.evaluate("b=>[...document.querySelectorAll(b+' a')].filter(a=>a.offsetHeight).map(a=>'#'+a.dataset.page)", box)
     top, bottom = await seen("#layoutNav"), await seen("#phoneBar")
     check("phone menu: every page once", not set(top) & set(bottom) and set(top + bottom) == {"#" + n for n in ("breakdown", "insights", "ratings", "focus", "goals", "resources", "entry", "profile", "catalogue", "connections")}, str((top, bottom)))
     for page, parent in (("#focus", "Insights"), ("#ratings", "Insights"), ("#catalogue", "Profile")):
-        await p.click(f"#layoutNav a[href='{page}']"); await p.wait_for_timeout(300)
-        check(f"phone menu: {page} belongs to {parent}", await p.inner_text("#phoneBar [aria-current]") == parent and await seen("#layoutNav") == top and await p.get_attribute(f"#layoutNav a[href='{page}']", "aria-current") == "page")
+        await p.click(f"#layoutNav a[data-page='{page[1:]}']"); await p.wait_for_timeout(300)
+        check(f"phone menu: {page} belongs to {parent}", await p.inner_text("#phoneBar [aria-current]") == parent and await seen("#layoutNav") == top and await p.get_attribute(f"#layoutNav a[data-page='{page[1:]}']", "aria-current") == "page")
     await p.click("#layoutNav a[data-page='resources']"); await p.wait_for_timeout(300); check("phone menu: Resources belongs to none", not await p.locator("#phoneBar [aria-current]").count())
     check("no page errors (phone menu)", not errors, "; ".join(errors))
 
@@ -3644,10 +3647,10 @@ async def test_home_screen(browser):
     """The manifest and its icons are right, every page names them, and Profile shows how to add LifeAlpha."""
     manifest = json.loads((ROOT / "manifest.json").read_text())
     def size(path): data = (ROOT / path.lstrip("/")).read_bytes(); return f"{int.from_bytes(data[16:20], 'big')}x{int.from_bytes(data[20:24], 'big')}"
-    check("home screen: the icons have the size they claim", all(size(i["src"]) == i["sizes"] for i in manifest["icons"]) and size("icons/apple-touch-icon.png") == "180x180" and (ROOT / manifest["start_url"].lstrip("/")).exists())
+    check("home screen: the icons have the size they claim", all(size(i["src"]) == i["sizes"] for i in manifest["icons"]) and size("icons/apple-touch-icon.png") == "180x180" and file_at(manifest["start_url"].lstrip("/"))[1].name == "app.html" and manifest["id"] == "/app.html")
     check("home screen: every page has the icon and the manifest", all('rel="manifest"' in f.read_text() and 'rel="apple-touch-icon"' in f.read_text() for f in ROOT.glob("*.html")))
     tab = [re.findall(r'<link rel="icon" href="([^"]+)"', f.read_text()) for f in ROOT.glob("*.html")]
-    check("tab icon: every page has the dark one, and the file is there", all(t == ["icons/tab-32.png"] for t in tab) and size("icons/tab-32.png") == "32x32", str(tab))
+    check("tab icon: every page has the dark one, and the file is there", all([x.lstrip("/") for x in t] == ["icons/tab-32.png"] for t in tab) and size("icons/tab-32.png") == "32x32", str(tab))
     errors = []; p = await new_page(browser, errors); await p.goto(BASE + "app.html?demo#profile"); await p.wait_for_timeout(500)
     corner = await p.evaluate("async()=>{const i=new Image();i.src='icons/tab-32.png';await i.decode();const c=document.createElement('canvas').getContext('2d');c.drawImage(i,0,0);return [[4,16],[14,21]].map(([x,y])=>[...c.getImageData(x,y,1,1).data].slice(0,3))}")
     check("tab icon: light lines on dark green", max(corner[0]) < 80 and min(corner[1]) > 150, str(corner)); await p.wait_for_timeout(2000)
@@ -4026,7 +4029,7 @@ async def test_share_and_count(browser):
     await p.goto(LIVE + "tools/time-tracker"); await p.click("#daySlots button:nth-of-type(30)"); await p.evaluate("document.addEventListener('click',e=>e.preventDefault())"); await p.click("a[href='/signup']"); await p.click("a[href='/demo']")
     layer = [e[0] for e in json.loads(await p.evaluate(counted))]; check("count: the painted day, the way to an account and the demo", layer == ["use_calculator", "start_signup", "open_demo"], str(layer))
     await p.goto(LIVE + "?home"); await until(p, "!document.body.classList.contains('checking')"); await p.evaluate("(g=>{window.gtag=(...a)=>{g(...a);if(a[0]==='event')localStorage.counted=(localStorage.counted??'')+JSON.stringify(a)}})(window.gtag)")
-    await p.click("#tabSignup"); await p.fill("#nameInput", "Maja Test"); await p.fill("#emailInput", "maja@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_url("**/app.html*")
+    await p.click("#tabSignup"); await p.fill("#nameInput", "Maja Test"); await p.fill("#emailInput", "maja@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_url("**/app/dashboard*")
     sent = await p.evaluate("localStorage.counted"); check("count: a new account, without the name or the email", "sign_up" in sent and "maja" not in sent.lower(), sent); await p.context.close()
     p = await visit("no"); await p.goto(LIVE + "tools/168-hour-week-calculator"); await p.fill("#weekForm [name=work]", "50"); await p.click("#shareTool")
     check("count: nothing after Decline, and sharing still works", await p.evaluate("!('dataLayer' in window)&&!!window.shared")); await p.context.close()
@@ -4047,6 +4050,110 @@ async def test_home_assessment(browser):
     p = await new_page(browser, errors); await sign_up(p, "rated@example.com"); await p.goto(BASE + "?home"); await until(p, "!document.body.classList.contains('checking')")
     check("home assessment: not for someone who is signed in", not await p.is_visible("#assessment"))
     check("no page errors (home assessment)", not errors, "; ".join(errors))
+
+
+# address => what has to be in view there
+ADDRESSES = {
+    "dashboard": "#pgOverall", "progress/achievements": "#progressContent", "progress/year-in-review": "#progressYears",
+    "entry": "#entrySlots", "routines": "#focusForm", "goals": "#goalsView", "experiments": "#experimentCard",
+    "insights": "#insightsView", "insights/performance": "#insightsView", "insights/energy": "#insightsView", "insights/patterns": "#insightsView", "insights/weekly-review": "#insightsView", "insights/everything": "#insightsView",
+    "insights/recommendations": "#dayBefore", "insights/correlations": "#insightRatingDetail", "insights/trends": "#insightTrend", "insights/ratings": "#ratingsView",
+    "discipline": "#focusView", "activities": "#catalogueView", "resources": "#resourcesView",
+    "settings": "#profileView", "settings/account": "#accountCard", "settings/data": "#dataCard", "settings/connections": "#connectionsView"}
+
+async def test_addresses(browser):
+    """Every page, part and period has an address of its own: it can be reloaded, kept, left and found again. Old addresses still work."""
+    import subprocess
+    written = subprocess.run([sys.executable, str(ROOT / "scripts" / "addresses.py"), "--check"], capture_output=True, text=True)
+    check("addresses: the small files that lead to them are up to date", written.returncode == 0, written.stdout[-300:])
+    errors = []; p = await new_page(browser, errors, insight_parts=True)
+    at = lambda: p.url[len(BASE) - 1:]
+    async def is_at(name, wanted):
+        for _ in range(60):
+            if at() == wanted: break
+            await p.wait_for_timeout(50)
+        check("addresses: " + name, at() == wanted, f"{at()} instead of {wanted}")
+    close = lambda: p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    async def visit(path):
+        await p.goto(BASE + path); await p.wait_for_load_state("load"); await until(p, "window.lifeRoutes&&document.title.endsWith('LifeAlpha')&&document.querySelector('#layoutNav [aria-current]')"); await close()
+
+    # a visitor is asked to sign in, and comes back to what was asked for
+    await p.goto(BASE + "app/insights/patterns?period=1y"); await p.wait_for_url("**/login?next=*"); await p.wait_for_timeout(500)
+    check("addresses: without a sign-in the app stays closed", await p.is_visible("#navOut") and at() == "/login?next=%2Fapp%2Finsights%2Fpatterns%3Fperiod%3D1y", at())
+    await p.click("#tabSignup"); await p.fill("#nameInput", "Test User"); await p.fill("#emailInput", "addresses@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_timeout(3000)
+    check("addresses: after signing in the page that was asked for opens", at().startswith("/app/insights/patterns"), at())
+    await fill_days(p, "Object.assign(()=>null,{state:t=>({slots:Object.fromEntries([...Array(1100).keys()].map(i=>[t-i,'N'.repeat(16)+'A'.repeat(4)+'C'.repeat(12)+String.fromCharCode(65+i%8).repeat(16)])),goals:[{type:'activity',activityId:'1.04',target:30,direction:'min',schedule:'daily'}]})})")
+
+    titles, wrong = {}, []
+    for path, part in ADDRESSES.items():
+        await visit("app/" + path)
+        try: await until(p, f"document.querySelector('{part}')?.offsetHeight", 8)
+        except TimeoutError: wrong.append((path, part))
+        if at() != "/app/" + path: wrong.append((path, at()))
+        titles[path] = await p.title()
+    check("addresses: each one opens its page, also directly", not wrong, str(wrong))
+    check("addresses: each one has a title of its own", len(set(titles.values())) == len(titles) and all(t.endswith(" · LifeAlpha") for t in titles.values()), str(titles))
+
+    moved = {"app": "dashboard", "app/": "dashboard", "app.html": "dashboard", "app/progress": "progress/achievements", "app/energy": "insights/energy", "app/profile": "settings", "app/Goals/": "goals", "app/insights/nothing": "insights", "app/nothing": "dashboard",
+             "app.html#insights": "insights", "app.html#focus": "discipline", "app.html#profile": "settings", "app.html#ratings": "insights/ratings", "app.html#goalBalance": "dashboard#goalBalance", "app.html?to=//evil.example/x": "dashboard", "app.html?to=https://evil.example/x": "dashboard"}
+    wrong = []
+    for old, new in moved.items():
+        await p.goto(BASE + "privacy"); await visit(old)
+        if at() != "/app/" + new: wrong.append((old, at()))
+    check("addresses: old and mistyped ones find their page", not wrong, str(wrong))
+
+    # periods, parts, Back and Forward
+    await p.goto(BASE + "privacy"); await visit("app/insights"); await until(p, "document.querySelector('#insightPeriods button')")
+    await p.get_by_role("button", name="30 days", exact=True).first.click(); await is_at("a period is in the address", "/app/insights?period=30d")
+    await p.get_by_role("button", name="QoQ", exact=True).first.click(); await is_at("so is the next one", "/app/insights?period=quarter")
+    await p.evaluate("lifeRoutes.go('/insights/patterns')"); await p.wait_for_timeout(200)
+    await is_at("a part keeps the period", "/app/insights/patterns?period=quarter")
+    await p.reload(); await p.wait_for_timeout(1500); await is_at("reloading stays there", "/app/insights/patterns?period=quarter")
+    pressed = "document.querySelector('#insightPeriods [aria-pressed=true]')?.textContent.trim()"
+    for step, wanted, button in (("go_back", "/app/insights?period=quarter", "QoQ"), ("go_back", "/app/insights?period=30d", "30 days"), ("go_forward", "/app/insights?period=quarter", "QoQ")):
+        await getattr(p, step)(); await p.wait_for_timeout(300); await is_at(f"{step} leads to {wanted}", wanted); check(f"addresses: {step} shows {button}", await p.evaluate(pressed) == button, str(await p.evaluate(pressed)))
+    month = (datetime.date.today().replace(day=1) - datetime.timedelta(days=1)).strftime("%Y-%m")
+    await visit("app/insights?month=" + month); await until(p, f"document.querySelector('#insightRange').value==='{month}'"); await is_at("a whole month", "/app/insights?month=" + month)
+    await visit("app/insights/correlations?period=1y"); await p.wait_for_timeout(800); await is_at("a year of correlations", "/app/insights/correlations?period=1y"); check("addresses: a year of correlations is a year", await p.evaluate(pressed) == "YoY", str(await p.evaluate(pressed)))
+    day = (datetime.date.today() - datetime.timedelta(days=3)).isoformat()
+    await visit("app/entry?date=" + day); await is_at("one day", "/app/entry?date=" + day); check("addresses: that day is open", await p.input_value("#entryDate") == day)
+    await visit("app/progress/year-in-review?year=all"); check("addresses: all years", at() == "/app/progress/year-in-review?year=all" and await p.input_value("#progressYears") == "all", at())
+    await visit("app/goals?goal=1.04-min-daily"); await is_at("one goal", "/app/goals?goal=1.04-min-daily"); check("addresses: that goal is open", await p.is_visible("#goalForm"))
+    await p.click("#cancelGoal"); await is_at("closing the goal", "/app/goals")
+    await p.select_option("#goalPeriod", "30"); await is_at("the period of the goals", "/app/goals?period=30d")
+
+    # links
+    await visit("app/dashboard"); await p.evaluate("location.hash='#goals'"); await p.wait_for_timeout(300); check("addresses: an old # typed by hand works", at().startswith("/app/goals"), at())
+    link = p.locator("#layoutNav a[data-page='insights']"); check("addresses: a link shows where it leads", await link.get_attribute("href") == "/app/insights")
+    await link.click(); await p.wait_for_timeout(300); before = await p.evaluate("history.length"); await link.click(); await p.wait_for_timeout(300); check("addresses: the page that is open adds nothing to Back", await p.evaluate("history.length") == before)
+    to = await p.get_attribute("#layoutNav a[data-page='resources']", "href"); await p.locator("#layoutNav a[data-page='resources']").click(modifiers=["Control"]); await p.wait_for_timeout(500)
+    other = await p.context.new_page(); await other.goto(BASE + to.lstrip("/")); await other.wait_for_timeout(1500)
+    check("addresses: a page opens in a second window, and this one stays", len(p.context.pages) == 3 and other.url == BASE + "app/resources" and await other.is_visible("#resourcesView") and at().startswith("/app/insights"), f"{len(p.context.pages)} {other.url} {at()}")
+    for page in p.context.pages[1:]: await page.close()
+    await p.goto(BASE + "app.html?demo#goals"); await p.wait_for_timeout(1000); check("addresses: the demo has them too", at() == "/app/goals?demo", at())
+    await p.goto(BASE + "demo"); await p.wait_for_url("**/app/dashboard?demo"); await p.reload(); await p.wait_for_timeout(1000); check("addresses: /demo opens the demo, also after reloading", at() == "/app/dashboard?demo" and await p.is_visible("#demoBar"), at())
+    check("no page errors (addresses)", not errors, "; ".join(errors)); await p.context.close()
+
+    # the public pages
+    errors = []; p = await new_page(browser, errors); wrong = []
+    for old, new in {"guide": "guides", "guide.html": "guides", "tools.html": "tools", "Tools/": "tools", "pricing/": "pricing", "signup": "signup", "login": "login", **{n + end: where(n) + end.replace(".html", "") for n in TOOL_PAGES[1:] for end in (".html", "?utm_source=x")}}.items():
+        await p.goto(BASE + old); await p.wait_for_timeout(400)
+        # the ending .html goes only on the site itself, so here it may stay
+        if at().replace(".html", "") != "/" + new: wrong.append((old, at()))
+    check("addresses: old public addresses reach the new pages", not wrong, str(wrong))
+    await p.goto(BASE + "signup"); await p.wait_for_timeout(500); check("addresses: /signup opens the form", await p.is_visible("#nameInput") and await p.title() == "Create account · LifeAlpha", await p.title())
+    await p.goto(BASE + "login?next=https://evil.example/"); await p.wait_for_timeout(300); await p.click("#tabSignup"); await p.fill("#nameInput", "Test User"); await p.fill("#emailInput", "next@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_url("**/app/dashboard*")
+    check("addresses: signing in never leads to another site", p.url.startswith(BASE), p.url)
+    gone = await p.goto(BASE + "no-such-page"); check("addresses: an unknown one says so", gone.status == 404 and "not here" in await p.inner_text("main"))
+    pages = ["", "features", "pricing", "tools", "templates", "guides", "professionals", "entrepreneurs", "privacy", "terms", "productivity-assessment"] + [where(n) for n in TOOL_PAGES[1:]]; names, wrong = [], []
+    for name in pages:
+        await p.goto(BASE + name + ("?home" if not name else "")); names.append(await p.title())
+        for to in await p.evaluate("[...document.querySelectorAll('a[href],link[rel=canonical]')].map(a=>a.href)"):
+            inside = to.split(BASE, 1)[-1] if to.startswith(BASE) else to.split("https://lifealpha.app/", 1)[-1] if to.startswith("https://lifealpha.app/") else None
+            if inside is not None and (".html" in inside or file_at(inside)[0] == 404): wrong.append((name, to))
+    check("addresses: no link on the public pages is broken or ends in .html", not wrong, str(wrong[:8]))
+    check("addresses: every public page has its own title", len(set(names)) == len(names), str(names))
+    check("no page errors (public addresses)", not errors, "; ".join(errors)); await p.context.close()
 
 
 async def test_key_figures(browser):
@@ -4108,7 +4215,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_key_figures, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_demo_every_weekday, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks, test_small_card, test_insight_parts):
+        for test in (test_accounts, test_addresses, test_key_figures, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_demo_every_weekday, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks, test_small_card, test_insight_parts):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:
