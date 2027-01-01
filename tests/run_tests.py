@@ -2811,10 +2811,10 @@ async def test_same_rank(browser):
 
 async def test_year_end_card(browser):
     """Year in review shows the character card as the Dashboard shows it for the last day of that year."""
-    errors = []; p = await new_page(browser, errors); await sign_up(p, "year-end@example.com")
+    errors = []; p = await new_page(browser, errors); await p.clock.set_fixed_time(datetime.datetime(2026, 12, 28, 12, 0)); await sign_up(p, "year-end@example.com")   # on 1 January the last day of last year is also the newest one
     # The last 14 days of last year are far better than the rest of its last 90 days, and this year is worse again.
     await fill_days(p, """(i,day)=>{const end=Date.UTC(new Date().getFullYear()-1,11,31)/864e5,work=day>end?4:day>end-14?26:day>end-90?14:8;return i>0?'N'.repeat(16)+'C'.repeat(work)+'O'.repeat(32-work):null}""", 2500)
-    last = datetime.date.today().year - 1
+    last = 2025
     card = "(q=>({text:q('.pg-hero-text').innerText.replace(/\\s*Show small$/,''),rank:q('.pg-rank').title,score:q('.card-score').innerText,note:q('.card-score').title,level:q('.card-level').innerText,colour:q('.trading-card').className,medals:q('canvas').title}))(x=>document.querySelector('#pgProfile '+x))"
     choose = "([id,value])=>{const n=document.getElementById(id);n.value=value;n.dispatchEvent(new Event('change',{bubbles:true}))}"
     await go_to(p, "#breakdown"); await p.click("#pgProfile .pg-size"); now = await p.evaluate(card)   # the full card, as in Year in review
