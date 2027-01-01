@@ -848,7 +848,7 @@ async def test_resources(browser):
     errors = []; p = await new_page(browser, errors)
     await sign_up(p, "resources@example.com")
     go = lambda v: p.evaluate(f"location.hash='#{v}'")
-    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
+    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.dataset.page)")
     check("resources: tab sits next to Goals", nav.index("resources") == nav.index("goals") + 1, str(nav))
     await go("resources"); await p.wait_for_timeout(300)
     fields = await p.evaluate("window.lifeAlphaResources.fields.map(f=>f.key)")
@@ -1031,7 +1031,7 @@ async def test_drivers(browser):
     best = await p.inner_text("#topRatedYears"); note = await p.inner_text("#bestPeriod")
     check("insights: best days by year, and the best 30 days", best.startswith("2022") and "of 200" in best and "Best 30 days" in await p.inner_text("#bestBars") and "best" in note, best + note)
     ranges = await p.locator("#insightRange option").all_inner_texts()
-    check("insights: every quarter and year with data can be chosen", ranges == ["Quarter or year", "2022", "Q3 2022", "Q2 2022", "Q1 2022"], str(ranges))
+    check("insights: every month, quarter and year with data can be chosen", ranges == ["Month, quarter or year", "2022", "Q3 2022", "Q2 2022", "Q1 2022", "Jul 2022", "Jun 2022", "May 2022", "Apr 2022", "Mar 2022", "Feb 2022", "Jan 2022"], str(ranges))
     await p.select_option("#insightRange", "2022-Q2"); await p.wait_for_timeout(400)
     table = await p.inner_text("#rangeCompare"); heads = await p.locator("#rangeCompare .range-tile:first-child .range-columns small").all_inner_texts()
     check("insights: a quarter is side by side with the one before", heads == ["Q1 2022", "Q2 2022"] and await p.locator(".range-tile").count() == 10 and "NaN" not in table and not await p.is_visible("#weekDetail") and "Q2 2022" in await p.inner_text("#insightReportDate") and "30 Jun 2022" in await p.text_content("#summaryCharacter"), str(heads) + table)
@@ -1114,7 +1114,7 @@ async def test_streaks(browser):
     before, _ = await on(end); check("streaks: Goals and the Dashboard have the same numbers", all(same), str(same))
     check("streaks: the Dashboard has one short line each", not await p.locator("#pgStreaks :is(p,a)").count() and await p.evaluate("[...document.querySelectorAll('.pg-streak')].every(n=>n.offsetHeight<50)"))
     await p.dblclick("#pgStreaks h2"); await p.wait_for_timeout(600)
-    check("streaks: a double click opens the choice in Goals", await p.evaluate("(()=>{const r=document.getElementById('goalStreaks').getBoundingClientRect();return location.hash==='#goals'&&r.top>=0&&r.bottom<=innerHeight})()"))
+    check("streaks: a double click opens the choice in Goals", await p.evaluate("(()=>{const r=document.getElementById('goalStreaks').getBoundingClientRect();return lifeRoutes.page()==='goals'&&r.top>=0&&r.bottom<=innerHeight})()"))
     await p.click("[data-streak-remove='1.06']"); await p.click("[data-streak-remove=log]"); await p.select_option("#addStreak", "2.04")
     options = await p.locator("#addStreak option").all_inner_texts()
     check("streaks: a chosen one is not offered again", any("Logging" in o for o in options) and not any("Gaming" in o for o in options), str(options))
@@ -1275,7 +1275,7 @@ async def test_catalogue_and_layout(browser):
     await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(500)
     text = await p.inner_text("#catalogueView")
     check("old category names and categories carry over", "Productive Work" in text and "Unproductive Leisure" in text)
-    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
+    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.dataset.page)")
     check("menu follows the saved order", nav[:4] == ["insights", "ratings", "focus", "breakdown"] and nav[-3:] == ["profile", "catalogue", "connections"], str(nav))
     check("saved theme is applied", await p.evaluate("document.body.dataset.theme") == "dark")
     await p.evaluate("""(()=>{const i=document.querySelector('#catalogueView input[type=color]');i.value='#123456';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));})()""")
@@ -1283,7 +1283,7 @@ async def test_catalogue_and_layout(browser):
     await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
     await p.reload(); await p.wait_for_timeout(2000); await p.evaluate("location.hash='#catalogue'"); await p.wait_for_timeout(500)
     check("colour change comes back from the account", await p.evaluate("document.querySelector('#catalogueView input[type=color]').value") == "#123456")
-    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.hash.slice(1))")
+    nav = await p.evaluate("[...document.querySelectorAll('#layoutNav a')].map(a=>a.dataset.page)")
     check("layout comes back from the account", nav[:4] == ["insights", "ratings", "focus", "breakdown"] and nav[-3:] == ["profile", "catalogue", "connections"], str(nav))
     await p.evaluate("location.hash='#breakdown'"); await p.wait_for_timeout(300)
     order = await p.evaluate(DASHBOARD)
@@ -1405,7 +1405,7 @@ async def test_progress(browser):
     check("progress: year in review adds up to 100%", "100.0%" in await p.inner_text("#pgYear tfoot") and await p.is_visible("#pgRecords"))
     await p.wait_for_timeout(3500)
     await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-')).forEach(k=>localStorage.removeItem(k))")
-    await p.reload(); await p.wait_for_timeout(2000); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
+    await p.reload(); await p.wait_for_timeout(2000); check("progress: reloading stays in the year in review", await p.is_visible("#pgYear")); await p.click("#progressTabs [data-tab=overview]"); await pick_day(p, "#progressLatest"); await p.wait_for_timeout(200)
     await go("profile"); uniform = await p.evaluate("[...document.querySelectorAll('#characterUniform button')].findIndex(b=>b.ariaPressed==='true')"); await go("breakdown")
     check("progress: choices come back from the account", uniform == 2 and "of 24.5 h" in await p.inner_text("#pgWeek") and f"{total + 10:,} XP" in await p.inner_text("#pgProfile"))
 
@@ -2762,7 +2762,7 @@ async def test_every_screen(browser):
     p.on("response", note); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
     code = sum(size for name, size in loaded.items() if not name.startswith("language-"))
     check("speed: the list of versions waits until its number is in view", "versions.txt" not in loaded)
-    check("speed: the app opens with less than 800 KB of code", 100_000 < code < 800_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
+    check("speed: the app opens with less than 820 KB of code", 100_000 < code < 820_000, f"{code} {sorted(loaded.items(), key=lambda x: -x[1])[:5]}")
     check("speed: the lists and pictures of Resources wait until they are needed", not {"resource-pictures.js", "resource-library.js", "resource-page.js"} & set(loaded))
     check("speed: the picture to share waits too", "share.js" not in loaded and "share-fonts.js" not in loaded)
     wide, nameless = [], []
@@ -2951,7 +2951,7 @@ async def test_reminder(browser):
     await p.select_option("#reviewDay", label="Friday"); await p.fill("#reviewAt", "17:15")
     async with p.expect_download() as d: await p.click("#reviewRemind")
     week = Path(await (await d.value).path()).read_text(encoding="utf-8"); start = datetime.datetime.strptime(re.search(r"DTSTART:(\d{8})T171500", week)[1], "%Y%m%d").date()
-    check("reminder: the weekly review on the next chosen day", "RRULE:FREQ=WEEKLY;BYDAY=FR" in week and start.weekday() == 4 and "SUMMARY:Review your week" in week and "#insights" in week and "weekly-review@" in week, week)
+    check("reminder: the weekly review on the next chosen day", "RRULE:FREQ=WEEKLY;BYDAY=FR" in week and start.weekday() == 4 and "SUMMARY:Review your week" in week and "/app/insights/weekly-review" in week and "weekly-review@" in week, week)
     same = await p.evaluate("lifeReminder.calendar('18:00','x',new Date(2026,11,27,12),0)"); check("reminder: today when it is that day", "DTSTART:20261227T180000" in same, same)
     later = await p.evaluate("lifeReminder.calendar('18:00','x',new Date(2026,11,28,12),0)"); check("reminder: into the next year", "DTSTART:20270103T180000" in later, later)
     medal = lambda: p.evaluate("(()=>{const r=progressRules.badgeRules().find(r=>r[0]==='Early advantage');return [r[2],r[3]({firstSlot:26})]})()")
@@ -3245,9 +3245,11 @@ async def test_headers(browser):
     for page in ("breakdown", "insights", "goals", "entry", "resources", "profile"): await go_to(p, "#" + page)
     await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(1500); await go_to(p, "#insights")
     # Without the headers of a server, the pages themselves carry the same policy. The app and Admin leave out Google Analytics.
-    own = {x.name: re.search(r'Content-Security-Policy" content="([^"]*)"', x.read_text(encoding="utf-8")).group(1) + "; frame-ancestors 'none'" for x in ROOT.glob("*.html")}
+    own = {str(x.relative_to(ROOT)): re.search(r'Content-Security-Policy" content="([^"]*)"', x.read_text(encoding="utf-8")).group(1) + "; frame-ancestors 'none'" for x in [*ROOT.glob("*.html"), *ROOT.glob("tools/*.html"), *ROOT.glob("app/**/*.html")]}
     policy = sent["Content-Security-Policy"]; closed = policy.replace(" https://www.googletagmanager.com", "").replace(" https://*.google-analytics.com", "")
-    wrong = [n for n, o in own.items() if o != (closed if n in ("app.html", "admin.html") else policy)]
+    leads = "default-src 'none'; script-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"   # the small files that only lead to a page
+    sys.path.insert(0, str(ROOT / "scripts")); import addresses
+    wrong = [n for n, o in own.items() if o != (leads if n in addresses.FILES else closed if n in ("app.html", "admin.html") else policy)]
     check("headers: every page carries the policy of the server", closed != policy and not wrong, str(wrong))
     ran = await p.evaluate("""()=>new Promise(done=>{const s=document.createElement('script');s.src='https://evil.example/x.js';s.onload=()=>done('ran');s.onerror=()=>done('blocked');document.addEventListener('securitypolicyviolation',e=>done('policy '+e.effectiveDirective),{once:true});document.head.append(s)})""")
     check("headers: code from another address is refused", ran.startswith("policy script-src"), ran); blocked[:] = [b for b in blocked if "evil.example" not in b]

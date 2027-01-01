@@ -19,16 +19,18 @@ MOVED = {"guide": "/guides", **{name: "/tools/" + name for name in ("168-hour-we
 # file => title, the address that opens instead, and whether what follows the address (? and #) goes along
 START = {"login": ("Sign in", "/?open=login"), "signup": ("Create your free account", "/?open=signup"), "demo": ("Demo", "/app.html?demo")}
 
+# These files only lead on: nothing but their own line may run.
+POLICY = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">"""
 def app(path):
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>LifeAlpha</title><link rel="icon" href="/icons/tab-32.png" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">{POLICY}<meta name="robots" content="noindex"><title>LifeAlpha</title><link rel="icon" href="/icons/tab-32.png" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <script>location.replace('/app.html?to=' + encodeURIComponent((location.pathname.replace(/^\\/app/, '') || '/') + location.search) + location.hash)</script></head><body><noscript>LifeAlpha needs JavaScript.</noscript></body></html>
 """
 def start(name, title, to):
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title} · LifeAlpha</title><link rel="icon" href="/icons/tab-32.png" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">{POLICY}<title>{title} · LifeAlpha</title><link rel="icon" href="/icons/tab-32.png" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <script>location.replace('{to}' + location.search.replace('?', '&') + location.hash)</script></head><body><noscript>LifeAlpha needs JavaScript.</noscript></body></html>
 """
 def moved(to):
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LifeAlpha</title><link rel="canonical" href="https://lifealpha.app{to}"><link rel="icon" href="/icons/tab-32.png" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">{POLICY}<title>LifeAlpha</title><link rel="canonical" href="https://lifealpha.app{to}"><link rel="icon" href="/icons/tab-32.png" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <script>location.replace('{to}' + location.search + location.hash)</script><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">lifealpha.app{to}</a></body></html>
 """
 FILES = {**{f"app{path or '/index'}.html": app(path) for path in APP}, **{f"{name}.html": start(name, *rest) for name, rest in START.items()}, **{f"{name}.html": moved(to) for name, to in MOVED.items()}}

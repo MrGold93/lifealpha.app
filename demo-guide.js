@@ -75,9 +75,10 @@ function pressed(event) {
   if (step === 0 && !waiting && event.target.closest?.('#pgExplorer')) waiting = setTimeout(() => go(1), 1500)
 }
 function next() {
+  const to = step + 1   // opening a page can already move the guide on
   if (step === 1) shown(LOG)?.click()
   if (step === 3) window.lifeRoutes.go('insights')
-  go(step + 1)
+  go(to)
 }
 function stop() {
   clearInterval(timer); clearTimeout(waiting); waiting = 0
