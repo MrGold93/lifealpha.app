@@ -37,7 +37,8 @@ def reader(version):
 async def photograph(browser, read, width, address):
     context = await browser.new_context(viewport={'width': width, 'height': 900}, timezone_id='Europe/Ljubljana', locale='en-GB', reduced_motion='reduce')
     async def serve(route):
-        name = route.request.url.removeprefix(BASE).split('?')[0].split('#')[0] or 'index.html'; body = read(name) if route.request.url.startswith(BASE) else None
+        name = route.request.url.removeprefix(BASE).split('?')[0].split('#')[0] or 'index.html'; name += '' if '.' in name.split('/')[-1] else '.html'   # as GitHub Pages does
+        body = read(name) if route.request.url.startswith(BASE) else None
         await (route.fulfill(status=200, body=body, content_type=mimetypes.guess_type(name)[0] or 'text/plain') if body is not None else route.abort())
     await context.route('**/*', serve); await context.add_init_script((ROOT / 'tests' / 'fake_backend.js').read_text(encoding='utf-8') + "\n;try{sessionStorage.setItem('lifealpha-demo-guide','closed')}catch{}")
     page = await context.new_page(); await page.clock.install(time=NOW); await page.goto(BASE + address)

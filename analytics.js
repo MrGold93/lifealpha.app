@@ -51,8 +51,8 @@ document.addEventListener('click', event => {
   const at = selector => event.target.closest?.(selector), file = at('a[download]')
   if (at('#daySlots button')) use('day')
   if (at('.start-goal')) count('choose_first_goal')
-  if (at('a[href$="#signup"],a[data-tab=signup]')) count('start_signup')
-  if (at('a[href$="app.html?demo"]')) count('open_demo')
+  if (at('a[href$="#signup"],a[href="/signup"],a[data-tab=signup]')) count('start_signup')
+  if (at('a[href="/demo"]')) count('open_demo')
   if (file) count('download_template', { template: file.getAttribute('href').split('/').pop() })
 })
 const buttons = '<button type="button" data-analytics="no">Decline</button><button type="button" data-analytics="yes">Accept</button>'
@@ -62,7 +62,7 @@ function show() {
 function ask() {
   const bar = document.createElement('section')
   bar.id = 'analyticsBar'; bar.setAttribute('aria-label', 'Visitor statistics')
-  bar.innerHTML = `<p><span>May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included.</span> <a href="privacy.html#statistics">More about this</a></p><div>${buttons}</div>`
+  bar.innerHTML = `<p><span>May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included.</span> <a href="/privacy#statistics">More about this</a></p><div>${buttons}</div>`
   document.body.append(bar)
 }
 const style = document.createElement('style')
