@@ -8,7 +8,8 @@
     202: ['/', 'Review the headline and scroll through the sections.','.hero h1'],
     203: ['insights', 'Switch tabs and check the character stays at the top.','#summaryCharacter'],
     204: ['/', 'Play the film beside the headline.','#tour'],
-    205: ['breakdown', 'Add a personal goal in Goals. Check that the other weekly goals still appear on the Dashboard.', '#goalBalance']
+    205: ['breakdown', 'Add a personal goal in Goals. Check that the other weekly goals still appear on the Dashboard.', '#goalBalance'],
+    206: ['insights', 'Switch tabs and periods and watch the address bar. Reload, and use Back and Forward.', '#insightParts']
   }
   const host = document.createElement('div')
   host.id = 'stagingReviews'
@@ -95,7 +96,7 @@
     selected = item.id
     try {sessionStorage.setItem('previewItem',selected)} catch {}
     dialog.close()
-    const demo = location.pathname !== '/app.html' || new URLSearchParams(location.search).has('demo')
+    const demo = !/^\/app(\.html|\/|$)/.test(location.pathname) || new URLSearchParams(location.search).has('demo')
     const url = page === '/' ? '/' : '/app.html' + (demo?'?demo':'') + '#' + page
     const next = new URL(url,location.href)
     if (next.pathname === location.pathname && next.search === location.search) {
@@ -103,20 +104,15 @@
       jump(anchor)
       return
     }
-    next.searchParams.set('review',item.id)
-    if (anchor === '#challengeForm') next.searchParams.set('part','weekly')
-    if (anchor === '#addGoal') next.searchParams.set('part','add')
+    // The address of a page says nothing about the review, so what to show there is kept in this tab.
+    try {sessionStorage.setItem('previewJump',JSON.stringify([item.id,anchor]))} catch {}
     location.assign(next.href)
   }
-  const route = new URL(location.href)
-  const review = route.searchParams.get('review')
-  if (Object.hasOwn(targets,review)) {
-    selected = review
-    const part = route.searchParams.get('part')
-    route.searchParams.delete('review')
-    route.searchParams.delete('part')
-    history.replaceState(history.state,'',route.href.replace('?demo=', '?demo'))
-    jump(review==='205' && location.hash==='#goals' ? (part==='add'?'#addGoal':'#challengeForm') : targets[review][2])
+  let arrived = null
+  try {arrived = JSON.parse(sessionStorage.getItem('previewJump')); sessionStorage.removeItem('previewJump')} catch {}
+  if (arrived && Object.hasOwn(targets,arrived[0])) {
+    selected = arrived[0]
+    jump(arrived[1] ?? targets[selected][2])
   }
   function refresh() {
     copy.disabled = !items.some(i=>i.result)
