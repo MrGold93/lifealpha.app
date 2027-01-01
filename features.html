@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/ https://docs.google.com/spreadsheets/ https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://*.googleusercontent.com https://www.googletagmanager.com https://*.google-analytics.com; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="own-window.js"></script>
+<script src="languages.js"></script>
+<script src="analytics.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Features: time log, goals, discipline, energy and balance · LifeAlpha</title>
+<link rel="icon" href="icons/tab-32.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="description" content="Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less.">
+<link rel="canonical" href="https://lifealpha.app/features">
+<meta property="og:type" content="website"><meta property="og:site_name" content="LifeAlpha"><meta property="og:url" content="https://lifealpha.app/features">
+<meta property="og:title" content="Features: time log, goals, discipline, energy and balance · LifeAlpha"><meta property="og:description" content="Log your day in half hours. LifeAlpha rates every day, shows what your best days have in common, and tells you what to do more and less."><meta property="og:image" content="https://lifealpha.app/social.png">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/?home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a><nav aria-label="Pages"><a href="/tools">Free tools</a><a href="/guides">Guide</a><a href="/professionals">For professionals</a><a href="/entrepreneurs">For entrepreneurs</a></nav><button type="button" data-language title="Language"></button></div></header>
+<main class="wrap">
+  <h1>Track. Understand. Improve.</h1>
+  <p class="lead">Tracking says where your time went. This says what to do next.</p>
+  <div class="cta"><a class="btn primary" href="/signup">Create your free account</a><a class="btn" href="/demo">Try the demo</a></div>
+  <section class="card"><h2><span class="step">1</span>Track</h2><p>You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p><figure class="shot"><img src="pictures/week-en.webp" width="1812" height="544" loading="lazy" alt="Where the time went: hours a day in each of the last four weeks"><figcaption>Where your time went</figcaption></figure></section>
+  <section class="card"><h2><span class="step">2</span>Understand</h2><p>See how sleep, bedtime, screens and the order of your day go together with better days.</p><figure class="shot"><img src="pictures/do-more-en.webp" width="1192" height="780" loading="lazy" alt="What to do more and less: how many points each adds to or takes from the daily rating"><figcaption>What lifts your day, and what pulls it down</figcaption></figure></section>
+  <section class="card"><h2><span class="step">3</span>Improve</h2><p>You get one step for today. Then every goal shows whether it works.</p><figure class="shot"><img src="pictures/today-en.webp" width="1192" height="654" loading="lazy" alt="What to do today, and what it does to the next day"><figcaption>What to do next</figcaption></figure></section>
+  <div class="cards four"><div class="card"><h2>Goals</h2><p>Say how many hours a week you want for what matters, and see how close you are.</p></div><div class="card"><h2>Discipline</h2><p>Tick off your morning and night routine, and watch it become a habit.</p></div><div class="card"><h2>Energy</h2><p>Rate your mornings and evenings from 1 to 5, and see what goes with a good start.</p></div><div class="card"><h2>Balance</h2><p>One score from your own goals. More work than planned never raises it, and enough sleep does.</p></div></div>
+  <section class="card"><h2>Level up your character.</h2><p>Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings.</p></section>
+  <section class="card"><h2>Try it</h2><div class="cta"><a class="btn primary" href="/demo">Try the demo</a><a class="btn" href="/productivity-assessment">Two-minute time assessment</a><a class="btn" href="/pricing">Pricing</a></div></section>
+</main>
+<footer><div class="wrap">© 2026 LifeAlpha · <a href="/?home">Home</a> · <a href="/features">Features</a> · <a href="/pricing">Pricing</a> · <a href="/privacy">Privacy</a> · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a></div></footer>
+<script>
+// The pictures are there in every language, as on the home page.
+(function(){const show=()=>{for(const img of document.querySelectorAll('.shot img'))img.src=img.getAttribute('src').replace(/-\w\w\.webp$/,'-'+window.lifeLanguage.code+'.webp')};
+  show();new MutationObserver(show).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})})();
+</script>
+</body>
+</html>

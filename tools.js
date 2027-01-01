@@ -12,7 +12,7 @@ function numbers(form) {
 // From the advice straight to a goal: the wish of the first week that fits an area. It is kept in this browser tab only.
 // Too much work has no goal of its own: the way out is time with others.
 const goals = { Sleep: 'Sleep enough', Movement: 'Move every day', Work: 'Time with family', People: 'Time with family', Learning: 'Learn something', Screens: 'Fewer screens' }
-const startButton = area => `<a class="btn primary start-goal" href="./?home#signup" data-goal="${goals[area]}">Make it my first goal: ${goals[area]}</a>`
+const startButton = area => `<a class="btn primary start-goal" href="/signup" data-goal="${goals[area]}">Make it my first goal: ${goals[area]}</a>`
 document.addEventListener('click', event => {
   const goal = event.target.closest?.('[data-goal]')?.dataset.goal
   if (goal) try { sessionStorage.setItem('lifealpha-first-goal', goal) } catch { /* without storage the first week asks */ }

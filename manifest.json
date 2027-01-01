@@ -3,7 +3,7 @@
   "name": "LifeAlpha",
   "short_name": "LifeAlpha",
   "description": "Understand where your time goes, and what your good days have in common.",
-  "start_url": "/app.html",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#12271f",

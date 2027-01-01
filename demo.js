@@ -1,4 +1,4 @@
-// The demo: the real app with a made-up person's log, opened with app.html?demo. No account, no server, and nothing is kept.
+// The demo: the real app with a made-up person's log, opened with /demo. No account, no server, and nothing is kept.
 const DAYS = 300
 // Letters of the default activities, in the order app.html lists them.
 const [MINDSET, LEARNING, WORK, SPORT, READING, CREATION, FAMILY, LOVE, , GAMING, SCREEN, SOCIAL, MUSIC, SLEEP, MEALS, ERRANDS, DRIVING, PREPARATION] = 'ABCDEFGHIJKLMNOPQR'

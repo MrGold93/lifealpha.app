@@ -43,3 +43,5 @@ h2{display:flex;align-items:center;gap:10px}.ico{display:inline-flex}.ico svg{wi
 @media(max-width:740px){.explain{grid-template-columns:1fr}.gaps div{grid-template-columns:92px 1fr 52px}}
 .templates{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin:26px 0}.template{display:flex;flex-direction:column;align-items:flex-start;margin:0;scroll-margin-top:20px}.template .btn{margin-top:auto}.template:target{border-color:#2f9a62;box-shadow:0 0 0 2px #2f9a62}
 .share{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-6px 0 22px;font-size:14px;overflow-wrap:anywhere}.share .btn{gap:8px}
+/* Features: pictures of the app, and four cards in a row */
+.shot{margin:18px 0 0}.shot img{display:block;width:100%;height:auto;border-radius:12px}.shot figcaption{margin-top:8px;color:var(--muted);font-size:13px}.cards.four{grid-template-columns:repeat(2,1fr)}@media(max-width:740px){.cards.four{grid-template-columns:1fr}}
