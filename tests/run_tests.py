@@ -1793,6 +1793,13 @@ async def test_public_pages(browser):
     r = await fill("focus", hours=8, meetings=2, breaks=12, back=10); check("tools: focus", "4 hours of focus" in r and "1 h a day, or 5 h a week" in r, r)
     r = await fill("balance", sleep=8, work=55, commute=5, duties=12); check("tools: balance", "40 hours for yourself" in r and "55 hours or more" in r, r)
     r = await fill("assessment", sleep=7, sport=150, work=40, people=10, learning=3, screens=5); check("tools: the assessment names one start", "88 of 100" in r and "Start here: Screens" in r, r)
+    # Known answers at the edges: a week has 168 hours, a day 24, and nobody saves more than they use.
+    r = await fill("assessment", sleep=14, work=120, screens=2); check("tools: 218 hours of sleep and work get no score", "of 100" not in r and "220.5 of 168 hours" in r, r)
+    r = await fill("assessment", sleep=14, work=10, screens=12); check("tools: 26 hours a day get no score", "of 100" not in r and "24 hours a day" in r, r)
+    r = await fill("assessment", sleep=7, work=116.5, screens=0); check("tools: a week that is exactly full gets one", "of 100" in r, r)
+    r = await fill("screens", hours=1, less=120); check("tools: no more hours back than there are", "365 hours a year" in r and "365 hours back" in r and "60 minutes less" in r and "You can’t save more" in r, r)
+    r = await fill("screens", hours=1, less=60); check("tools: all of it can be saved", "365 hours back" in r and "You can’t save more" not in r, r)
+    r = await fill("focus", hours=4, meetings=6); check("tools: meetings longer than the day give no answer", "hours of focus" not in r and "Check these two" in r, r)
     r = await fill("assessment", screens=99); check("tools: an impossible number gives no answer", "Fill in every field" in r, r)
     check("tools: nothing that is typed is sent", not [s for s in sent if not s.startswith("GET " + BASE)] and not await p.evaluate("Object.keys(localStorage).filter(k=>k!=='lifealpha-analytics').length"), str(sent))
     for name in ("tools", "guides", "features", "pricing", "professionals", "entrepreneurs", "templates", *TOOL_PAGES):
