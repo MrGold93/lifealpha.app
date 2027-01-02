@@ -159,11 +159,6 @@ function showCardData(id){
   void target.offsetWidth;   // starts the highlight again on a second visit
   target.classList.add('card-found');
 }
-// The same for a part of Insights, which can take a moment to load.
-function showInsight(id,tries=50){
-  if(insightsReady&&layoutDestination()==='insights')requestAnimationFrame(()=>showCardData(id));
-  else if(tries)setTimeout(()=>showInsight(id,tries-1),100);
-}
 function openCardData(event,page,target){
   if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
   getSelection().removeAllRanges();   // a double click also selects a word

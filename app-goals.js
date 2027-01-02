@@ -165,7 +165,7 @@ $('roleForm').addEventListener('submit',event=>{
 });
 $('addGoal').addEventListener('click',()=>openGoalForm());
 $('starRows').addEventListener('click',event=>{const edit=event.target.closest('[data-goal]'),drop=event.target.closest('[data-goal-drop]');if(edit)openGoalForm(Number(edit.dataset.goal));if(drop)removeGoal(Number(drop.dataset.goalDrop));});
-$('goalInsights').addEventListener('click',()=>{lifeRoutes.go('insights');showInsight('goalProgress');});
+$('goalInsights').addEventListener('click',()=>openPart('insights','goalProgress'));
 $('cancelGoal').addEventListener('click',closeGoalForm);
 $('goalType').addEventListener('change',updateGoalFields);
 $('goalDirection').addEventListener('change',updateGoalFields);
