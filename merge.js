@@ -6,7 +6,7 @@ window.mergeLedgers = (() => {
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const lists = new Set(['experiments', 'dayTemplates', 'checked', 'deleted', 'streaks', 'goalsOff', 'extraCategories', 'goals', 'morning', 'night'])   // each entry stands on its own
-const whole = new Set(['seenRank', 'seenMetal', 'role', 'averages'])                                 // only makes sense in one piece
+const whole = new Set(['reward', 'planned', 'seenRank', 'seenMetal', 'role', 'averages'])                                 // only makes sense in one piece
 const values = new Set(['focusEdits', 'timedFocus', 'importedExcelWeights', 'energy'])      // day -> values, such as M.R. and N.R.
 
 let found = []   // the conflicts of the merge that is running

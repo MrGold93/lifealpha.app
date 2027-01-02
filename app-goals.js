@@ -100,7 +100,7 @@ function renderGoalWeeks(end,scope){
   return rows.length;
 }
 // keep: numbers that were typed and not saved yet stay in their fields.
-function renderGoals(keep=false){progress.renderStarGoals(keep);progress.renderStreaks();}
+function renderGoals(keep=false){progress.renderStarGoals(keep);progress.renderPlan();progress.renderStreaks();progress.renderReward();}
 function removeGoal(index){
   if(!window.confirm('Remove this goal?'))return;
   if(!$('goalForm').hidden)closeGoalForm();

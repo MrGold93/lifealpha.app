@@ -1251,6 +1251,32 @@ async def test_time_streaks(browser):
     check("phone: a streak of one's own fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
     check("no page errors (time streaks)", not errors, "; ".join(errors))
 
+async def test_when_then(browser):
+    """A plan tied to a moment of the day, and the question whether it happened."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "plan@example.com")
+    await fill_days(p, "i=>i&&i<20?'N'.repeat(16)+'C'.repeat(12)+'J'.repeat(20):null")
+    await go_to(p, "#breakdown"); check("plan: nothing is asked without a plan", not await p.locator(".plan-row").count())
+    await go_to(p, "#goals"); await p.fill("#planWhen", "<b>coffee</b> is ready"); await p.fill("#planAct", "Read"); await p.click("#planForm [type=submit]")
+    check("plan: is saved", "Saved" in await p.inner_text("#planStatus"))
+    await go_to(p, "#breakdown"); row = p.locator("#pgToday .plan-row"); text = await row.inner_text()
+    check("plan: the Dashboard shows it as it was written", "<b>coffee</b> is ready → Read" in text and "Kept" not in text, text)
+    await row.locator("button >> nth=0").click(); text = await row.inner_text()
+    check("plan: one tap answers", "Kept on 1 of 1 days" in text and await row.locator("button >> nth=0").get_attribute("aria-pressed") == "true", text)
+    await check_in(p); box = p.locator("#checkinDialog .plan-row")
+    check("plan: Daily input has the same answer", await box.locator("button >> nth=0").get_attribute("aria-pressed") == "true")
+    await box.locator("button >> nth=0").click(); check("plan: the same tap takes it back", "Kept" not in await box.inner_text()); await p.click("#closeCheckin")
+    # Three days without it: another moment is suggested. Days before the plan are not asked about.
+    await p.wait_for_timeout(900)
+    await fill_days(p, """(()=>{const f=i=>i&&i<20?'N'.repeat(16)+'C'.repeat(12)+'J'.repeat(20):null;f.state=t=>({progress:{planned:{when:'I am home',act:'Run',since:t-4},plannedDays:{[t-1]:0,[t-2]:0,[t-3]:0,[t-4]:1,[t-5]:1,x:1}}});return f})()""")
+    text = await row.inner_text(); check("plan: after three days without it, another moment is suggested", "Kept on 1 of 4 days" in text and "Try another moment" in text, text)
+    await pick_day(p, "#progressBack"); await p.evaluate("d=>{const n=document.getElementById('progressDay');n.value=d;n.dispatchEvent(new Event('change',{bubbles:true}))}", (datetime.date.today() - datetime.timedelta(days=6)).isoformat())
+    check("plan: no question about the days before it", not await row.count())
+    await p.set_viewport_size({"width": 390, "height": 844}); await go_to(p, "#goals")
+    check("phone: the plan fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
+    await p.click("#dropPlan"); await go_to(p, "#breakdown"); await p.click("#progressToday") if await p.is_visible("#progressToday") else None
+    check("plan: can be removed", not await p.locator(".plan-row").count())
+    check("no page errors (plan)", not errors, "; ".join(errors)); await p.close()
+
 async def test_week_columns(browser):
     """Dashboard: week over week as clustered columns, one column per week."""
     errors = []; p = await new_page(browser, errors)
