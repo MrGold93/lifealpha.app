@@ -1,10 +1,17 @@
 name: Tests
 
-# Runs the end-to-end test suite on every push and pull request.
-# A pull request into main can only be merged when this passes.
+# Runs all tests once for every release: on the pull request into main, which can only be merged when this passes.
+# Other branches are tested while working, with python tests/run_tests.py --changed.
+# To run it for another branch: Actions > Tests > Run workflow.
 on:
-  push:
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit on the same branch stops the run of the older one.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 # The tests only read the code.
 permissions:
@@ -30,10 +37,14 @@ jobs:
           npm install --no-audit --no-fund
           cp ../../firestore.rules .
           npm test
-  e2e:
-    name: End-to-end tests
+  part:
+    name: Part ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/3", "2/3", "3/3"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,9 +55,32 @@ jobs:
           pip install playwright==1.63.0 cryptography
           python -m playwright install --with-deps chromium
       - name: Run tests
-        run: python tests/run_tests.py
+        run: python tests/run_tests.py --part ${{ matrix.part }}
+  mistakes:
+    name: The tests notice mistakes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tools
+        run: |
+          pip install playwright==1.63.0 cryptography
+          python -m playwright install --with-deps chromium
       - name: Check that the tests notice mistakes
         run: python tests/notice_mistakes.py
+  # main is protected by the name of this job: keep it.
+  e2e:
+    name: End-to-end tests
+    if: always()
+    needs: [rules, part, mistakes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All parts passed
+        run: test "${{ needs.rules.result }} ${{ needs.part.result }} ${{ needs.mistakes.result }}" = "success success success"
   pictures:
     name: Pictures of every page, before and after
     if: github.event_name == 'pull_request'
