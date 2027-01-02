@@ -20,6 +20,10 @@ document.addEventListener('click', event => {
 const tools = {
   // 1. The time assessment: how close a usual week is to six plain marks, and the one to start with.
   assessment(v) {
+    // Time with others or on a screen can happen during something else. Sleep, work and sport can't.
+    const needed = 7 * v.sleep + v.work + v.sport / 60
+    if (needed > 168) return `<strong>More than a week has</strong><p>Sleep, work and sport alone take ${one(needed)} of 168 hours. Check these three numbers.</p>`
+    if (v.screens + v.sleep > 24) return '<strong>More than a day has</strong><p>Sleep and screens add up to more than 24 hours a day.</p>'
     const marks = [
       ['Sleep', v.sleep / 7, 'Go to bed half an hour earlier for one week.'],
       ['Movement', v.sport / 150, 'Put two walks of 30 minutes in your calendar.'],
@@ -40,9 +44,10 @@ const tools = {
   },
   // 3. What screen time costs: every square is one day of the year.
   screens(v) {
-    const year = v.hours * 365, less = v.less / 60 * 365, days = Math.round(year / 24), won = Math.min(days, Math.round(less / 24))
+    // Nobody can win back more than they use.
+    const cut = Math.min(v.less, 60 * v.hours), year = v.hours * 365, less = cut / 60 * 365, days = Math.round(year / 24), won = Math.min(days, Math.round(less / 24))
     return `<strong>${whole(days)} full days a year</strong><div class="year" role="img" aria-label="${whole(days)} of 365 days">${Array.from({ length: 365 }, (_, i) => `<i${i < won ? ' class="won"' : i < days ? ' class="on"' : ''}></i>`).join('')}</div>
-      <div class="facts"><div><b>${whole(year)} hours a year</b><span>on screens</span></div><div class="won"><b>${whole(less)} hours back</b><span>with ${whole(v.less)} minutes less a day</span></div><div class="won"><b>${whole(less / v.book)} books</b><span>in that time</span></div></div>`
+      <div class="facts"><div><b>${whole(year)} hours a year</b><span>on screens</span></div><div class="won"><b>${whole(less)} hours back</b><span>with ${whole(cut)} minutes less a day</span></div><div class="won"><b>${whole(less / v.book)} books</b><span>in that time</span></div></div>${cut < v.less ? '<p>You can’t save more time than you spend on screens, so this counts all of it.</p>' : ''}`
   },
   // 4. Learning hours: twelve months that grow towards the goal.
   learning(v) {
@@ -52,6 +57,7 @@ const tools = {
   },
   // 5. Focused time in a working day.
   focus(v) {
+    if (v.meetings > v.hours) return '<strong>More than a working day has</strong><p>Meetings and messages take longer than the working day. Check these two numbers.</p>'
     const lost = v.breaks * v.back / 60, left = Math.max(0, v.hours - v.meetings - lost)
     return `<strong>${one(left)} hours of focus a day</strong>${split([['Focus', left], ['Meetings and messages', v.meetings], ['Finding your way back', Math.min(lost, Math.max(0, v.hours - v.meetings))]], Math.max(v.hours, v.meetings))}<p>Half as many interruptions would give you ${one(Math.max(0, v.hours - v.meetings - lost / 2) - left)} h a day, or ${one(5 * (Math.max(0, v.hours - v.meetings - lost / 2) - left))} h a week.</p>`
   },
