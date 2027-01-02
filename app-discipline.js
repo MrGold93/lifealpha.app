@@ -53,15 +53,13 @@ const dayTypeOptions=day=>[['','Ordinary day'],...Object.entries(dayTypeNames)].
 function showLoggingReward(day){
   if(progress.plain())return;
   const today=localToday();
-  const throughDay=new Set(completeDates.filter(d=>d<=day));
-  let run=0;
-  for(let d=day;throughDay.has(d)||dayOff(d);d--)run+=Number(throughDay.has(d));
+  const {current:run,saved}=loggingStreaks(completeDates.filter(d=>d<=day),day,dayOff,7);   // the same streak as on the Dashboard
   const colours=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]?.color??'#8aa396');
   // In the first week the message also says what the day shows, before there are enough days for Insights.
   const early=window.lifeFirstWeek&&complete.length<=window.lifeFirstWeek.WEEK&&completeDates.at(-1)===day?window.lifeFirstWeek.insight(firstRows().at(-1),null,progress.sleepGoal()):null;
   $('loggingRewardFirst').hidden=!early;
   if(early)$('loggingRewardFirst').textContent=early.lines.slice(0,2).join(' ')+' '+early.next;
-  window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,past:day<today-1});
+  window.lifeCelebrations.showDay({...progress.day(day),date:fmt(day),colours,run,saved:saved!==null,past:day<today-1});
 }
 $('dayType').addEventListener('change',()=>{setDayType(entryDay,$('dayType').value);renderEntry();});
 const focusInputs=['focusMR','focusNR'].map($);
@@ -184,7 +182,7 @@ function renderFocusHistory(){
     const {values,total}=rows.get(day),row=body.insertRow(),heading=element('th');
     heading.scope='row';
     const link=element('a',fmt(day));
-    link.href='#entry';
+    link.href='#entry';link.dataset.spot='focusForm';
     link.addEventListener('click',()=>setEntryDay(day));
     heading.append(link);
     row.append(heading);
