@@ -1011,7 +1011,9 @@ function renderInsights(){
   otherLinks();
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
-  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
+  // What contributed is looked for among the performance drivers, when they know the latest days. Work is never named as a reason for a worse week.
+  const {links,days}=performanceSpan.end<latest?{links:[],days:[]}:performanceLinks(performanceSpan.end),usable=links.filter(l=>mayAdvise(l,l.change>0?'more':'less'));
+  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();},{links:usable,days,gap:reportGap,habitName});
   renderEnergy(asOf);
   renderEnergyBefore(asOf);
   renderDayKinds(asOf);

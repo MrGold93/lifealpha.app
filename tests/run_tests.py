@@ -2499,6 +2499,35 @@ async def test_review(browser):
 
 
 
+async def test_weekly_answers(browser):
+    """The weekly review says what changed and why, one or two choices are kept, and the week after shows what became of them."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "answers@example.com")
+    # Seven weeks: sleep was chosen for the last one and rose, reading was chosen and stayed away, sport had reached its goal before and slipped.
+    await fill_days(p, """(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5,wd=(new Date(t*864e5).getUTCDay()+6)%7,m=t-wd-(wd===6?0:7);
+      const f=i=>{const d=t-i;if(!i&&wd!==6||d<m-42||d>m+6)return null;const last=d>=m;return 'N'.repeat(last?16:13)+'C'.repeat(16)+'D'.repeat(last?0:2)+'K'.repeat(4)+'O'.repeat(last?12:13)};
+      f.state=()=>({reviews:{['w'+(m-7)]:{focus:'sleep',focus2:'reading'},['w'+(m-14)]:{focus:'sport',focus2:'sport'}}});return f})()"""); await go_to(p, "#insights")
+    part = lambda title: p.locator("#weekAnswers section", has=p.locator("h3", has_text=title)).inner_text()
+    past = await part("What you chose"); check("weekly: the choices of the week before, with what became of them", re.search(r"Sleep\s+6\.5 → 8 h · (Goal reached|Better than)", past) and re.search(r"Reading\s+0 → 0 h · No change", past) and "2 of 3 choices" in past, past)
+    up, down, why = await part("improved"), await part("got worse"), await part("contributed")
+    check("weekly: what improved and what got worse", "Sleep" in up and "Sport" in down and "Sport" not in up, up + down); check("weekly: no reason is made up", "None of your known habits" in why, why)
+    check("weekly: goals reached and percent", re.search(r"Goals reached\s+\d of \d", await p.inner_text("#reviewFigures")) and "+1.5 h · +23%" in await p.inner_text("#reviewFigures"), await p.inner_text("#reviewFigures"))
+    offer = p.locator("[data-choose]"); check("weekly: up to three things to change", 2 <= await offer.count() <= 3 and "more a day" in await part("change next week"), await part("change next week"))
+    await p.fill("[name=proud]", "Kept"); keys = [await offer.nth(i).get_attribute("data-choose") for i in (0, 1)]
+    for key in keys: await p.click(f"[data-choose={key}]")
+    check("weekly: two choices at most, and the words stay", await p.locator("[data-choose][aria-pressed=true]").count() == 2 and await p.locator("[data-choose][aria-pressed=false]:not(:disabled)").count() == 0 and await p.input_value("[name=proud]") == "Kept" and [await p.input_value("#reviewFocus"), await p.input_value("#reviewFocus2")] == keys)
+    await p.wait_for_timeout(2900); await p.reload(); await until(p, "document.querySelectorAll('[data-choose][aria-pressed=true]').length===2")
+    await p.click(f"[data-choose={keys[0]}]"); check("weekly: a choice can be taken back", [await p.input_value("#reviewFocus"), await p.input_value("#reviewFocus2")] == [keys[1], ""])
+    # A reason has to be a known habit that changed on two days or more, in the direction of the result.
+    found = await p.evaluate("""()=>{const day=(d,x)=>({day:d,x}),days=[...Array(14)].map((_,i)=>day(i,i>=9?1:0)),f={name:'early',value:d=>d.x},link=change=>({factor:f,side:{high:1,low:0},key:'productive',change,t:5});
+      const run=(change,way)=>lifeWeekly.contributed([{key:'productive',way}],[link(change)],days,7).map(c=>[c.now,c.before,c.way]);return [run(9,1),run(9,-1),run(-9,-1),run(9,0)]}""")
+    check("weekly: what contributed points the same way", found == [[[5, 0, 1]], [], [[5, 0, -1]], []], str(found))
+    await p.click("#reviewMonth"); check("weekly: a month has no weekly answers", not await p.is_visible("#weekAnswers")); await p.click("#reviewWeek")
+    for code in ("sl", "de", "es", "fr"):
+        await p.evaluate("c=>{lifeLanguage.missing.clear();lifeLanguage.choose(c)}", code); await p.wait_for_timeout(400); left = await p.evaluate("[...lifeLanguage.missing]")
+        check(f"weekly: everything is translated ({code})", not [t for t in left if t not in ("Test User", "LifeAlpha", "akorsic", "Excel", "JSON API") and not t.startswith("— ")], str(left[:6]))
+    await p.set_viewport_size({"width": 390, "height": 844}); check("weekly: fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (weekly)", not errors, "; ".join(errors)); await p.close()
+
 async def test_help_improve(browser):
     """Sharing is off until switched on, holds no entries, and can be taken back. The Admin page adds it up."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "helper@example.com")
