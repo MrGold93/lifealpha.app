@@ -3002,21 +3002,6 @@ Free tools, without an account. => Kostenlose Werkzeuge, ohne Konto.
 All free tools => Alle kostenlosen Werkzeuge
 Level up your character. => Bring deine Figur aufs nächste Level.
 Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings. => Jeder erfasste Tag bringt XP. Deine Figur steigt durch die Level auf und trägt die Medaillen, die du gewinnst. Deine letzten 14 Tage bestimmen deinen Rang, von Bronze bis Global. Der Wert auf deiner Karte fasst deine Tagesbewertungen zusammen.
-// ---------- goals and streaks in order ----------
-Set your goals and streaks, and drag them into your order. => Lege deine Ziele und Serien fest und ziehe sie in deine Reihenfolge.
-See progress in Insights => Fortschritt in Einblicke ansehen
-Bring back a goal => Ziel zurückholen
-+ Bring back a goal => + Ziel zurückholen
-Change goals => Ziele ändern
-Change streaks => Serien ändern
-the last 30 days => die letzten 30 Tage
-# of 30 days => {1} von 30 Tagen
-Weeks in a row: # => Wochen in Folge: {1}
-Best until @ => Rekord bis {1}
-Order of the streaks => Reihenfolge der Serien
-Weakest first => Schwächste zuerst
-My order => Meine Reihenfolge
-No goals chosen. => Keine Ziele ausgewählt.
 // ---------- XP progress ----------
 Double-click for your XP => Doppelklick für deine XP
 XP progress => XP-Fortschritt
@@ -3035,4 +3020,19 @@ No new XP in the last 30 days. => Keine neuen XP in den letzten 30 Tagen.
 # XP in the last 7 days, # more than in the 7 days before. => {1} XP in den letzten 7 Tagen, {2} mehr als in den 7 Tagen davor.
 # XP in the last 7 days, # less than in the 7 days before. => {1} XP in den letzten 7 Tagen, {2} weniger als in den 7 Tagen davor.
 Log your first full day to earn XP. Your progress then shows here. => Trag deinen ersten ganzen Tag ein, um XP zu bekommen. Dein Fortschritt erscheint dann hier.
+// ---------- goals and streaks in order ----------
+Set your goals and streaks, and drag them into your order. => Lege deine Ziele und Serien fest und ziehe sie in deine Reihenfolge.
+See progress in Insights => Fortschritt in Einblicke ansehen
+Bring back a goal => Ziel zurückholen
++ Bring back a goal => + Ziel zurückholen
+Change goals => Ziele ändern
+Change streaks => Serien ändern
+the last 30 days => die letzten 30 Tage
+# of 30 days => {1} von 30 Tagen
+Weeks in a row: # => Wochen in Folge: {1}
+Best until @ => Rekord bis {1}
+Order of the streaks => Reihenfolge der Serien
+Weakest first => Schwächste zuerst
+My order => Meine Reihenfolge
+No goals chosen. => Keine Ziele ausgewählt.
 `)
