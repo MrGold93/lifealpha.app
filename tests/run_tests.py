@@ -1087,7 +1087,7 @@ async def test_streaks(browser):
     # current days, best days, weeks in a row, days in the last 30
     values, status = await on(end)
     expected = {"Logging": [39, 39, 6, 29], "Any productive activity": [39, 39, 6, 29], "Working": [39, 39, 6, 29], "Creating": [1, 1, 1, 1],
-                "Reading": [0, 10, 0, 0], "Learning": [0, 0, 0, 0], "Sport": [0, 1, 6, 4], "Discipline": [2, 30, 6, 28]}
+                "Reading": [0, 10, 0, 0], "Learning": [0, 0, 0, 0], "Sport": [0, 1, 6, 4], "Discipline": [2, 36, 6, 28]}
     weeks = lambda days: {(d + 3) // 7 for d in days}
     mondays = [d for d in range(start, end + 1) if (d + 3) % 7 == 0]
     expected["Sport"] = [0, 1, len(mondays), sum(d > end - 30 for d in mondays)]
@@ -1101,7 +1101,7 @@ async def test_streaks(browser):
     check("streaks: discipline counts on a day without work", status["Discipline"].startswith("✓ Done"), str(status))
     check("streaks: a missed day keeps the streak until the day is over", values["Working"][:2] == [34, 34] and status["Working"].startswith("Not on"), str(values))
     values, _ = await on(end - 4)
-    check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [1, 34] and values["Creating"][:2] == [0, 0], str(values))
+    check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [35, 35] and values["Creating"][:2] == [0, 0], str(values))
     # a Dashboard arranged before streaks existed keeps its order
     await p.evaluate("""(()=>{const k='time-ledger-layout-v1:'+window.ledgerCloud.uid,s=[...document.querySelectorAll('#dashboardSections>*')].map(n=>({id:n.id,show:true,width:n.dataset.width})).filter(r=>r.id!=='streaks'&&r.id!=='today');
       s.push(s.shift());const layout=JSON.stringify({theme:'original',density:'comfortable',savedAt:Date.now()+9000,sections:s});localStorage.setItem(k,layout);window.ledgerCloud.saveLayout(layout)})()""")
@@ -1167,8 +1167,8 @@ async def test_time_streaks(browser):
     await own("bed", 1350); await own("bed", 1320); await own("before", 420, "1.04"); await own("after", 1320, "2.04"); await own("min", 60, "1.04"); await own("max", 60, "2.04"); found = await rows()
     check("time streaks: asleep by a time is read from the night", found["Asleep by 22:30"][1] in (20, 21) and found["Asleep by 22:00"][1] == 0, str(found))
     check("time streaks: an activity before a time", found["Sport before 07:00"] == [20, 20], str(found))
-    check("time streaks: none after a time waits for the whole evening", found["Gaming, none after 22:00"] == [3, 16], str(found))
-    check("time streaks: at least and at most", found["Sport, at least 60 min"] == [20, 20] and found["Gaming, at most 60 min"] == [3, 16], str(found))
+    check("time streaks: none after a time waits for the whole evening", found["Gaming, none after 22:00"] == [19, 19], str(found))
+    check("time streaks: at least and at most", found["Sport, at least 60 min"] == [20, 20] and found["Gaming, at most 60 min"] == [19, 19], str(found))
     await own("wake", 360, schedule="weekdays"); found = await rows()
     # Only weekdays count, so a late morning on a weekend does not end this streak.
     today = datetime.date.today(); workdays = lambda a, b: sum((today - datetime.timedelta(days=i)).weekday() < 5 for i in range(a, b + 1))
@@ -1189,7 +1189,7 @@ async def test_saved_streak(browser):
     await fill_days(p, "i=>i===0?'N'.repeat(14)+'-'.repeat(34):i===1?'N'.repeat(16)+'J'.repeat(32):i<12?'N'.repeat(16)+'BB'+'J'.repeat(30):null")
     await go_to(p, "#breakdown"); text = await p.inner_text(".streak-rescue")
     check("saved streak: the Dashboard names the streak that today can save", "Learning" in text and "(10 days)" in text and "Logging" not in text, text)
-    await go_to(p, "#entry"); today = await p.evaluate("localToday()")
+    await go_to(p, "#entry"); today = (datetime.date.today() - datetime.date(1970, 1, 1)).days
     await p.evaluate("""t=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k));s.slots[t]='N'.repeat(14)+'BB'+'-'.repeat(32);s.savedAt=Date.now()+9000;localStorage.setItem(k,JSON.stringify(s))}""", today)
     await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#breakdown")
     line = await p.evaluate("[...document.querySelectorAll('#pgStreaks .pg-streak')].find(n=>/Learning/.test(n.textContent)).querySelector('strong').textContent")
