@@ -3182,4 +3182,35 @@ What contributed comes from your performance drivers, and is no proof of a cause
 Choose one or two. => Izberi eno ali dve.
 The next review shows what became of them. => Naslednji pregled pokaže, kaj je nastalo iz tega.
 Days off => Prosti dnevi
+// ---------- results per hour ----------
+What your hours bring => Kaj prinesejo tvoje ure
+Results per hour => Rezultati na uro
+Hours say how long, results say what came of it. Count something you can name, such as interviews for job applications or pages for reading. => Ure povedo, kako dolgo, rezultati pa, kaj je iz tega nastalo. Štej nekaj, kar lahko poimenuješ, na primer razgovore pri iskanju službe ali strani pri branju.
+Count a result => Štej rezultat
+What I count => Kaj štejem
+For example, interviews => Na primer razgovori
+It comes from => Prihaja iz dejavnosti
+Start counting => Začni šteti
+Results per hour never change your daily rating. Daily input asks for them too. => Rezultati na uro nikoli ne spremenijo dnevne ocene. Zanje te vpraša tudi dnevni vnos.
+Per hour => Na uro
+per hour => na uro
+This period => To obdobje
+Since the first entry => Od prvega vnosa
+Time #% => Čas {1} %
+Per hour #% => Na uro {1} %
+The period before has no results or hours yet. => Prejšnje obdobje še nima rezultatov ali ur.
+No results entered in this period. => V tem obdobju ni vnesenih rezultatov.
+Few results so far, so one more changes a lot. => Rezultatov je zaenkrat malo, zato že eden več veliko spremeni.
+Each hour brings about as much as before. => Vsaka ura prinese približno toliko kot prej.
+Each hour brings more than before. => Vsaka ura prinese več kot prej.
+Each hour brings less than before. => Vsaka ura prinese manj kot prej.
+How many => Koliko
+On => Dne
+Entries => Vnosi
+Remove the entry of @ => Odstrani vnos z dne {1}
+Nothing entered yet. => Vnosov še ni.
+Stop counting this => Tega ne štej več
+Stop counting this? Its entries are removed. => Tega ne štejem več? Vnosi bodo odstranjeni.
+Removed activity => Odstranjena dejavnost
+So far this day: # => Ta dan doslej: {1}
 `)

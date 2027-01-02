@@ -306,6 +306,11 @@ function energyForm(about = selected) {
 }
 // How much of what mattered got done, whatever the hours were.
 const resultNames = ['Nothing', 'A little', 'Half', 'Most', 'All']
+// The results a person counts, such as interviews, see outcomes.js. Each entry is added to those of the day.
+const outcomeForms = () => Object.entries(ledger.outcomes()).map(([id, { name, log }]) => {
+  const sum = Object.values(log).filter(entry => entry.day === selected).reduce((all, entry) => all + entry.amount, 0)
+  return `<form class="energy-row outcome-row" data-outcome="${id}"><label><span translate="no">${escapeText(name)}</span><input type="number" min="0.01" max="100000" step="any" inputmode="decimal" required></label><button class="btn">Add</button>${sum ? `<small>So far this day: ${number(Math.round(100 * sum) / 100)}</small>` : ''}</form>`
+}).join('')
 function resultForm(days = [[selected, selected === today ? 'Today' : 'This day'], [selected - 1, selected === today ? 'Yesterday' : 'Day before']]) {
   return `<div class="energy-form"><h3>How much of what mattered got done?</h3>${days.map(([day, name]) => `<fieldset class="energy-row result-row"><legend>${name}</legend><span>${resultNames.map((label, value) => `<button type="button" data-result="${day},${value}" aria-pressed="${ledger.result(day) === value}">${label}</button>`).join('')}</span></fieldset>`).join('')}</div>`
 }
@@ -352,7 +357,7 @@ function daily(row) {
     <span class="checkin-values"><span class="checkin-routine"><label>M.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinMR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>${routine('morning', selected)}</span>
     <span class="checkin-routine"><label>N.R. ${selected === today ? 'yesterday' : shortDay(selected - 1)}<input id="checkinNR" type="number" step="any" inputmode="decimal" value="${night ?? ''}"></label>${routine('night', selected - 1)}</span><button class="btn">Save</button></span></span><em>${done ? '+' : ''}${xp} XP</em></form>` : `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
-  ${planRow(selected)}${resultForm()}${energyForm()}
+  ${planRow(selected)}${resultForm()}${outcomeForms()}${energyForm()}
   ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
 }
 // name, icon, activity or 'discipline' (undefined: the time log itself)
@@ -1147,6 +1152,8 @@ function saveDiscipline() {
   }
 }
 el('checkinDialog').addEventListener('submit', event => {
+  const counted = event.target.dataset.outcome
+  if (counted) { event.preventDefault(); ledger.logOutcome(counted, selected, event.target.querySelector('input').valueAsNumber); saveDiscipline(); refresh(); render(); el('checkinDialog').querySelector(`[data-outcome="${counted}"] input`)?.focus(); return }
   if (event.target.id !== 'checkinDiscipline') return
   event.preventDefault()
   saveDiscipline()

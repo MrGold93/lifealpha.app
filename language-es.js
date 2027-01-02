@@ -3182,4 +3182,35 @@ What contributed comes from your performance drivers, and is no proof of a cause
 Choose one or two. => Elige una o dos.
 The next review shows what became of them. => La próxima revisión muestra qué fue de ellas.
 Days off => Días libres
+// ---------- results per hour ----------
+What your hours bring => Lo que aportan tus horas
+Results per hour => Resultados por hora
+Hours say how long, results say what came of it. Count something you can name, such as interviews for job applications or pages for reading. => Las horas dicen cuánto tiempo, los resultados, qué salió de él. Cuenta algo que puedas nombrar, como entrevistas al buscar trabajo o páginas al leer.
+Count a result => Contar un resultado
+What I count => Lo que cuento
+For example, interviews => Por ejemplo, entrevistas
+It comes from => Viene de
+Start counting => Empezar a contar
+Results per hour never change your daily rating. Daily input asks for them too. => Los resultados por hora nunca cambian tu puntuación diaria. La entrada diaria también los pide.
+Per hour => Por hora
+per hour => por hora
+This period => Este periodo
+Since the first entry => Desde la primera entrada
+Time #% => Tiempo {1} %
+Per hour #% => Por hora {1} %
+The period before has no results or hours yet. => El periodo anterior aún no tiene resultados ni horas.
+No results entered in this period. => No hay resultados en este periodo.
+Few results so far, so one more changes a lot. => Pocos resultados por ahora, así que uno más cambia mucho.
+Each hour brings about as much as before. => Cada hora aporta más o menos lo mismo que antes.
+Each hour brings more than before. => Cada hora aporta más que antes.
+Each hour brings less than before. => Cada hora aporta menos que antes.
+How many => Cuántos
+On => El día
+Entries => Entradas
+Remove the entry of @ => Quitar la entrada del {1}
+Nothing entered yet. => Aún no hay nada.
+Stop counting this => Dejar de contar esto
+Stop counting this? Its entries are removed. => ¿Dejar de contar esto? Se quitan sus entradas.
+Removed activity => Actividad eliminada
+So far this day: # => Hasta ahora este día: {1}
 `)

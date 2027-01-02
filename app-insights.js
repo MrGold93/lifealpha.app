@@ -834,6 +834,18 @@ function renderResults(end){
   $('resultsNote').textContent=sure.length<2?'After 7 days in two of these groups, this compares them.':
     !best?'No clear difference between shorter and longer days so far.':best===longest?'So far your longest days also get the most done.':'So far, longer days don’t get more of what matters done. Begin with what matters most.';
 }
+// Results per hour in the chosen period. When it runs up to now, what was entered today counts already.
+function renderOutcomes(){
+  const {a,end,priorA,priorEnd}=performanceSpan,today=localToday(),until=end>=latest?Math.max(end,today):end,counts=new Map(currentDays.map(row=>[row[0],row])),place=new Map(activities.map((x,i)=>[x.id,i+2]));
+  const save=()=>{persistLedger();renderOutcomes();renderInsightParts();};
+  $('outcomesDates').textContent=Object.keys(outcomes).length?dateRange(a,until):'';
+  window.lifeOutcomes.render($('outcomesBody'),outcomes,{periods:[a,until,priorA,priorEnd],names:['This period','Before'],hoursOf:(day,id)=>(counts.get(day)?.[place.get(id)]??0)/2,first,today,iso,fmt,activities,store:{
+    add:(name,activity)=>{outcomes[outcomeKey('o')]={name,activity,log:{}};save();},
+    log:(id,day,amount)=>{logOutcome(id,parse(day),amount);save();},
+    drop:(id,key)=>{delete outcomes[id]?.log[key];save();},
+    remove:id=>{delete outcomes[id];save();}
+  }});
+}
 function renderDayBefore(end){
   const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
   // The night belongs to the next day's record: its bedtime is that of the evening before.
@@ -903,7 +915,7 @@ function showCalculation(){
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
-const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['#drivers','Performance drivers'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#goalProgress','Goal vs. actual'],['#streakProgress','Streaks'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['#drivers','Performance drivers'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#outcomesDetail','Results per hour'],['#goalProgress','Goal vs. actual'],['#streakProgress','Streaks'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
   ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['#xpDetail','XP progress'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
 // Insights has five parts, each for one question. One is shown at a time, or all of them below each other, which is kept on this device.
 const insightParts={
@@ -1020,6 +1032,7 @@ function renderInsights(){
   renderGoalProgress(range?asOf:insightAsOf===null?last:asOf);
   progress.renderStreakLines(range||insightAsOf!==null?asOf:localToday());
   renderResults(asOf);
+  renderOutcomes();
   $('xpThrough').textContent='Through '+fmt(asOf);window.lifeXp.render($('xpCards'),progress.xpFacts(asOf),fmt);
   progress.renderWeek(asOf);
   renderRangeCompare(range);

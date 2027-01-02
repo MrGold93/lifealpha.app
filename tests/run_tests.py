@@ -2528,6 +2528,35 @@ async def test_weekly_answers(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); check("weekly: fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     check("no page errors (weekly)", not errors, "; ".join(errors)); await p.close()
 
+async def test_outcomes(browser):
+    """Results counted next to an activity: per hour, against the period before, never part of the rating, and nothing is lost between devices."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "outcomes@example.com")
+    await fill_days(p, "i=>i>0&&i<=70?'N'.repeat(16)+'C'.repeat(20)+'E'.repeat(2)+'O'.repeat(10):null"); await go_to(p, "#insights"); rating = await p.inner_text("#dayBefore") + await p.evaluate("document.querySelector('#reviewFigures').textContent")
+    box = p.locator("#outcomesBody"); check("outcomes: says what it is for", "Hours say how long" in await box.inner_text())
+    await p.click("#outcomeNew summary"); await p.fill("#outcomeForm [name=name]", "Pages <b>"); await p.select_option("#outcomeForm [name=activity]", "1.05"); await p.click("#outcomeForm .btn"); card = p.locator(".outcomes>li")
+    check("outcomes: a new one waits for its first number", "Pages <b>" in await card.inner_text() and "No results entered" in await card.inner_text())
+    day = lambda back: p.evaluate("b=>new Date(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-b*864e5).toISOString().slice(0,10)", back)
+    for back, n in ((50, 300), (10, 450)):
+        await card.locator("[name=amount]").fill(str(n)); await card.locator("[name=day]").fill(await day(back)); await card.locator("form .btn").click()
+    text = await card.inner_text()   # an hour of reading a day: 30 days now, and the days from the first entry on before
+    now, before = [float(x) for x in re.findall(r"(?:This period|Before)\s+[\d.]+ h\s+\d+\s+([\d.]+)", text)]
+    hours = [float(x) for x in re.findall(r"(?:This period|Before)\s+([\d.]+) h", text)]
+    check("outcomes: results per hour, now and before", abs(now - 450 / hours[0]) < .06 and abs(before - 300 / hours[1]) < .06 and hours[0] == 30 and 18 <= hours[1] <= 21, text)
+    check("outcomes: time and results per hour stand apart", re.search(r"Time \+\d+%\s+Per hour [+−]?\d+%", text), text)
+    check("outcomes: the rating stays", rating == await p.inner_text("#dayBefore") + await p.evaluate("document.querySelector('#reviewFigures').textContent"))
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#breakdown"); await check_in(p)
+    await p.fill(".outcome-row input", "20"); await p.click(".outcome-row .btn"); check("outcomes: Daily input adds to the day", "So far this day: 20" in await p.inner_text(".outcome-row")); await p.fill(".outcome-row input", "5"); await p.keyboard.press("Enter")
+    check("outcomes: a second number is added to it", "So far this day: 25" in await p.inner_text(".outcome-row")); await p.click("#closeCheckin"); await go_to(p, "#insights")
+    await card.locator("summary").click(); check("outcomes: every entry can be taken out", await card.locator("[data-drop]").count() == 4); await card.locator("[data-drop]").first.click(); check("outcomes: and is gone", await card.locator("[data-drop]").count() == 3)
+    both = await p.evaluate("""()=>{const o={activities:[{code:'1.01'}],slots:{}},s=log=>({slots:{},outcomes:{o1:{name:'a',activity:'1.05',log}}}),e=amount=>({day:5,amount});
+      return Object.keys(mergeLedgers.merge(s({e0:e(1)}),s({e0:e(1),e1:e(2)}),s({e0:e(1),e2:e(3)}),o).outcomes.o1.log).sort().join()}""")
+    check("outcomes: what two devices add on the same day is all kept", both == "e0,e1,e2", both)
+    for code in ("sl", "de", "es", "fr"):
+        await p.evaluate("c=>{lifeLanguage.missing.clear();lifeLanguage.choose(c)}", code); await p.wait_for_timeout(400); left = await p.evaluate("[...lifeLanguage.missing]")
+        check(f"outcomes: everything is translated ({code})", not [t for t in left if t not in ("Test User", "LifeAlpha", "akorsic", "Excel", "JSON API") and not t.startswith("— ")], str(left[:6]))
+    await p.set_viewport_size({"width": 390, "height": 844}); check("outcomes: fit a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (outcomes)", not errors, "; ".join(errors)); await p.close()
+
 async def test_help_improve(browser):
     """Sharing is off until switched on, holds no entries, and can be taken back. The Admin page adds it up."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "helper@example.com")

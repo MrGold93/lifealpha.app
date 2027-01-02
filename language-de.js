@@ -3182,4 +3182,35 @@ What contributed comes from your performance drivers, and is no proof of a cause
 Choose one or two. => Wähle eines oder zwei.
 The next review shows what became of them. => Der nächste Rückblick zeigt, was daraus geworden ist.
 Days off => Freie Tage
+// ---------- results per hour ----------
+What your hours bring => Was deine Stunden bringen
+Results per hour => Ergebnisse pro Stunde
+Hours say how long, results say what came of it. Count something you can name, such as interviews for job applications or pages for reading. => Stunden sagen, wie lange, Ergebnisse, was dabei herauskam. Zähle etwas, das du benennen kannst, etwa Gespräche bei der Jobsuche oder Seiten beim Lesen.
+Count a result => Ein Ergebnis zählen
+What I count => Was ich zähle
+For example, interviews => Zum Beispiel Gespräche
+It comes from => Es kommt aus
+Start counting => Zählen beginnen
+Results per hour never change your daily rating. Daily input asks for them too. => Ergebnisse pro Stunde ändern nie deine Tagesbewertung. Auch die Tageseingabe fragt danach.
+Per hour => Pro Stunde
+per hour => pro Stunde
+This period => Dieser Zeitraum
+Since the first entry => Seit dem ersten Eintrag
+Time #% => Zeit {1} %
+Per hour #% => Pro Stunde {1} %
+The period before has no results or hours yet. => Der Zeitraum davor hat noch keine Ergebnisse oder Stunden.
+No results entered in this period. => In diesem Zeitraum sind keine Ergebnisse eingetragen.
+Few results so far, so one more changes a lot. => Bisher wenige Ergebnisse, daher ändert eines mehr schon viel.
+Each hour brings about as much as before. => Jede Stunde bringt etwa so viel wie zuvor.
+Each hour brings more than before. => Jede Stunde bringt mehr als zuvor.
+Each hour brings less than before. => Jede Stunde bringt weniger als zuvor.
+How many => Wie viele
+On => Am
+Entries => Einträge
+Remove the entry of @ => Eintrag vom {1} entfernen
+Nothing entered yet. => Noch nichts eingetragen.
+Stop counting this => Das nicht mehr zählen
+Stop counting this? Its entries are removed. => Das nicht mehr zählen? Die Einträge werden entfernt.
+Removed activity => Entfernte Aktivität
+So far this day: # => An diesem Tag bisher: {1}
 `)

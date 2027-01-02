@@ -3182,4 +3182,35 @@ What contributed comes from your performance drivers, and is no proof of a cause
 Choose one or two. => Choisis-en un ou deux.
 The next review shows what became of them. => Le prochain bilan montre ce qu’ils sont devenus.
 Days off => Jours de repos
+// ---------- results per hour ----------
+What your hours bring => Ce que rapportent tes heures
+Results per hour => Résultats par heure
+Hours say how long, results say what came of it. Count something you can name, such as interviews for job applications or pages for reading. => Les heures disent combien de temps, les résultats ce qui en est sorti. Compte quelque chose de précis, comme des entretiens pour ta recherche d’emploi ou des pages pour la lecture.
+Count a result => Compter un résultat
+What I count => Ce que je compte
+For example, interviews => Par exemple, entretiens
+It comes from => Cela vient de
+Start counting => Commencer à compter
+Results per hour never change your daily rating. Daily input asks for them too. => Les résultats par heure ne changent jamais ta note du jour. La saisie du jour les demande aussi.
+Per hour => Par heure
+per hour => par heure
+This period => Cette période
+Since the first entry => Depuis la première saisie
+Time #% => Temps {1} %
+Per hour #% => Par heure {1} %
+The period before has no results or hours yet. => La période d’avant n’a pas encore de résultats ou d’heures.
+No results entered in this period. => Aucun résultat saisi pour cette période.
+Few results so far, so one more changes a lot. => Peu de résultats pour l’instant, donc un de plus change beaucoup.
+Each hour brings about as much as before. => Chaque heure rapporte à peu près autant qu’avant.
+Each hour brings more than before. => Chaque heure rapporte plus qu’avant.
+Each hour brings less than before. => Chaque heure rapporte moins qu’avant.
+How many => Combien
+On => Le
+Entries => Saisies
+Remove the entry of @ => Supprimer la saisie du {1}
+Nothing entered yet. => Rien de saisi pour l’instant.
+Stop counting this => Ne plus compter ceci
+Stop counting this? Its entries are removed. => Ne plus compter ceci ? Ses saisies seront supprimées.
+Removed activity => Activité supprimée
+So far this day: # => Ce jour jusqu’ici : {1}
 `)
