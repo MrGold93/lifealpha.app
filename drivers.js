@@ -67,7 +67,7 @@ function link(days, factor, outcome, side, clear) {
   if (!xx || !yy) return null
   const r = xy / Math.sqrt(xx * yy), difference = mean(high) - mean(low)
   const t = Math.abs(r) * Math.sqrt(Math.max(0, separateDays(pairs, mx, my, xx, yy) - 2) / Math.max(1e-9, 1 - r * r))
-  return t >= clear && Math.sign(r) === Math.sign(difference) ? { difference, highMean: mean(high), lowMean: mean(low), much: high.length, little: low.length } : null
+  return t >= clear && Math.sign(r) === Math.sign(difference) ? { difference, highMean: mean(high), lowMean: mean(low), much: high.length, little: low.length, r, t } : null
 }
 
 // The same link looked for once more in two separate stretches: the latest days, at most 180, and all days before them.
@@ -102,5 +102,12 @@ function find(days, factors, outcome, clear = CLEAR) {
     return found ? [{ factor, side, ...found }] : []
   }).sort((a, b) => b.difference - a.difference)
 }
-return { find, holds, clearFor }
+// How many days there are with much and with little of it, and how many a comparison needs on each side.
+function counts(days, factor) {
+  const values = days.map(factor.value).filter(Number.isFinite)
+  if (!values.length) return { much: 0, little: 0, needed: GROUP }
+  const side = sides(values)
+  return { much: values.filter(v => v >= side.high).length, little: values.filter(v => v <= side.low).length, needed: GROUP }
+}
+return { find, holds, clearFor, counts }
 })()

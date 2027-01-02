@@ -673,15 +673,17 @@ function readDriverDays(end){
   ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
   const letters=new Map(activities.map((a,i)=>[a.id,String.fromCharCode(65+i)]));
   const onScreen=reportLetters(['2.04','2.05']),game=letters.get('2.04');
+  const discipline=focusRows(),reads=letters.get('1.05');
   return complete.filter(([day])=>day<=end).map(row=>{
-    const day=row[0],d=date(day),slots=daySlots(day),{firstSlot,firstGaming,longest,longestEnd}=behaviourDay(day);
+    const day=row[0],d=date(day),slots=daySlots(day),{productive,firstSlot,firstWork,firstGaming,longest,longestEnd}=behaviourDay(day),[mr,focus,nr]=discipline.get(day)?.values??[null,null,null],read=slots.indexOf(reads);
     const bed=completeDates[indexAt(day-1)]===day-1?overnightBedtime(day-1,day):null;
     return {
       day,period:d.getUTCFullYear()+'-'+Math.floor(d.getUTCMonth()/3)+([0,6].includes(d.getUTCDay())?'w':''),row,
       begun:Math.max(firstSlot,firstGaming),blockEnd:longestEnd,blockStart:longestEnd-longest/30,
       early:firstSlot<0?null:Number(firstSlot<24),order:firstSlot<0||firstGaming<0?null:Number(firstSlot<firstGaming),
       block:Number(longest>=90),late:Number([46,47].some(i=>onScreen.has(slots[i]))),morningGame:Number([...slots.slice(12,24)].includes(game)),
-      bed:bed===null?null:Number(bed<6)
+      bed:bed===null?null:Number(bed<6),
+      hours:productive,mr,focus,nr,firstWork,byNine:firstSlot<0?null:Number([...slots.slice(8,18)].some(slot=>activities[slot.charCodeAt(0)-65]?.group===groups[0])),readFirst:firstWork<0?null:Number(read>=0&&read<firstWork)
     };
   });
 }
@@ -700,41 +702,22 @@ function driverFactors(){
   ];
 }
 let driverLinks=null;   // found again only after a change
-function renderDrivers(end){
-  const days=driverDays(end),recent=days.slice(-30);
-  // Only a difference of at least one rating point becomes advice.
+const habitName=({factor,side})=>factor.name+(factor.points?' · '+integers.format(side.high)+' points or more':factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'');
+// All links of every habit, see performance.js.
+function performanceLinks(end){
+  const days=driverDays(end);
   if(driverLinks?.days!==days){
-    const outcome=(d,factor)=>ratingWithout(d.day,factor.own(d));
-    driverLinks={days,links:window.lifeDrivers.find(days,driverFactors(),outcome).filter(l=>Math.abs(l.difference)>=1).map(l=>({...l,held:window.lifeDrivers.holds(days,l,outcome)}))};
+    const grouped=group=>activity=>activities[activity]?.group===group;
+    driverLinks={days,...window.lifePerformance.find(days,driverFactors(),{ratingRest:ratingWithout,slots:daySlots,productive:grouped(groups[0]),asleep:grouped(groups[2])})};
   }
-  // A link that points the other way in one of two separate stretches of time is no advice.
-  const links=driverLinks.links.filter(l=>l.held!==false),dropped=driverLinks.links.length-links.length;
-  const up=links.filter(l=>l.difference>0&&mayAdvise(l,'more')),down=links.filter(l=>l.difference<0&&mayAdvise(l,'less')).reverse();
-  const more=newAdvice(up,4),less=newAdvice(down,4);
-  const card=({factor,side,difference,held},up)=>{
-    const item=element('li'),head=element('div',undefined,'timing-label');
-    item.dataset.finding=factor.name+(up?' +':' -');
-    head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
-    item.append(head);
-    const known=recent.filter(d=>Number.isFinite(factor.value(d))),count=known.filter(d=>factor.value(d)>=side.high).length;
-    if(!known.length)return item;
-    const step=Math.max(2,Math.round(known.length/8)),aim=up?Math.min(known.length,count+step):Math.max(0,count-step);
-    const bar=reportBar([[null,count]],aim,known.length),words=count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.');
-    bar.dataset.sign=up?'more':'less';bar.setAttribute('role','img');bar.setAttribute('aria-label',words);item.title=words;
-    const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span',count+' of '+known.length+' days'),element('span',aim===count?'keep it':'try '+aim));
-    item.append(bar,ends);
-    const checked=element('small',held?'✓ Checked twice':'Not checked twice yet','driver-checked');
-    checked.dataset.held=String(held);checked.title=held?'It points the same way in your latest days and in the days before them.':'Too few days with and without it to look at two separate stretches of time.';
-    item.append(checked);return item;
-  };
-  const none=found=>[element('li',found.length?'Nothing beyond the steps above.':'No clear link yet.','small')];
-  $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none(up)));
-  $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none(down)));
-  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. Productive time is never listed under Do less. A link is not proof of a cause.';
-  $('driverChecked').textContent='Checked twice: the link points the same way in your latest days and, separately, in all days before them.'+(dropped?' Left out because it did not: '+dropped+'.':'');
+  return driverLinks;
+}
+function renderDrivers(end){
+  window.lifePerformance.render($,performanceLinks(end),{up:l=>mayAdvise(l,'more'),down:l=>mayAdvise(l,'less'),newAdvice,experiments,today:localToday(),facts:lifeFacts,factors:driverFactors(),
+    habitName,element,button,signedHours,dateRange,reportBar,reportRow,one:focusAverageFormat,whole:integers,start:tryForWeek,show:showExperiments});
 }
 const energyNeeded=60;   // mornings with a day before them, 30 for each side of a comparison
-function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}
+function tryForWeek(name,measure,days=7){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),days,measure)];persistLedger();}
 const kindDays=3;   // a kind of day is shown from this many full days on
 function showExperiments(){openPart('/experiments','experimentCard');}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();},draft=>openGoalForm(null,draft));}
@@ -852,6 +835,18 @@ function renderResults(end){
   $('resultsNote').textContent=sure.length<2?'After 7 days in two of these groups, this compares them.':
     !best?'No clear difference between shorter and longer days so far.':best===longest?'So far your longest days also get the most done.':'So far, longer days don’t get more of what matters done. Begin with what matters most.';
 }
+// Results per hour in the chosen period. When it runs up to now, what was entered today counts already.
+function renderOutcomes(){
+  const {a,end,priorA,priorEnd}=performanceSpan,today=localToday(),until=end>=latest?Math.max(end,today):end,counts=new Map(currentDays.map(row=>[row[0],row])),place=new Map(activities.map((x,i)=>[x.id,i+2]));
+  const save=()=>{persistLedger();renderOutcomes();renderInsightParts();};
+  $('outcomesDates').textContent=Object.keys(outcomes).length?dateRange(a,until):'';
+  window.lifeOutcomes.render($('outcomesBody'),outcomes,{periods:[a,until,priorA,priorEnd],names:['This period','Before'],hoursOf:(day,id)=>(counts.get(day)?.[place.get(id)]??0)/2,first,today,iso,fmt,activities,store:{
+    add:(name,activity)=>{outcomes[outcomeKey('o')]={name,activity,log:{}};save();},
+    log:(id,day,amount)=>{logOutcome(id,parse(day),amount);save();},
+    drop:(id,key)=>{delete outcomes[id]?.log[key];save();},
+    remove:id=>{delete outcomes[id];save();}
+  }});
+}
 function renderDayBefore(end){
   const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
   // The night belongs to the next day's record: its bedtime is that of the evening before.
@@ -875,7 +870,7 @@ function renderDayBefore(end){
     item.title=integers.format(l.much)+' days with, '+integers.format(l.little)+' without';
     item.append(head,bars);return item;
   };
-  const up=newAdvice(found.filter(l=>l.with>l.without&&mayAdvise(l,'more')),4),down=newAdvice(found.filter(l=>l.with<l.without&&mayAdvise(l,'less')).reverse(),3),shown=up.length+down.length,best=up.shift();
+  const raises=found.filter(l=>l.with>l.without&&mayAdvise(l,'more')),lowers=found.filter(l=>l.with<l.without&&mayAdvise(l,'less')).reverse(),[best]=newAdvice(raises,1);
   $('dayBeforeBest').hidden=!best;
   delete $('dayBeforeBest').dataset.finding;
   if(best){
@@ -889,13 +884,17 @@ function renderDayBefore(end){
     }));
     $('dayBeforeBest').title=box.title;$('dayBeforeBest').dataset.sign='more';$('dayBeforeBest').dataset.finding='Today +';
   }
+  // The performance drivers choose next, and these lists show what is left.
+  return ()=>{
+  const up=newAdvice(raises,3),down=newAdvice(lowers,3);
   $('dayBeforeLinks').replaceChildren(...[['Also raises tomorrow’s rating',up],['Lowers tomorrow’s rating',down]].filter(([,links])=>links.length).map(([title,links])=>{
     const column=element('div'),list=element('ul');
     list.append(...links.map(l=>show('li',l)));
     column.append(element('h3',title),list);return column;
   }));
-  $('dayBeforeNote').textContent=shown?'Averages of the next day, from '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
+  $('dayBeforeNote').textContent=best||up.length+down.length?'Averages of the next day, from '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
     'Nothing in your '+integers.format(pairs.length)+' pairs of days stands out clearly yet.';
+  };
 }
 // ---------- how it is calculated ----------
 // The lists of activities come from the catalogue, and the example is rated by the same function as every day.
@@ -917,7 +916,7 @@ function showCalculation(){
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
-const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#goalProgress','Goal vs. actual'],['#streakProgress','Streaks'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['#drivers','Performance drivers'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#outcomesDetail','Results per hour'],['#goalProgress','Goal vs. actual'],['#streakProgress','Streaks'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
   ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['#xpDetail','XP progress'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
 // Insights has five parts, each for one question. One is shown at a time, or all of them below each other, which is kept on this device.
 const insightParts={
@@ -955,7 +954,7 @@ function renderInsightParts(){
   renderInsightJump();
 }
 // Which days a part of the page is about. Those that do not follow the period chosen on top say so.
-const fixedPeriods={balanceTitle:'Always the last 7 days',weekDetailTitle:'Always the last 7 days',resultsTitle:'Always the last 90 days',outlookTitle:'Always the last 90 days',energyTitle:'Always the last 30 days',kindsTitle:'Always the last 365 days',ratingScatterTitle:'Always all your days',bestTitle:'Always all your days',dayBeforeTitle:'Always all your days'};
+const fixedPeriods={balanceTitle:'Always the last 7 days',weekDetailTitle:'Always the last 7 days',resultsTitle:'Always the last 90 days',outlookTitle:'Always the last 90 days',energyTitle:'Always the last 30 days',kindsTitle:'Always the last 365 days',ratingScatterTitle:'Always all your days',bestTitle:'Always all your days',driversTitle:'Always all your days',dayBeforeTitle:'Always all your days'};
 function renderPeriods(){
   for(const old of inInsights('.period'))old.remove();
   const chosen=dateRange(performanceSpan.a,performanceSpan.end),put=(id,text,title)=>{const chip=element('span',text,'period');chip.title=title;$(id)?.append(chip);};
@@ -1018,19 +1017,23 @@ function renderInsights(){
   fillRanges();
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
-  // The steps for today stand first, so they choose first, and the lists below only add to them.
+  // The best step for today stands first, so it chooses first. Every habit is named once on the page.
   advised=new Set();
-  renderDayBefore(asOf);
+  const otherLinks=renderDayBefore(asOf);
   renderDrivers(performanceSpan.end);
+  otherLinks();
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
-  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
+  // What contributed is looked for among the performance drivers, when they know the latest days. Work is never named as a reason for a worse week.
+  const {links,days}=performanceSpan.end<latest?{links:[],days:[]}:performanceLinks(performanceSpan.end),usable=links.filter(l=>mayAdvise(l,l.change>0?'more':'less'));
+  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();},{links:usable,days,gap:reportGap,habitName});
   renderEnergy(asOf);
   renderEnergyBefore(asOf);
   renderDayKinds(asOf);
   renderGoalProgress(range?asOf:insightAsOf===null?last:asOf);
   progress.renderStreakLines(range||insightAsOf!==null?asOf:localToday());
   renderResults(asOf);
+  renderOutcomes();
   $('xpThrough').textContent='Through '+fmt(asOf);window.lifeXp.render($('xpCards'),progress.xpFacts(asOf),fmt);
   progress.renderWeek(asOf);
   renderRangeCompare(range);

@@ -1087,8 +1087,16 @@ async def test_drivers(browser):
     await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess")] + [await p.text_content("#driverNote")]
-    check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and re.search(r"^Gaming( before noon)?$", less, re.M) and "Work" not in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
-    check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
+    check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and re.search(r"^Gaming( before noon)?$", less, re.M) and "Work" not in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "\ntry " in less and "200 full days" in note, more + " / " + less)
+    # Each driver says what it goes with, how sure that is, on how many days it rests, and can be tested.
+    first = p.locator("#driversLess li").first; text = await first.inner_text()
+    check("drivers: result, confidence, days, period, strength and possible gain", all(re.search(x, text) for x in (r"Productive time", r"Confidence: High", r"\d+ days with, \d+ without", r"8 Jan – 26 Jul 2022", r"(Moderate|Strong) · r −0\.\d\d", r"about \+[\d.]+ (points a day|h a week)")), text)
+    check("drivers: what cannot be told yet says so", await p.evaluate("""()=>{const day=(i,x)=>({day:i,mr:null,nr:null,focus:null,byNine:null,readFirst:null,firstWork:-1,x}),f={name:'rare',value:d=>d.x};
+      return lifePerformance.waiting(Array.from({length:60},(_,i)=>day(i,i<12?1:0)),[f]).map(w=>[w.factor.name,w.have,w.needed,w.way])}""") == [["rare", 12, 30, "with"]])
+    await first.locator(".driver-try .btn").click(); await until(p, "document.querySelector('#experimentList li')"); tried = await p.inner_text("#experimentList")
+    check("drivers: one tap starts an experiment of 14 days", re.search(r"(Leave out: |: under )", tried) and "Day 1 of 14" in tried, tried)
+    await p.evaluate("location.hash='#insights'"); await until(p, "document.querySelector('#driversLess .driver-try')"); text = await first.inner_text()
+    check("drivers: the driver then leads to its experiment", "You are testing this now" in text and "See your experiment" in text and await p.locator(".driver-try .btn", has_text="Try it").count() == 0, text)
     check("drivers: never suggests to cut love or sleep, and stays short", "Love" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)
@@ -2528,6 +2536,64 @@ async def test_review(browser):
     check("no page errors (review)", not errors, "; ".join(errors))
 
 
+
+async def test_weekly_answers(browser):
+    """The weekly review says what changed and why, one or two choices are kept, and the week after shows what became of them."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "answers@example.com")
+    # Seven weeks: sleep was chosen for the last one and rose, reading was chosen and stayed away, sport had reached its goal before and slipped.
+    await fill_days(p, """(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5,wd=(new Date(t*864e5).getUTCDay()+6)%7,m=t-wd-(wd===6?0:7);
+      const f=i=>{const d=t-i;if(!i&&wd!==6||d<m-42||d>m+6)return null;const last=d>=m;return 'N'.repeat(last?16:13)+'C'.repeat(16)+'D'.repeat(last?0:2)+'K'.repeat(4)+'O'.repeat(last?12:13)};
+      f.state=()=>({reviews:{['w'+(m-7)]:{focus:'sleep',focus2:'reading'},['w'+(m-14)]:{focus:'sport',focus2:'sport'}}});return f})()"""); await go_to(p, "#insights")
+    part = lambda title: p.locator("#weekAnswers section", has=p.locator("h3", has_text=title)).inner_text()
+    past = await part("What you chose"); check("weekly: the choices of the week before, with what became of them", re.search(r"Sleep\s+6\.5 → 8 h · (Goal reached|Better than)", past) and re.search(r"Reading\s+0 → 0 h · No change", past) and "2 of 3 choices" in past, past)
+    up, down, why = await part("improved"), await part("got worse"), await part("contributed")
+    check("weekly: what improved and what got worse", "Sleep" in up and "Sport" in down and "Sport" not in up, up + down); check("weekly: no reason is made up", "None of your known habits" in why, why)
+    check("weekly: goals reached and percent", re.search(r"Goals reached\s+\d of \d", await p.inner_text("#reviewFigures")) and "+1.5 h · +23%" in await p.inner_text("#reviewFigures"), await p.inner_text("#reviewFigures"))
+    offer = p.locator("[data-choose]"); check("weekly: up to three things to change", 2 <= await offer.count() <= 3 and "more a day" in await part("change next week"), await part("change next week"))
+    await p.fill("[name=proud]", "Kept"); keys = [await offer.nth(i).get_attribute("data-choose") for i in (0, 1)]
+    for key in keys: await p.click(f"[data-choose={key}]")
+    check("weekly: two choices at most, and the words stay", await p.locator("[data-choose][aria-pressed=true]").count() == 2 and await p.locator("[data-choose][aria-pressed=false]:not(:disabled)").count() == 0 and await p.input_value("[name=proud]") == "Kept" and [await p.input_value("#reviewFocus"), await p.input_value("#reviewFocus2")] == keys)
+    await p.wait_for_timeout(2900); await p.reload(); await until(p, "document.querySelectorAll('[data-choose][aria-pressed=true]').length===2")
+    await p.click(f"[data-choose={keys[0]}]"); check("weekly: a choice can be taken back", [await p.input_value("#reviewFocus"), await p.input_value("#reviewFocus2")] == [keys[1], ""])
+    # A reason has to be a known habit that changed on two days or more, in the direction of the result.
+    found = await p.evaluate("""()=>{const day=(d,x)=>({day:d,x}),days=[...Array(14)].map((_,i)=>day(i,i>=9?1:0)),f={name:'early',value:d=>d.x},link=change=>({factor:f,side:{high:1,low:0},key:'productive',change,t:5});
+      const run=(change,way)=>lifeWeekly.contributed([{key:'productive',way}],[link(change)],days,7).map(c=>[c.now,c.before,c.way]);return [run(9,1),run(9,-1),run(-9,-1),run(9,0)]}""")
+    check("weekly: what contributed points the same way", found == [[[5, 0, 1]], [], [[5, 0, -1]], []], str(found))
+    await p.click("#reviewMonth"); check("weekly: a month has no weekly answers", not await p.is_visible("#weekAnswers")); await p.click("#reviewWeek")
+    for code in ("sl", "de", "es", "fr"):
+        await p.evaluate("c=>{lifeLanguage.missing.clear();lifeLanguage.choose(c)}", code); await p.wait_for_timeout(400); left = await p.evaluate("[...lifeLanguage.missing]")
+        check(f"weekly: everything is translated ({code})", not [t for t in left if t not in ("Test User", "LifeAlpha", "akorsic", "Excel", "JSON API") and not t.startswith("— ")], str(left[:6]))
+    await p.set_viewport_size({"width": 390, "height": 844}); check("weekly: fits a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (weekly)", not errors, "; ".join(errors)); await p.close()
+
+async def test_outcomes(browser):
+    """Results counted next to an activity: per hour, against the period before, never part of the rating, and nothing is lost between devices."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "outcomes@example.com")
+    await fill_days(p, "i=>i>0&&i<=70?'N'.repeat(16)+'C'.repeat(20)+'E'.repeat(2)+'O'.repeat(10):null"); await go_to(p, "#insights"); rating = await p.inner_text("#dayBefore") + await p.evaluate("document.querySelector('#reviewFigures').textContent")
+    box = p.locator("#outcomesBody"); check("outcomes: says what it is for", "Hours say how long" in await box.inner_text())
+    await p.click("#outcomeNew summary"); await p.fill("#outcomeForm [name=name]", "Pages <b>"); await p.select_option("#outcomeForm [name=activity]", "1.05"); await p.click("#outcomeForm .btn"); card = p.locator(".outcomes>li")
+    check("outcomes: a new one waits for its first number", "Pages <b>" in await card.inner_text() and "No results entered" in await card.inner_text())
+    day = lambda back: p.evaluate("b=>new Date(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-b*864e5).toISOString().slice(0,10)", back)
+    for back, n in ((50, 300), (10, 450)):
+        await card.locator("[name=amount]").fill(str(n)); await card.locator("[name=day]").fill(await day(back)); await card.locator("form .btn").click()
+    text = await card.inner_text()   # an hour of reading a day: 30 days now, and the days from the first entry on before
+    now, before = [float(x) for x in re.findall(r"(?:This period|Before)\s+[\d.]+ h\s+\d+\s+([\d.]+)", text)]
+    hours = [float(x) for x in re.findall(r"(?:This period|Before)\s+([\d.]+) h", text)]
+    check("outcomes: results per hour, now and before", abs(now - 450 / hours[0]) < .06 and abs(before - 300 / hours[1]) < .06 and hours[0] == 30 and 18 <= hours[1] <= 21, text)
+    check("outcomes: time and results per hour stand apart", re.search(r"Time \+\d+%\s+Per hour [+−]?\d+%", text), text)
+    check("outcomes: the rating stays", rating == await p.inner_text("#dayBefore") + await p.evaluate("document.querySelector('#reviewFigures').textContent"))
+    await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#breakdown"); await check_in(p)
+    await p.fill(".outcome-row input", "20"); await p.click(".outcome-row .btn"); check("outcomes: Daily input adds to the day", "So far this day: 20" in await p.inner_text(".outcome-row")); await p.fill(".outcome-row input", "5"); await p.keyboard.press("Enter")
+    check("outcomes: a second number is added to it", "So far this day: 25" in await p.inner_text(".outcome-row")); await p.click("#closeCheckin"); await go_to(p, "#insights")
+    await card.locator("summary").click(); check("outcomes: every entry can be taken out", await card.locator("[data-drop]").count() == 4); await card.locator("[data-drop]").first.click(); check("outcomes: and is gone", await card.locator("[data-drop]").count() == 3)
+    both = await p.evaluate("""()=>{const o={activities:[{code:'1.01'}],slots:{}},s=log=>({slots:{},outcomes:{o1:{name:'a',activity:'1.05',log}}}),e=amount=>({day:5,amount});
+      return Object.keys(mergeLedgers.merge(s({e0:e(1)}),s({e0:e(1),e1:e(2)}),s({e0:e(1),e2:e(3)}),o).outcomes.o1.log).sort().join()}""")
+    check("outcomes: what two devices add on the same day is all kept", both == "e0,e1,e2", both)
+    for code in ("sl", "de", "es", "fr"):
+        await p.evaluate("c=>{lifeLanguage.missing.clear();lifeLanguage.choose(c)}", code); await p.wait_for_timeout(400); left = await p.evaluate("[...lifeLanguage.missing]")
+        check(f"outcomes: everything is translated ({code})", not [t for t in left if t not in ("Test User", "LifeAlpha", "akorsic", "Excel", "JSON API") and not t.startswith("— ")], str(left[:6]))
+    await p.set_viewport_size({"width": 390, "height": 844}); check("outcomes: fit a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (outcomes)", not errors, "; ".join(errors)); await p.close()
 
 async def test_help_improve(browser):
     """Sharing is off until switched on, holds no entries, and can be taken back. The Admin page adds it up."""
