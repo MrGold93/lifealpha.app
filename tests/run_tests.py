@@ -771,6 +771,67 @@ async def test_double_click(browser):
     check("double click: a button keeps its own click", "/app/dashboard" in p.url); await p.click("#closeProgressDialog")
     check("no page errors (double click)", not errors, str(errors)); await p.close()
 
+async def test_right_places(browser):
+    """Links and double clicks lead to the part they are about, and a tab always opens at the top."""
+    errors = []
+    async def places(preview):
+        kind = "preview" if preview else "site"
+        p = await new_page(browser, errors, insight_parts=True)
+        if preview: await p.add_init_script("window.previewBuild=true")
+        await sign_up(p, f"places{preview}@example.com")
+        await fill_days(p, "Object.assign(i=>i>0&&i<60?'N'.repeat(16)+'C'.repeat(12)+'K'.repeat(20):null,{state:t=>({results:Object.fromEntries([1,2,3,4].map(n=>[t-n,3])),energy:Object.fromEntries([...Array(12).keys()].map(n=>[t-n-1,[4,3]]))})})")
+        close = lambda: p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        page, top = (lambda: p.evaluate("lifeRoutes.page()||'breakdown'")), (lambda: p.evaluate("scrollY"))
+        seen = lambda id: p.evaluate("id=>{const n=document.getElementById(id),r=n.getBoundingClientRect();return r.height>0&&r.top>=-1&&r.top<innerHeight&&!!n.closest('.card-found')}", id)
+        async def home():
+            await close(); await p.evaluate("lifeRoutes.go('goals')"); await p.wait_for_timeout(150); await p.evaluate("lifeRoutes.go('breakdown')"); await p.wait_for_timeout(300)
+        wrong = []
+        for name, wanted, part in (("Morning energy", "insights", "energyDetail"), ("Balance score", "insights", "balanceBlock"), ("What got done", "insights", "resultsDetail"), ("Sleep", "insights", "execKpiTitle"), ("Family time", "insights", "execKpiTitle"), ("Discipline", "focus", "disciplineTrend"), ("Daily rating", "ratings", "dailyRatingsChart"), ("Work / Creation", "insights", "execKpiTitle"), ("Screens + gaming", "insights", "execKriTitle")):
+            await home(); tile = p.locator(".figure,.today-score", has_text=name)
+            if await tile.get_attribute("data-act"): wrong.append((name, "empty")); continue
+            await tile.click(); await p.wait_for_timeout(700)
+            if await page() != wanted or not await seen(part): wrong.append((name, await page(), part, await top()))
+        check(f"places: each key figure opens its own part ({kind})", not wrong, str(wrong))
+        if not preview:
+            await p.go_back(); await p.wait_for_timeout(400); check("places: Back returns to the Dashboard in one step", await page() == "breakdown", p.url)
+        await home(); await p.locator("#weekReview h2").first.dblclick(); await p.wait_for_timeout(700)
+        check(f"places: a double click opens the part inside Insights ({kind})", await page() == "insights" and await seen("weekDetail"))
+        # the second click of a double click must not press something on the page that opens
+        await home(); wrong = []
+        for name in ("Sleep", "Morning energy", "Discipline"):
+            await home(); await p.locator(".figure", has_text=name).dblclick(); await p.wait_for_timeout(700)
+            if await page() != ("focus" if name == "Discipline" else "insights") or await p.locator("dialog[open]").count(): wrong.append((name, await page()))
+        await home(); await p.locator(".side-log").dblclick(); await p.wait_for_timeout(500)
+        if await page() != "entry" or await p.is_visible("#entryPicked") or await p.locator("dialog[open]").count(): wrong.append(("Log time", await page()))
+        check(f"places: a double click on a link only opens that link ({kind})", not wrong, str(wrong))
+        # a double click on the rating where its page is already open leaves nothing behind for the next page
+        await p.evaluate("lifeRoutes.go('ratings')"); await p.wait_for_timeout(300); await p.evaluate("(()=>{const n=document.createElement('div');n.className='card-ratings';document.getElementById('ratingsView').append(n);n.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));n.remove()})()"); await p.wait_for_timeout(400)
+        await p.click("#layoutNav a[data-page=goals]"); await p.wait_for_timeout(500)
+        check(f"places: nothing is left for the next page ({kind})", await page() == "goals" and await top() == 0 and not await p.locator("#goalsView .card-found").count())
+        await p.evaluate("lifeRoutes.go('ratings')"); await p.wait_for_timeout(300); await p.locator("#ratingsView .rated-date").first.click(); await p.wait_for_timeout(500)
+        check(f"places: a date in Daily ratings opens the time log of that day ({kind})", await page() == "entry" and await seen("entryTitle"))
+        await home(); await p.locator("#level .card-art").first.dblclick(); await p.wait_for_timeout(700)
+        check(f"places: a double click on the character opens its XP ({kind})", await page() == "insights" and await seen("xpDetail"))
+        # tabs: pages in the menu, the page that is open, the tabs of the Dashboard and the parts of Insights
+        down = lambda: p.evaluate("(()=>{scrollTo({top:500,behavior:'instant'});return scrollY})()"); wrong = []
+        for id in ("goals", "insights", "resources", "entry", "profile", "breakdown", "breakdown"):
+            await down(); await p.click(f"#layoutNav a[data-page={id}]"); await p.wait_for_timeout(400)
+            if await top() or await page() != id: wrong.append((id, await page(), await top()))
+        for tab in ("achievements", "year", "overview"):
+            await down(); await p.evaluate("t=>document.querySelector(`#progressTabs [data-tab=${t}]`).click()", tab); await p.wait_for_timeout(200)
+            if await top(): wrong.append((tab, await top()))
+        await p.click("#layoutNav a[data-page=insights]"); await p.wait_for_timeout(500)
+        for part in ("patterns", "goals", "all", "summary"):
+            await down(); await p.evaluate("t=>document.querySelector(`#insightParts [data-part=${t}]`).click()", part); await p.wait_for_timeout(300)
+            if await top() or await p.get_attribute("#insightParts [aria-current]", "data-part") != part: wrong.append((part, await top()))
+        check(f"places: every tab opens at the top ({kind})", not wrong, str(wrong))
+        await p.context.close()
+    await asyncio.gather(places(False), places(True))   # the preview has no addresses of its own, only the #
+    p = await new_page(browser, errors); await sign_up(p, "empty@example.com")
+    await fill_days(p, "i=>i>0&&i<10?'N'.repeat(16)+'C'.repeat(32):null"); await p.locator(".figure", has_text="Morning energy").click(); await p.wait_for_timeout(300)
+    check("places: an empty figure opens Daily input", await p.evaluate("document.getElementById('checkinDialog').open") and "/app/dashboard" in p.url)
+    check("no page errors (places)", not errors, "; ".join(errors)); await p.context.close()
+
 async def test_rating_averages(browser):
     """The rating of the character opens Daily ratings, whose averages are the rank and the 90-day score of the card."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "averages@example.com")
@@ -4244,7 +4305,7 @@ async def main():
         kwargs = {"args": ["--no-sandbox"]}
         if os.environ.get("CHROME_PATH"): kwargs["executable_path"] = os.environ["CHROME_PATH"]
         browser = await pw.chromium.launch(**kwargs); started = set()
-        for test in (test_accounts, test_addresses, test_xp_progress, test_key_figures, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_demo_every_weekday, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks, test_small_card, test_insight_parts):
+        for test in (test_accounts, test_addresses, test_xp_progress, test_key_figures, test_home_assessment, test_share_and_count, test_templates, test_calculator_pages, test_both_answers, test_start_speed, test_rating_scale, test_saving_visible, test_done_first, test_first_answers, test_checked_twice, test_assessment_goal, test_costs, test_experiment_next, test_review_plan, test_ready_goals, test_statistics, test_zoomed_graphs, test_insight_jump, test_short_resources, test_phone_menu, test_values_on_phones, test_home_screen, test_log_open_slot, test_goal_weeks, test_excel_file, test_useful_advice, test_experimenter, test_smaller_saves, test_business_quotes, test_public_languages, test_energy_before, test_warning_trial, test_day_kinds, test_print_review, test_calculations, test_share_profile, test_balance, test_steps_first, test_experiments, test_faster_logging, test_easier, test_review, test_help_improve, test_every_screen, test_fair, test_provisional_rank, test_first_week, test_restore, test_results, test_reminder, test_delete_account, test_reliability, test_clock_changes, test_days_off, test_energy, test_day_before, test_menu_groups, test_plain_mode, test_search, test_closest_activity, test_starting_setup, test_home_film, test_user_questions, test_calendar_file, test_remembered_days, test_one_period, test_better_medals, test_more_medals, test_lucky_links, test_weak_area, test_screen_reader, test_terms, test_second_step, test_headers, test_nature_is_sport, test_rating_in_card, test_same_rank, test_year_end_card, test_insight_graphics, test_built_in_setup, test_early_warnings, test_public_pages, test_touch_input, test_import_plain, test_catalogue_and_layout, test_progress, test_saved_choices, test_dashboard_lock, test_week_columns, test_insight_colours, test_drivers, test_star_goals, test_time_budget, test_years_by_activity, test_streaks, test_time_streaks, test_double_click, test_right_places, test_versions, test_ranks, test_popup_for_rank, test_popup_for_metal, test_checkin_popup, test_samples, test_celebrations, test_daily_shares, test_focus_points, test_resources, test_my_list, test_character, test_demo, test_guide_in_demo, test_demo_every_weekday, test_home_message, test_data_quality, test_copy_day, test_how_calculated, test_two_devices, test_languages, test_quotes, test_routines, test_country_patch, test_rating_averages, test_checkin_blocks, test_small_card, test_insight_parts):
             started.add(test.__name__)
             if len(sys.argv) > 1 and sys.argv[1] not in test.__name__: continue
             try:

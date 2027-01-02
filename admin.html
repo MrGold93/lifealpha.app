@@ -445,7 +445,7 @@ else {
       $('state').textContent = accounts;
     };
     $('tabs').onclick = event => { if (event.target.dataset.tab) location.hash = event.target.dataset.tab; };
-    addEventListener('hashchange', showTab);
+    addEventListener('hashchange', () => { showTab(); scrollTo({ top: 0, behavior: 'instant' }); });
     $('tabs').hidden = false; showTab();
     setUpRequirements(me.uid);
     setUpRanks();

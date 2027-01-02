@@ -735,7 +735,7 @@ function renderDrivers(end){
 const energyNeeded=60;   // mornings with a day before them, 30 for each side of a comparison
 function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}
 const kindDays=3;   // a kind of day is shown from this many full days on
-function showExperiments(){lifeRoutes.go('/experiments');setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
+function showExperiments(){openPart('/experiments','experimentCard');}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();},draft=>openGoalForm(null,draft));}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
 function renderEnergy(end){
@@ -931,12 +931,13 @@ const insightPartKey='life-alpha-insights';
 const firstInsightPart=()=>{try{if(localStorage.getItem(insightPartKey)==='all')return 'all';}catch{/* Without storage it starts with the summary. */}return 'summary';};
 let insightPart=firstInsightPart();
 const inInsights=selector=>[...$('insightsView').querySelectorAll(selector)];
-function showInsightPart(part,focus=false){
+// push: Back returns to the part that was open before.
+function showInsightPart(part,focus=false,push=true){
   insightPart=part;spot=null;
   try{if(part==='all')localStorage.setItem(insightPartKey,'all');else localStorage.removeItem(insightPartKey);}catch{/* It holds until the page is closed. */}
-  renderInsightParts();showAddress(true);
+  renderInsightParts();showAddress(push);
   drawDisciplineCorrelation();drawChart();   // a canvas has no size while its part is hidden
-  $('insightsView').querySelector('.insight-parts').scrollIntoView({block:'nearest',behavior:'instant'});
+  window.scrollTo({top:0,behavior:'instant'});
   if(focus)$('insightParts').querySelector('[aria-current]').focus({preventScroll:true});
 }
 // A part that has nothing to show yet has no button.
@@ -1142,7 +1143,7 @@ function renderRatings(){
     const r=dailyRatings.get(record.day);
     const tr=body.insertRow(),th=element('th');th.scope='row';
     const link=element('a',fmt(r.day),'rated-date');
-    link.href='#entry';
+    link.href='#entry';link.dataset.spot='entryTitle';
     link.addEventListener('click',()=>setEntryDay(r.day));
     th.append(link);
     const score=element('td',undefined,'num');
