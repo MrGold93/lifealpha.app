@@ -1014,7 +1014,7 @@ function render() {
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
     const medal = settings.plain ? null : closestMedal(badges, next, selected)
-    if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small><span>${number(medal.target)} ${medal.description}</span>${medal.weekly === true ? ' <span>in a week</span>' : ''}</small>${bar(medal.part)}</div><strong>${medalLeft(medal)}</strong></div>`)
+    if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small><span>${number(medal.target)} ${medal.description}</span>${medal.weekly === true ? ' <span>in a week</span>' : ''}</small>${bar(medal.part)}</div><span class="left">${medalLeft(medal)}</span></div>`)
     const words = page.querySelector('.today-own')
     if (words) words.textContent = own   // the person's own text
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
