@@ -7,6 +7,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  push:
 
 # A newer commit on the same branch stops the run of the older one.
 concurrency:
