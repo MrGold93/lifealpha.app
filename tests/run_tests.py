@@ -1155,8 +1155,8 @@ async def test_streaks(browser):
         return {name: values[:2] + [weeks, values[2]] for (name, values, _), (_, weeks) in zip(data, more)}, {name: status for name, _, status in data}
     # current days, best days, weeks in a row, days in the last 30
     values, status = await on(end)
-    expected = {"Logging": [39, 39, 6, 29], "Any productive activity": [5, 34, 6, 29], "Working": [5, 34, 6, 29], "Creating": [1, 1, 1, 1],
-                "Reading": [0, 10, 0, 0], "Learning": [0, 0, 0, 0], "Sport": [0, 1, 6, 4], "Discipline": [2, 30, 6, 28]}
+    expected = {"Logging": [39, 39, 6, 29], "Any productive activity": [39, 39, 6, 29], "Working": [39, 39, 6, 29], "Creating": [1, 1, 1, 1],
+                "Reading": [0, 10, 0, 0], "Learning": [0, 0, 0, 0], "Sport": [0, 1, 6, 4], "Discipline": [2, 36, 6, 28]}
     weeks = lambda days: {(d + 3) // 7 for d in days}
     mondays = [d for d in range(start, end + 1) if (d + 3) % 7 == 0]
     expected["Sport"] = [0, 1, len(mondays), sum(d > end - 30 for d in mondays)]
@@ -1170,7 +1170,7 @@ async def test_streaks(browser):
     check("streaks: discipline counts on a day without work", status["Discipline"].startswith("✓ Done"), str(status))
     check("streaks: a missed day keeps the streak until the day is over", values["Working"][:2] == [34, 34] and status["Working"].startswith("Not on"), str(values))
     values, _ = await on(end - 4)
-    check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [1, 34] and values["Creating"][:2] == [0, 0], str(values))
+    check("streaks: an earlier date shows the streak at that point", values["Working"][:2] == [35, 35] and values["Creating"][:2] == [0, 0], str(values))
     # a Dashboard arranged before streaks existed keeps its order
     await p.evaluate("""(()=>{const k='time-ledger-layout-v1:'+window.ledgerCloud.uid,s=[...document.querySelectorAll('#dashboardSections>*')].map(n=>({id:n.id,show:true,width:n.dataset.width})).filter(r=>r.id!=='streaks'&&r.id!=='today');
       s.push(s.shift());const layout=JSON.stringify({theme:'original',density:'comfortable',savedAt:Date.now()+9000,sections:s});localStorage.setItem(k,layout);window.ledgerCloud.saveLayout(layout)})()""")
@@ -1225,7 +1225,7 @@ async def test_time_streaks(browser):
     ready = await p.locator("#addStreak optgroup >> nth=0").locator("option").all_inner_texts()
     check("time streaks: an early riser is one tap away", "Early riser, up by 06:00" in ready[0] and "Set your own" in ready[-1], str(ready))
     await p.select_option("#addStreak", "time:wake:daily:360"); found = await rows()
-    check("time streaks: today counts as soon as the log shows it, and a late morning ends the streak", found["Early riser, up by 06:00"] == [9, 11], str(found))
+    check("time streaks: today counts as soon as the log shows it, and one late morning does not end the streak", found["Early riser, up by 06:00"] == [20, 20], str(found))
     async def own(kind, minutes, activity=None, schedule="daily"):
         await p.select_option("#addStreak", "own"); await p.select_option("[data-rule=kind]", kind)
         if activity: await p.select_option("[data-rule=activity]", activity)
@@ -1235,13 +1235,13 @@ async def test_time_streaks(browser):
     check("time streaks: the form says what the log proves before it is added", "on 21 of the last 30 days. Best streak: 21." in proof and found["Early riser, up by 07:00"] == [21, 21], proof + str(found))
     await own("bed", 1350); await own("bed", 1320); await own("before", 420, "1.04"); await own("after", 1320, "2.04"); await own("min", 60, "1.04"); await own("max", 60, "2.04"); found = await rows()
     check("time streaks: asleep by a time is read from the night", found["Asleep by 22:30"][1] in (20, 21) and found["Asleep by 22:00"][1] == 0, str(found))
-    check("time streaks: an activity before a time", found["Sport before 07:00"] == [9, 11], str(found))
-    check("time streaks: none after a time waits for the whole evening", found["Gaming, none after 22:00"] == [3, 16], str(found))
-    check("time streaks: at least and at most", found["Sport, at least 60 min"] == [9, 11] and found["Gaming, at most 60 min"] == [3, 16], str(found))
+    check("time streaks: an activity before a time", found["Sport before 07:00"] == [20, 20], str(found))
+    check("time streaks: none after a time waits for the whole evening", found["Gaming, none after 22:00"] == [19, 19], str(found))
+    check("time streaks: at least and at most", found["Sport, at least 60 min"] == [20, 20] and found["Gaming, at most 60 min"] == [19, 19], str(found))
     await own("wake", 360, schedule="weekdays"); found = await rows()
     # Only weekdays count, so a late morning on a weekend does not end this streak.
     today = datetime.date.today(); workdays = lambda a, b: sum((today - datetime.timedelta(days=i)).weekday() < 5 for i in range(a, b + 1))
-    weekdays = [workdays(0, 8), max(workdays(0, 8), workdays(10, 20))] if workdays(9, 9) else [workdays(0, 20)] * 2
+    weekdays = [workdays(0, 20) - workdays(9, 9)] * 2   # seven workdays before the late one, so that it is saved
     check("time streaks: weekdays only", found["Early riser, up by 06:00 · Weekdays"] == weekdays, str(found))
     await p.select_option("#addStreak", "own"); check("time streaks: the same one is not added twice", "already" in await p.inner_text("#streakProof") and await p.locator("#streakRule [type=submit]").is_disabled())
     await p.click("[data-rule-cancel]"); check("time streaks: Cancel closes the form", not await p.locator("#streakRule").count())
@@ -1276,6 +1276,54 @@ async def test_when_then(browser):
     await p.click("#dropPlan"); await go_to(p, "#breakdown"); await p.click("#progressToday") if await p.is_visible("#progressToday") else None
     check("plan: can be removed", not await p.locator(".plan-row").count())
     check("no page errors (plan)", not errors, "; ".join(errors)); await p.close()
+async def test_closest_medal(browser):
+    """The Dashboard names the medal that is nearly earned."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "medal@example.com")
+    await go_to(p, "#breakdown"); check("closest medal: none in a new account", not await p.locator(".closest-medal").count())
+    await fill_days(p, "i=>i&&i<30?'N'.repeat(16)+'C'.repeat(12)+'D'+'J'.repeat(19):null"); await go_to(p, "#breakdown")
+    text = await p.inner_text(".closest-medal"); check("closest medal: its name, what it is for and what is left", "Closest medal:" in text and re.search(r"\d (h|days?|weeks?|nights?) left", text), text)
+    name = (await p.locator(".closest-medal b span").all_inner_texts())[-1]
+    await p.click("#progressTabs [data-tab=achievements]"); await p.wait_for_timeout(300)
+    parts = await p.evaluate("[...document.querySelectorAll('#progressContent .pg-tiles article')].map(n=>[n.querySelector('h3').textContent,parseFloat(n.querySelector('.pg-bar i').style.width),n.textContent])")
+    mine = next(part for n, part, _ in parts if n == name); rest = max([part for n, part, words in parts if part < 100 and "avg" not in words and "This week" not in words] or [0])
+    check("closest medal: Achievements has none of all time that is closer", mine >= rest - .01 and 50 <= mine < 100, f"{name} {mine} {rest}")
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.click("#progressTabs [data-tab=overview]")
+    check("phone: the closest medal fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
+    await go_to(p, "#profile"); await p.evaluate("document.getElementById('showGame').click()"); await go_to(p, "#breakdown")
+    check("closest medal: none without the game", not await p.locator(".closest-medal").count())
+    check("no page errors (closest medal)", not errors, "; ".join(errors)); await p.close()
+async def test_own_reward(browser):
+    """A reward the person promises themselves for a streak."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "reward@example.com")
+    days = "i=>i===0?'N'.repeat(14)+'BB'+'-'.repeat(32):i<9?'N'.repeat(16)+'BB'+'J'.repeat(30):null"
+    await fill_days(p, days); await go_to(p, "#goals"); await p.fill("#rewardText", "<i>Dinner</i>"); await p.select_option("#rewardStreak", "1.02")
+    lengths = await p.locator("#rewardDays option").all_inner_texts(); check("reward: only a length that is still ahead", lengths[0] == "14 days", str(lengths))
+    await p.click("#rewardForm [type=submit]"); await go_to(p, "#breakdown"); text = await p.inner_text(".my-reward")
+    check("reward: the Dashboard counts down to it", all(t in text for t in ("<i>Dinner</i>", "Learning", "9 of 14 days", "5 days left")), text)
+    await p.wait_for_timeout(900)
+    state = lambda got, run: "(()=>{const f=i=>i===0?'N'.repeat(14)+'BB'+'-'.repeat(32):i<%d?'N'.repeat(16)+'BB'+'J'.repeat(30):null;f.state=t=>({progress:{reward:{text:'Dinner',streak:'1.02',days:14,got:%s}}});return f})()" % (run, got)
+    await fill_days(p, state("null", 14)); await go_to(p, "#breakdown"); text = await p.inner_text(".my-reward")
+    check("reward: earned at the full number of days", "You earned it" in text and "Next reward" in text, text)
+    await fill_days(p, state("t-3", 1)); await go_to(p, "#breakdown"); check("reward: stays earned when the streak ends", "You earned it" in await p.inner_text(".my-reward"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await go_to(p, "#goals")
+    check("reward: an earned one makes room for the next", await p.input_value("#rewardText") == "")
+    check("phone: the reward fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
+    await p.click("#dropReward"); await go_to(p, "#breakdown"); check("reward: can be removed", not await p.locator(".my-reward").count())
+    check("no page errors (reward)", not errors, "; ".join(errors)); await p.close()
+async def test_saved_streak(browser):
+    """A missed day after a long streak: today decides, the Dashboard says so, and doing it is celebrated."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "saved@example.com")
+    # B = Learning. Ten days of it until the day before yesterday, and yesterday without.
+    await fill_days(p, "i=>i===0?'N'.repeat(14)+'-'.repeat(34):i===1?'N'.repeat(16)+'J'.repeat(32):i<12?'N'.repeat(16)+'BB'+'J'.repeat(30):null")
+    await go_to(p, "#breakdown"); text = await p.inner_text(".streak-rescue")
+    check("saved streak: the Dashboard names the streak that today can save", "Learning" in text and "(10 days)" in text and "Logging" not in text, text)
+    await go_to(p, "#entry"); today = (datetime.date.today() - datetime.date(1970, 1, 1)).days
+    await p.evaluate("""t=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k));s.slots[t]='N'.repeat(14)+'BB'+'-'.repeat(32);s.savedAt=Date.now()+9000;localStorage.setItem(k,JSON.stringify(s))}""", today)
+    await p.reload(); await p.wait_for_timeout(1500); await go_to(p, "#breakdown")
+    line = await p.evaluate("[...document.querySelectorAll('#pgStreaks .pg-streak')].find(n=>/Learning/.test(n.textContent)).querySelector('strong').textContent")
+    check("saved streak: done today, it goes on", line.startswith("11 ") and not await p.locator(".streak-rescue").count(), line)
+    check("saved streak: Goals says the rule", "survives one missed day" in await p.evaluate("(location.hash='#goals',new Promise(r=>setTimeout(()=>r(document.getElementById('goalStreaks').textContent),500)))"))
+    check("no page errors (saved streak)", not errors, "; ".join(errors)); await p.close()
 
 async def test_week_columns(browser):
     """Dashboard: week over week as clustered columns, one column per week."""
@@ -3490,6 +3538,8 @@ async def test_calculations(browser):
     check("formulas: 5 points of Focus for each half hour of work", await run("[...c.focusPoints({},[[7,1,6,0,0,0]],a)]") == [[7, 30]])
     check("formulas: discipline adds up M.R., Focus and N.R.", await run("c.focusRows({7:[10,null,-4]},new Map([[7,30]])).get(7).total") == 36)
     check("formulas: a day off does not end a streak", await run("[c.loggingStreaks([1,2,3,5],6).current,c.loggingStreaks([1,2,3,5],6,d=>d===4).current,c.loggingStreaks([1,2,3,5],7).current]") == [1, 4, 0])
+    check("formulas: a week in a row survives one missed day, and then needs another week", await run("[[1,2,3,4,5,6,7,9],[1,2,3,4,5,6,8],[1,2,3,4,5,6,7,10],[1,2,3,4,5,6,7,9,11],[1,2,3,4,5,6,7,9,10,11,12,13,14,15,17]].map(d=>c.loggingStreaks(d,d.at(-1),undefined,7).current)") == [8, 1, 1, 1, 15])
+    check("formulas: the day after a missed one decides", await run("[8,9,10].map(t=>{const s=c.loggingStreaks([1,2,3,4,5,6,7],t,undefined,7);return [s.current,s.waiting]})") == [[7, False], [7, True], [0, False]])
     check("formulas: in bed at 23:00, five hours after 18:00", await run("c.bedtime('-'.repeat(46)+'S'.repeat(16)+'-'.repeat(34),s=>s==='S')") == 5)
     check("formulas: a goal is met, missed or unknown", await run("[['C'.repeat(4)+'O'.repeat(44),'max'],['C'.repeat(4)+'O'.repeat(44),'min'],['-'.repeat(48),'min']].map(([s,direction])=>c.goalOutcome({type:'activity',direction,target:150},'',s,new Set(),'C').status)") == ["Met", "Missed", "No log"])
     check("formulas: weekend goals apply on weekends", await run("[2,3].map(day=>c.goalApplies({schedule:'weekends'},day))") == [True, True])   # 3 and 4 January 1970

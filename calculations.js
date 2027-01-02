@@ -76,16 +76,22 @@ function focusRolling(rows, day) {
 
 // ---------- streaks ----------
 // `off` says which days a streak may skip. They do not end it, and count only when the thing was done anyway.
-function loggingStreaks(days, today, off = () => false) {
-  const joined = (from, to) => { while (++from < to) if (!off(from)) return false; return true }
-  let longest = 0, longestEnd = null, run = 0, previous = null
+// `rescue`: a run of at least this many days survives one missed day when the day after it is done. The next one is saved after as
+// many days again. `saved` is the missed day in the current run, and `waiting` says that today decides whether it goes on.
+function loggingStreaks(days, today, off = () => false, rescue = Infinity) {
+  const gap = (from, to) => { const missed = []; while (++from < to && missed.length < 2) if (!off(from)) missed.push(from); return missed }
+  const joined = missed => !missed.length || missed.length === 1 && since >= rescue
+  let longest = 0, longestEnd = null, longestStart = null, run = 0, start = null, since = 0, saved = null, previous = null
   for (const day of days) {
     if (day > today) break
-    run = previous !== null && joined(previous, day) ? run + 1 : 1
-    if (run > longest) { longest = run; longestEnd = day }
+    const missed = previous === null ? [] : gap(previous, day)
+    if (previous === null || !joined(missed)) { run = 1; since = 1; start = day; saved = null }
+    else { run++; if (missed.length) { since = 1; [saved] = missed } else since++ }
+    if (run > longest) { longest = run; longestEnd = day; longestStart = start }
     previous = day
   }
-  return { current: previous !== null && joined(previous, today) ? run : 0, longest, longestEnd, last: previous }
+  const missed = previous === null ? [] : gap(previous, today), current = previous !== null && joined(missed) ? run : 0
+  return { current, longest, longestEnd, longestStart, last: previous, saved: current ? saved : null, waiting: current > 0 && missed.length === 1 }
 }
 
 // ---------- sleep and goals ----------

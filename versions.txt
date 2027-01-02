@@ -198,3 +198,4 @@
 216 | 2027-01-02 | Three examples in the guide | The guide shows three made-up people on their way from a number in the log to one change and its result, also one where nothing changed. In all five languages
 217 | 2027-01-02 | If something is missing | Your data in Profile has three short steps for missing or wrong entries: compare two devices, go back to an earlier copy, or tell us what happened
 219 | 2027-01-02 | When this, then that | In Goals you tie one thing you want to do to a moment that comes every day anyway. The Dashboard and Daily input ask with one tap whether it happened, and suggest another moment after three days without it
+220 | 2027-01-02 | Save a streak | A streak of 7 days or more survives one missed day when you do it the day after. The Dashboard names the streaks that today can save, and a message appears when you save one. It works again after 7 more days, and counts for your past streaks too
