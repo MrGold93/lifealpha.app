@@ -321,7 +321,7 @@ function renderAnswers(day) {
 }
 // The plan is in own-plan.js, which is fetched in Goals, and elsewhere once there is a plan.
 let ownPlan = null, planLoading = null
-const loadPlan = () => planLoading ??= loadScript('own-plan.js').then(() => { ownPlan = window.ownPlan({ settings, save, planText, escapeText, today: () => today, changed() { saveDiscipline(); refresh(); render() } }) }).catch(error => { planLoading = null; throw error })
+const loadPlan = () => planLoading ??= ledger.load('own-plan.js').then(() => { ownPlan = window.ownPlan({ settings, save, planText, escapeText, today: () => today, changed() { saveDiscipline(); refresh(); render() } }) }).catch(error => { planLoading = null; throw error })
 function planRow(day) {
   if (!settings.planned) return ''
   if (ownPlan) return ownPlan.row(day)
@@ -547,7 +547,7 @@ function renderStreaks() {
 }
 // The reward of one's own is in own-reward.js, which is fetched in Goals, and elsewhere once there is a reward.
 let ownReward = null, rewardLoading = null
-const loadReward = () => rewardLoading ??= loadScript('own-reward.js').then(() => { ownReward = window.ownReward({ settings, save, escapeText, number, bar, refresh, today: () => today, shown: shownStreaks, streakKey, runOf: row => streakOf(row[2], today).current,
+const loadReward = () => rewardLoading ??= ledger.load('own-reward.js').then(() => { ownReward = window.ownReward({ settings, save, escapeText, number, bar, refresh, today: () => today, shown: shownStreaks, streakKey, runOf: row => streakOf(row[2], today).current,
   rowOf: key => key.startsWith('time:') ? ruleRow(key) : streakOptions().find(row => streakKey(row) === key), celebrate(item) { waiting.push(item); showCelebration() } }) }).catch(error => { rewardLoading = null; throw error })
 function rewardLine() {
   if (!settings.reward) return ''
@@ -942,7 +942,7 @@ function medals(history, end, since) {
 // ---------- year in review ----------
 // It is in year-review.js, which is fetched the first time the tab is opened.
 let yearReview = null, yearLoading = null
-const loadYear = () => yearLoading ??= loadScript('year-review.js').then(() => { yearReview = window.yearReview({ ledger, number, oneDecimal, escapeText, mean, bar, stat }); if (tab === 'year') render() })
+const loadYear = () => yearLoading ??= ledger.load('year-review.js').then(() => { yearReview = window.yearReview({ ledger, number, oneDecimal, escapeText, mean, bar, stat }); if (tab === 'year') render() })
   .catch(() => { yearLoading = null; if (tab === 'year') root.lastElementChild.innerHTML = '<p>No connection. Check your internet and try again.</p>' })
 function annualReport(year, earned) {
   if (yearReview) return yearReview(rows, year, earned)

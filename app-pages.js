@@ -14,7 +14,7 @@ if(chatWindow){
   document.title='Ask LifeAlpha';
   try{sharedChatSummary=sessionStorage.getItem(chatSummaryKey)??'';}catch{}
 }
-const progress=window.createProgress({
+const progress=window.createProgress({load:address=>loadScript(address),
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
   facts:()=>lifeFacts,balanceWeights:()=>balanceWeights,plan:end=>window.lifePlan.make(lifeFacts,end,window.lifeReview.focusLine(lifeFacts,reviews)?.key),steps:reportSteps,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,unassigned:day=>[...daySlots(day).slice(0,passedSlots(day))].filter(slot=>slot==='-').length,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
