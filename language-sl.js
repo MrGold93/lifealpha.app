@@ -803,7 +803,6 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|dan|dneva|dnevi|dni} z vpisanimi vrednostmi
 
 // ---------- goals ----------
-Compare your targets with your daily time log. => Primerjaj svoje cilje z dnevnim časovnim dnevnikom.
 + Add goal => + Dodaj cilj
 Add goal => Dodaj cilj
 Edit goal => Uredi cilj
@@ -3001,4 +3000,19 @@ Free tools, without an account. => Brezplačna orodja, brez računa.
 All free tools => Vsa brezplačna orodja
 Level up your character. => Dvigni svoj lik na višjo raven.
 Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings. => Vsak zabeležen dan prinese XP. Tvoj lik se vzpenja po stopnjah in nosi medalje, ki jih osvojiš. Zadnjih 14 dni določa tvoj rang, od Bronze do Global. Ocena na tvoji kartici povzame dnevne ocene.
+// ---------- goals and streaks in order ----------
+Set your goals and streaks, and drag them into your order. => Nastavi cilje in nize ter jih povleci v svoj vrstni red.
+See progress in Insights => Poglej napredek v Vpogledih
+Bring back a goal => Vrni cilj
++ Bring back a goal => + Vrni cilj
+Change goals => Spremeni cilje
+Change streaks => Spremeni nize
+the last 30 days => zadnjih 30 dni
+# of 30 days => {1} od 30 dni
+Weeks in a row: # => Tednov zapored: {1}
+Best until @ => Rekord do {1}
+Order of the streaks => Vrstni red nizov
+Weakest first => Najprej najšibkejši
+My order => Moj vrstni red
+No goals chosen. => Ni izbranih ciljev.
 `)

@@ -137,6 +137,11 @@ function showCardData(id){
   void target.offsetWidth;   // starts the highlight again on a second visit
   target.classList.add('card-found');
 }
+// The same for a part of Insights, which can take a moment to load.
+function showInsight(id,tries=50){
+  if(insightsReady&&layoutDestination()==='insights')requestAnimationFrame(()=>showCardData(id));
+  else if(tries)setTimeout(()=>showInsight(id,tries-1),100);
+}
 function openCardData(event,page,target){
   if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
   getSelection().removeAllRanges();   // a double click also selects a word
@@ -883,7 +888,7 @@ function followAddress(how){
   }else if(at.page==='entry'){
     const day=dayInAddress(get('date'))??(fresh?localToday():entryDay);
     if(day!==entryDay)setEntryDay(day);
-  }else if(at.page==='ratings'||at.page==='focus'||at.page==='goals'){
+  }else if(at.page==='ratings'||at.page==='focus'){
     const period=Object.keys(periodNames).find(key=>periodNames[key]===get('period'))??(how==='back'?'90':null);
     if(period)usePeriod(period);
     if(at.page==='ratings'&&(fresh||get('sort')))$('ratingSort').value=get('sort')==='highest'?'score':'date';
@@ -907,11 +912,11 @@ function showAddress(push=false){
   if(seen){if(tab==='year')filters.year=seen.year;else filters.date=seen.day===null?'':iso(seen.day);}
   else if(page==='insights')Object.assign(filters,insightAddress());
   else if(page==='entry')filters.date=entryDay===localToday()?'':iso(entryDay);
-  else if(page==='ratings'||page==='focus'||page==='goals'){
+  else if(page==='goals'){if(goals[editingGoal])filters.goal=goalKey(goals[editingGoal]);}
+  else if(page==='ratings'||page==='focus'){
     const period=$('disciplineTrendPeriod').value;
     filters.period=period==='90'?'':periodNames[period];
     if(page==='ratings'&&$('ratingSort').value==='score')filters.sort='highest';
-    if(page==='goals'&&goals[editingGoal])filters.goal=goalKey(goals[editingGoal]);
   }
   addressPage=page;
   lifeRoutes.show(spot??lifeRoutes.path(page,tab,part),filters,push);

@@ -916,7 +916,7 @@ function showCalculation(){
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
-const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#goalProgress','Goal vs. actual'],['#streakProgress','Streaks'],['#resultsDetail','Results'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
   ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
 // Insights has five parts, each for one question. One is shown at a time, or all of them below each other, which is kept on this device.
 const insightParts={
@@ -1026,6 +1026,8 @@ function renderInsights(){
   renderEnergy(asOf);
   renderEnergyBefore(asOf);
   renderDayKinds(asOf);
+  renderGoalProgress(range?asOf:insightAsOf===null?last:asOf);
+  progress.renderStreakLines(range||insightAsOf!==null?asOf:localToday());
   renderResults(asOf);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
@@ -1045,7 +1047,8 @@ for(const select of periodSelects)select.addEventListener('change',()=>{
   usePeriod(select.value);
   try{localStorage.setItem(periodKey,select.value);}catch{/* It then holds until the page closes. */}
   for(const suffix of ['','Breakdown']){drawDisciplineTrend(suffix);drawDailyRatingsChart(suffix);}
-  renderGoals();showAddress(true);
+  if(insightsReady)renderGoalProgress();
+  showAddress(true);
 });
 $('insightDate').addEventListener('change',()=>{
   const value=parse($('insightDate').value);

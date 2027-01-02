@@ -803,7 +803,6 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|día|días} con valores registrados
 
 // ---------- goals ----------
-Compare your targets with your daily time log. => Compara tus metas con tu registro diario de tiempo.
 + Add goal => + Añadir objetivo
 Add goal => Añadir objetivo
 Edit goal => Editar objetivo
@@ -3001,4 +3000,19 @@ Free tools, without an account. => Herramientas gratuitas, sin cuenta.
 All free tools => Todas las herramientas gratuitas
 Level up your character. => Sube de nivel a tu personaje.
 Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings. => Cada día que registras da XP. Tu personaje sube de nivel y lleva las medallas que ganas. Tus últimos 14 días deciden tu rango, de Bronze a Global. La puntuación de tu tarjeta resume tus valoraciones diarias.
+// ---------- goals and streaks in order ----------
+Set your goals and streaks, and drag them into your order. => Define tus objetivos y rachas, y arrástralos a tu orden.
+See progress in Insights => Ver el progreso en Análisis
+Bring back a goal => Recuperar un objetivo
++ Bring back a goal => + Recuperar un objetivo
+Change goals => Cambiar objetivos
+Change streaks => Cambiar rachas
+the last 30 days => los últimos 30 días
+# of 30 days => {1} de 30 días
+Weeks in a row: # => Semanas seguidas: {1}
+Best until @ => Récord hasta el {1}
+Order of the streaks => Orden de las rachas
+Weakest first => Las más débiles primero
+My order => Mi orden
+No goals chosen. => No hay objetivos elegidos.
 `)
