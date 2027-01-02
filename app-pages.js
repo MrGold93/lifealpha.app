@@ -70,15 +70,21 @@ function firstRows(){
     const row=behaviourDay(day),slots=daySlots(day),screens=reportLetters(['2.04','2.05']);
     let run=0,longestEnd=0;
     for(let i=0;i<48&&row.longest;i++){run=activities[slots.charCodeAt(i)-65]?.group===groups[0]?run+1:0;if(run*30===row.longest&&!longestEnd)longestEnd=i+1;}
-    return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
+    return {...row,...dayParts(day),longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
   });
 }
 const loggedSlots=day=>[...daySlots(day)].filter(slot=>slot!=='-').length;
+// What the first answer shows of a day: its activities in order, and the hours of each group.
+function dayParts(day){
+  const list=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]);
+  return {ids:list.map(a=>a?.id??''),hoursOf:id=>list.filter(a=>a?.id===countedId(id)).length/2,
+    areas:groups.map(group=>({name:group.name,colour:group.color,hours:list.filter(a=>a?.group===group).length/2})).filter(area=>area.hours)};
+}
 function partialRow(day){
   const slots=daySlots(day),counts=new Map();
   for(const slot of slots){const activity=activities[slot.charCodeAt(0)-65];if(activity&&activity.id!=='3.01')counts.set(activity.name,(counts.get(activity.name)??0)+.5);}
   const [top,topHours]=[...counts].sort((a,b)=>b[1]-a[1])[0]??['',0];
-  return {...behaviourOf(slots),logged:loggedSlots(day),top,topHours};
+  return {day,...behaviourOf(slots),...dayParts(day),logged:loggedSlots(day),top,topHours};
 }
 // Someone who came from the free assessment starts with the goal chosen there. An account with goals or days is left alone.
 let startedWith=false,startChecked=false;
@@ -96,7 +102,7 @@ let firstWeekLoading=null;
 function renderFirstWeek(){
   if(firstWeekDone||complete.length>=7){$('firstWeek').hidden=true;return;}
   if(!window.lifeFirstWeek){
-    firstWeekLoading??=loadScript('first-week.js');
+    firstWeekLoading??=Promise.all([loadScript('first-week.js'),loadLook('first-week.css')]);
     firstWeekLoading.then(renderFirstWeek,()=>{firstWeekLoading=null;});return;
   }
   const yesterday=localToday()-1;
@@ -107,10 +113,19 @@ function renderFirstWeek(){
       if(at>=0)goals.splice(at,1);else goals.push(goal);
       persistLedger();renderGoals();renderFirstWeek();
     },
+    yesterday,nameOf:id=>activities.find(a=>a.id===id&&!a.deleted)?.name.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),
+    setTarget(goal,minutes){goal.target=clamp(minutes,30,1410);persistLedger();renderGoals();renderFirstWeek();},
+    // Only for a yesterday without any entry, so nothing that was logged is lost. Taking it back leaves it empty again.
+    fillDay(ids){
+      if(loggedSlots(yesterday))return renderFirstWeek();
+      saveDay(yesterday,templateSlots(ids));changedDay();
+    },
+    clearDay(){saveDay(yesterday,'-'.repeat(48));changedDay();},
     logYesterday(){setEntryDay(yesterday);openPart('entry','entryTitle');},
     quick(){setEntryDay(yesterday);window.addEventListener('routechange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});lifeRoutes.go('entry');},
     finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
 }
+function changedDay(){rebuildLedger();updateDateControls();renderEntry();render();renderFirstWeek();}
 renderFirstWeek();
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();

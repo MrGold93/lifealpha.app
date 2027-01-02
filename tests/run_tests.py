@@ -2436,6 +2436,44 @@ async def test_faster_logging(browser):
 
 
 
+async def test_entry_shortcuts(browser):
+    """One-tap activities, usual blocks that wait for a yes, any recent day, and undo and redo in several steps."""
+    errors = []; p = await new_page(browser, errors); await p.clock.set_fixed_time(datetime.datetime(2026, 12, 18, 14, 40)); await sign_up(p, "shortcuts@example.com")   # a Friday
+    base = (datetime.date(2026, 12, 18) - datetime.date(1970, 1, 1)).days
+    day = lambda back: p.evaluate("d=>JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots?.[d]??'-'.repeat(48)", str(base - back))
+    chip = lambda name: p.locator("#oftenUsed .btn", has_text=name); status = lambda: p.inner_text("#entryStatus")
+    async def close(): await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    async def drag(a, b):
+        await p.evaluate("document.querySelector('#entrySlots').scrollIntoView({block:'center',behavior:'instant'})"); boxes = [await p.locator(f".slot[data-slot='{i}']").bounding_box() for i in (a, b)]; (x, y), (u, v) = [(k["x"] + k["width"] / 2, k["y"] + k["height"] / 2) for k in boxes]
+        await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(u, v, steps=3); await p.mouse.up()
+    await go_to(p, "#entry"); check("shortcuts: a new account has eight usual activities and no guesses", await p.locator("#oftenUsed .btn").count() == 8 and not await p.is_visible("#usualBlocks"))
+    await p.click("#entryPrev"); await chip("Work").click(); await drag(18, 21)
+    check("shortcuts: a pressed activity fills what is dragged, without the list", await day(1) == "-" * 18 + "CCCC" + "-" * 26 and not await p.locator("dialog[open]").count(), await day(1))
+    await p.click(".slot[data-slot='30']"); await chip("Sleep").click(); await drag(0, 11); await chip("Sleep").click(); await p.click(".slot[data-slot='40']")
+    check("shortcuts: pressed again, the list opens as before, with the usual ones first", await p.evaluate("document.querySelector('#activityDialog').open&&document.querySelector('#activityOptions h3').textContent==='Often used'") and (await day(1)).count("N") == 12, await day(1)); await p.click("#cancelActivity")
+    full = await day(1)
+    for _ in range(3): await p.click("#entryUndo")
+    check("shortcuts: three changes can be undone", await day(1) == "-" * 48 and await p.is_disabled("#entryUndo")); await p.click("#entryRedo"); check("shortcuts: and done again", (await day(1)).count("C") == 4 and "Redid" in await status(), await status())
+    await p.keyboard.press("Control+Shift+z"); await p.keyboard.press("Control+y"); check("shortcuts: with the keyboard too", await day(1) == full and await p.is_disabled("#entryRedo"), await day(1)); await p.keyboard.press("Control+z"); check("shortcuts: Ctrl+Z takes one back", (await day(1)).count("N") == 0)
+    await chip("Meals").click(); await p.click(".slot[data-slot='24']"); check("shortcuts: a new change ends what could be redone", await p.is_disabled("#entryRedo")); await p.keyboard.press("Escape"); check("shortcuts: Escape puts the activity down", await p.locator("#oftenUsed [aria-pressed=true]").count() == 0)
+    await until(p, "document.querySelector('#entrySync').dataset.state==='saved'")
+    # Five office days: what they share is offered, and only what is pressed is filled in.
+    await fill_days(p, "i=>i>1&&i<8?'N'.repeat(14)+'O'.repeat(2)+'C'.repeat(i%2?16:20)+'K'.repeat(i%2?16:12):null"); await go_to(p, "#entry"); await p.click("#entryToday"); await p.click("#entryPrev")
+    offered = await p.locator("#usualList .btn").all_inner_texts(); check("shortcuts: usual blocks are offered one by one", [" ".join(x.split()) for x in offered] == ["Sleep 00:00–07:00", "Meals 07:00–08:00", "Work 08:00–16:00", "Screen activity 18:00–24:00"], str(offered))
+    check("shortcuts: nothing is filled in by itself", await day(1) == "-" * 48); await p.locator("#usualList .btn", has_text="Work").click()
+    check("shortcuts: one press fills one block", await day(1) == "-" * 16 + "C" * 16 + "-" * 16 and await p.locator("#usualList .btn").count() == 3, await day(1))
+    days = await p.locator("#copyDay option").all_inner_texts(); check("shortcuts: any recent day can be copied", len(days) == 6 and days[1].startswith("Tuesday · 15 Dec 2026"), str(days))
+    await p.select_option("#copyDay", index=1); check("shortcuts: into the open times only", "-" not in await day(1) and (await day(1))[16:32] == "C" * 16 and "15 Dec 2026" in await status(), await day(1)); await close()
+    await p.click("#entryUndo"); check("shortcuts: undo takes the copy back and keeps the block", await day(1) == "-" * 16 + "C" * 16 + "-" * 16, await day(1)); await p.click("#entryToday"); check("shortcuts: today is offered only what has passed", all(t.split("–")[-1].strip() <= "14:30" for t in await p.locator("#usualList .btn").all_inner_texts()))
+    check("no page errors (shortcuts)", not errors, "; ".join(errors)); await p.context.close()
+    # A phone, a day from nothing: one tap for the activity, one hold and drag for its times.
+    p = await new_page(browser, errors, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); await p.clock.set_fixed_time(datetime.datetime(2026, 12, 18, 14, 40)); await sign_up(p, "thumb@example.com"); await go_to(p, "#entry"); await p.tap("#entryPrev")
+    await chip("Sleep").tap(); await p.tap(".slot[data-slot='2']"); await p.tap(".slot[data-slot='3']"); check("phone: with an activity pressed every tap fills", (await day(1))[:5] == "--NN-" and not await p.is_visible("#entryPicked"), await day(1))
+    await chip("Sleep").tap(); await p.tap(".slot[data-slot='5']"); await p.tap(".slot[data-slot='6']"); await chip("Work").tap(); check("phone: selected times take one tap", (await day(1))[:8] == "--NN-CC-" and await p.locator("#oftenUsed [aria-pressed=true]").count() == 0, await day(1))
+    await p.evaluate("document.querySelector('.slot[data-slot=\"11\"]').scrollIntoView({block:'center',behavior:'instant'})"); top = await p.evaluate("document.querySelector('.often-used').getBoundingClientRect().top"); check("phone: the activities stay in reach while scrolling, and the page fits", 0 <= top < 400 and await p.evaluate("document.documentElement.scrollWidth<=innerWidth"), str(top))
+    check("no page errors (shortcuts on a phone)", not errors, "; ".join(errors))
+
+
 async def test_easier(browser):
     """The phone menu, the three views, and cards and graphs without a mouse."""
     errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.goto(BASE + "app.html?demo"); await p.wait_for_timeout(2500)
@@ -3043,6 +3081,32 @@ async def test_first_week(browser):
     await p.set_viewport_size({"width": 390, "height": 844}); await fill_days(p, "i=>i===1?'N'.repeat(16)+'C'.repeat(32):null"); await p.wait_for_timeout(300)
     check("phone: the first week fits", await p.is_visible("#firstWeek") and await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1)
     check("no page errors (first week)", not errors, "; ".join(errors))
+
+
+async def test_first_two_minutes(browser):
+    """Yesterday as an example day with its hours changed: a breakdown, a rating and a goal with a number, and nothing said about guessed times."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.clock.set_fixed_time(datetime.datetime(2026, 12, 18, 14, 40)); await sign_up(p, "minutes@example.com")
+    stored = lambda: p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots?.['20804']??''"); text = lambda: p.inner_text("#firstWeek"); taps = 0
+    async def tap(selector, times=1):
+        nonlocal taps
+        for _ in range(times): await p.click("#firstWeek " + selector); taps += 1
+    sound = await p.evaluate("""()=>lifeFirstWeek.examples.map(([name,blocks])=>{const all=blocks.reduce((n,b)=>n+b[1],0),as=blocks.flatMap(([id,n])=>Array(n).fill(id)),counts={};for(const id of as)counts[id]=(counts[id]??0)+1
+      const same=lifeFirstWeek.arrange(blocks,counts).join()===as.join(),more={...counts,'3.01':counts['3.01']-3,'2.04':3},got=lifeFirstWeek.arrange(blocks,more);return all===48&&same&&got.length===48&&Object.entries(more).every(([id,n])=>got.filter(x=>x===id).length===n)})""")
+    check("two minutes: every example is a whole day, and changed hours stay exact", sound == [True] * 6, str(sound))
+    check("two minutes: an example can be chosen before a goal", await p.is_visible("[data-example='0']"))
+    await tap("[data-wish='3']"); await tap("[data-example='0']"); check("two minutes: the example fits on a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await tap("[data-more='1.03']", 2); check("two minutes: more than 24 hours can't be saved", await p.is_disabled("[data-fill]") and "1 h too much" in await text())
+    await tap("[data-less='3.01']", 4); check("two minutes: says what is still open", "1 h still open" in await text()); await tap("[data-more='1.05']", 2)
+    check("two minutes: nothing is saved before it is asked for", await stored() == ""); await tap("[data-fill]"); day = await stored()
+    check("two minutes: yesterday has the hours that were entered", len(day) == 48 and [day.count(c) for c in "CNE-"] == [17, 12, 3, 0], day)
+    said = await text(); check("two minutes: where the day went, a rating and a next step", "You slept 6 h" in said and re.search(r"Daily rating\s+\d+%", said) and re.search(r"Productive\s+10 h", said) and "Next:" in said and "NaN" not in said, said)
+    check("two minutes: nothing about times that are only a guess", "productive stretch was" not in said and "clock times are a guess" in said, said)
+    check("two minutes: the goal stands beside yesterday", "Yesterday: 1.5 h" in said and "At least 0.5 h" in said, said); await tap("[data-higher='1.05']", 3)
+    goal = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).goals"); check("two minutes: its number is saved", len(goal) == 1 and goal[0]["target"] == 120 and "At least 2 h" in await text(), str(goal)); check("two minutes: about twenty taps are enough", taps <= 20, str(taps))
+    check("two minutes: the result fits on a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await tap("[data-again]"); check("two minutes: it can be entered again", await stored() == "" and await p.is_visible("[data-example='0']"))
+    await p.click("#firstWeek [data-log]"); await p.wait_for_timeout(300); await p.click(".slot[data-slot='20']"); await p.fill("#activitySearch", "Work"); await p.click("#activityOptions button"); await go_to(p, "#breakdown")
+    check("two minutes: logged times are never replaced by an example", not await p.is_visible("[data-example='0']") and "1 of 48" in await text(), await text()); check("no page errors (two minutes)", not errors, "; ".join(errors))
 
 
 async def test_restore(browser):

@@ -147,7 +147,7 @@
       </div>
       <p class="small entry-sync" id="entrySync"></p>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
-      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="dayTemplate" aria-label="Templates"></select></div>
+      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="copyDay" aria-label="Another day"></select><select id="dayTemplate" aria-label="Templates"></select></div>
       <details class="quick-log" id="quickLog"><summary>Quick entry for a busy day</summary><p class="small">A few blocks are enough. They fill open times only.</p><div id="quickRows"></div>
         <div class="buttons"><button type="button" class="btn primary" id="quickFill">Fill in</button><button type="button" class="btn" id="quickAdd">+ Block</button></div></details>
       <details class="quick-log" id="calendarLog"><summary>Fill in from my calendar</summary><p class="small">Choose a calendar file (.ics) from Google, Apple or Outlook. It is read on this device and not kept.</p>
@@ -156,11 +156,13 @@
         <div class="buttons" id="calendarActions" hidden><button type="button" class="btn primary" id="calendarFill">Fill open times</button><button type="button" class="btn" id="calendarUndo" hidden>Undo</button></div><p class="small" id="calendarStatus" role="status"></p></details>
       <form class="quick-log" id="templateForm" hidden><label>Name of the template<input id="templateName" maxlength="40" autocomplete="off" placeholder="For example, office day"></label><div class="buttons"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="cancelTemplate">Cancel</button></div></form>
       <div class="entry-copy"><label for="dayType">Kind of day</label><select id="dayType"></select><span id="dayTypeNote" hidden>Your streaks wait for you.</span></div>
+      <div class="entry-copy" id="usualBlocks" role="group" aria-labelledby="usualBlocksLabel" hidden><span id="usualBlocksLabel">Usual at open times. Tap what is right:</span><div class="often-row" id="usualList"></div></div>
+      <div class="often-used" role="group" aria-labelledby="oftenLabel"><span><b id="oftenLabel">Often used</b> <small id="oftenNote" role="status"></small></span><div class="often-row" id="oftenUsed"></div></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
       <div class="entry-picked" id="entryPicked" hidden><span id="entryPickedText" role="status"></span><button type="button" class="btn" id="clearPicked">Deselect</button><button type="button" class="btn primary" id="chooseActivity">Choose activity</button></div>
-      <div class="entry-footer"><p class="tip" id="entryStatus" role="status">Edits save to your account automatically. Complete all 48 slots to include the day in the dashboard.</p><div class="buttons"><button class="btn" id="saveLedgerHtml" type="button">Download backup</button><button class="btn" id="entryUndo" disabled>Undo last change</button></div></div>
+      <div class="entry-footer"><p class="tip" id="entryStatus" role="status">Edits save to your account automatically. Complete all 48 slots to include the day in the dashboard.</p><div class="buttons"><button class="btn" id="saveLedgerHtml" type="button">Download backup</button><button class="btn" id="entryUndo" disabled>Undo last change</button><button type="button" class="btn" id="entryRedo" disabled>Redo</button></div></div>
       </section>
     </div>
 
