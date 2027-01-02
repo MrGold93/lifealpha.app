@@ -431,6 +431,7 @@ function setUpCelebrations() {
 // Whether the database follows the rules in this version of the site. They are published by hand in Firebase, so they can be older.
 function setUpAccess(uid) {
   $('accessOpen').href = be.rulesPage ?? 'https://console.firebase.google.com';
+  if (!be.checkAccess) { $('accessCheck').disabled = true; $('accessNote').textContent = 'There is no real database here. The check works on staging and on the live site.'; return; }
   $('accessCheck').onclick = async () => {
     $('accessCheck').disabled = true; $('accessNote').textContent = 'Checking…'; $('accessFeedback').textContent = '';
     try {
