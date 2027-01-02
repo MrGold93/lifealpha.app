@@ -2815,6 +2815,7 @@ Not saved, and this browser cannot keep your entries. Leave this page open until
 Take all others => Elegir todas las otras
 All answered. => Todo respondido.
 # of # are shown. The next ones follow. => Se muestran {1} de {2}. Después vienen los siguientes.
+Imports need a connection. Open this page again when you are online. => Las importaciones necesitan conexión. Vuelve a abrir esta página cuando tengas conexión.
 # of # days fully logged => {1} de {2} días registrados por completo
 The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => La valoración es un índice: 100% es donde empieza un día, no un objetivo cumplido. El mínimo es 0% y el máximo 200%.
 Your average of 90 days: #% => Tu media de 90 días: {1}%
