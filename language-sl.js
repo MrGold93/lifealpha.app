@@ -2815,6 +2815,7 @@ Not saved, and this browser cannot keep your entries. Leave this page open until
 Take all others => Vzemi vse druge
 All answered. => Vse je odgovorjeno.
 # of # are shown. The next ones follow. => Prikazanih je {1} od {2}. Naslednji sledijo.
+Imports need a connection. Open this page again when you are online. => Uvozi potrebujejo povezavo. Ponovno odpri to stran, ko boš na spletu.
 # of # days fully logged => {1} od {2} dni v celoti zabeleženih
 The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => Ocena je indeks: 100% je začetek dneva, ne dosežen cilj. Najnižja je 0%, najvišja 200%.
 Your average of 90 days: #% => Tvoje povprečje 90 dni: {1}%

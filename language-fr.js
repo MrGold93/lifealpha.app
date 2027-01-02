@@ -2815,6 +2815,7 @@ Not saved, and this browser cannot keep your entries. Leave this page open until
 Take all others => Prendre toutes les autres
 All answered. => Tout est répondu.
 # of # are shown. The next ones follow. => {1} sur {2} sont affichés. Les suivants viennent après.
+Imports need a connection. Open this page again when you are online. => Les importations ont besoin d’une connexion. Rouvre cette page quand tu seras en ligne.
 # of # days fully logged => {1} jours sur {2} entièrement saisis
 The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => La note est un indice : 100% est le point de départ d’une journée, pas un objectif atteint. Le minimum est 0%, le maximum 200%.
 Your average of 90 days: #% => Ta moyenne sur 90 jours : {1}%
