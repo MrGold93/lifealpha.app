@@ -449,7 +449,7 @@ function renderStreaks() {
 }
 // The reward of one's own is in own-reward.js, which is fetched in Goals, and elsewhere once there is a reward.
 let ownReward = null, rewardLoading = null
-const loadReward = () => rewardLoading ??= loadScript('own-reward.js').then(() => { ownReward = window.ownReward({ settings, save, escapeText, number, bar, refresh, today: () => today, shown: shownStreaks, streakKey, runOf: row => streakOf(row[2], today).current,
+const loadReward = () => rewardLoading ??= ledger.load('own-reward.js').then(() => { ownReward = window.ownReward({ settings, save, escapeText, number, bar, refresh, today: () => today, shown: shownStreaks, streakKey, runOf: row => streakOf(row[2], today).current,
   rowOf: key => key.startsWith('time:') ? ruleRow(key) : streakOptions().find(row => streakKey(row) === key), celebrate(item) { waiting.push(item); showCelebration() } }) }).catch(error => { rewardLoading = null; throw error })
 function rewardLine() {
   if (!settings.reward) return ''
