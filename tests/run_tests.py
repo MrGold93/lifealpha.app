@@ -2518,7 +2518,6 @@ async def test_help_improve(browser):
     await p.check("#helpShare"); await p.wait_for_timeout(2900); await p.reload(); await p.wait_for_timeout(1500); check("help: the choice is kept", await p.is_checked("#helpShare") and not await p.is_visible("#helpAsk"))
     await p.evaluate("()=>{const a=JSON.parse(localStorage.getItem('fake:accounts'));a[window.__TEST_ADMIN__]={uid:'boss',email:window.__TEST_ADMIN__,name:'Boss',verified:true,created:new Date().toISOString(),pw:'x',provider:'Google'};localStorage.setItem('fake:accounts',JSON.stringify(a));localStorage.setItem('fake:session','boss')}")
     await p.goto(BASE + "admin#use"); await p.wait_for_timeout(700); text = await p.inner_text("#useTab")
-    check("admin: from account to habit", "Logged 7 full days\n1 of 3 (33%)" in text and "after 30 days or later\n1 of 2 (50%)" in text, text[:700])
     check("admin: feedback as plain text, without a name", "<img src=x" in text and "may be quoted" in text and "helper@" not in text and "65 s" in text and await p.locator("#useTab img").count() == 0, text[-500:])
     check("admin: how easy, what is hard, what to change and what they like", "Easy\n1" in text and "Logging the day\n1" in text and "Insights\n1" in text and "Goals\n0" in text and "Shorter pages" in await p.inner_text("#useChange") and "fine" in await p.inner_text("#useLike"), await p.inner_text("#useParts"))
     await p.goto(BASE + "privacy"); check("privacy: says what sharing covers", "Only if you switch it on" in await p.inner_text("table"))
@@ -3514,6 +3513,41 @@ async def test_user_questions(browser):
     text = await p.evaluate("""()=>{const s=lifeHelp.summary(Object.entries(JSON.parse(localStorage.getItem('fake:db'))).filter(([k])=>k.startsWith('user/')).map(([,u])=>u));return JSON.stringify([s.ease.find(w=>w.n)?.name,s.away.find(w=>w.n)?.name,s.firstDay])}""")
     check("questions: added up for the Admin page", text == '["Very hard","I forgot",95]', text)
     check("no page errors (questions)", not errors, "; ".join(errors))
+async def test_growth(browser):
+    """Admin, Growth: made-up journeys are counted again here, from the first visit to the last, and every figure has to agree."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); DAY = 864e5
+    await sign_up(p, "growth@example.com"); await p.goto(BASE + "admin#growth"); await until(p, "document.querySelector('#state').textContent.includes('only for admins')")
+    check("growth: closed to everyone else", not await p.is_visible("#growthTab"))
+    await p.evaluate("""()=>{const a=JSON.parse(localStorage.getItem('fake:accounts'));a[window.__TEST_ADMIN__]={uid:'boss',email:window.__TEST_ADMIN__,name:'Boss',verified:true,created:new Date().toISOString(),pw:'x',provider:'Google'};localStorage.setItem('fake:accounts',JSON.stringify(a));localStorage.setItem('fake:session','boss');
+      const day=n=>new Date(Date.now()-n*864e5).toISOString(),s={'user/a':{createdAt:day(40),lastActive:day(2),stats:{fullDays:20}},'user/b':{createdAt:day(40),lastActive:day(39.5),stats:{fullDays:0}},'user/c':{createdAt:day(10),lastActive:day(8.5),stats:{fullDays:1}},'user/d':{createdAt:day(7.5),lastActive:day(7.4)},'user/e':{lastActive:day(1.5)},'user/boss':{email:window.__TEST_ADMIN__,createdAt:day(300),lastActive:day(0),stats:{fullDays:900}}};localStorage.setItem('fake:db',JSON.stringify(s))}""")
+    await p.reload(); await until(p, "document.querySelector('#growthActive').textContent==='4'"); await p.select_option("#growthPeriod", "0"); text = await p.inner_text("#growthTab")
+    check("growth: accounts counted by hand, without the admin", all(line in text for line in ("Created an account\n4", "first full day\n2 of 4 (50%)", "7 full days\n1 of 4 (25%)", "day 1 or later\n2 of 4 (50%)", "day 7 or later\n1 of 3 (33%)", "day 30 or later\n1 of 2 (50%)", "first day\n2 (50%)", "1 account has no day of joining")), text)
+    await p.fill("#growthSpent", "30"); await p.press("#growthSpent", "Tab"); check("growth: cost per activated user", await p.inner_text("#growthCost") == "15.00 €", await p.inner_text("#growthCost"))
+
+    made = await p.evaluate("(()=>{const now=Date.now(),e=lifeGrowth.example(now);return {journeys:e.journeys,seen:[7,28,90].map(days=>[days,lifeGrowth.visits(e.google(days)),lifeGrowth.accounts(e.users,{days,now})])}})()")
+    for days, v, a in made["seen"]:
+        mine = [j for j in made["journeys"] if j["age"] <= days]; seen = [j for j in mine if j["accepted"]]; joined = [j for j in mine if j["account"]]
+        check(f"growth: every step before an account agrees over {days} days", v["visitors"] == len(seen) and v["returning"] == sum(j["returning"] for j in seen) and all(n == sum(e in j["events"] for j in seen) for e, n in v["events"].items()) and sum(s["n"] for s in v["sources"]) == len(seen) and sum(s["joined"] for s in v["sources"]) == v["events"]["sign_up"] > 0, str(v))
+        back = {str(d): {"of": sum(j["age"] >= d + 1 for j in joined), "n": sum(j["age"] >= d + 1 and j["stayed"] >= d for j in joined)} for d in (1, 7, 30)}
+        check(f"growth: every step after it agrees over {days} days", a["joined"] == len(joined) and a["firstDay"]["n"] == sum(j["full"] >= 1 for j in joined) and a["firstWeek"]["n"] == sum(j["full"] >= 7 for j in joined) and a["back"] == back, str(a))
+    check("growth: the months add up to all accounts", sum(m["joined"] for m in made["seen"][2][2]["months"]) == sum(j["account"] for j in made["journeys"]))
+
+    asked = []
+    async def google(route):
+        asked.append((route.request.url, route.request.headers.get("authorization"), route.request.post_data_json)); days = route.request.post_data_json["requests"][0]["dateRanges"][0]["startDate"]
+        if days == "6daysAgo": return await route.fulfill(status=403, json={"error": {"message": "The API is switched off."}})
+        await route.fulfill(json={"reports": await p.evaluate("lifeGrowth.example().google(90)")})
+    await p.context.route("https://analyticsdata.googleapis.com/**", google)
+    await p.select_option("#growthPeriod", "90"); await p.fill("#growthProperty", "123456789"); await p.click("#growthConnect button"); await until(p, "document.querySelector('#growthStatus').textContent.startsWith('Connected')")
+    url, key, body = asked[0]; check("growth: asks Google once, for five totals", len(asked) == 1 and url.endswith("/properties/123456789:batchRunReports") and key == "Bearer fake-pass" and len(body["requests"]) == 5 and body["requests"][0]["dateRanges"] == [{"startDate": "89daysAgo", "endDate": "today"}], str(asked))
+    check("growth: the answer is shown", await p.inner_text("#growthVisitors") == str(made["seen"][2][1]["visitors"]) and "google / organic" in await p.inner_text("#growthSources"))
+    check("growth: the pass is not kept", "fake-pass" not in await p.evaluate("JSON.stringify({...localStorage,...sessionStorage})"))
+    await p.select_option("#growthPeriod", "7"); await until(p, "document.querySelector('#growthStatus').textContent.includes('switched off')"); check("growth: a refusal leaves no old figures", await p.inner_text("#growthVisitors") == "–")
+    await p.click("#growthExample"); check("growth: made-up figures say so", await p.is_visible("#growthMade") and await p.inner_text("#growthVisitors") == str(made["seen"][0][1]["visitors"]))
+    check("phone: growth fits", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await p.select_option("#growthPeriod", "90"); await p.screenshot(path=str(TMP / "growth-phone.png"), full_page=True); await p.set_viewport_size({"width": 1300, "height": 860}); await p.screenshot(path=str(TMP / "growth.png"), full_page=True)
+    await p.click("#growthExample"); check("growth: and give way to the real ones", not await p.is_visible("#growthMade") and await p.inner_text("#growthJoined") == "4")
+    check("no page errors (growth)", not errors, "; ".join(errors))
 async def test_home_film(browser):
     """The short film on the home page is there in every language and loads only when it is played."""
     errors = []; p = await new_page(browser, errors); asked = []; p.on("request", lambda r: asked.append(r.url)); await p.goto(BASE); await p.wait_for_timeout(500)
@@ -4284,6 +4318,8 @@ async def test_share_and_count(browser):
     await p.goto(LIVE + "?home"); await until(p, "!document.body.classList.contains('checking')"); await p.evaluate("(g=>{window.gtag=(...a)=>{g(...a);if(a[0]==='event')localStorage.counted=(localStorage.counted??'')+JSON.stringify(a)}})(window.gtag)")
     await p.click("#tabSignup"); await p.fill("#nameInput", "Maja Test"); await p.fill("#emailInput", "maja@example.com"); await p.fill("#passwordInput", "pass-12345678"); await p.click("#submitBtn"); await p.wait_for_url("**/app/dashboard*")
     sent = await p.evaluate("localStorage.counted"); check("count: a new account, without the name or the email", "sign_up" in sent and "maja" not in sent.lower(), sent); await p.context.close()
+    p = await visit("yes"); await p.clock.install(); await p.goto(LIVE + "productivity-assessment"); await p.fill("#assessmentForm [name=work]", "47"); early = await p.evaluate(counted); await p.clock.run_for(5100); await p.fill("#assessmentForm [name=work]", "48"); await p.clock.run_for(5100)
+    check("count: the assessment once, after the result was read", "complete_assessment" not in early and (await p.evaluate(counted)).count("complete_assessment") == 1 and "47" not in await p.evaluate(counted), await p.evaluate(counted)); await p.context.close()
     p = await visit("no"); await p.goto(LIVE + "tools/168-hour-week-calculator"); await p.fill("#weekForm [name=work]", "50"); await p.click("#shareTool")
     check("count: nothing after Decline, and sharing still works", await p.evaluate("!('dataLayer' in window)&&!!window.shared")); await p.context.close()
     p = await new_page(browser, errors); await p.context.grant_permissions(["clipboard-read", "clipboard-write"]); await p.goto(BASE + "tools/time-audit"); await p.evaluate("Object.defineProperty(navigator,'share',{value:undefined})"); await p.click("#shareTool"); await until(p, "document.querySelector('#shareSaid').textContent")

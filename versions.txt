@@ -202,3 +202,4 @@
 221 | 2027-01-02 | The closest medal | Below the streaks on the Dashboard stands the medal you are closest to, once you are at least halfway, with what it is for and how much is left
 222 | 2027-01-02 | My reward | In Goals you promise yourself something for a streak, such as a dinner after 30 days in a row. The Dashboard counts down to it and tells you when you have earned it
 223 | 2027-01-02 | A lighter start | The app opens with less code, because Year in review is fetched when you open it. Nothing in it changed
+233 | 2027-01-02 | From visitor to returning user | The Admin page has a tab Growth: visitors and where they come from, new accounts, first full day, first week, who comes back after 1, 7 and 30 days, who is active, and the cost per activated user. Only the administrator sees it, and only totals
