@@ -51,7 +51,7 @@
 </nav>
 <p class="sr" id="pageName" role="status"></p>
 <main id="main" tabindex="-1">
-<p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
+<p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile" data-spot="helpCard">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><span class="buttons"><button type="button" class="btn" id="demoGuide" hidden>Show me around</button><a class="btn primary entry-link" href="/signup">Create your free account</a></span></aside>
 <div class="other-device save-bar" id="saveBar" role="status" hidden><span id="saveText"></span><button type="button" class="btn" id="saveAgain">Try again</button></div>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
@@ -164,7 +164,7 @@
     </div>
 
 <div id="focusView" hidden>
-  <header class="hero"><div><h1>Discipline</h1></div><a class="btn" href="#entry">Log values</a></header>
+  <header class="hero"><div><h1>Discipline</h1></div><a class="btn" href="#entry" data-spot="focusForm">Log values</a></header>
   <div class="stack">
   <section class="card" aria-labelledby="disciplineTrendTitle">
     <div class="heading"><div><h2 id="disciplineTrendTitle">Daily discipline and 7-day average</h2><p id="disciplineTrendNote"></p></div><label>Period <select id="disciplineTrendPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
@@ -180,7 +180,7 @@
 </div>
 
 <div id="goalsView" hidden>
-  <header class="hero"><div><h1>Goals</h1><p>Compare your targets with your daily time log.</p></div><button class="btn primary" id="addGoal" type="button">+ Add goal</button></header>
+  <header class="hero"><div><h1>Goals</h1><p>Set your goals and streaks, and drag them into your order.</p></div><div class="buttons"><button class="btn" id="goalInsights" type="button">See progress in Insights</button><button class="btn primary" id="addGoal" type="button">+ Add goal</button></div></header>
   <div class="stack">
     <form class="card goal-form" id="roleForm" aria-labelledby="roleFormTitle">
       <div class="heading"><div><h2 id="roleFormTitle">What do I want to be or do?</h2><p>Name a profession or role. Resources then recommends books, courses and products for it.</p></div><a class="btn" href="#resources">See resources</a></div>
@@ -205,7 +205,8 @@
       <div class="buttons"><button class="btn primary" type="submit">Save goal</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div>
     </form>
     <form class="card" id="starForm" aria-labelledby="starTitle">
-      <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p id="goalWeekDates"></p></div><div class="buttons"><div class="seg"><button type="button" data-week="0">This week</button><button type="button" data-week="-1">Last week</button></div><a class="btn" href="#goalBalance">See the graph</a></div></div>
+      <div class="heading"><div><h2 id="starTitle">Your goals for a week</h2><p id="goalWeekDates"></p></div><div class="buttons"><div class="seg"><button type="button" data-week="0">This week</button><button type="button" data-week="-1">Last week</button></div><select id="bringGoal" aria-label="Bring back a goal" hidden></select><a class="btn" href="#goalBalance">See the graph</a></div></div>
+      <p class="small" id="goalStatus" role="status"></p>
       <div id="goalBudget"></div>
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save goals</button><span class="small" id="starStatus" role="status"></span></div>
@@ -218,12 +219,6 @@
       <p class="small" id="experimentNote" role="status"></p><ul class="experiments" id="experimentList"></ul>
     </section>
     <div id="goalStreaks"></div>
-    <section class="card" aria-labelledby="goalProgressTitle">
-      <div class="heading"><div><h2 id="goalProgressTitle">Goal vs. actual</h2><p id="goalProgressDates"></p></div>
-      <label>Period <select id="goalPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>
-      <figure class="saying"><blockquote>What gets measured gets done.</blockquote><figcaption><a href="https://tompeters.com/columns/what-gets-measured-gets-done/" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span>— Business saying</span></a></figcaption></figure>
-      <p class="small" id="goalStatus" role="status"></p><div id="goalWeeks"></div><div class="stack" id="goalResults"></div>
-    </section>
     <form class="card" id="challengeForm" aria-labelledby="challengeTitle">
       <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. The goals are the ones above.</p></div><a class="btn" href="#challenges">See results</a></div>
       <div id="challengeRows"></div>
@@ -403,6 +398,16 @@
       <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
       <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
     </section>
+    <section class="exec-block" data-in="goals" id="goalProgress" aria-labelledby="goalProgressTitle">
+      <div class="heading"><h2 id="goalProgressTitle">Goal vs. actual <span class="small" id="goalProgressDates"></span></h2>
+      <div class="buttons"><label class="small">Period <select id="goalPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label><a class="btn" href="#goals" data-spot="starForm">Change goals</a></div></div>
+      <figure class="saying"><blockquote>What gets measured gets done.</blockquote><figcaption><a href="https://tompeters.com/columns/what-gets-measured-gets-done/" target="_blank" rel="noopener noreferrer" title="Read the source for this quote"><span>— Business saying</span></a></figcaption></figure>
+      <div id="goalWeeks"></div><div class="stack" id="goalResults"></div>
+    </section>
+    <section class="exec-block" data-in="goals" id="streakProgress" aria-labelledby="streakProgressTitle">
+      <div class="heading"><h2 id="streakProgressTitle">Streaks <span class="small">the last 30 days</span></h2><div class="buttons"><a class="btn" href="#goals" data-spot="goalStreaks">Change streaks</a></div></div>
+      <div id="streakLines"></div>
+    </section>
     <section class="exec-block" data-in="summary" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
       <h2 id="balanceTitle">Balance score <span class="small">against your goals · more than a goal adds nothing</span></h2>
       <div class="balance-top" id="balanceScore"></div><div class="week-columns" id="balanceWeeks" role="img"></div>
@@ -436,6 +441,9 @@
       <div class="kinds-graphs" id="kindsGraphs"></div><p class="small" id="kindsNote"></p>
     </section>
     <section class="exec-block" data-in="goals" id="weekDetail" aria-labelledby="weekDetailTitle"></section>
+    <section class="exec-block" data-in="goals" id="xpDetail" aria-labelledby="xpTitle">
+      <h2 id="xpTitle">XP progress <span class="small" id="xpThrough"></span></h2><div class="xp-cards" id="xpCards"></div>
+    </section>
     <section class="exec-block" data-in="goals" aria-labelledby="execMatrixTitle">
       <h2 id="execMatrixTitle">Personal development matrix <span class="small">next step per life area</span></h2>
       <div class="exec-matrix" id="execMatrix" role="list" aria-label="Life areas by goal and trend"></div>

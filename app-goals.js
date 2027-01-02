@@ -77,8 +77,8 @@ function goalWeeks(end,scope){
   const monday=end-(date(end).getUTCDay()+6)%7,rows=lifeFacts.rows(end),oldest=rows[0]?.day??end;
   const count=Math.min(52,Math.max(1,scope==='all'?Math.ceil((monday-oldest)/7):Math.floor(Number(scope)/7)));
   const weeks=Array.from({length:count},(_,i)=>monday-7*(count-i)).filter(start=>start+6>=oldest).map(start=>({start,days:rows.filter(row=>row.day>=start&&row.day<start+7)}));
-  return [['workCreation','Work / Creation',row=>row.work],['productive','Productivity',row=>row.productive],['sleep','Sleep',row=>row.sleep],['family','Family',row=>row.family],
-    ['sport','Sport',row=>row.sport],['learning','Learning',row=>row.learning],['reading','Reading',row=>row.reading],['screen','Screens + gaming',row=>row.screens]]
+  return progress.inGoalOrder([['workCreation','Work / Creation',row=>row.work],['productive','Productivity',row=>row.productive],['sleep','Sleep',row=>row.sleep],['family','Family',row=>row.family],
+    ['sport','Sport',row=>row.sport],['reading','Reading',row=>row.reading],['learning','Learning',row=>row.learning],['screen','Screens + gaming',row=>row.screens]],([key])=>progress.goalRow(key))
     .map(([key,name,value])=>({name,limit:key==='screen',goal:progress.goalFor(key),weeks:weeks.map(({start,days})=>({start,hours:days.length<4?null:7*days.reduce((sum,row)=>sum+value(row),0)/days.length}))}))
     .filter(row=>row.goal>0&&row.weeks.some(week=>week.hours!==null));
 }
@@ -99,16 +99,27 @@ function renderGoalWeeks(end,scope){
   }));
   return rows.length;
 }
-function renderGoals(){
-  progress.renderStarGoals();progress.renderStreaks();
+// keep: numbers that were typed and not saved yet stay in their fields.
+function renderGoals(keep=false){progress.renderStarGoals(keep);progress.renderStreaks();}
+function removeGoal(index){
+  if(!window.confirm('Remove this goal?'))return;
+  if(!$('goalForm').hidden)closeGoalForm();
+  goals.splice(index,1);
+  $('goalStatus').textContent=persistLedger()?'Goal removed.':'Goal removed for this session. Browser storage is unavailable.';
+  renderGoals(true);$('addGoal').focus();
+}
+// Goal against actual, in Insights: the weeks first, then every goal of one's own, day by day.
+let goalProgressEnd=last;
+function renderGoalProgress(until=goalProgressEnd){
+  goalProgressEnd=until;
   const root=$('goalResults');
   root.replaceChildren();
-  const end=last,scope=$('goalPeriod').value,start=scope==='all'?first:Math.max(first,end-Number(scope)+1);
+  const end=until,scope=$('goalPeriod').value,start=scope==='all'?first:Math.max(first,end-Number(scope)+1);
   const weekly=renderGoalWeeks(end,scope);
   $('goalProgressDates').textContent=goals.length||weekly?dateRange(start,end):'';
   if(!goals.length){if(!weekly)root.append(element('p','Four full days in a week, and you see how close it came to your goals.','small'));return;}
   const sleepSlots=new Set(activities.flatMap((activity,i)=>activity.group.key==='sleep'?[String.fromCharCode(65+i)]:[]));
-  for(const [index,goal] of goals.entries()){
+  for(const goal of progress.ownGoals()){
     const wake=goal.type==='wake',activityIndex=activities.findIndex(activity=>activity.id===goal.activityId);
     const activity=activities[activityIndex], activitySlot=activity?String.fromCharCode(65+activityIndex):null;
     const target=wake?'By '+goalClock(goal.target):(goal.direction==='min'?'At least ':'At most ')+goal.target+' min a day';
@@ -117,17 +128,10 @@ function renderGoals(){
     for(let day=end;day>=start;day--)if(goalApplies(goal,day))days.push({day,...goalOutcome(goal,day,sleepSlots,activitySlot)});
     const assessed=days.filter(row=>row.actual!==null),met=assessed.filter(row=>row.status==='Met').length;
     const card=element('article',undefined,'goal-result'),heading=element('div',undefined,'heading');
-    const title=element('div'),actions=element('div',undefined,'buttons');
+    const title=element('div');
     title.append(element('h3',wake?'Wake up':activity?.name??'Activity unavailable'),
       element('p',target+' · '+goalSchedules[goal.schedule]));
-    actions.append(button('Edit','btn',()=>openGoalForm(index)),button('Remove','btn quiet',()=>{
-      if(!window.confirm('Remove this goal?'))return;
-      if(!$('goalForm').hidden)closeGoalForm();
-      goals.splice(index,1);
-      $('goalStatus').textContent=persistLedger()?'Goal removed.':'Goal removed for this session. Browser storage is unavailable.';
-      renderGoals();
-    }));
-    heading.append(title,actions);
+    heading.append(title);
     card.append(heading);
     const recent=assessed[0];
     card.append(element('p',recent?met+' of '+assessed.length+' measured days met · Latest measured '+fmt(recent.day)+' · '+display(recent.actual)+' · '+recent.status:'No measured days in this period.','goal-measured-summary'));
@@ -160,7 +164,8 @@ $('roleForm').addEventListener('submit',event=>{
     'Saved. Resources shows: '+window.lifeAlphaResources.fields.find(f=>f.key===key).name+'.';
 });
 $('addGoal').addEventListener('click',()=>openGoalForm());
-$('starRows').addEventListener('click',event=>{const edit=event.target.closest('[data-goal]');if(edit)openGoalForm(Number(edit.dataset.goal));});
+$('starRows').addEventListener('click',event=>{const edit=event.target.closest('[data-goal]'),drop=event.target.closest('[data-goal-drop]');if(edit)openGoalForm(Number(edit.dataset.goal));if(drop)removeGoal(Number(drop.dataset.goalDrop));});
+$('goalInsights').addEventListener('click',()=>openPart('insights','goalProgress'));
 $('cancelGoal').addEventListener('click',closeGoalForm);
 $('goalType').addEventListener('change',updateGoalFields);
 $('goalDirection').addEventListener('change',updateGoalFields);
@@ -173,6 +178,6 @@ $('goalForm').addEventListener('submit',event=>{
   if(!validGoal(goal))return;
   if(editingGoal===null)goals.push(goal);else goals[editingGoal]=goal;
   $('goalStatus').textContent=persistLedger()?'Goal saved.':'Goal saved for this session. Browser storage is unavailable.';
-  closeGoalForm();renderGoals();
+  closeGoalForm();renderGoals(true);
 });
 })
