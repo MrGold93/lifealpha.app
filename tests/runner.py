@@ -23,7 +23,7 @@ TIMES = ROOT / "tests" / "times.json"
 ESSENTIAL = ("accounts", "two_devices", "reliability", "restore", "delete_account", "import_plain", "smaller_saves", "start_speed", "headers", "calculations")
 ALONE = ("start_speed",)   # measures time, so nothing else may run beside it
 # Files that no group mentions by name.
-BY_FILE = {"language": ("languages", "public_languages"), "merge.js": ("two_devices", "both_answers", "nothing_lost"), "unsent.js": ("nothing_lost", "saving_visible"), "by-year.js": ("smaller_saves", "nothing_lost"), "backend.js": ("accounts", "two_devices", "delete_account", "reliability"),
+BY_FILE = {"language": ("languages", "public_languages"), "merge.js": ("two_devices", "both_answers", "nothing_lost"), "unsent.js": ("nothing_lost", "saving_visible", "demo"), "by-year.js": ("smaller_saves", "nothing_lost"), "backend.js": ("accounts", "two_devices", "delete_account", "reliability"),
            "templates/": ("templates",), "pictures/": ("public_pages",), "pages.css": ("public_pages", "calculator_pages"), "app.css": ("every_screen",), "progress.css": ("every_screen",), "insights.css": ("every_screen", "insight_parts")}
 
 def git(*args):
