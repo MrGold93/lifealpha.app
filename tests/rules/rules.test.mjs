@@ -2,7 +2,9 @@
 // cd tests/rules && npm install && cp ../../firestore.rules . && npm test
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore'
+import * as F from 'firebase/firestore'
+import { checkAccess } from '../../access-check.js'
+const { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, setDoc } = F
 
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
 const admin = rules.match(/token\.email in \['([^']+)'/)[1]
@@ -55,17 +57,63 @@ const checks = [
   ['the owner deletes the own time log', assertSucceeds, () => deleteDoc(ledger(ana, 'ana'))],
   ['the owner deletes the own profile', assertSucceeds, () => deleteDoc(profile(ana, 'ana'))]
 ]
-let failed = 0
-for (const [name, expect, act] of checks) try { await expect(act()); console.log('ok   ' + name) } catch (error) { failed++; console.log('FAIL ' + name + ': ' + error.message) }
+let failed = 0, passed = 0
+const say = (name, good, why = '') => { good ? passed++ : failed++; console.log((good ? 'ok   ' : 'FAIL ') + name + (good ? '' : ': ' + why)) }
+for (const [name, expect, act] of checks) try { await expect(act()); say(name, true) } catch (error) { say(name, false, error.message) }
 await env.cleanup()
-// The checks must notice a mistake: with rules that let every account in, someone else can read the time log.
-const open = rules.replace('allow read, delete: if isOwner(uid);', 'allow read, delete: if signedIn();')
-const weak = await initializeTestEnvironment({ projectId: 'demo-lifealpha-open', firestore: { rules: open, host: '127.0.0.1', port: 8181 } })
-try {
-  if (open === rules) throw new Error('the line to change is not in the rules')
-  await assertSucceeds(getDoc(ledger(weak.authenticatedContext('ben', { email: 'ben@example.com' }).firestore(), 'ana')))
-  console.log('ok   a mistake in the rules would be noticed')
-} catch (error) { failed++; console.log('FAIL a mistake in the rules would be noticed: ' + error.message) }
-await weak.cleanup()
-console.log(`${checks.length + 1 - failed} passed, ${failed} failed`)
+
+// Everyone against everything of an account: who may do what, written down as a whole, so that no combination is forgotten.
+// The ledger document holds the days, goals, imports, reviews and layout, the others are the copies to go back to.
+const PRIVATE = ['ledger', 'restore-0', 'restore-1', 'restore-2', 'restore-3', 'restore-before']
+const everyone = { owner: ['ana', { email: 'ana@example.com', email_verified: true }], other: ['ben', { email: 'ben@example.com', email_verified: true }],
+  unconfirmed: ['cat', { email: 'cat@example.com', email_verified: false }], pretender: ['dan', { email: admin, email_verified: false }], boss: ['boss', { email: admin, email_verified: true }], visitor: null }
+const places = { ...Object.fromEntries(PRIVATE.map(name => ['private/' + name, db => doc(db, 'users', 'ana', 'private', name)])), 'private/other': db => doc(db, 'users', 'ana', 'private', 'other'),
+  deeper: db => doc(db, 'users', 'ana', 'private', 'ledger', 'more', 'x'), profile: db => doc(db, 'users', 'ana') }
+const acts = { read: getDoc, create: at => setDoc(at, { name: 'x' }), change: at => setDoc(at, { name: 'y' }, { merge: true }), delete: deleteDoc }
+const may = (who, place, act) => {
+  if (place === 'deeper') return false
+  if (who === 'owner') return place !== 'private/other' || act === 'read' || act === 'delete'
+  return who === 'boss' && place === 'profile' && act === 'read'
+}
+// Which combinations answer differently than they should, with these rules.
+async function differences(text, name, wanted = () => true) {
+  const env = await initializeTestEnvironment({ projectId: 'demo-' + name, firestore: { rules: text, host: '127.0.0.1', port: 8181 } }), found = []; let tried = 0
+  for (const [who, login] of Object.entries(everyone)) {
+    const db = (login ? env.authenticatedContext(...login) : env.unauthenticatedContext()).firestore()
+    for (const [place, at] of Object.entries(places)) for (const [act, work] of Object.entries(acts)) {
+      if (!wanted(who, place, act)) continue
+      await env.withSecurityRulesDisabled(context => act === 'create' ? deleteDoc(at(context.firestore())) : setDoc(at(context.firestore()), { name: 'Ana' }))
+      let allowed = true
+      try { await work(at(db)) } catch (error) { if (error.code !== 'permission-denied') throw error; allowed = false }
+      tried++; if (allowed !== may(who, place, act)) found.push(`${who} ${allowed ? 'can' : 'cannot'} ${act} ${place}`)
+    }
+  }
+  await env.cleanup(); return { tried, found }
+}
+const all = await differences(rules, 'everyone')
+say(`everyone against everything: ${all.tried} combinations`, all.tried === 6 * 9 * 4 && !all.found.length, all.found.join(', '))
+
+// The checks must notice a mistake in any of the lines that protect an account.
+const mistakes = [
+  ['everyone reads the time logs', 'allow read, delete: if isOwner(uid);', 'allow read, delete: if signedIn();'],
+  ['the admin reads the time logs', 'allow read, delete: if isOwner(uid);', 'allow read, delete: if isOwner(uid) || isAdmin();'],
+  ['everyone writes time logs', "allow create, update: if isOwner(uid) && docId in", 'allow create, update: if signedIn() && docId in'],
+  ['everyone reads profiles', 'allow read: if isOwner(uid) || isAdmin();', 'allow read: if signedIn();'],
+  ['everyone changes profiles', 'allow update: if isOwner(uid) &&', 'allow update: if signedIn() &&'],
+  ['an unconfirmed address is an admin', 'request.auth.token.email_verified == true', 'true'],
+  ['a visitor counts as the owner', 'return signedIn() && request.auth.uid == uid;', 'return true;']
+]
+for (const [i, [name, right, wrong]] of mistakes.entries()) {
+  const changed = rules.replace(right, wrong)
+  say('noticed: ' + name, changed !== rules && (await differences(changed, 'mistake-' + i, (who, place) => who !== 'owner' && ['private/ledger', 'profile'].includes(place))).found.length > 0, 'not noticed, or the line to change is not in the rules')
+}
+// The check in Admin gives the right answers, with these rules and with looser ones, and leaves nothing behind.
+for (const [name, text, wanted] of [['these rules', rules, '1111111'], ['looser rules', rules.replace(" && docId in ['ledger', 'restore-0', 'restore-1', 'restore-2', 'restore-3', 'restore-before']", '').replaceAll(/ && request\.resource\.data\.\S*(keys|affectedKeys)\(\)\.hasOnly\(profileFields\(\)\)/g, ''), '1111001']]) {
+  const env = await initializeTestEnvironment({ projectId: 'demo-admin-' + wanted, firestore: { rules: text, host: '127.0.0.1', port: 8181 } })
+  const db = env.authenticatedContext(...everyone.boss).firestore(); await setDoc(profile(db, 'boss'), { name: 'Boss' })
+  const got = (await checkAccess(F, db, 'boss')).map(answer => +answer.good).join('')
+  const left = [(await getDocs(collection(db, 'users', 'boss', 'private'))).size, JSON.stringify((await getDoc(profile(db, 'boss'))).data())].join()
+  say('the check in Admin is right about ' + name, got === wanted && left === '0,{"name":"Boss"}', got + ' ' + left); await env.cleanup()
+}
+console.log(`${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

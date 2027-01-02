@@ -54,6 +54,14 @@
     async saveRankCurve(curve) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/ranks'] = curve; save(d); },
     async loadSetup() { if (!me()) throw err('permission-denied'); return db()['settings/setup'] || (/^\/app/.test(location.pathname) && !window.__builtInSetup ? plainSetup : null); },
     async saveSetup(setup) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/setup'] = setup; save(d); },
+    // The real check against a stand-in for Firestore with the rules that are published: the current ones, or those from before 26 December 2026 (fake:oldRules).
+    async checkAccess(uid) {
+      const { checkAccess } = await import(new URL('/access-check.js', location)), old = L.getItem('fake:oldRules'), log = window.__accessTried = [];
+      const go = (what, allowed) => async at => { log.push(what + ' ' + at); if (!allowed(at)) throw err('permission-denied'); };
+      const own = at => at.startsWith(uid), known = at => own(at) && !at.includes('access-check');
+      const F = { doc: (_, __, ...path) => path.join('/'), getDoc: go('read', own), deleteDoc: go('delete', own), updateDoc: go('update', own), deleteField: () => null,
+        setDoc: (at, data) => go('write', old ? own : at => known(at) && !('accessCheck' in data))(at) };
+      return checkAccess(F, null, uid); },
     async listUsers() { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied');
       return Object.entries(db()).filter(([k]) => k.startsWith('user/')).map(([k, v]) => ({ uid: k.slice(5), ...v })); },
     // test-only: try reading someone else's ledger
