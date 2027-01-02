@@ -803,7 +803,7 @@ function medals(history, end, since) {
 // ---------- year in review ----------
 // It is in year-review.js, which is fetched the first time the tab is opened.
 let yearReview = null, yearLoading = null
-const loadYear = () => yearLoading ??= loadScript('year-review.js').then(() => { yearReview = window.yearReview({ ledger, number, oneDecimal, escapeText, mean, bar, stat }); if (tab === 'year') render() })
+const loadYear = () => yearLoading ??= ledger.load('year-review.js').then(() => { yearReview = window.yearReview({ ledger, number, oneDecimal, escapeText, mean, bar, stat }); if (tab === 'year') render() })
   .catch(() => { yearLoading = null; if (tab === 'year') root.lastElementChild.innerHTML = '<p>No connection. Check your internet and try again.</p>' })
 function annualReport(year, earned) {
   if (yearReview) return yearReview(rows, year, earned)
