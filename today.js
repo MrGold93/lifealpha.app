@@ -1,4 +1,5 @@
-// The first section of the Dashboard: six figures of the last 7 days against the 7 days before, and the one step for today.
+// Key figures of the Dashboard: the balance score and eight averages of the last 7 days, each with its days, its goal and the
+// 7 days before, and the one step for today.
 window.lifeToday = (() => {
 'use strict'
 const NEEDED = 3   // days with a value, on each side
@@ -11,26 +12,42 @@ function html(facts, date, { weights, plan, steps, own }) {
   if (end === undefined) return ''
   const days = last => Array.from({ length: 7 }, (_, i) => last - i)
   const average = value => last => { const list = days(last).map(value).filter(Number.isFinite); return list.length >= NEEDED ? mean(list) : null }
-  const byDay = new Map(rows.map(row => [row.day, row])), ofRow = value => average(day => byDay.has(day) ? value(byDay.get(day)) : null)
-  const balance = last => window.lifeBalance.total(window.lifeBalance.week(facts, rows, last), weights), family = facts.goal('family')
-  // name, value of the 7 days up to a day, text, unit of the change, goal, where it leads, what to enter when it is empty
+  const byDay = new Map(rows.map(row => [row.day, row]))
+  const balance = last => window.lifeBalance.total(window.lifeBalance.week(facts, rows, last), weights)
+  const weekday = day => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][facts.date(day).getUTCDay()]
+  // name, value of one day, text, unit, goal a day, where it leads; `less`: the goal is a limit, `daily`: the goal is meant for every day
+  const of = value => day => byDay.has(day) ? value(byDay.get(day)) : null, aDay = key => facts.goal(key) > 0 ? facts.goal(key) / 7 : null
+  let goals = 0, reached = 0
+  const moved = (text, now, before, less) => {
+    if (now === null || before === null) return ''
+    const change = Number(text(now)) - Number(text(before)), same = Math.abs(change) < .05
+    return `<b data-way="${same ? 'same' : change > 0 === !less ? 'up' : 'down'}">${same ? '=' : change > 0 ? '▲' : '▼'} <span>was ${text(before)}</span></b>`
+  }
   const tiles = [
-    ['Balance score', balance, whole, ' of 100', null, '#insights'],
-    ['What got done', average(day => { const n = facts.result(day); return n === null ? null : 25 * n }), whole, '%', null, '#insights'],
-    ['Sleep', ofRow(row => row.sleep), one, ' h', facts.sleepGoal(), '#insights'],
-    ['Discipline', ofRow(row => row.discipline), whole, '', facts.disciplineGoal(), '#focus'],
-    ['Family time', ofRow(row => row.family), one, ' h', family > 0 ? family / 7 : null, '#insights'],
-    ['Morning energy', average(day => facts.energy(day)), one, ' of 5', null, '#insights']
-  ].map(([name, value, text, unit, goal, link]) => {
-    const now = value(end), before = value(end - 7), change = now === null || before === null ? null : Number(text(now)) - Number(text(before))
-    const state = now === null || goal === null ? '' : Number(text(now)) >= Number(text(goal)) ? 'met' : 'open'
-    const moved = change === null ? '' : `<b data-way="${Math.abs(change) < .05 ? 'same' : change > 0 ? 'up' : 'down'}">${Math.abs(change) < .05 ? '=' : (change > 0 ? '▲ ' : '▼ ') + text(Math.abs(change))}</b>`
-    return `<a class="figure ${state}" href="${link}"><span>${name}</span><strong>${now === null ? '–' : `${text(now)}<small>${unit}</small>`}</strong><em>${now === null ? 'Enter it in Daily input' : moved}${goal === null || now === null ? '' : `<span>Goal ${text(goal)}</span>`}</em></a>`
+    ['Daily rating', of(row => row.rating), whole, '%', null, '#insights'],
+    ['What got done', day => { const n = facts.result(day); return n === null ? null : 25 * n }, whole, '%', null, '#insights'],
+    ['Work / Creation', of(row => row.work), one, ' h', aDay('workCreation'), '#insights'],
+    ['Sleep', of(row => row.sleep), one, ' h', facts.sleepGoal(), '#insights', { daily: true }],
+    ['Discipline', of(row => row.discipline), whole, '', facts.disciplineGoal(), '#focus', { daily: true }],
+    ['Family time', of(row => row.family), one, ' h', aDay('family'), '#insights'],
+    ['Screens + gaming', of(row => row.screens), one, ' h', aDay('screen'), '#insights', { less: true }],
+    ['Morning energy', day => facts.energy(day), one, ' of 5', null, '#insights', { top: 5 }]
+  ].map(([name, value, text, unit, goal, link, { less, daily, top } = {}]) => {
+    const now = average(value)(end), before = average(value)(end - 7), week = days(end).reverse(), list = week.map(value)
+    const good = n => less ? Number(text(n)) <= Number(text(goal)) : Number(text(n)) >= Number(text(goal))
+    const known = list.filter(Number.isFinite), most = top ?? (Math.max(goal ?? 0, ...known) || 1), met = goal !== null && now !== null && good(now)
+    if (goal !== null && now !== null) { goals++; reached += met }
+    const bars = list.map((n, i) => `<u title="${weekday(week[i])} ${facts.fmt(week[i])}: ${Number.isFinite(n) ? text(n) + unit : '–'}" style="height:${Number.isFinite(n) ? Math.max(0, 100 * n / most) : 0}%"></u>`).join('')
+    return `<a class="figure ${now === null || goal === null ? '' : met ? 'met' : 'open'}" href="${link}"><span>${name}</span><strong>${now === null ? '–' : `${text(now)}<small>${unit}</small>`}</strong>
+      <em>${now === null ? 'Enter it in Daily input' : moved(text, now, before, less)}${goal === null || now === null ? '' : `<span>${met ? '✓ ' : ''}<span>${less ? 'Limit' : 'Goal'} ${text(goal)}</span></span>`}</em>
+      ${known.length ? `<div class="figure-days"><i aria-hidden="true">${goal === null ? '' : `<s style="bottom:${100 * goal / most}%"></s>`}${bars}</i><small><span>${weekday(week[0])}</span>${daily && goal !== null && now !== null ? `<span>${known.filter(good).length} of ${known.length} days</span>` : ''}<span>${weekday(end)}</span></small></div>` : ''}</a>`
   }).join('')
+  const score = balance(end)
+  const summary = score === null ? '' : `<a class="today-score" href="#insights"><span>Balance score</span><strong>${whole(score)}<small> of 100</small></strong>${moved(whole, score, balance(end - 7))}</a>`
   const step = plan?.steps[0], figure = n => one(n) + ' h'
   const focus = !plan ? '' : `<div class="today-step"><div><h3>Today’s focus</h3>${step ? `<strong>${step.name}</strong><p>${steps[step.topic]}</p>` : '<strong>All goals reached</strong><p>Keep the week as it is.</p>'}${own ? `<p class="today-own" translate="no"></p>` : ''}</div>
     ${step ? `<div class="today-way"><small>${step.less ? 'Limit' : 'Goal'} ${figure(step.goal)} a week</small><i aria-hidden="true"><u style="width:${Math.min(100, 100 * (step.less ? step.goal / step.now : step.now / step.goal))}%"></u></i><small>Now ${figure(step.now)}</small></div>` : ''}<a class="btn" href="#insights">See why</a></div>`
-  return `<section class="card" id="pgToday" aria-labelledby="todayTitle"><div class="heading"><h2 id="todayTitle">Last 7 days <span class="small">${facts.fmt(end - 6).replace(/ \d{4}$/, '')} – ${facts.fmt(end)} · against the 7 days before</span></h2></div>
+  return `<section class="card" id="pgToday" aria-labelledby="todayTitle"><div class="heading"><div><h2 id="todayTitle">Last 7 days</h2><p class="small"><span>${facts.fmt(end - 6).replace(/ \d{4}$/, '')} – ${facts.fmt(end)}</span> · <span>Average a day, against the 7 days before</span>${goals ? ` · <span>${reached} of ${goals} goals reached</span>` : ''}</p></div>${summary}</div>
   <div class="figures">${tiles}</div>${focus}</section>`
 }
 return { html }

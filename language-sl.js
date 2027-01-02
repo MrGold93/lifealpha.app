@@ -2967,12 +2967,14 @@ What do I change, and is it working? => Kaj spremenim in ali deluje?
 How am I doing, and what should I do today? => Kako mi gre in kaj naj naredim danes?
 Key figures and today’s focus => Ključne številke in današnji poudarek
 Time, discipline, energy and what got done => Čas, disciplina, energija in kaj je bilo narejeno
-against the 7 days before => v primerjavi s 7 dnevi prej
 What got done => Kaj je bilo narejeno
 Today’s focus => Današnji poudarek
 Now # h => Zdaj {1} h
 See why => Poglej, zakaj
 Enter it in Daily input => Vpiši v Dnevni vnos
+was # => prej {1}
+Average a day, against the 7 days before => Povprečje na dan, v primerjavi s 7 dnevi prej
+# of # goals reached => {1} od {2} ciljev doseženih
 All goals reached => Vsi cilji doseženi
 // ---------- the small character card ----------
 Show large => Pokaži veliko

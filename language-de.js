@@ -2967,12 +2967,14 @@ What do I change, and is it working? => Was ändere ich, und wirkt es?
 How am I doing, and what should I do today? => Wie läuft es, und was soll ich heute tun?
 Key figures and today’s focus => Kennzahlen und Fokus für heute
 Time, discipline, energy and what got done => Zeit, Disziplin, Energie und was geschafft wurde
-against the 7 days before => gegenüber den 7 Tagen davor
 What got done => Was geschafft wurde
 Today’s focus => Fokus für heute
 Now # h => Jetzt {1} h
 See why => Warum?
 Enter it in Daily input => In der Tageseingabe eintragen
+was # => vorher {1}
+Average a day, against the 7 days before => Durchschnitt pro Tag, gegenüber den 7 Tagen davor
+# of # goals reached => {1} von {2} Zielen erreicht
 All goals reached => Alle Ziele erreicht
 // ---------- the small character card ----------
 Show large => Groß zeigen
