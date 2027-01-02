@@ -1206,7 +1206,7 @@ function render() {
     if (rescue.length) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="streak-rescue"><b>One day was missed. Do it today and the streak goes on:</b> ${rescue.map(({ name, current }) => `<span>${escapeText(name)}</span> <span>(${number(current)} ${current === 1 ? 'day' : 'days'})</span>`).join(', ')}</div>`)
     el('pgToday')?.insertAdjacentHTML('beforeend', planRow(selected))
     const medal = settings.plain ? null : closestMedal(badges, next, selected)
-    if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small>${medal.weekly ? 'Badge for ' : 'Every '}${number(medal.target)} ${medal.description}${medal.weekly === true ? ' in a week' : ''}</small>${bar(medal.part)}</div><strong>${medalLeft(medal)}</strong></div>`)
+    if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small><span>${number(medal.target)} ${medal.description}</span>${medal.weekly === true ? ' <span>in a week</span>' : ''}</small>${bar(medal.part)}</div><strong>${medalLeft(medal)}</strong></div>`)
     el('pgStreaks')?.insertAdjacentHTML('beforeend', rewardLine())
     const words = page.querySelector('.today-own')
     if (words) words.textContent = own   // the person's own text
