@@ -1091,7 +1091,7 @@ function render() {
   const level = levelCard(experience(history, end).total, history.length, end, tab === 'overview' ? !settings.largeCard : null)
   if (tab === 'overview') {
     const own = ledger.reviewFocus()?.change ?? ''
-    const parts = { today: window.lifeToday.html(ledger.facts(), selected, { weights: ledger.balanceWeights(), plan: ledger.plan(selected), steps: ledger.steps, own, giveWay: settings.giveWay, escapeText }), level, streaks: streaks(), goalBalance: goalRadar(),
+    const parts = { today: window.lifeToday.html(ledger.facts(), selected, { weights: ledger.balanceWeights(), plan: ledger.plan(selected), own, giveWay: settings.giveWay, escapeText }), level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
     // The streaks that go on if the day that is shown is done. A past day can no longer change.
@@ -1226,7 +1226,7 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
   if (act === 'xp') showExperience(shownEnd)
   if (act === 'rank') showRanks(shownEnd)
   if (act === 'share') share()
-  if (act === 'give') { const { key } = target.dataset; settings.giveWay = settings.giveWay === key ? null : key; save(); render(); page.querySelector(`[data-act=give][data-key="${key}"]`)?.focus() }
+  if (act === 'give') { const { key } = target.dataset; settings.giveWay = settings.giveWay === key ? null : key; save(); render(); ledger.renderStep(); page.querySelector(`[data-act=give][data-key="${key}"]`)?.focus() }
   if (act === 'size') { changeSize(); render(); page.querySelector('[data-act=size]').focus() }
 })
 el('progressTabs').addEventListener('click', event => {
@@ -1477,7 +1477,7 @@ return {
   },
   // The admin's curve has arrived from the server.
   useRankCurve(curve) { window.lifeRanks.curve = curve; if (page.offsetParent) { refresh(); render() } },
-  goalFor,
+  goalFor, step: () => ({ plan: ledger.plan(selected), giveWay: settings.giveWay }),
   disciplineGoal: () => settings.star.disciplinePoints,
   sleepGoal,
   renderStarGoals,

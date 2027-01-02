@@ -3060,7 +3060,13 @@ Your 168 hours are full. # h more for this is # h less for something else. What 
 # h more for this, and the week stays at 168 h. This gives way: => {1} h de plus pour ceci, et la semaine reste à 168 h. Ceci cède :
 Your 168 hours are full, and nothing in them is free to give way. If this goal matters most, change another one in Goals. => Tes 168 heures sont pleines, et rien ne peut y céder. Si cet objectif compte le plus, change-en un autre dans Objectifs.
 Open Goals => Ouvrir Objectifs
-Your 168 hours are full, so more of one area means less of something else. => Tes 168 heures sont pleines : plus d’un domaine, c’est moins d’autre chose.
+the step on your Dashboard => l’étape de ton tableau de bord
+Costs rating points => Coûte des points de note
+Gives no rating points => Ne rapporte pas de points de note
+Try it for a week. You can change the choice or take it back at any time. Productive time, sleep, family, love and meals are never offered. => Essaie pendant une semaine. Tu peux changer ce choix ou l’annuler à tout moment. Le temps productif, le sommeil, la famille, l’amour et les repas ne sont jamais proposés.
+Change the choice => Changer le choix
+What may give way? => Qu’est-ce qui peut céder ?
+Week is full => La semaine est pleine
 Choose what may give way => Choisis ce qui peut céder
 // ---------- the small character card ----------
 Show large => Afficher en grand

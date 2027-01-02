@@ -4615,7 +4615,7 @@ async def test_key_figures(browser):
     check("figures: discipline that nobody entered says where to", "Daily input" in await tile("Discipline") or "0" in await tile("Discipline"), await tile("Discipline"))
     await go_to(p, "#insights"); score = await p.inner_text("#balanceScore .balance-number strong"); await go_to(p, "#breakdown")
     check("figures: the balance score is the one of Insights", score in await p.inner_text(".today-score"), score)
-    check("figures: one step for today", await p.locator(".today-step strong").count() == 1 and len(await p.inner_text(".today-step p")) > 20)
+    check("figures: one step for today", await p.locator(".today-step strong").count() == 1 and await p.locator(".today-step p").count() == 0)
     # The plan by hand.
     plans = await p.evaluate("""()=>{const goals={sleep:56,workCreation:40,learning:7,reading:3.5,sport:7,family:14,screen:21},facts=(own,goal=goals)=>({goal:k=>goal[k]??null,date:d=>new Date(d*864e5),rows:()=>Array.from({length:30},(_,i)=>({day:20000+i,rating:100,sleep:8,work:6,learning:1,reading:.5,sport:1,family:2,screens:2.5,productive:8.5,...own}))});
       const m=(own,first,goal)=>lifePlan.make(facts(own,goal),20029,first),short=p=>[p.steps.map(s=>s.topic),p.more,p.screens,p.other];
@@ -4634,11 +4634,16 @@ async def test_key_figures(browser):
     check("full week: several small ones together, or a smaller step", weeks["split"]["names"] == ["Gaming+Screen activity"] and weeks["split"]["sums"] == [168] and weeks["less"]["more"] == 1 and weeks["less"]["sums"] == [168] and min(weeks["split"]["low"] + weeks["less"]["low"]) >= 0, str(weeks))
     check("full week: never productive time, sleep, family or meals", weeks["stuck"]["stuck"] and weeks["stuck"]["names"] == [] and weeks["reached"] is None and not {n for w in ("usual", "split", "less") for o in weeks[w]["names"] for n in o.split("+")} & {"Work", "Sleep", "Family", "Meals"}, str(weeks))
     await fill_days(p, "i=>i&&i<40?'N'.repeat(16)+'C'.repeat(6)+'K'.repeat(20)+'J'.repeat(6):null"); room = await p.inner_text("#todayRoom")
-    check("full week: the Dashboard asks, and nothing is chosen for the person", "Your 168 hours are full" in room and "What may give way?" in room and await p.locator("#todayRoom [aria-pressed=true]").count() == 0, room)
-    await p.click("#todayRoom .btn >> nth=0"); room = await p.inner_text("#todayRoom"); check("full week: the choice shows what it becomes", "stays at 168 h" in room and "→" in room and await p.locator("#todayRoom [aria-pressed=true]").count() == 1, room)
+    check("full week: the Dashboard shows it as a picture with few words, and nothing is chosen for the person", "What may give way?" in room and "168 h +" in room and len(room.split()) < 50 and await p.locator("#todayRoom p").count() == 0 and await p.locator("#todayRoom [aria-pressed=true]").count() == 0, room)
+    bars = await p.evaluate("[...document.querySelectorAll('.room-row')].map(r=>{const [now,after]=r.children[1].textContent.match(/[\\d.]+/g).map(Number),i=r.querySelector('i'),u=r.querySelector('u');return Math.abs(u.getBoundingClientRect().width/i.getBoundingClientRect().width-after/now)})")
+    check("full week: each bar shows what stays and what goes", len(bars) > 0 and max(bars) < .03, str(bars))
+    await p.click(".today-step>.btn"); await until(p, "document.querySelector('#stepDetail')?.offsetHeight", 8); words = await p.inner_text("#stepDetail")
+    check("full week: Insights explains it", "Your 168 hours are full" in words and "rating points" in words and "never offered" in words, words)
+    await p.click("#stepDetail .btn"); await until(p, "document.querySelector('#todayRoom')?.offsetHeight", 8)
+    await p.click("#todayRoom button >> nth=0"); room = await p.inner_text("#todayRoom"); check("full week: the choice shows what it becomes", "✓ 168 h" in room and "→" in room and await p.locator("#todayRoom [aria-pressed=true]").count() == 1, room)
     await until(p, "ledgerCloud.status().startsWith('Saved')", 8); await p.reload(); await until(p, "document.querySelector('#todayRoom')"); await p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); check("full week: the choice is kept, and can be taken back", await p.locator("#todayRoom [aria-pressed=true]").count() == 1)
+    await go_to(p, "#insights"); words = await p.evaluate("document.querySelector('#stepDetail').textContent"); check("full week: Insights knows the choice", "stays at 168 h" in words and "Change the choice" in words, words); await go_to(p, "#breakdown")
     await p.click("#todayRoom [aria-pressed=true]"); check("full week: taken back", await p.locator("#todayRoom [aria-pressed=true]").count() == 0)
-    await go_to(p, "#insights"); check("full week: Insights says so once, and leads to the choice", await p.is_visible("#execRoom")); await p.click("#execRoom a"); await until(p, "document.querySelector('#todayRoom')?.offsetHeight", 8)
     for width in (390, 1300):
         await p.set_viewport_size({"width": width, "height": 844}); await p.wait_for_timeout(200)
         check(f"figures: fit at {width} px", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1 and await p.evaluate("[...document.querySelectorAll('.figure')].every(n=>n.scrollWidth<=n.clientWidth+1)"))

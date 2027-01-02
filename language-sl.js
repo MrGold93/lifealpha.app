@@ -3060,7 +3060,13 @@ Your 168 hours are full. # h more for this is # h less for something else. What 
 # h more for this, and the week stays at 168 h. This gives way: => {1} h več za to, teden pa ostane pri 168 h. Umakne se:
 Your 168 hours are full, and nothing in them is free to give way. If this goal matters most, change another one in Goals. => Tvojih 168 ur je polnih in nič v njih se ne more umakniti. Če ti je ta cilj najpomembnejši, spremeni drugega v Ciljih.
 Open Goals => Odpri Cilje
-Your 168 hours are full, so more of one area means less of something else. => Tvojih 168 ur je polnih, zato več enega področja pomeni manj nečesa drugega.
+the step on your Dashboard => korak z Nadzorne plošče
+Costs rating points => Stane točke ocene
+Gives no rating points => Ne prinaša točk ocene
+Try it for a week. You can change the choice or take it back at any time. Productive time, sleep, family, love and meals are never offered. => Poskusi en teden. Izbiro lahko kadar koli spremeniš ali prekličeš. Produktivni čas, spanje, družina, ljubezen in obroki niso nikoli ponujeni.
+Change the choice => Spremeni izbiro
+What may give way? => Kaj se lahko umakne?
+Week is full => Teden je poln
 Choose what may give way => Izberi, kaj se lahko umakne
 // ---------- the small character card ----------
 Show large => Pokaži veliko

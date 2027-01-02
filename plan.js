@@ -40,7 +40,7 @@ function trade(facts, days, more) {
   const need = Math.max(0, more - Math.max(0, WEEK - used))   // what is still open comes first
   // What costs rating points leads, then what takes the most time.
   const able = week.filter(a => a.now >= .5 && a.points <= 0 && !KEPT.has(a.id)).sort((a, b) => Math.sign(a.points) - Math.sign(b.points) || b.now - a.now)
-  const part = (a, less) => ({ id: a.id, name: a.name, now: a.now, after: a.now - less }), option = parts => ({ key: parts.map(p => p.id).join('+'), parts })
+  const part = (a, less) => ({ id: a.id, name: a.name, points: a.points, now: a.now, after: a.now - less }), option = parts => ({ key: parts.map(p => p.id).join('+'), parts })
   let options = able.filter(a => a.now >= need).slice(0, MOST).map(a => option([part(a, need)]))
   if (need && !options.length) {   // no single one is large enough: several together
     let left = need; const parts = []
