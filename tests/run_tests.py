@@ -3823,6 +3823,24 @@ async def test_start_speed(browser):
     check("start: nothing is reported in the console", not logged, " / ".join(logged)); check("no page errors (start)", not errors, "; ".join(errors))
 
 
+async def test_every_year(browser):
+    """Every year with days can be chosen, however many there are, and a new year hides none of them."""
+    errors = []; p = await new_page(browser, errors); await p.clock.set_fixed_time(datetime.datetime(2027, 1, 2, 12, 0)); await sign_up(p, "every-year@example.com")
+    await fill_days(p, "i=>null"); fill = """first=>{const k='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(k));s.slots={};for(let d=Date.UTC(first,2,1)/864e5;d<Date.UTC(2027,0,2)/864e5;d++)s.slots[d]='N'.repeat(16)+'C'.repeat(8+d%9)+'O'.repeat(24-d%9);s.savedAt=Date.now()+5000;localStorage.setItem(k,JSON.stringify(s))}"""
+    button_years = "[...document.querySelectorAll('#ratingTrendLegend button')].map(b=>+b.textContent.slice(0,4))"
+    kept = "(()=>{const n={};for(const d of Object.keys(JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots)){const y=new Date(d*864e5).getUTCFullYear();n[y]=(n[y]||0)+1}return n})()"
+    for first in (2022, 2014):
+        await p.evaluate(fill, first); await p.goto(BASE + "app/dashboard"); await until(p, "document.querySelectorAll('#ratingTrendLegend button').length")
+        expected = list(range(2027, first - 1, -1)); years = await p.evaluate(button_years); check(f"every year: the graph has a button for each year since {first}", years == expected, str(years))
+        check(f"every year: 2022 keeps all its days ({first})", (await p.evaluate(kept)).get("2022") == (306 if first == 2022 else 365))
+        for menu, page in (("#weekdayScope", "/app/dashboard"), ("#progressYears", "/app/progress/year-in-review"), ("#insightRange", "/app/insights")):
+            await p.goto(BASE + page[1:]); await until(p, f"document.querySelectorAll('{menu} option').length>1", 5); text = await p.evaluate("s=>[...document.querySelectorAll(s+' option')].map(o=>o.value)", menu); check(f"every year: {menu} has them all too ({first})", all(str(y) in text for y in expected), str(text)[:200])
+    await p.goto(BASE + "app/dashboard"); await until(p, "document.querySelectorAll('#ratingTrendLegend button').length>10")
+    for i in range(2, len(expected)): await p.click(f"#ratingTrendLegend button >> nth={i}", timeout=4000)
+    check("every year: all of them can be shown together", await p.evaluate("[...document.querySelectorAll('#ratingTrendLegend button')].every(b=>b.getAttribute('aria-pressed')==='true')") and not await p.is_visible("#ratingTrendEmpty"))
+    await p.set_viewport_size({"width": 360, "height": 740}); await p.wait_for_timeout(300); check("every year: they fit on a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    check("no page errors (every year)", not errors, "; ".join(errors)); await p.close()
+
 async def test_rating_scale(browser):
     """The scale of the rating has its real ends, the own average is on it, and missing days are named."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "scale@example.com")
