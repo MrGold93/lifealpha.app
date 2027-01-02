@@ -1878,6 +1878,7 @@ async def test_public_pages(browser):
             if not await p.evaluate("u=>fetch(u).then(r=>r.ok)", link): broken.append(link)
         anchors = await p.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].filter(a=>!document.querySelector(a.hash)).length")
         check(f"public pages: {name} fits a phone and has no broken link", not broken and not anchors and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("h1").count() == 1, str(broken))
+    await p.goto(BASE + "guides"); told = await p.locator(".journey").all_inner_texts(); check("guide: three examples from a number to a change, marked as made up", len(told) == 3 and all("The one change" in t and "Two weeks later" in t for t in told) and "Made-up people and numbers" in await p.inner_text("main") and "No clear difference" in told[2], str(told))
     await p.goto(BASE + ""); check("home: pictures of the real app, and the way to the tools", await p.locator("#features .shot img").count() == 3 and await p.evaluate("document.documentElement.scrollWidth-innerWidth") <= 1 and await p.locator("a[href='/tools']").count() >= 1)
     check("no page errors (public pages)", not errors, "; ".join(errors))
 
