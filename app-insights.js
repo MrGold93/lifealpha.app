@@ -457,24 +457,7 @@ function reportTile(root,{label,now,prior,all,target,lower,fmt,hint}){
   tile.append(top,value,bar);
   root.append(tile);
 }
-// The step of the Dashboard in words: what to do, and in a full week what could make room for it, and why.
-function renderStepDetail(){
-  const box=$('stepDetail'),{plan,giveWay}=progress.step(),step=plan?.steps[0];
-  box.hidden=!step;box.replaceChildren();if(!step)return;
-  const hours=n=>n.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1})+' h',link=(text,href,spot)=>{const a=element('a',text,'btn');a.href=href;if(spot)a.dataset.spot=spot;return a;};
-  const head=element('h2','Today’s focus ');head.id='stepTitle';head.append(element('span','the step on your Dashboard','small'));
-  const line=element('p',undefined,'focus-line');line.append(element('strong',step.name),element('span','Now '+hours(step.now)),element('span',(step.less?'Limit ':'Goal ')+hours(step.goal)+' a week'));
-  box.append(head,line,element('p',reportSteps[step.topic]));
-  const give=plan.give;if(!give?.need)return;
-  if(give.stuck){box.append(element('p','Your 168 hours are full, and nothing in them is free to give way. If this goal matters most, change another one in Goals.'),link('Open Goals','#goals'));return;}
-  const chosen=give.options.find(option=>option.key===giveWay),list=element('ul',undefined,'step-room');
-  box.append(element('p',chosen?hours(give.more)+' more for this, and the week stays at 168 h. This gives way:':'Your 168 hours are full. '+hours(give.more)+' more for this is '+hours(give.need)+' less for something else. What may give way?'));
-  for(const part of (chosen?[chosen]:give.options).flatMap(option=>option.parts)){
-    const row=element('li');row.append(element('b',part.name),element('span',hours(part.now)+' → '+hours(part.after)),element('span',part.points<0?'Costs rating points':'Gives no rating points','small'));list.append(row);}
-  box.append(list,element('p','Try it for a week. You can change the choice or take it back at any time. Productive time, sleep, family, love and meals are never offered.','small'),link(chosen?'Change the choice':'Choose what may give way','#breakdown','todayRoom'));
-}
 function renderExecutiveReport(span){
-  renderStepDetail();
   if(!$('execReport'))return;
   const cur=reportDays(span.a,span.end),prev=reportDays(span.priorA,span.priorEnd);
   const H=(rows,codes)=>reportHours(rows,codes),history=reportDays(first,span.end);
