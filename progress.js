@@ -45,6 +45,10 @@ const settings = {
   checked: Array.isArray(saved?.checked) ? saved.checked.filter(Number.isInteger) : []
 }
 window.progressRules.setEarly(settings.early)
+// A plan of the form "when this happens, I do that": { when, act, since }, and for each day whether it happened, 1 or 0.
+const planText = text => typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, 80) : ''
+settings.planned = planText(saved?.planned?.when) && planText(saved.planned.act) && Number.isInteger(saved.planned.since) ? { when: planText(saved.planned.when), act: planText(saved.planned.act), since: saved.planned.since } : null
+settings.plannedDays = Object.fromEntries(Object.entries(saved?.plannedDays ?? {}).filter(([day, done]) => /^\d+$/.test(day) && (done === 0 || done === 1)))
 // Which streaks are shown. null: the usual ones.
 settings.streaks = Array.isArray(saved?.streaks) ? [...new Set(saved.streaks.filter(key => typeof key === 'string'))] : null
 // weakest: the shortest streak on top, so that the one that needs attention is seen first. own: the order of settings.streaks.
@@ -311,6 +315,44 @@ function renderAnswers(day) {
   box.innerHTML = html
   if (used >= 0) box.querySelectorAll('button')[used].focus({ preventScroll: true })
 }
+// The plan with its question for one day, on the Dashboard and in Daily input. Nobody is asked about the days before it was made.
+function planRow(day) {
+  const plan = settings.planned
+  if (!plan || day < plan.since || day > today) return ''
+  const week = Array.from({ length: 7 }, (_, i) => settings.plannedDays[day - i]).filter((done, i) => day - i >= plan.since && done !== undefined), kept = week.filter(Boolean).length
+  const button = (value, text) => `<button type="button" data-planned="${day},${value}" aria-pressed="${settings.plannedDays[day] === value}">${text}</button>`
+  return `<fieldset class="energy-row result-row plan-row"><legend>My plan</legend><p><span>When</span> <b translate="no">${escapeText(plan.when)}</b> → <b translate="no">${escapeText(plan.act)}</b></p>
+    <span>${button(1, 'Did it')}${button(0, 'Not this day')}</span>${week.length ? `<small>Kept on ${kept} of ${week.length} days</small>` : ''}${week.length - kept >= 3 ? '<a href="#goals" data-spot="planForm">Try another moment for it</a>' : ''}</fieldset>`
+}
+for (const area of [el('checkinDialog'), el('dashboardView')]) area.addEventListener('click', event => {
+  const answer = event.target.dataset.planned
+  if (!answer) return
+  const [day, value] = answer.split(',').map(Number)
+  if (settings.plannedDays[day] === value) delete settings.plannedDays[day]   // the same answer again takes it back
+  else settings.plannedDays[day] = value
+  save()
+  if (area === el('checkinDialog')) saveDiscipline()   // what was typed stays
+  refresh(); render()
+  area.querySelector(`[data-planned="${answer}"]`)?.focus({ preventScroll: true })
+})
+function renderPlan() {
+  if (el('planForm').contains(document.activeElement)) return
+  el('planWhen').value = settings.planned?.when ?? ''; el('planAct').value = settings.planned?.act ?? ''
+  el('dropPlan').hidden = !settings.planned
+}
+el('planForm').addEventListener('submit', event => {
+  event.preventDefault()
+  const when = planText(el('planWhen').value), act = planText(el('planAct').value), old = settings.planned
+  if (!when || !act) { el('planStatus').textContent = 'Fill in both.'; return }
+  // Another plan starts with its own count.
+  if (when !== old?.when || act !== old?.act) { settings.planned = { when, act, since: ledger.today() }; delete settings.plannedDays[ledger.today()]; save() }
+  el('dropPlan').hidden = false
+  el('planStatus').textContent = 'Saved. The Dashboard asks about it every day.'
+})
+el('dropPlan').addEventListener('click', () => {
+  settings.planned = null; save()
+  el('planWhen').value = el('planAct').value = ''; el('dropPlan').hidden = true; el('planStatus').textContent = ''; el('planWhen').focus()
+})
 const routine = (kind, day) => ledger.routineButtons(kind, day).outerHTML
 function daily(row) {
   const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null], night = focus.get(selected - 1)?.values[2] ?? null
@@ -334,7 +376,7 @@ function daily(row) {
     <span class="checkin-values"><span class="checkin-routine"><label>M.R. ${selected === today ? 'today' : shortDay(selected)}<input id="checkinMR" type="number" step="any" inputmode="decimal" value="${morning ?? ''}"></label>${routine('morning', selected)}</span>
     <span class="checkin-routine"><label>N.R. ${selected === today ? 'yesterday' : shortDay(selected - 1)}<input id="checkinNR" type="number" step="any" inputmode="decimal" value="${night ?? ''}"></label>${routine('night', selected - 1)}</span><button class="btn">Save</button></span></span><em>${done ? '+' : ''}${xp} XP</em></form>` : `<button type="button" class="checkin-step${done ? ' done' : ''}" data-act="${act}"${enabled ? '' : ' disabled'}>
     <i aria-hidden="true">${done ? '✓' : ''}</i><span><b>${name}${done ? '<span class="sr">, done</span>' : ''}</b><small>${detail}</small>${share > 0 && !done ? bar(share) : ''}</span><em>${done ? '+' : ''}${xp} XP</em></button>`).join('')}</div>
-  ${resultForm()}${energyForm()}
+  ${planRow(selected)}${resultForm()}${energyForm()}
   ${next ? `<button type="button" class="btn primary checkin-next" data-act="${next[0]}">${next[1]}</button>` : ''}</section>`
 }
 // name, icon, activity or 'discipline' (undefined: the time log itself)
@@ -1088,6 +1130,7 @@ function render() {
     const parts = { today: window.lifeToday.html(ledger.facts(), selected, { weights: ledger.balanceWeights(), plan: ledger.plan(selected), steps: ledger.steps, own }), level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
+    el('pgToday')?.insertAdjacentHTML('beforeend', planRow(selected))
     const words = page.querySelector('.today-own')
     if (words) words.textContent = own   // the person's own text
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
@@ -1470,6 +1513,7 @@ return {
   ownGoals,
   inGoalOrder,
   goalRow,
+  renderPlan,
   renderAnswers,
   // The head of Insights: the same card as on the Dashboard, for that day. At its newest day the rank is the one of today, as on
   // the Dashboard, whatever tab is open there. An earlier day keeps the rank it had then.
