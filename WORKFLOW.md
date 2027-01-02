@@ -5,7 +5,7 @@ Every change goes through staging first. Nothing is edited directly on `main`.
 | Step | Where | What happens |
 |---|---|---|
 | 1. Change | `staging` branch in this repository | All edits are committed here. |
-| 2. Automatic tests | GitHub Actions ("Tests") | Run on every push: sign-up, sign-in, log out, privacy between users, admin page, imports, backup, categories, layout and progress. |
+| 2. Automatic tests | While working: `python tests/run_tests.py --changed`. For a release: GitHub Actions ("Tests") | The first runs the tests that the change touches and the essentials: sign-in, saved data and sync, access, the app opening, the rating. GitHub runs all of them once, on the pull request into `main`. |
 | 3. Preview | **https://staging.lifealpha.app** (repository `lifealpha-staging`) | `scripts/publish-staging.sh` publishes the staging branch there for a hands-on check. |
 | 4. Release | Pull request from the chosen version branch → `main` | Can only be merged when the tests pass. Merging publishes to **https://lifealpha.app**. |
 
@@ -40,7 +40,11 @@ The site picks its Firebase project from the address it is opened at (see `fireb
 ```
 pip install playwright cryptography
 python -m playwright install chromium
-python tests/run_tests.py
+python tests/run_tests.py --changed       # what the change touches, and the essentials
+python tests/run_tests.py goals review    # only the groups whose name has one of these words
+python tests/run_tests.py                 # all of them: GitHub does this for a release
 ```
+
+Only failures are printed. A new group only has to be called `test_...`; it runs by itself. More choices are at the top of `tests/runner.py`.
 
 The tests use generated sample data only. They never use real accounts.
