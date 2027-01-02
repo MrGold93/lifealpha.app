@@ -389,8 +389,10 @@
       <div class="before-best" id="dayBeforeBest"></div>
       <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
-    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
+    <section class="exec-block" data-in="patterns" id="drivers" aria-labelledby="driversTitle">
+      <div class="heading"><h2 id="driversTitle">Your performance drivers</h2><div class="buttons" id="driverBusy" hidden><span class="small">One experiment at a time</span><a class="btn" href="#goals" data-spot="experimentCard">See your experiment</a></div></div>
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <div id="driverWaiting" hidden><h3>Not enough days to tell yet</h3><div class="results-bars" id="driverWaitingList"></div></div>
       <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
     </section>
     <section class="exec-block" data-in="summary" aria-labelledby="execKpiTitle">
@@ -406,6 +408,9 @@
       <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
       <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
       <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
+    </section>
+    <section class="exec-block" data-in="goals" id="outcomesDetail" aria-labelledby="outcomesTitle">
+      <h2 id="outcomesTitle">What your hours bring <span class="small" id="outcomesDates"></span></h2><div id="outcomesBody"></div>
     </section>
     <section class="exec-block" data-in="goals" id="goalProgress" aria-labelledby="goalProgressTitle">
       <div class="heading"><h2 id="goalProgressTitle">Goal vs. actual <span class="small" id="goalProgressDates"></span></h2>
@@ -432,11 +437,12 @@
         <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
       <div id="reviewFigures" class="review-figures"></div>
       <p class="small" id="reviewDays"></p>
+      <div id="weekAnswers"></div>
       <ul id="reviewPatterns"></ul>
       <form id="reviewForm">
         <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label><label>What did you learn, and where did you use it?<textarea name="learned" maxlength="300" rows="2"></textarea></label><label>One plan with your family or friends<textarea name="plan" maxlength="300" rows="2"></textarea><small id="reviewPlanned" hidden>Planned before: <span id="reviewPlannedText" translate="no"></span></small></label></div>
         <div id="reviewTaps"></div>
-        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><button class="btn" type="button" id="reviewPrint">Print or save as PDF</button><span class="small" id="reviewStatus" role="status"></span></div>
+        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><label>And one more <select name="focus2" id="reviewFocus2"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><button class="btn" type="button" id="reviewPrint">Print or save as PDF</button><span class="small" id="reviewStatus" role="status"></span></div>
       </form>
       <div class="review-milestone"><span id="milestoneText"></span><div><i id="milestoneBar"></i></div></div>
     </section>
@@ -592,7 +598,7 @@
   <h3>How many days it takes</h3>
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
   <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
-  <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
+  <div><dt>Performance drivers</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
   <div><dt>Many habits at once</dt><dd>Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days.</dd></div>
   <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
   <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>
@@ -696,7 +702,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'eventKinds', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'outcomes', 'helping', 'dayTypes', 'eventKinds', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }

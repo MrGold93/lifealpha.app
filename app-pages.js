@@ -28,6 +28,7 @@ const progress=window.createProgress({load:address=>loadScript(address),
     values[i]=cleanFocusValue(value);focusEdits[day]=values;focusFormDay=null;persistLedger();
   },
   routineButtons,toggleRoutine,
+  outcomes:()=>outcomes,logOutcome,
   energy:day=>energy[day]??[null,null],
   setEnergy(day,i,value){
     const values=[...(energy[day]??[null,null])];values[i]=value;
@@ -854,7 +855,7 @@ function loadLook(address){
 }
 function openInsights(){
   if(insightsReady)return renderInsights();
-  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js'),window.lifeXp||loadScript('xp-progress.js')]);
+  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifePerformance||loadScript('performance.js'),window.lifeWeekly||loadScript('weekly-review.js'),window.lifeOutcomes||loadScript('outcomes.js'),window.lifeReview.render||loadScript('review-page.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js'),window.lifeXp||loadScript('xp-progress.js')]);
   insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights'){renderInsights();showAddress();}},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){

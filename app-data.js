@@ -77,6 +77,20 @@ let reviews={};   // the weekly and monthly review: period -> answers
 let helping=null;   // what this account shares to improve LifeAlpha
 let firstWeekDone=false;   // the first steps are closed for good
 const results={};   // day -> 0 to 4: how much got done of what mattered that day
+// Results a person counts next to an activity: id -> { name, activity, log: entry -> { day, amount } }, see outcomes.js.
+// Every entry has a name of its own, so that what two devices add stays apart.
+let outcomes={};
+function readOutcomes(saved){
+  const result={};
+  for(const [id,value] of Object.entries(saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{}).slice(0,30)){
+    if(!/^o[a-z0-9]{1,20}$/.test(id)||typeof value?.name!=='string'||!value.name.trim()||typeof value.activity!=='string')continue;
+    const log=Object.entries(value.log&&typeof value.log==='object'?value.log:{}).filter(([key,entry])=>/^e[a-z0-9]{1,20}$/.test(key)&&Number.isInteger(entry?.day)&&entry.day>=minEntryDay&&entry.day<=maxEntryDay&&Number.isFinite(entry.amount)&&entry.amount>0&&entry.amount<=1e5);
+    result[id]={name:value.name.trim().slice(0,40),activity:value.activity,log:Object.fromEntries(log.map(([key,{day,amount}])=>[key,{day,amount}]))};
+  }
+  return result;
+}
+const outcomeKey=letter=>letter+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const logOutcome=(id,day,amount)=>{if(outcomes[id]&&Number.isInteger(day)&&day<=localToday()&&amount>0){outcomes[id].log[outcomeKey('e')]={day,amount:Math.min(1e5,amount)};persistLedger();}};
 let conflicts=[];   // what two devices changed at the same time, with both answers, see merge.js
 const eventKinds={};   // fingerprint of the title of a calendar event -> activity, '' to leave it out
 const dayTypeNames={rest:'Rest day',holiday:'Holiday',travel:'Travel',sick:'Sick'},dayTypes={};   // day -> type. On these days a streak waits. An ordinary day has none.
@@ -176,6 +190,7 @@ try{
   experiments=window.lifeExperiments.read(stored?.experiments);
   dayTemplates=window.lifeQuickLog.read(stored?.dayTemplates);
   reviews=window.lifeReview.read(stored?.reviews);
+  outcomes=readOutcomes(stored?.outcomes);
   helping=stored?.helping??null;
   conflicts=(Array.isArray(stored?.conflicts)?stored.conflicts:[]).filter(c=>c&&typeof c==='object'&&['slots','focusEdits','energy','results','reviews','dayTypes'].includes(c.field)&&['string','number'].includes(typeof c.key));
   for(const [key,type] of Object.entries(stored?.dayTypes??{})){
@@ -237,7 +252,7 @@ try{
   }
 }catch{/* Local storage may be unavailable for a file opened in a restricted browser. */}
 function ledgerSnapshot(){
-  return {version:stateVersion,slots:savedSlots,...(conflicts.length?{conflicts}:{}),balanceWeights,experiments,dayTemplates,reviews,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,eventKinds,energy,routines,routineDone,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
+  return {version:stateVersion,slots:savedSlots,...(conflicts.length?{conflicts}:{}),balanceWeights,experiments,dayTemplates,reviews,outcomes,helping:window.lifeHelp.state,firstWeekDone,results,dayTypes,eventKinds,energy,routines,routineDone,focusEdits,timedFocus,importedExcelWeights,goals,role:roleGoal,library,progress:progress.settings,additions,edits:catalogueEdits,moves:catalogueMoves,groupColours,groupNames,extraCategories:groups.slice(4).map(group=>group.name),deleted:[...deletedActivities],savedAt:Date.now()};
 }
 let rankTimer=null;
 function persistLedger(){

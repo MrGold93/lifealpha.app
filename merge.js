@@ -10,7 +10,7 @@ const whole = new Set(['reward', 'planned', 'seenRank', 'seenMetal', 'role', 'av
 const values = new Set(['focusEdits', 'timedFocus', 'importedExcelWeights', 'energy'])      // day -> values, such as M.R. and N.R.
 
 let found = []   // the conflicts of the merge that is running
-const days = new Set(['focusEdits', 'energy']), answers = new Set(['proud', 'change', 'focus', 'family', 'rest', 'learned', 'plan'])
+const days = new Set(['focusEdits', 'energy']), answers = new Set(['proud', 'change', 'focus', 'focus2', 'family', 'rest', 'learned', 'plan'])
 // An answer that was cleared on the other device is a choice too: null, or '-' in the time log.
 const report = conflict => { conflict.kept ??= null; conflict.other ??= null; found.push(conflict) }
 const cells = (base, mine, theirs, note) => mine.map((value, i) => {
