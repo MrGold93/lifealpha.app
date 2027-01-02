@@ -46,6 +46,16 @@
     },
     async loadLedger(uid) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); return db()['ledger/' + uid] || null; },
     async saveLedger(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); const had = d['ledger/' + uid] || {}; d['ledger/' + uid] = { ...had, ...data, ...(data.years && Object.keys(data.years).length ? { years: { ...had.years, ...data.years } } : {}) }; save(d); },   // like Firestore: a map is merged, an empty one replaces
+    // Like a transaction of Firestore: when somebody saved in between, it starts again. window.__slowSave: how long reading and saving are apart.
+    async changeLedger(uid, change) {
+      for (;;) {
+        const record = await this.loadLedger(uid), seen = JSON.stringify(record), data = change(record);
+        if (window.__slowSave) await new Promise(done => setTimeout(done, window.__slowSave));
+        if (JSON.stringify(db()['ledger/' + uid] || null) !== seen) continue;
+        if (data) await this.saveLedger(uid, data);
+        return;
+      }
+    },
     async loadRestorePoints(uid) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); return Object.entries(db()).filter(([k]) => k.startsWith('restore/' + uid + '/')).map(([k, v]) => ({ ...v, name: k.split('/')[2] })); },
     async saveRestorePoint(uid, name, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['restore/' + uid + '/' + name] = data; save(d); },
     async saveProfile(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['user/' + uid] = { ...(d['user/' + uid] || {}), ...data, lastActive: new Date().toISOString() }; save(d); },

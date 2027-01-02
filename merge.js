@@ -44,6 +44,7 @@ function mergeObject(base, mine, theirs, inside) {
     else {
       value = m
       if (inside === 'results') report({ field: inside, key, kept: m ?? null, other: t })
+      else if (inside === 'dayTypes') report({ field: inside, key, kept: m ?? null, other: t })
       else if (/^[wm]\d/.test(inside) && answers.has(key)) report({ field: 'reviews', key: inside, i: key, kept: m ?? null, other: t })
     }
     if (value !== undefined) result[key] = value
