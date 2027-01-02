@@ -100,7 +100,7 @@ function renderGoalWeeks(end,scope){
   return rows.length;
 }
 function renderGoals(){
-  progress.renderStarGoals();progress.renderStreaks();
+  progress.renderStarGoals();progress.renderStreaks();progress.renderReward();
   const root=$('goalResults');
   root.replaceChildren();
   const end=last,scope=$('goalPeriod').value,start=scope==='all'?first:Math.max(first,end-Number(scope)+1);

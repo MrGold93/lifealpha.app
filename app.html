@@ -218,6 +218,12 @@
       <p class="small" id="experimentNote" role="status"></p><ul class="experiments" id="experimentList"></ul>
     </section>
     <div id="goalStreaks"></div>
+    <form class="card" id="rewardForm" aria-labelledby="rewardTitle">
+      <h2 id="rewardTitle">My reward</h2><p>Promise yourself something for a streak. The Dashboard counts down to it.</p>
+      <div class="goal-fields"><label>I treat myself to<input id="rewardText" required maxlength="80" autocomplete="off" placeholder="For example, dinner at my favourite place"></label>
+        <label>For this streak<select id="rewardStreak" required></select></label><label>Days in a row<select id="rewardDays" required></select></label></div>
+      <div class="buttons"><button class="btn primary" type="submit">Save reward</button><button class="btn" type="button" id="dropReward">Remove</button><span class="small" id="rewardStatus" role="status"></span></div>
+    </form>
     <section class="card" aria-labelledby="goalProgressTitle">
       <div class="heading"><div><h2 id="goalProgressTitle">Goal vs. actual</h2><p id="goalProgressDates"></p></div>
       <label>Period <select id="goalPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label></div>

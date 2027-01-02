@@ -1182,6 +1182,25 @@ async def test_time_streaks(browser):
     check("phone: a streak of one's own fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
     check("no page errors (time streaks)", not errors, "; ".join(errors))
 
+async def test_own_reward(browser):
+    """A reward the person promises themselves for a streak."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "reward@example.com")
+    days = "i=>i===0?'N'.repeat(14)+'BB'+'-'.repeat(32):i<9?'N'.repeat(16)+'BB'+'J'.repeat(30):null"
+    await fill_days(p, days); await go_to(p, "#goals"); await p.fill("#rewardText", "<i>Dinner</i>"); await p.select_option("#rewardStreak", "1.02")
+    lengths = await p.locator("#rewardDays option").all_inner_texts(); check("reward: only a length that is still ahead", lengths[0] == "14 days", str(lengths))
+    await p.click("#rewardForm [type=submit]"); await go_to(p, "#breakdown"); text = await p.inner_text(".my-reward")
+    check("reward: the Dashboard counts down to it", all(t in text for t in ("<i>Dinner</i>", "Learning", "9 of 14 days", "5 days left")), text)
+    await p.wait_for_timeout(900)
+    state = lambda got, run: "(()=>{const f=i=>i===0?'N'.repeat(14)+'BB'+'-'.repeat(32):i<%d?'N'.repeat(16)+'BB'+'J'.repeat(30):null;f.state=t=>({progress:{reward:{text:'Dinner',streak:'1.02',days:14,got:%s}}});return f})()" % (run, got)
+    await fill_days(p, state("null", 14)); await go_to(p, "#breakdown"); text = await p.inner_text(".my-reward")
+    check("reward: earned at the full number of days", "You earned it" in text and "Next reward" in text, text)
+    await fill_days(p, state("t-3", 1)); await go_to(p, "#breakdown"); check("reward: stays earned when the streak ends", "You earned it" in await p.inner_text(".my-reward"))
+    await p.set_viewport_size({"width": 390, "height": 844}); await go_to(p, "#goals")
+    check("reward: an earned one makes room for the next", await p.input_value("#rewardText") == "")
+    check("phone: the reward fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
+    await p.click("#dropReward"); await go_to(p, "#breakdown"); check("reward: can be removed", not await p.locator(".my-reward").count())
+    check("no page errors (reward)", not errors, "; ".join(errors)); await p.close()
+
 async def test_week_columns(browser):
     """Dashboard: week over week as clustered columns, one column per week."""
     errors = []; p = await new_page(browser, errors)
