@@ -4159,19 +4159,19 @@ async def test_addresses(browser):
 
 
 async def test_key_figures(browser):
-    """The Dashboard opens with six figures of the last 7 days and one step, and the step fits into the week."""
+    """The Dashboard opens with the balance score and eight averages of the last 7 days and one step, and the step fits into the week."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "figures@example.com")
     check("figures: nothing to show without a full day", not (await p.inner_text("[data-part=today]")).strip())
     # Last week 9 h of sleep and 5 h of work a day, this week 8 h and 6 h. What got done and the energy are entered for this week only.
     await fill_days(p, "(i=>{const f=i=>i&&i<40?(i<=7?'N'.repeat(16)+'C'.repeat(12)+'K'.repeat(20):'N'.repeat(18)+'C'.repeat(10)+'K'.repeat(20)):null;f.state=t=>({results:Object.fromEntries([1,2,3,4].map(n=>[t-n,3])),energy:Object.fromEntries([1,2,3].map(n=>[t-n,[4,null]]))});return f})()")
     tile = lambda name: p.locator(".figure", has_text=name).inner_text()
-    names = await p.locator(".figure>span").all_inner_texts(); check("figures: six of them, right below the character", names == ["Balance score", "What got done", "Sleep", "Discipline", "Family time", "Morning energy"] and (await p.evaluate(DASHBOARD))[:2] == ["level", "today"], str(names))
+    names = await p.locator(".figure>span").all_inner_texts(); check("figures: eight of them, right below the character", names == ["Daily rating", "What got done", "Work / Creation", "Sleep", "Discipline", "Family time", "Screens + gaming", "Morning energy"] and (await p.evaluate(DASHBOARD))[:2] == ["level", "today"], str(names))
     sleep, done, felt = [" ".join((await tile(n)).split()) for n in ("Sleep", "What got done", "Morning energy")]
-    check("figures: sleep of this week, against the week before", "8.0 h" in sleep and "▼ 1.0" in sleep and "Goal 7.0" in sleep, sleep)
-    check("figures: what is entered counts, without a week to compare with", done.endswith("75%") and felt.endswith("4.0 of 5"), f"{done} | {felt}")
+    check("figures: sleep of this week, against the week before", "8.0 h" in sleep and "▼ was 9.0" in sleep and "✓ Goal 7.0" in sleep and "7 of 7 days" in sleep and await p.locator(".figure", has_text="Sleep").locator("u").count() == 7, sleep)
+    check("figures: what is entered counts, without a week to compare with", "75%" in done and "4.0 of 5" in felt and "was" not in done + felt, f"{done} | {felt}")
     check("figures: discipline that nobody entered says where to", "Daily input" in await tile("Discipline") or "0" in await tile("Discipline"), await tile("Discipline"))
     await go_to(p, "#insights"); score = await p.inner_text("#balanceScore .balance-number strong"); await go_to(p, "#breakdown")
-    check("figures: the balance score is the one of Insights", score in await tile("Balance score"), f"{score} {await tile('Balance score')}")
+    check("figures: the balance score is the one of Insights", score in await p.inner_text(".today-score"), score)
     check("figures: one step for today", await p.locator(".today-step strong").count() == 1 and len(await p.inner_text(".today-step p")) > 20)
     # The plan by hand.
     plans = await p.evaluate("""()=>{const goals={sleep:56,workCreation:40,learning:7,reading:3.5,sport:7,family:14,screen:21},facts=(own,goal=goals)=>({goal:k=>goal[k]??null,date:d=>new Date(d*864e5),rows:()=>Array.from({length:30},(_,i)=>({day:20000+i,rating:100,sleep:8,work:6,learning:1,reading:.5,sport:1,family:2,screens:2.5,productive:8.5,...own}))});
