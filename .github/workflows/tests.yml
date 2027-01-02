@@ -55,7 +55,13 @@ jobs:
           pip install playwright==1.63.0 cryptography
           python -m playwright install --with-deps chromium
       - name: Run tests
-        run: python tests/run_tests.py --part ${{ matrix.part }}
+        run: python tests/run_tests.py --part ${{ matrix.part }} --report part-${{ strategy.job-index }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-${{ strategy.job-index }}
+          path: part-${{ strategy.job-index }}.json
+          retention-days: 14
   mistakes:
     name: The tests notice mistakes
     runs-on: ubuntu-latest
@@ -71,19 +77,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Check that the tests notice mistakes
         run: python tests/notice_mistakes.py
-  # main is protected by the name of this job: keep it.
-  e2e:
-    name: End-to-end tests
-    if: always()
-    needs: [rules, part, mistakes]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: All parts passed
-        run: test "${{ needs.rules.result }} ${{ needs.part.result }} ${{ needs.mistakes.result }}" = "success success success"
   pictures:
     name: Pictures of every page, before and after
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -99,10 +94,34 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Compare with the branch this goes into
         env:
-          BASE_BRANCH: ${{ github.base_ref }}
-        run: python tests/compare_pictures.py "origin/$BASE_BRANCH" pictures-compared | tee -a "$GITHUB_STEP_SUMMARY"
+          BASE_BRANCH: ${{ github.base_ref || 'main' }}
+        run: python tests/compare_pictures.py "origin/$BASE_BRANCH" pictures-compared > pictures.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-pictures
+          path: pictures.txt
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: pictures-compared
           path: pictures-compared
           retention-days: 14
+  # main is protected by the name of this job: keep it. It passes only if everything ran and passed, and says what ran for which commit.
+  e2e:
+    name: End-to-end tests
+    if: always()
+    needs: [rules, part, mistakes, pictures]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: reports
+          merge-multiple: true
+      - name: Everything ran, and all of it passed
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          RESULTS: ${{ needs.rules.result }} ${{ needs.part.result }} ${{ needs.mistakes.result }} ${{ needs.pictures.result }}
+        run: python tests/release_report.py reports

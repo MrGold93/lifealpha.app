@@ -4488,6 +4488,19 @@ async def test_small_card(browser):
     check("small card: every word has its place on every screen in every language", not bad, str(bad))
     check("no page errors (small card)", not errors, "; ".join(errors))
 
+async def test_release_report(browser):
+    """A release counts as tested only when every group ran once, checked something and passed, and no job was skipped."""
+    sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "scripts")]; import release_report, release_check
+    groups = list(all_groups()); good = lambda: [{n: {"checks": 2, "failed": False, "repeated": False} for n in groups[i::4]} for i in range(4)]; jobs = ["success"] * 4
+    check("release: complete and passed is ready", release_report.judge(groups, good(), jobs) == [], str(release_report.judge(groups, good(), jobs)))
+    first = groups[0]; missing, twice, empty, failed = good(), good(), good(), good()
+    del missing[0][first]; twice[1][first] = twice[0][first]; empty[0][first]["checks"] = 0; failed[0][first]["failed"] = True
+    for name, parts, results in (("a group that did not run", missing, jobs), ("a group that ran twice", twice, jobs), ("a group without checks", empty, jobs), ("a failed group", failed, jobs), ("a part without an answer", good()[1:], jobs), ("a skipped job", good(), ["success", "success", "success", "skipped"]), ("a missing job", good(), ["success"])):
+        check(f"release: {name} stops it", release_report.judge(groups, parts, results))
+    check("release: a critical group that was removed stops it", release_report.judge([n for n in groups if n != "restore"], good(), jobs))
+    run = lambda name, end, at: {"name": name, "conclusion": end, "started_at": at}
+    check("release: only the newest answer of a job counts, and it has to be there", release_check.problems([run("End-to-end tests", "failure", "1"), run("End-to-end tests", "success", "2")]) == [] and release_check.problems([]) and release_check.problems([run("End-to-end tests", "success", "1"), run("Access rules", "skipped", "1")]))
+
 def all_groups():
     """Every group that is written, by name without test_. A new one runs by itself: there is no list to keep."""
     return {name[5:]: test for name, test in globals().items() if name.startswith("test_")}

@@ -202,3 +202,4 @@
 221 | 2027-01-02 | The closest medal | Below the streaks on the Dashboard stands the medal you are closest to, once you are at least halfway, with what it is for and how much is left
 222 | 2027-01-02 | My reward | In Goals you promise yourself something for a streak, such as a dinner after 30 days in a row. The Dashboard counts down to it and tells you when you have earned it
 223 | 2027-01-02 | A lighter start | The app opens with less code, because Year in review is fetched when you open it. Nothing in it changed
+224 | 2027-01-02 | Every release proves that it was tested | Nothing goes live unless every test ran and passed on exactly that version: calculations, saved data, phone and computer, import and export, sign-in, sync, access and pictures of every page. A skipped test stops the release too. Nothing changes on the page
