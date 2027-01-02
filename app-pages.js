@@ -699,6 +699,8 @@ function renderProfile(){
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
 // Copies that LifeAlpha keeps by itself. Going back takes two taps, and first keeps a copy of how things are now.
+// From the steps for missing entries to the field where they can be reported.
+$('missingTell').addEventListener('click',event=>{event.preventDefault();const field=$('helpForm').elements.text;field.scrollIntoView({block:'center'});field.focus({preventScroll:true});});
 $('showRestore').addEventListener('click',async()=>{
   const open=$('restoreBox').hidden;
   $('restoreBox').hidden=!open;$('showRestore').setAttribute('aria-expanded',String(open));
