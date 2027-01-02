@@ -35,6 +35,17 @@ The site picks its Firebase project from the address it is opened at (see `fireb
 - **GitHub:** all code, every update and its full history, the tests, and both websites.
 - **Firebase:** only sign-in and each user's private data. Access rules are in `firestore.rules`.
 
+## Is a release ready?
+
+GitHub runs everything once, on the pull request into `main`. The last job, "End-to-end tests", passes only when every group ran, checked something and passed, when the access rules, the planted mistakes and the pictures of every page ran too, and when no critical area lost its tests. Its summary names the commit and what was checked.
+
+```
+python scripts/release_check.py <commit> --staging   # before the merge: tested, nothing new on main, and what differs from staging
+python scripts/release_check.py <commit> --live      # after it: main holds exactly the tested files
+```
+
+Staging itself is not tested in full on every push. The release is, and `--staging` shows that it holds the same files.
+
 ## Running the tests yourself
 
 ```

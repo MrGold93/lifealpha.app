@@ -7,6 +7,7 @@
 --jobs 4           how many browsers at the same time (three for every two processors when left out)
 --list             only say which groups would run, and why
 --all-lines        print the checks that passed too
+--report file      write what ran, with the number of checks, for tests/release_report.py
 --save-times       keep how long each group took in tests/times.json (longest first makes a run shorter)
 
 A group that fails runs once more alone. If it passes then, the run passes and says "PASSED ON REPEAT": the
@@ -22,7 +23,7 @@ TIMES = ROOT / "tests" / "times.json"
 ESSENTIAL = ("accounts", "two_devices", "reliability", "restore", "delete_account", "import_plain", "smaller_saves", "start_speed", "headers", "calculations")
 ALONE = ("start_speed",)   # measures time, so nothing else may run beside it
 # Files that no group mentions by name.
-BY_FILE = {"language": ("languages", "public_languages"), "merge.js": ("two_devices",), "backend.js": ("accounts", "two_devices", "delete_account", "reliability"),
+BY_FILE = {"language": ("languages", "public_languages"), "merge.js": ("two_devices", "both_answers", "nothing_lost"), "unsent.js": ("nothing_lost", "saving_visible"), "by-year.js": ("smaller_saves", "nothing_lost"), "backend.js": ("accounts", "two_devices", "delete_account", "reliability"),
            "templates/": ("templates",), "pictures/": ("public_pages",), "pages.css": ("public_pages", "calculator_pages"), "app.css": ("every_screen",), "progress.css": ("every_screen",), "insights.css": ("every_screen", "insight_parts")}
 
 def git(*args):
@@ -123,7 +124,7 @@ async def run(names, jobs, all_lines):
 
 def main(groups):
     ap = argparse.ArgumentParser(usage="python tests/run_tests.py [words] [choices]", epilog=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("words", nargs="*"); ap.add_argument("--changed", action="store_true"); ap.add_argument("--base", default="origin/main"); ap.add_argument("--part"); ap.add_argument("--jobs", type=int, default=(os.cpu_count() or 2) * 3 // 2)
+    ap.add_argument("words", nargs="*"); ap.add_argument("--changed", action="store_true"); ap.add_argument("--base", default="origin/main"); ap.add_argument("--part"); ap.add_argument("--report"); ap.add_argument("--jobs", type=int, default=(os.cpu_count() or 2) * 3 // 2)
     for name in ("essential", "list", "all-lines", "save-times"): ap.add_argument("--" + name, action="store_true")
     a = ap.parse_args()
     times = json.loads(TIMES.read_text()) if TIMES.exists() else {}
@@ -145,6 +146,7 @@ def main(groups):
         print(f"{len(order)} of {len(groups)} groups, about {sum(times.get(n, 60) for n in order) / 60:.0f} minutes of tests, {a.jobs} at the same time"); return 0
     begun = time.time(); done, took, failed, repeated = asyncio.run(run(order, a.jobs, a.all_lines))
     if a.save_times: TIMES.write_text(json.dumps({n: round(t) for n, t in sorted({**{k: v for k, v in times.items() if k in groups}, **took}.items())}, indent=0) + "\n")
+    if a.report: Path(a.report).write_text(json.dumps({n: {"checks": len(done[n]), "failed": n in failed, "repeated": n in repeated} for n in order}))
     for n in failed:
         for check, ok, detail in done[n] or [[n + " checked nothing", False, ""]]:
             if not ok: print(f"FAIL [{n}] {check}" + (f"  ({detail[:1500]})" if detail else ""))

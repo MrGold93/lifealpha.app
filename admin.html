@@ -64,7 +64,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 </div></header>
 <main>
   <h1>Admin</h1>
-  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="growth">Growth</button><button type="button" data-tab="use">Use</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="growth">Growth</button><button type="button" data-tab="use">Use</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button><button type="button" data-tab="access">Access</button></div>
   <div id="state" class="state">Loading…</div>
   <div id="content" hidden>
     <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
@@ -159,6 +159,11 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
         <tbody id="programmeRows"></tbody>
       </table></div>
     </div>
+  </section>
+  <section id="accessTab" hidden>
+    <p class="sub">Does the database keep every account to itself? This asks the database of this site, with an account that does not exist. Nobody’s data is read or changed.</p>
+    <div class="card" style="margin-top:18px"><h2>Who can reach what</h2><p class="note" id="accessNote" role="status">Not checked yet.</p><div id="accessRows"></div></div>
+    <div class="card save"><button type="submit" id="accessCheck">Check now</button><button type="button" id="accessCopy" hidden>Copy the current rules</button><a id="accessOpen" target="_blank" rel="noopener" hidden>Open the rules in Firebase</a><span id="accessFeedback" role="status"></span></div>
   </section>
   <section id="celebrationsTab" hidden>
     <div class="tools" style="margin-top:12px"><p class="sub" style="margin:0">Samples of every pop-up, with made-up results. Nothing is saved, and only you see them.</p>
@@ -447,6 +452,28 @@ function setUpCelebrations() {
   $('sampleTheme').onchange = event => { document.body.dataset.theme = event.target.value; };
   document.querySelector('#loggingReward a').onclick = event => event.preventDefault();   // it leads to the Dashboard in the app
 }
+// Whether the database follows the rules in this version of the site. They are published by hand in Firebase, so they can be older.
+function setUpAccess(uid) {
+  $('accessOpen').href = be.rulesPage ?? 'https://console.firebase.google.com';
+  if (!be.checkAccess) { $('accessCheck').disabled = true; $('accessNote').textContent = 'There is no real database here. The check works on staging and on the live site.'; return; }
+  $('accessCheck').onclick = async () => {
+    $('accessCheck').disabled = true; $('accessNote').textContent = 'Checking…'; $('accessFeedback').textContent = '';
+    try {
+      const answers = await be.checkAccess(uid), open = answers.filter(answer => !answer.good).length;
+      $('accessRows').replaceChildren(...answers.map(({ name, good }) => {
+        const row = document.createElement('div'), mark = document.createElement('b'); row.className = 'use-row'; row.append(name, mark);
+        mark.textContent = good ? '✓ Yes' : '✗ No'; mark.style.color = good ? '#24664e' : '#b4462a'; return row;
+      }));
+      $('accessNote').textContent = open ? `${open} of ${answers.length} are not as they should be: the database still has older rules. Copy the current ones, open Firebase, replace everything there, and press Publish. Then check again.` : `All ${answers.length} are as they should be. Checked ${new Date().toLocaleString()}.`;
+      $('accessCopy').hidden = $('accessOpen').hidden = !open;
+    } catch (error) { $('accessNote').textContent = 'Not checked: ' + (errorText(error) || 'try again'); }
+    $('accessCheck').disabled = false;
+  };
+  $('accessCopy').onclick = async () => {
+    try { const file = await fetch('/firestore.rules'); if (!file.ok) throw new Error(); await navigator.clipboard.writeText(await file.text()); $('accessFeedback').textContent = 'Copied.'; }
+    catch { $('accessFeedback').textContent = 'Could not copy. Try again.'; }
+  };
+}
 if (!be.configured) fail('Sign-in is being set up.');
 else {
   const me = await be.currentUser();
@@ -456,7 +483,7 @@ else {
     $('logout').onclick = async () => { await be.signOut(); location.assign('/'); };
     let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
     const showTab = () => {
-      const tab = ['growth', 'use', 'requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
+      const tab = ['growth', 'use', 'requirements', 'ranks', 'resources', 'celebrations', 'setup', 'access'].find(name => location.hash === '#' + name) ?? 'accounts';
       for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
       $('requirementsForm').hidden = tab !== 'requirements';
       $('ranksForm').hidden = tab !== 'ranks';
@@ -464,6 +491,7 @@ else {
       $('setupTab').hidden = tab !== 'setup';
       $('growthTab').hidden = tab !== 'growth';
       $('useTab').hidden = tab !== 'use';
+      $('accessTab').hidden = tab !== 'access';
       $('celebrationsTab').hidden = tab !== 'celebrations';
       $('content').hidden = tab !== 'accounts' || !!accounts;
       $('state').hidden = tab !== 'accounts' || !accounts;
@@ -476,6 +504,7 @@ else {
     setUpRanks();
     setUpCelebrations();
     setUpStart(me.uid);
+    setUpAccess(me.uid);
     const growth = window.lifeGrowth.start({ token: be.analyticsToken && (() => be.analyticsToken().catch(error => { throw new Error(errorText(error) || 'The window was closed. Try again.'); })) });
     try {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));

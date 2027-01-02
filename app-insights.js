@@ -479,7 +479,7 @@ function renderExecutiveReport(span){
   if(!cur.length){
     $('execHeadline').textContent='Log a few complete days to see your report.';
     for(const id of ['execKpis','execKris','execMatrix'])$(id).replaceChildren();
-    $('execFocus').hidden=true;$('execWeek').replaceChildren();$('execWeek').removeAttribute('aria-label');
+    $('execRoom').hidden=$('execFocus').hidden=true;$('execWeek').replaceChildren();$('execWeek').removeAttribute('aria-label');
     $('execScope').textContent='';return;
   }
   const hFmt=reportWeekH;
@@ -517,6 +517,7 @@ function renderExecutiveReport(span){
       share:now===0?(area.lower?1:0):Math.min(1,area.lower?target/now:now/target),
       next:onTarget?'':reportGap(now,target,area.lower)+(area.topic===focusTopic?'':' '+reportSteps[area.topic])});
   }
+  $('execRoom').hidden=!Object.values(cells).flat().some(a=>a.next&&!a.lower);
   const matrix=$('execMatrix');matrix.replaceChildren();
   const labels={keep:['Keep','goal reached, improving'],watch:['Watch','goal reached, slipping'],building:['Building','goal not reached, improving'],act:['Act now','goal not reached, slipping']};
   for(const key of ['building','keep','act','watch']){

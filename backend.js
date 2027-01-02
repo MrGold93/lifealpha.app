@@ -135,6 +135,11 @@ export async function backend() {
     },
     async loadLedger(uid) { const snap = await F.getDoc(ledgerRef(uid)); return snap.exists() ? snap.data() : null; },
     saveLedger: (uid, data) => F.setDoc(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true }),
+    // Reads and saves in one step: when somebody else saves in between, Firestore starts again with what is there now.
+    changeLedger: (uid, change) => F.runTransaction(db, async step => {
+      const snap = await step.get(ledgerRef(uid)), data = change(snap.exists() ? snap.data() : null);
+      if (data) step.set(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true });
+    }),
     async loadRestorePoints(uid) {
       const found = await Promise.all(RESTORE.map(async name => { const snap = await F.getDoc(restoreRef(uid, name)); return snap.exists() ? { ...snap.data(), name } : null; }));
       return found.filter(Boolean);
@@ -154,6 +159,8 @@ export async function backend() {
     // The setup new accounts start with: one for everyone, set on the Admin page.
     async loadSetup() { const snap = await F.getDoc(F.doc(db, 'settings', 'setup')); return snap.exists() ? JSON.parse(snap.data().setup) : null; },
     saveSetup: setup => F.setDoc(F.doc(db, 'settings', 'setup'), { setup: JSON.stringify(setup), savedAt: F.serverTimestamp() }),
+    checkAccess: async uid => (await import('./access-check.js')).checkAccess(F, db, uid),
+    rulesPage: `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/rules`,
     async listUsers() {
       const result = await F.getDocs(F.collection(db, 'users'));
       return result.docs.map(d => { const v = d.data(); return { uid: d.id, ...v, lastActive: v.lastActive?.toDate?.().toISOString() || '' }; });
