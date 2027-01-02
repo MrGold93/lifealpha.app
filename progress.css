@@ -204,7 +204,7 @@ form.checkin-step{align-items:flex-start;cursor:default}form.checkin-step>i{marg
 .move-name{display:flex;align-items:center;gap:10px}.move-name>span{min-width:0}.move-name .layout-grip{flex:none}.row-moving{position:relative;z-index:1;background:var(--card);box-shadow:0 4px 18px #0003;border-radius:8px}.row-moving .layout-grip{cursor:grabbing}
 .row-remove{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:18px;cursor:pointer}.row-remove:hover{background:var(--line);color:var(--ink)}
 @media(pointer:coarse){.move-name .layout-grip{width:36px;height:40px}.row-remove,.streak-choice button:not(.layout-grip){width:40px;height:40px}}
-#starForm .heading select,#goalStreaks .heading select{max-width:100%}
+#starForm .heading :is(.buttons,select),#goalStreaks .heading :is(.buttons,select){min-width:0;max-width:100%}
 .pg-streak-more{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:12px;color:var(--muted)}#streakLines .graph-note{margin-top:8px}
 #starRows .pg-actions:has(.row-remove){justify-content:flex-end}#starRows .pg-actions:has(.row-remove) label{margin-left:auto;min-width:166px}
 @media(max-width:740px){#starRows .pg-row:has(.row-remove),#starRows .pg-row:has(.goal-line){position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0}#starRows .move-name{padding-right:44px}#starRows .row-remove{position:absolute;right:0;top:12px}#starRows .goal-line{grid-row:auto}#starRows .pg-actions:has(.row-remove){justify-content:flex-start;padding-left:36px}#starRows .pg-actions:has(.row-remove) label{margin-left:0}}
