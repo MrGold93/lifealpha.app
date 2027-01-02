@@ -2974,6 +2974,9 @@ Now # h => Actuellement {1} h
 See why => Voir pourquoi
 Enter it in Daily input => À saisir dans la saisie du jour
 All goals reached => Tous les objectifs atteints
+Your 168 hours are full. Do it in place of something else, not on top. => Tes 168 heures sont pleines. Fais-le à la place d’autre chose, pas en plus.
+# h more a week fits. The time can come from screens. => {1} h de plus par semaine, c’est possible. Le temps peut venir des écrans.
+# h more a week fits. You have open time for it. => {1} h de plus par semaine, c’est possible. Tu as du temps libre pour cela.
 // ---------- the small character card ----------
 Show large => Afficher en grand
 Show small => Afficher en petit

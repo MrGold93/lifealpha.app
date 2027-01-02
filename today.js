@@ -28,7 +28,9 @@ function html(facts, date, { weights, plan, steps, own }) {
     return `<a class="figure ${state}" href="${link}"><span>${name}</span><strong>${now === null ? '–' : `${text(now)}<small>${unit}</small>`}</strong><em>${now === null ? 'Enter it in Daily input' : moved}${goal === null || now === null ? '' : `<span>Goal ${text(goal)}</span>`}</em></a>`
   }).join('')
   const step = plan?.steps[0], figure = n => one(n) + ' h'
-  const focus = !plan ? '' : `<div class="today-step"><div><h3>Today’s focus</h3>${step ? `<strong>${step.name}</strong><p>${steps[step.topic]}</p>` : '<strong>All goals reached</strong><p>Keep the week as it is.</p>'}${own ? `<p class="today-own" translate="no"></p>` : ''}</div>
+  // Where the time for the step comes from, so that it never lands on top of a full week.
+  const time = !step || step.less ? '' : plan.full ? 'Your 168 hours are full. Do it in place of something else, not on top.' : step.more > 0 ? `${figure(step.more)} more a week fits. ${plan.screens >= step.more ? 'The time can come from screens.' : 'You have open time for it.'}` : ''
+  const focus = !plan ? '' : `<div class="today-step"><div><h3>Today’s focus</h3>${step ? `<strong>${step.name}</strong><p>${steps[step.topic]}</p>${time ? `<p class="today-time">${time}</p>` : ''}` : '<strong>All goals reached</strong><p>Keep the week as it is.</p>'}${own ? `<p class="today-own" translate="no"></p>` : ''}</div>
     ${step ? `<div class="today-way"><small>${step.less ? 'Limit' : 'Goal'} ${figure(step.goal)} a week</small><i aria-hidden="true"><u style="width:${Math.min(100, 100 * (step.less ? step.goal / step.now : step.now / step.goal))}%"></u></i><small>Now ${figure(step.now)}</small></div>` : ''}<a class="btn" href="#insights">See why</a></div>`
   return `<section class="card" id="pgToday" aria-labelledby="todayTitle"><div class="heading"><h2 id="todayTitle">Last 7 days <span class="small">${facts.fmt(end - 6).replace(/ \d{4}$/, '')} – ${facts.fmt(end)} · against the 7 days before</span></h2></div>
   <div class="figures">${tiles}</div>${focus}</section>`
