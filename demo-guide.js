@@ -8,9 +8,9 @@ look.textContent = `.demo-guide{position:fixed;z-index:25;left:234px;bottom:20px
 @media(max-width:740px){.demo-guide{left:12px;right:12px;width:auto;bottom:calc(70px + env(safe-area-inset-bottom))}body:has(#envBanner) .demo-guide{bottom:120px}.demo-guide.up{bottom:auto!important;top:12px}.demo-guide .btn{min-height:40px}body.guided .ledger-chat{display:none}}
 @media print{.demo-guide{display:none}}`
 document.head.append(look)
-const LOG = '#phoneBar .phone-log, .side-log', INSIGHTS = '#phoneBar a[href="#insights"], #layoutNav a[href="#insights"]', DASHBOARD = '#phoneBar a[href="#breakdown"], #layoutNav a[href="#breakdown"]'
+const LOG = '#phoneBar .phone-log, .side-log', INSIGHTS = '#phoneBar a[data-page=insights], #layoutNav a[data-page=insights]', DASHBOARD = '#phoneBar a[data-page=breakdown], #layoutNav a[data-page=breakdown]'
 const shown = selector => [...document.querySelectorAll(selector)].find(node => node.getClientRects().length)
-const at = page => (location.hash.slice(1) || 'breakdown') === page
+const at = page => (window.lifeRoutes.page() || 'breakdown') === page
 // A phone picks a time with a tap and then asks for the activity with a button.
 const picked = () => shown('#chooseActivity')
 const openTime = () => shown('.slot.next-open[data-filled=false]') ?? shown('.slot[data-filled=false]')
@@ -75,13 +75,14 @@ function pressed(event) {
   if (step === 0 && !waiting && event.target.closest?.('#pgExplorer')) waiting = setTimeout(() => go(1), 1500)
 }
 function next() {
+  const to = step + 1   // opening a page can already move the guide on
   if (step === 1) shown(LOG)?.click()
-  if (step === 3) location.hash = '#insights'
-  go(step + 1)
+  if (step === 3) window.lifeRoutes.go('insights')
+  go(to)
 }
 function stop() {
   clearInterval(timer); clearTimeout(waiting); waiting = 0
-  removeEventListener('hashchange', watch); document.removeEventListener('click', pressed, true)
+  removeEventListener('routechange', watch); document.removeEventListener('click', pressed, true)
   mark(null); document.getElementById('guideHint')?.remove(); box?.remove(); box = null
   document.body.classList.remove('guided'); document.getElementById('demoGuide').hidden = false
   try { sessionStorage.setItem('lifealpha-demo-guide', 'closed') } catch { /* storage is off */ }
@@ -92,11 +93,11 @@ export function start() {
   box.className = 'demo-guide'; box.id = 'demoGuideBox'; box.setAttribute('aria-label', 'Guide to the demo')
   box.innerHTML = `<div class="guide-top"><small></small><span aria-hidden="true">${steps.map(() => '<i></i>').join('')}</span></div>
     <div role="status"><b></b><p></p></div>
-    <div class="buttons"><button type="button" class="btn primary guide-next">Next</button><button type="button" class="btn quiet guide-skip">Skip the guide</button><a class="btn primary entry-link guide-own" href="./#signup">Create your free account</a><button type="button" class="btn guide-stay">Keep looking around</button></div>`
+    <div class="buttons"><button type="button" class="btn primary guide-next">Next</button><button type="button" class="btn quiet guide-skip">Skip the guide</button><a class="btn primary entry-link guide-own" href="/signup">Create your free account</a><button type="button" class="btn guide-stay">Keep looking around</button></div>`
   box.querySelector('.guide-next').onclick = next
   box.querySelector('.guide-skip').onclick = box.querySelector('.guide-stay').onclick = stop
   document.body.append(box); document.body.classList.add('guided'); document.getElementById('demoGuide').hidden = true
-  addEventListener('hashchange', watch); document.addEventListener('click', pressed, true)
+  addEventListener('routechange', watch); document.addEventListener('click', pressed, true)
   logged = false; go(0)
   timer = setInterval(watch, 250)   // the pages are drawn anew after every change
 }

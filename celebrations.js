@@ -26,7 +26,7 @@ const badgeIcons = ['🥉','🥈','🥇','💎','🏆','🌅','🎯','🏃','�
 // The day itself is the picture: its 48 half hours, each in the colour of its activity, fill a ring that then bursts.
 // colours: one per half hour, from midnight · run: days in a row · usual: the average rating of the seven days before, or null
 // from, to: how full the bar to the next level was before and is now, 0 to 1
-function showDay({ date, colours, run, past, xp, rating, usual, productive, sleep, level, from, to, xpLeft, daysLeft }) {
+function showDay({ date, colours, run, saved = false, past, xp, rating, usual, productive, sleep, level, from, to, xpLeft, daysLeft }) {
   const better = usual === null ? 0 : Math.round(rating) - Math.round(usual), special = run >= 7 && (run % 7 === 0 || run % 50 === 0 || run === 30 || run === 365)
   const stat = (value, name, note = '') => `<div><strong>${value}</strong><small>${name}</small>${note && `<em>${note}</em>`}</div>`
   el('dayStage').innerHTML = `<svg viewBox="0 0 200 200">${colours.map((colour, i) => `<circle cx="100" cy="100" r="80" pathLength="48" stroke="${escapeText(colour)}" stroke-dashoffset="${-i}" style="--i:${i}"/>`).join('')}</svg>
@@ -34,7 +34,7 @@ function showDay({ date, colours, run, past, xp, rating, usual, productive, slee
     Array.from({ length: 28 }, (_, i) => `<i style="--turn:${i * 360 / 28}deg;--far:${[118, 165, 140, 190][i % 4]}px;--spin:${i % 2 ? 300 : -240}deg;background:${escapeText(colours[i * 12 % 48])}"></i>`).join('')
   el('loggingRewardTitle').textContent = special ? `${run} days in a row!` : 'Day complete!'
   el('loggingRewardDetails').textContent = `${date} · all 48 half hours logged`
-  el('loggingRewardRun').textContent = special ? (run % 7 ? 'Not one day missed' : run === 7 ? 'A full week without a gap' : `${run / 7} full weeks without a gap`) : run === 1 ? 'Day 1 of a new streak' : `${run} days in a row${past ? ' through this date' : ''}`
+  el('loggingRewardRun').textContent = special && saved ? 'One day missed, and you came straight back' : special ? (run % 7 ? 'Not one day missed' : run === 7 ? 'A full week without a gap' : `${run / 7} full weeks without a gap`) : run === 1 ? 'Day 1 of a new streak' : `${run} days in a row${past ? ' through this date' : ''}`
   el('loggingRewardStats').innerHTML = stat(Math.round(rating) + '%', 'Rating', better > 0 ? `▲ ${better} on your last 7 days` : '') + stat(productive.toFixed(1) + ' h', 'Productive') + stat(sleep.toFixed(1) + ' h', 'Sleep')
   el('loggingRewardXp').textContent = `+${xp} XP`
   el('loggingRewardLevel').textContent = level
@@ -109,6 +109,7 @@ const messages = {
   record: (name, value, more, unit, date) => ({ icon: '🏅', title: 'New record · ' + name, text: `${(unit === ' min' ? number : oneDecimal)(value)}${unit} on ${date}, ${(unit === ' min' ? number : oneDecimal)(more)}${unit === '%' ? ' percentage points' : unit} more than your best so far.` }),
   // before: the best streak until now, or 0 when this one is the same streak that keeps growing
   streak: (name, icon, days, before) => ({ icon, title: 'Record streak · ' + name, text: `${number(days)} days in a row. ` + (before ? `Your best before was ${number(before)}. You came back and went further.` : 'Showing up every day is what built it.') }),
+  saved: (name, icon, days) => ({ icon, title: 'Streak saved · ' + name, text: `${number(days)} days and counting. You missed one day and came straight back.` }),
   period: (one, many, count) => ({ icon: '📅', title: `Full ${one} logged`, text: `${number(count)} ${count === 1 ? one : many} completed, one day at a time.` }),
   badge: ({ name, icon, level, target, description, weekly }) => ({ icon, title: `${name} · Level ${number(level)}`, text: `You reached ${weekly === 'run' || weekly === 'once' ? '' : weekly ? 'the weekly target of ' : 'another '}${number(target)} ${description}.` }),
   week: (before, now) => ({ icon: '📈', title: 'Better than last week', text: `Your average rating went from ${oneDecimal(before)}% to ${oneDecimal(now)}%. What helped? Keep that for next week.` })

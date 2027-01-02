@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://lifealpha.app/</loc></url>
-  <url><loc>https://lifealpha.app/privacy.html</loc></url>
-  <url><loc>https://lifealpha.app/terms.html</loc></url>
-  <url><loc>https://lifealpha.app/tools.html</loc></url>
-  <url><loc>https://lifealpha.app/guide.html</loc></url>
-  <url><loc>https://lifealpha.app/professionals.html</loc></url>
-  <url><loc>https://lifealpha.app/entrepreneurs.html</loc></url>
-  <url><loc>https://lifealpha.app/productivity-assessment.html</loc></url>
-  <url><loc>https://lifealpha.app/168-hour-week-calculator.html</loc></url>
-  <url><loc>https://lifealpha.app/screen-time-calculator.html</loc></url>
-  <url><loc>https://lifealpha.app/learning-hours-calculator.html</loc></url>
-  <url><loc>https://lifealpha.app/productivity-calculator.html</loc></url>
-  <url><loc>https://lifealpha.app/work-life-balance-calculator.html</loc></url>
-  <url><loc>https://lifealpha.app/time-audit.html</loc></url>
-  <url><loc>https://lifealpha.app/time-tracker.html</loc></url>
-  <url><loc>https://lifealpha.app/templates.html</loc></url>
+  <url><loc>https://lifealpha.app/features</loc></url>
+  <url><loc>https://lifealpha.app/pricing</loc></url>
+  <url><loc>https://lifealpha.app/privacy</loc></url>
+  <url><loc>https://lifealpha.app/terms</loc></url>
+  <url><loc>https://lifealpha.app/tools</loc></url>
+  <url><loc>https://lifealpha.app/guides</loc></url>
+  <url><loc>https://lifealpha.app/professionals</loc></url>
+  <url><loc>https://lifealpha.app/entrepreneurs</loc></url>
+  <url><loc>https://lifealpha.app/productivity-assessment</loc></url>
+  <url><loc>https://lifealpha.app/tools/168-hour-week-calculator</loc></url>
+  <url><loc>https://lifealpha.app/tools/screen-time-calculator</loc></url>
+  <url><loc>https://lifealpha.app/tools/learning-hours-calculator</loc></url>
+  <url><loc>https://lifealpha.app/tools/productivity-calculator</loc></url>
+  <url><loc>https://lifealpha.app/tools/work-life-balance-calculator</loc></url>
+  <url><loc>https://lifealpha.app/tools/time-audit</loc></url>
+  <url><loc>https://lifealpha.app/tools/time-tracker</loc></url>
+  <url><loc>https://lifealpha.app/templates</loc></url>
 </urlset>

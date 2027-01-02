@@ -170,7 +170,7 @@ window.lifeAlphaResources.render = function (root, { role, goals, weak = null, n
   const product = ([name, why]) => card('product', name, '', why, shop(name), 'Find on Amazon')
   root.replaceChildren()
   const intro = el('section', '', 'card resource-role'), words = el('div'), change = el('a', key ? 'Change goal' : 'Set my goal', key ? 'btn' : 'btn primary')
-  change.href = '#goals'
+  change.href = '#goals'; change.dataset.spot = 'roleForm'
   words.append(el('p', key ? 'My goal' : 'No goal set yet', 'small'), key ? original(el('h2', role.title)) : el('h2', 'What do I want to be or do?'),
     el('p', !key ? 'Set a profession or role in Goals, and this page will match it. Until then, these fit any profession.'
       : key === 'general' && !role.field ? 'There is no list for this role yet, so these fit any profession. You can choose the closest field in Goals.'

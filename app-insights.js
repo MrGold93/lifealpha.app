@@ -584,27 +584,29 @@ function renderFocus(m,T,span){
   box.hidden=false;
   return metric.topic;
 }
-// A whole quarter or year, compared with the one before.
+// A whole month (2026-12), quarter (2026-Q4) or year (2026), compared with the one before.
 let insightRange=null;
+const wholeMonth=new Intl.DateTimeFormat('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
 function wholeRange(key){
-  const year=Number(key.slice(0,4)),quarter=key.length>4?Number(key.slice(6)):0;
-  const start=back=>quarter?Date.UTC(year,(quarter-1-back)*3,1)/86400000:Date.UTC(year-back,0,1)/86400000;
-  const name=back=>{const d=date(start(back));return (quarter?'Q'+(d.getUTCMonth()/3+1)+' ':'')+d.getUTCFullYear();};
+  const year=Number(key.slice(0,4)),quarter=key[5]==='Q'?Number(key.slice(6)):0,month=quarter?0:Number(key.slice(5));
+  const start=back=>(month?Date.UTC(year,month-1-back,1):quarter?Date.UTC(year,(quarter-1-back)*3,1):Date.UTC(year-back,0,1))/86400000;
+  const name=back=>{const d=date(start(back));return month?wholeMonth.format(d):(quarter?'Q'+(d.getUTCMonth()/3+1)+' ':'')+d.getUTCFullYear();};
   const part=back=>({name:name(back),a:start(back),end:Math.min(last,start(back-1)-1)});
   return {...part(0),priorA:start(1),priorEnd:start(0)-1,running:start(-1)-1>last,parts:[3,2,1,0].map(part).filter(p=>reportDays(p.a,p.end).length)};
 }
 function fillRanges(){
-  const years=[],quarters=[];
+  const years=[],quarters=[],months=[];
   for(let year=date(last).getUTCFullYear();year>=date(first).getUTCFullYear();year--){
     years.push([String(year),String(year)]);
     for(let q=4;q;q--)quarters.push([year+'-Q'+q,'Q'+q+' '+year]);
+    for(let m=12;m;m--){const key=year+'-'+String(m).padStart(2,'0');months.push([key,wholeRange(key).name]);}
   }
   const group=(label,items)=>{
     const box=element('optgroup');box.label=label;
     for(const [key,name] of items){const {a,end}=wholeRange(key);if(a<=end&&reportDays(a,end).length)box.append(new Option(name,key));}
     return box;
   };
-  $('insightRange').replaceChildren(new Option('Quarter or year',''),group('Years',years),group('Quarters',quarters));
+  $('insightRange').replaceChildren(new Option('Month, quarter or year',''),group('Years',years),group('Quarters',quarters),group('Months',months));
   $('insightRange').value=insightRange??'';
 }
 function renderRangeCompare(range){
@@ -670,15 +672,17 @@ function readDriverDays(end){
   ratingPoints=activities.map(a=>excelWeight(a)?.points??0);
   const letters=new Map(activities.map((a,i)=>[a.id,String.fromCharCode(65+i)]));
   const onScreen=reportLetters(['2.04','2.05']),game=letters.get('2.04');
+  const discipline=focusRows(),reads=letters.get('1.05');
   return complete.filter(([day])=>day<=end).map(row=>{
-    const day=row[0],d=date(day),slots=daySlots(day),{firstSlot,firstGaming,longest,longestEnd}=behaviourDay(day);
+    const day=row[0],d=date(day),slots=daySlots(day),{productive,firstSlot,firstWork,firstGaming,longest,longestEnd}=behaviourDay(day),[mr,focus,nr]=discipline.get(day)?.values??[null,null,null],read=slots.indexOf(reads);
     const bed=completeDates[indexAt(day-1)]===day-1?overnightBedtime(day-1,day):null;
     return {
       day,period:d.getUTCFullYear()+'-'+Math.floor(d.getUTCMonth()/3)+([0,6].includes(d.getUTCDay())?'w':''),row,
       begun:Math.max(firstSlot,firstGaming),blockEnd:longestEnd,blockStart:longestEnd-longest/30,
       early:firstSlot<0?null:Number(firstSlot<24),order:firstSlot<0||firstGaming<0?null:Number(firstSlot<firstGaming),
       block:Number(longest>=90),late:Number([46,47].some(i=>onScreen.has(slots[i]))),morningGame:Number([...slots.slice(12,24)].includes(game)),
-      bed:bed===null?null:Number(bed<6)
+      bed:bed===null?null:Number(bed<6),
+      hours:productive,mr,focus,nr,firstWork,byNine:firstSlot<0?null:Number([...slots.slice(8,18)].some(slot=>activities[slot.charCodeAt(0)-65]?.group===groups[0])),readFirst:firstWork<0?null:Number(read>=0&&read<firstWork)
     };
   });
 }
@@ -697,43 +701,24 @@ function driverFactors(){
   ];
 }
 let driverLinks=null;   // found again only after a change
-function renderDrivers(end){
-  const days=driverDays(end),recent=days.slice(-30);
-  // Only a difference of at least one rating point becomes advice.
+const habitName=({factor,side})=>factor.name+(factor.points?' · '+integers.format(side.high)+' points or more':factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'');
+// All links of every habit, see performance.js.
+function performanceLinks(end){
+  const days=driverDays(end);
   if(driverLinks?.days!==days){
-    const outcome=(d,factor)=>ratingWithout(d.day,factor.own(d));
-    driverLinks={days,links:window.lifeDrivers.find(days,driverFactors(),outcome).filter(l=>Math.abs(l.difference)>=1).map(l=>({...l,held:window.lifeDrivers.holds(days,l,outcome)}))};
+    const grouped=group=>activity=>activities[activity]?.group===group;
+    driverLinks={days,...window.lifePerformance.find(days,driverFactors(),{ratingRest:ratingWithout,slots:daySlots,productive:grouped(groups[0]),asleep:grouped(groups[2])})};
   }
-  // A link that points the other way in one of two separate stretches of time is no advice.
-  const links=driverLinks.links.filter(l=>l.held!==false),dropped=driverLinks.links.length-links.length;
-  const up=links.filter(l=>l.difference>0&&mayAdvise(l,'more')),down=links.filter(l=>l.difference<0&&mayAdvise(l,'less')).reverse();
-  const more=newAdvice(up,4),less=newAdvice(down,4);
-  const card=({factor,side,difference,held},up)=>{
-    const item=element('li'),head=element('div',undefined,'timing-label');
-    item.dataset.finding=factor.name+(up?' +':' -');
-    head.append(element('span',factor.name+(factor.hours&&side.low>0?' · '+focusAverageFormat.format(side.high)+' h or more':'')),element('strong',signedHours(difference,0)+' points'));
-    item.append(head);
-    const known=recent.filter(d=>Number.isFinite(factor.value(d))),count=known.filter(d=>factor.value(d)>=side.high).length;
-    if(!known.length)return item;
-    const step=Math.max(2,Math.round(known.length/8)),aim=up?Math.min(known.length,count+step):Math.max(0,count-step);
-    const bar=reportBar([[null,count]],aim,known.length),words=count+' of your last '+known.length+' days. '+(aim===count?'Keep it that way.':'Try '+aim+'.');
-    bar.dataset.sign=up?'more':'less';bar.setAttribute('role','img');bar.setAttribute('aria-label',words);item.title=words;
-    const ends=element('span',undefined,'exec-kr-detail');ends.append(element('span',count+' of '+known.length+' days'),element('span',aim===count?'keep it':'try '+aim));
-    item.append(bar,ends);
-    const checked=element('small',held?'✓ Checked twice':'Not checked twice yet','driver-checked');
-    checked.dataset.held=String(held);checked.title=held?'It points the same way in your latest days and in the days before them.':'Too few days with and without it to look at two separate stretches of time.';
-    item.append(checked);return item;
-  };
-  const none=found=>[element('li',found.length?'Nothing beyond the steps above.':'No clear link yet.','small')];
-  $('driversMore').replaceChildren(...(more.length?more.map(l=>card(l,true)):none(up)));
-  $('driversLess').replaceChildren(...(less.length?less.map(l=>card(l,false)):none(down)));
-  $('driverNote').textContent='The mark is the number of days to try next. Points: how much higher or lower the rest of these days was rated, without the hours of the activity itself, in all '+integers.format(days.length)+' full days. Productive time is never listed under Do less. A link is not proof of a cause.';
-  $('driverChecked').textContent='Checked twice: the link points the same way in your latest days and, separately, in all days before them.'+(dropped?' Left out because it did not: '+dropped+'.':'');
+  return driverLinks;
+}
+function renderDrivers(end){
+  window.lifePerformance.render($,performanceLinks(end),{up:l=>mayAdvise(l,'more'),down:l=>mayAdvise(l,'less'),newAdvice,experiments,today:localToday(),facts:lifeFacts,factors:driverFactors(),
+    habitName,element,button,signedHours,dateRange,reportBar,reportRow,one:focusAverageFormat,whole:integers,start:tryForWeek,show:showExperiments});
 }
 const energyNeeded=60;   // mornings with a day before them, 30 for each side of a comparison
-function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}
+function tryForWeek(name,measure,days=7){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),days,measure)];persistLedger();}
 const kindDays=3;   // a kind of day is shown from this many full days on
-function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
+function showExperiments(){openPart('/experiments','experimentCard');}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();},draft=>openGoalForm(null,draft));}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
 function renderEnergy(end){
@@ -849,6 +834,18 @@ function renderResults(end){
   $('resultsNote').textContent=sure.length<2?'After 7 days in two of these groups, this compares them.':
     !best?'No clear difference between shorter and longer days so far.':best===longest?'So far your longest days also get the most done.':'So far, longer days don’t get more of what matters done. Begin with what matters most.';
 }
+// Results per hour in the chosen period. When it runs up to now, what was entered today counts already.
+function renderOutcomes(){
+  const {a,end,priorA,priorEnd}=performanceSpan,today=localToday(),until=end>=latest?Math.max(end,today):end,counts=new Map(currentDays.map(row=>[row[0],row])),place=new Map(activities.map((x,i)=>[x.id,i+2]));
+  const save=()=>{persistLedger();renderOutcomes();renderInsightParts();};
+  $('outcomesDates').textContent=Object.keys(outcomes).length?dateRange(a,until):'';
+  window.lifeOutcomes.render($('outcomesBody'),outcomes,{periods:[a,until,priorA,priorEnd],names:['This period','Before'],hoursOf:(day,id)=>(counts.get(day)?.[place.get(id)]??0)/2,first,today,iso,fmt,activities,store:{
+    add:(name,activity)=>{outcomes[outcomeKey('o')]={name,activity,log:{}};save();},
+    log:(id,day,amount)=>{logOutcome(id,parse(day),amount);save();},
+    drop:(id,key)=>{delete outcomes[id]?.log[key];save();},
+    remove:id=>{delete outcomes[id];save();}
+  }});
+}
 function renderDayBefore(end){
   const all=driverDays(end),byDay=new Map(all.map(d=>[d.day,d]));
   // The night belongs to the next day's record: its bedtime is that of the evening before.
@@ -872,7 +869,7 @@ function renderDayBefore(end){
     item.title=integers.format(l.much)+' days with, '+integers.format(l.little)+' without';
     item.append(head,bars);return item;
   };
-  const up=newAdvice(found.filter(l=>l.with>l.without&&mayAdvise(l,'more')),4),down=newAdvice(found.filter(l=>l.with<l.without&&mayAdvise(l,'less')).reverse(),3),shown=up.length+down.length,best=up.shift();
+  const raises=found.filter(l=>l.with>l.without&&mayAdvise(l,'more')),lowers=found.filter(l=>l.with<l.without&&mayAdvise(l,'less')).reverse(),[best]=newAdvice(raises,1);
   $('dayBeforeBest').hidden=!best;
   delete $('dayBeforeBest').dataset.finding;
   if(best){
@@ -886,13 +883,17 @@ function renderDayBefore(end){
     }));
     $('dayBeforeBest').title=box.title;$('dayBeforeBest').dataset.sign='more';$('dayBeforeBest').dataset.finding='Today +';
   }
+  // The performance drivers choose next, and these lists show what is left.
+  return ()=>{
+  const up=newAdvice(raises,3),down=newAdvice(lowers,3);
   $('dayBeforeLinks').replaceChildren(...[['Also raises tomorrow’s rating',up],['Lowers tomorrow’s rating',down]].filter(([,links])=>links.length).map(([title,links])=>{
     const column=element('div'),list=element('ul');
     list.append(...links.map(l=>show('li',l)));
     column.append(element('h3',title),list);return column;
   }));
-  $('dayBeforeNote').textContent=shown?'Averages of the next day, from '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
+  $('dayBeforeNote').textContent=best||up.length+down.length?'Averages of the next day, from '+integers.format(pairs.length)+' pairs of days. A link is not proof of a cause, so try one for two weeks.':
     'Nothing in your '+integers.format(pairs.length)+' pairs of days stands out clearly yet.';
+  };
 }
 // ---------- how it is calculated ----------
 // The lists of activities come from the catalogue, and the example is rated by the same function as every day.
@@ -914,8 +915,8 @@ function showCalculation(){
 for(const opener of document.querySelectorAll('.how-open'))opener.addEventListener('click',showCalculation);
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
-const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
-  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['#drivers','Performance drivers'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#outcomesDetail','Results per hour'],['#goalProgress','Goal vs. actual'],['#streakProgress','Streaks'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
+  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['#xpDetail','XP progress'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
 // Insights has five parts, each for one question. One is shown at a time, or all of them below each other, which is kept on this device.
 const insightParts={
   summary:['Summary','What changed, what matters and what needs attention?'],
@@ -926,15 +927,16 @@ const insightParts={
   all:['Everything','The whole report on one page']
 };
 const insightPartKey='life-alpha-insights';
-let insightPart='summary';
-try{if(localStorage.getItem(insightPartKey)==='all')insightPart='all';}catch{/* Without storage it starts with the summary. */}
+const firstInsightPart=()=>{try{if(localStorage.getItem(insightPartKey)==='all')return 'all';}catch{/* Without storage it starts with the summary. */}return 'summary';};
+let insightPart=firstInsightPart();
 const inInsights=selector=>[...$('insightsView').querySelectorAll(selector)];
-function showInsightPart(part,focus=false){
-  insightPart=part;
+// push: Back returns to the part that was open before.
+function showInsightPart(part,focus=false,push=true){
+  insightPart=part;spot=null;
   try{if(part==='all')localStorage.setItem(insightPartKey,'all');else localStorage.removeItem(insightPartKey);}catch{/* It holds until the page is closed. */}
-  renderInsightParts();
+  renderInsightParts();showAddress(push);
   drawDisciplineCorrelation();drawChart();   // a canvas has no size while its part is hidden
-  $('insightsView').querySelector('.insight-parts').scrollIntoView({block:'nearest',behavior:'instant'});
+  window.scrollTo({top:0,behavior:'instant'});
   if(focus)$('insightParts').querySelector('[aria-current]').focus({preventScroll:true});
 }
 // A part that has nothing to show yet has no button.
@@ -951,7 +953,7 @@ function renderInsightParts(){
   renderInsightJump();
 }
 // Which days a part of the page is about. Those that do not follow the period chosen on top say so.
-const fixedPeriods={balanceTitle:'Always the last 7 days',weekDetailTitle:'Always the last 7 days',resultsTitle:'Always the last 90 days',outlookTitle:'Always the last 90 days',energyTitle:'Always the last 30 days',kindsTitle:'Always the last 365 days',ratingScatterTitle:'Always all your days',bestTitle:'Always all your days',dayBeforeTitle:'Always all your days'};
+const fixedPeriods={balanceTitle:'Always the last 7 days',weekDetailTitle:'Always the last 7 days',resultsTitle:'Always the last 90 days',outlookTitle:'Always the last 90 days',energyTitle:'Always the last 30 days',kindsTitle:'Always the last 365 days',ratingScatterTitle:'Always all your days',bestTitle:'Always all your days',driversTitle:'Always all your days',dayBeforeTitle:'Always all your days'};
 function renderPeriods(){
   for(const old of inInsights('.period'))old.remove();
   const chosen=dateRange(performanceSpan.a,performanceSpan.end),put=(id,text,title)=>{const chip=element('span',text,'period');chip.title=title;$(id)?.append(chip);};
@@ -976,6 +978,24 @@ function markInsightJump(){
   bar.scrollTo({left:now.offsetLeft-bar.offsetLeft-(bar.clientWidth-now.offsetWidth)/2});
 }
 addEventListener('scroll',()=>requestAnimationFrame(markInsightJump),{passive:true});
+// The period in the address: ?period=30d, week, month, quarter or 1y up to now or ?through= a day, or one whole ?month=2026-12, ?quarter=2026-q4 or ?year=2026.
+const insightPeriodNames={'30d':'rolling30',week:'week',month:'month',quarter:'quarter','1y':'year'};
+let insightChosen=false;
+function readInsightAddress(get,fresh){
+  const given=get('period'),type=insightPeriodNames[{'7d':'week','90d':'quarter','365d':'1y',year:'1y'}[given]??given];
+  const range=[get('month'),get('quarter')?.toUpperCase(),get('year')].find(key=>{
+    if(!/^\d{4}(-(Q[1-4]|0[1-9]|1[0-2]))?$/.test(key??''))return false;
+    const {a,end}=wholeRange(key);return a<=end&&reportDays(a,end).length>0;
+  })??null;
+  const through=dayInAddress(get('through'));
+  if(!fresh&&!type&&!range&&through===null)return;   // a link to Insights keeps the period chosen before
+  insightType=type??'rolling30';insightChosen=!!type;insightRange=range;insightAsOf=through===null?null:clamp(through,first,last);
+}
+function insightAddress(){
+  if(insightRange)return {[insightRange[5]==='Q'?'quarter':insightRange.length>4?'month':'year']:insightRange.toLowerCase()};
+  const name=Object.keys(insightPeriodNames).find(key=>insightPeriodNames[key]===insightType);
+  return {period:insightChosen||insightType!=='rolling30'?name:'',through:insightAsOf!==null&&insightAsOf!==latest?iso(insightAsOf):''};
+}
 function renderInsights(){
   const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
   const dateBox=$('insightDate');
@@ -987,7 +1007,7 @@ function renderInsights(){
   $('insightReportDate').textContent='Executive summary · '+(range?range.name+(range.running?' so far':''):selected?.spec.name??'Available history');
   $('insightPeriods').replaceChildren(...views.map(({spec})=>{
     const choice=button(spec.short,'btn',()=>{
-      insightType=spec.key;insightRange=null;renderInsights();
+      insightType=spec.key;insightRange=null;insightChosen=true;renderInsights();showAddress(true);
       $('insightPeriods').querySelector('[aria-pressed=true]')?.focus();
     });
     choice.title=spec.name;choice.setAttribute('aria-pressed',String(!range&&insightType===spec.key));
@@ -996,17 +1016,24 @@ function renderInsights(){
   fillRanges();
   progress.renderSummary(asOf);
   renderExecutiveReport(performanceSpan);
-  // The steps for today stand first, so they choose first, and the lists below only add to them.
+  // The best step for today stands first, so it chooses first. Every habit is named once on the page.
   advised=new Set();
-  renderDayBefore(asOf);
+  const otherLinks=renderDayBefore(asOf);
   renderDrivers(performanceSpan.end);
+  otherLinks();
   window.lifeBalance.render(lifeFacts,asOf,balanceWeights,next=>{balanceWeights=next;persistLedger();renderInsights();});
   window.lifeOutlook.render(lifeFacts,asOf,{running:window.lifeExperiments.running(experiments,localToday()),start:tryForWeek,show:showExperiments});
-  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();});
+  // What contributed is looked for among the performance drivers, when they know the latest days. Work is never named as a reason for a worse week.
+  const {links,days}=performanceSpan.end<latest?{links:[],days:[]}:performanceLinks(performanceSpan.end),usable=links.filter(l=>mayAdvise(l,l.change>0?'more':'less'));
+  window.lifeReview.render(lifeFacts,reviews,next=>{reviews=next;persistLedger();},{links:usable,days,gap:reportGap,habitName});
   renderEnergy(asOf);
   renderEnergyBefore(asOf);
   renderDayKinds(asOf);
+  renderGoalProgress(range?asOf:insightAsOf===null?last:asOf);
+  progress.renderStreakLines(range||insightAsOf!==null?asOf:localToday());
   renderResults(asOf);
+  renderOutcomes();
+  $('xpThrough').textContent='Through '+fmt(asOf);window.lifeXp.render($('xpCards'),progress.xpFacts(asOf),fmt);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
@@ -1025,15 +1052,16 @@ for(const select of periodSelects)select.addEventListener('change',()=>{
   usePeriod(select.value);
   try{localStorage.setItem(periodKey,select.value);}catch{/* It then holds until the page closes. */}
   for(const suffix of ['','Breakdown']){drawDisciplineTrend(suffix);drawDailyRatingsChart(suffix);}
-  renderGoals();
+  if(insightsReady)renderGoalProgress();
+  showAddress(true);
 });
 $('insightDate').addEventListener('change',()=>{
   const value=parse($('insightDate').value);
   if(Number.isFinite(value))insightAsOf=clamp(value,first,last);
-  insightRange=null;renderInsights();
+  insightRange=null;renderInsights();showAddress();
 });
-$('insightRange').addEventListener('change',()=>{insightRange=$('insightRange').value||null;renderInsights();});
-$('insightLatest').addEventListener('click',()=>{insightAsOf=null;insightRange=null;renderInsights();});
+$('insightRange').addEventListener('change',()=>{insightRange=$('insightRange').value||null;renderInsights();showAddress(true);});
+$('insightLatest').addEventListener('click',()=>{insightAsOf=null;insightRange=null;renderInsights();showAddress(true);});
 $('exportInsightsPdf').addEventListener('click',()=>window.print());
 // Only the review, on one page: what is filled in, without the choices that were not made. The words get the height they need.
 $('reviewPrint').addEventListener('click',()=>{
@@ -1121,7 +1149,7 @@ function renderRatings(){
     const r=dailyRatings.get(record.day);
     const tr=body.insertRow(),th=element('th');th.scope='row';
     const link=element('a',fmt(r.day),'rated-date');
-    link.href='#entry';
+    link.href='#entry';link.dataset.spot='entryTitle';
     link.addEventListener('click',()=>setEntryDay(r.day));
     th.append(link);
     const score=element('td',undefined,'num');
@@ -1157,7 +1185,7 @@ function renderRatings(){
   $('ratingPrev').disabled=ratingPage===0;
   $('ratingNext').disabled=ratingPage+1>=pages;
 }
-$('ratingSort').addEventListener('change',()=>{ratingPage=0;renderRatings();});
+$('ratingSort').addEventListener('change',()=>{ratingPage=0;renderRatings();showAddress(true);});
 $('ratingWeeks').addEventListener('change',()=>{ratingPage=0;renderRatings();});
 $('ratingPrev').addEventListener('click',()=>{ratingPage--;renderRatings();});
 $('ratingNext').addEventListener('click',()=>{ratingPage++;renderRatings();});

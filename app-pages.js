@@ -14,7 +14,7 @@ if(chatWindow){
   document.title='Ask LifeAlpha';
   try{sharedChatSummary=sessionStorage.getItem(chatSummaryKey)??'';}catch{}
 }
-const progress=window.createProgress({
+const progress=window.createProgress({load:address=>loadScript(address),
   get days(){return completeDates;},get startedDays(){return currentDays.map(d=>d[0]);},get first(){return first;},get last(){return last;},get latest(){return latest;},get dailyRatings(){return dailyRatings;},
   facts:()=>lifeFacts,balanceWeights:()=>balanceWeights,plan:end=>window.lifePlan.make(lifeFacts,end,window.lifeReview.focusLine(lifeFacts,reviews)?.key),steps:reportSteps,goals,renderGoals,reviewFocus:()=>window.lifeReview.focusLine(lifeFacts,reviews),familyPlan:()=>window.lifeReview.familyPlan(lifeFacts,reviews),guided:()=>!complete.length&&!firstWeekDone,unassigned:day=>[...daySlots(day).slice(0,passedSlots(day))].filter(slot=>slot==='-').length,usualLimits,activities,isDeleted:id=>activities.some(a=>a.id===id&&a.deleted),daySlots,behaviourDay,focus:focusRows,goalOutcome,goalApplies,goalClock,loggingStreaks,dayOff,setDayType,dayTypeOptions,fmt,iso,date,parse,
   today:localToday,finished:end=>window.lifeAlphaResources.finished(library.items,end),
@@ -28,6 +28,7 @@ const progress=window.createProgress({
     values[i]=cleanFocusValue(value);focusEdits[day]=values;focusFormDay=null;persistLedger();
   },
   routineButtons,toggleRoutine,
+  outcomes:()=>outcomes,logOutcome,
   energy:day=>energy[day]??[null,null],
   setEnergy(day,i,value){
     const values=[...(energy[day]??[null,null])];values[i]=value;
@@ -36,7 +37,8 @@ const progress=window.createProgress({
   },
   result:day=>results[day]??null,
   setResult(day,value){if(value===null)delete results[day];else results[day]=value;persistLedger();},
-  openDay(day){setEntryDay(day);location.hash='#entry';}
+  openDay(day){setEntryDay(day);openPart('entry','entryTitle');},
+  moved:push=>showAddress(push)
 },savedProgress,persistLedger);
 window.renderAnswers=()=>progress.renderAnswers(entryDay);window.renderAnswers();
 window.currentRank=()=>progress.rank();
@@ -69,15 +71,21 @@ function firstRows(){
     const row=behaviourDay(day),slots=daySlots(day),screens=reportLetters(['2.04','2.05']);
     let run=0,longestEnd=0;
     for(let i=0;i<48&&row.longest;i++){run=activities[slots.charCodeAt(i)-65]?.group===groups[0]?run+1:0;if(run*30===row.longest&&!longestEnd)longestEnd=i+1;}
-    return {...row,longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
+    return {...row,...dayParts(day),longestEnd,screens:[...slots].filter(slot=>screens.has(slot)).length/2,rating:dailyRatings.get(day).score};
   });
 }
 const loggedSlots=day=>[...daySlots(day)].filter(slot=>slot!=='-').length;
+// What the first answer shows of a day: its activities in order, and the hours of each group.
+function dayParts(day){
+  const list=[...daySlots(day)].map(slot=>activities[slot.charCodeAt(0)-65]);
+  return {ids:list.map(a=>a?.id??''),hoursOf:id=>list.filter(a=>a?.id===countedId(id)).length/2,
+    areas:groups.map(group=>({name:group.name,colour:group.color,hours:list.filter(a=>a?.group===group).length/2})).filter(area=>area.hours)};
+}
 function partialRow(day){
   const slots=daySlots(day),counts=new Map();
   for(const slot of slots){const activity=activities[slot.charCodeAt(0)-65];if(activity&&activity.id!=='3.01')counts.set(activity.name,(counts.get(activity.name)??0)+.5);}
   const [top,topHours]=[...counts].sort((a,b)=>b[1]-a[1])[0]??['',0];
-  return {...behaviourOf(slots),logged:loggedSlots(day),top,topHours};
+  return {day,...behaviourOf(slots),...dayParts(day),logged:loggedSlots(day),top,topHours};
 }
 // Someone who came from the free assessment starts with the goal chosen there. An account with goals or days is left alone.
 let startedWith=false,startChecked=false;
@@ -95,7 +103,7 @@ let firstWeekLoading=null;
 function renderFirstWeek(){
   if(firstWeekDone||complete.length>=7){$('firstWeek').hidden=true;return;}
   if(!window.lifeFirstWeek){
-    firstWeekLoading??=loadScript('first-week.js');
+    firstWeekLoading??=Promise.all([loadScript('first-week.js'),loadLook('first-week.css')]);
     firstWeekLoading.then(renderFirstWeek,()=>{firstWeekLoading=null;});return;
   }
   const yesterday=localToday()-1;
@@ -106,10 +114,19 @@ function renderFirstWeek(){
       if(at>=0)goals.splice(at,1);else goals.push(goal);
       persistLedger();renderGoals();renderFirstWeek();
     },
-    logYesterday(){setEntryDay(yesterday);location.hash='#entry';},
-    quick(){setEntryDay(yesterday);window.addEventListener('hashchange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});location.hash='#entry';},
+    yesterday,nameOf:id=>activities.find(a=>a.id===id&&!a.deleted)?.name.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),
+    setTarget(goal,minutes){goal.target=clamp(minutes,30,1410);persistLedger();renderGoals();renderFirstWeek();},
+    // Only for a yesterday without any entry, so nothing that was logged is lost. Taking it back leaves it empty again.
+    fillDay(ids){
+      if(loggedSlots(yesterday))return renderFirstWeek();
+      saveDay(yesterday,templateSlots(ids));changedDay();
+    },
+    clearDay(){saveDay(yesterday,'-'.repeat(48));changedDay();},
+    logYesterday(){setEntryDay(yesterday);openPart('entry','entryTitle');},
+    quick(){setEntryDay(yesterday);window.addEventListener('routechange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});lifeRoutes.go('entry');},
     finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
 }
+function changedDay(){rebuildLedger();updateDateControls();renderEntry();render();renderFirstWeek();}
 renderFirstWeek();
 window.sharedLibrary=()=>window.lifeAlphaResources.shared(library,roleGoal);
 window.watchRank=()=>progress.watchRank();
@@ -125,11 +142,33 @@ const cardPages={streaks:['goals','Goals','goalStreaks'],
   weekdayRatings:['ratings','Daily ratings','ratingTitle'],
   disciplineCard:['focus','Discipline','disciplineTrend']};
 
+// The part of the next page that a link or a double click is about. Every new press forgets the one before, so that it never shows up on a page opened later.
+let wantedPart=null,partShown=0;
+document.addEventListener('click',event=>{wantedPart=event.target.closest('a[data-spot]')?.dataset.spot??null;},true);
+function openPart(page,id){wantedPart=id;lifeRoutes.go(page);}
+// Insights loads the first time it opens, so its parts can take a moment to be there.
+function showPart(id,turn=++partShown,tries=50){
+  if(turn!==partShown)return;
+  if(layoutDestination()!=='insights'||insightsReady)requestAnimationFrame(()=>showCardData(id));
+  else if(tries)setTimeout(()=>showPart(id,turn,tries-1),100);
+}
+// The second click of a double click on something that opens another page would press whatever stands there on the new page.
+// What stays where it is, such as the menu, can be pressed again at once.
+let press=null,pageMoved=0,lateClick=false;
+for(const kind of ['pointerdown','mousedown','click','dblclick'])addEventListener(kind,event=>{
+  if(kind==='pointerdown'){
+    const now=performance.now(),on=event.target.closest?.('a,button,input,select,label,summary')??event.target;
+    lateClick=!!press&&press.on!==on&&pageMoved>press.at&&now-press.at<500&&Math.hypot(event.clientX-press.x,event.clientY-press.y)<8;
+    if(!lateClick)press={on,at:now,x:event.clientX,y:event.clientY};
+  }else if(!event.detail)return;   // a key, not a pointer
+  if(lateClick){event.preventDefault();event.stopImmediatePropagation();}
+},true);
 function showCardData(id){
-  const part=$(id).closest('[data-in]')?.dataset.in;
-  if(part&&insightPart!=='all'&&insightPart!==part)showInsightPart(part);
-  const target=$(id).closest('.card')??$(id),details=target.closest('details');
+  const part=$(id).closest('[data-in]');
+  if(part&&!part.hidden&&insightPart!=='all'&&insightPart!==part.dataset.in)showInsightPart(part.dataset.in,false,false);
+  const target=$(id).closest('.card,.exec-block')??$(id),details=target.closest('details');
   if(details)details.open=true;
+  if(!target.offsetHeight)return;   // nothing to show there yet: the page stays at its top
   const bring=()=>target.scrollIntoView({block:target.offsetHeight>innerHeight*.8?'start':'center',behavior:'instant'});
   bring();setTimeout(bring,150);   // again after the page's own scroll to its top
   target.classList.remove('card-found');
@@ -139,13 +178,14 @@ function showCardData(id){
 function openCardData(event,page,target){
   if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
   getSelection().removeAllRanges();   // a double click also selects a word
-  addEventListener('hashchange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
-  location.hash='#'+page;
+  openPart(page,target);
 }
 // The ratings of the character are drawn again with every change, so the page listens for them.
 const characterRatings=event=>event.target.closest?.('.card-ratings,.pg-overall');
 document.addEventListener('dblclick',event=>{if(characterRatings(event))openCardData(event,'ratings','dailyRatingsChart');});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&characterRatings(event)===event.target){event.preventDefault();openCardData(event,'ratings','dailyRatingsChart');}});
+// The character itself opens the graphs of its XP. A single click still salutes.
+document.addEventListener('dblclick',event=>{if(event.target.closest?.('.card-art,#profileCharacter')&&!event.target.closest('dialog'))lifeRoutes.go('/insights/xp');});
 for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
@@ -257,7 +297,7 @@ $('ledgerChatSignIn').addEventListener('click',async()=>{
   const button=$('ledgerChatSignIn'),status=$('ledgerChatAuthStatus');
   button.disabled=true;
   try{
-    const response=await fetch('/api/chat/sign-in?tab='+encodeURIComponent(location.hash.slice(1))+(chatWindow?'&chatWindow=1':''),{method:'POST'});
+    const response=await fetch('/api/chat/sign-in?tab='+encodeURIComponent(lifeRoutes.page())+(chatWindow?'&chatWindow=1':''),{method:'POST'});
     const result=await response.json();
     if(!response.ok)throw Error(result.error||'Could not start ChatGPT sign-in.');
     location.assign(result.url);
@@ -368,7 +408,8 @@ const dashboardLabels={level:'Level',today:'Key figures and today’s focus',str
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
-const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
+for(const link of document.querySelectorAll('a[href^="#"]'))lifeRoutes.prepare(link);   // their real addresses, and data-page with the name
+const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.dataset.page,a]));
 const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,window.lifeLanguage.source(link).trim()]),...Object.entries(dashboardLabels)]);
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
 const isDashboard=id=>Object.hasOwn(dashboardLabels,id);   // the menu link #breakdown opens the Dashboard itself
@@ -447,7 +488,7 @@ function readLayout(from){
 }
 let dashboardLayout=readLayout();
 function layoutDestination(){
-  const rawHash=location.hash.slice(1);
+  const rawHash=lifeRoutes.page();
   const hash=rawHash==='trends'||rawHash==='behaviour'?'insights':rawHash==='progress'?'level':rawHash;
   if(dashboardLayout.sections.some(s=>s.id===hash&&s.show))return hash;
   if(dashboardLayout.sections.some(s=>isDashboard(s.id)&&s.show))return 'breakdown';
@@ -459,7 +500,7 @@ function groupMenu(menu){
   const link=id=>layoutLinks.get(id),inside=id=>menu.includes(link(menuParents[id]));   // without its parent a page stands on its own
   for(const id of Object.keys(menuParents))link(id).classList.toggle('nav-sub',inside(id));
   const subs=parent=>menu.filter(a=>Object.keys(menuParents).some(id=>menuParents[id]===parent&&link(id)===a&&inside(id)));
-  return menu.filter(a=>!a.classList.contains('nav-sub')).flatMap(a=>[a,...subs(a.hash.slice(1))]);
+  return menu.filter(a=>!a.classList.contains('nav-sub')).flatMap(a=>[a,...subs(a.dataset.page)]);
 }
 function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
@@ -674,6 +715,8 @@ function renderProfile(){
 }
 $('profileLogout').addEventListener('click',()=>window.ledgerCloud.logout());
 // Copies that LifeAlpha keeps by itself. Going back takes two taps, and first keeps a copy of how things are now.
+// From the steps for missing entries to the field where they can be reported.
+$('missingTell').addEventListener('click',event=>{event.preventDefault();const field=$('helpForm').elements.text;field.scrollIntoView({block:'center'});field.focus({preventScroll:true});});
 $('showRestore').addEventListener('click',async()=>{
   const open=$('restoreBox').hidden;
   $('restoreBox').hidden=!open;$('showRestore').setAttribute('aria-expanded',String(open));
@@ -696,13 +739,13 @@ $('showRestore').addEventListener('click',async()=>{
 });
 $('remindSave').addEventListener('click',()=>{
   if(!$('remindAt').reportValidity())return;
-  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,location.origin+'/app.html#entry')],{type:'text/calendar'}),'lifealpha-reminder.ics');
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,lifeRoutes.link('entry'))],{type:'text/calendar'}),'lifealpha-reminder.ics');
 });
 $('reviewDay').append(...['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((name,i)=>{const option=element('option',name);option.value=(i+1)%7;return option;}));
 $('reviewDay').value=0;
 $('reviewRemind').addEventListener('click',()=>{
   if(!$('reviewAt').reportValidity())return;
-  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('reviewAt').value,location.origin+'/app.html#insights',new Date(),Number($('reviewDay').value))],{type:'text/calendar'}),'lifealpha-weekly-review.ics');
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('reviewAt').value,lifeRoutes.link('insights')+'/weekly-review',new Date(),Number($('reviewDay').value))],{type:'text/calendar'}),'lifealpha-weekly-review.ics');
 });
 $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
 $('earlyStart').value=progress.early();
@@ -812,8 +855,8 @@ function loadLook(address){
 }
 function openInsights(){
   if(insightsReady)return renderInsights();
-  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
-  insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights')renderInsights();},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
+  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifePerformance||loadScript('performance.js'),window.lifeWeekly||loadScript('weekly-review.js'),window.lifeOutcomes||loadScript('outcomes.js'),window.lifeReview.render||loadScript('review-page.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js'),window.lifeXp||loadScript('xp-progress.js')]);
+  insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights'){renderInsights();showAddress();}},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){
   if(resourcesReady)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger,today:localToday()});
@@ -833,36 +876,108 @@ function routeView(scroll=true){
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   for(const link of $('phoneBar').children){
-    const page=isDashboard(current)?'breakdown':current,id=link.hash.slice(1);
+    const page=isDashboard(current)?'breakdown':current,id=link.dataset.page;
     if(id===page)link.setAttribute('aria-current','page');
     else if(id===menuParents[page])link.setAttribute('aria-current','true');   // the page is one of those that belong to it
     else link.removeAttribute('aria-current');
   }
   // The name of the page: in the tab of the browser, and read out by a screen reader when the page changes.
   const hereLink=layoutLinks.get(isDashboard(current)?'breakdown':current),here=hereLink&&window.lifeLanguage.source(hereLink).trim();
-  if(here){document.title=window.lifeLanguage.translate(here)+' · LifeAlpha';if(window.lifeAlphaPage!==undefined&&window.lifeAlphaPage!==here)$('pageName').textContent=here;window.lifeAlphaPage=here;}
+  if(here){if(window.lifeAlphaPage!==undefined&&window.lifeAlphaPage!==here)$('pageName').textContent=here;window.lifeAlphaPage=here;}
   if(current==='resources')renderResources();
   else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();renderExperiments();}
   else if(current==='entry')renderEntry();
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
   else if(current==='insights')openInsights();
+  else if(current==='connections')openConnections();
   else if(current==='ratings')renderRatings();
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
-    progress.open(current!=='breakdown'&&location.hash);   // a link to one section shows the overview
+    progress.open(current&&current!=='breakdown');   // a link to one section shows the overview
     renderWelcomeBack();
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(current==='entry'&&openLog)showNextOpen();
-  else if(scroll){
-    if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
-    else $(current)?.scrollIntoView();
-  }
+  else if(scroll)scrollToPlace();
+  showAddress();
 }
-window.addEventListener('hashchange',()=>routeView());
+// A page opens at its top, and a section of the Dashboard where it stands.
+function scrollToPlace(){
+  const current=layoutDestination();
+  if(viewPages[current]||!current||current==='breakdown')window.scrollTo({top:0,behavior:'instant'});
+  else $(current)?.scrollIntoView({behavior:'instant'});
+}
+// ---------- the address ----------
+// routes.js knows the addresses. Here they become what is on the page, and back.
+const dayInAddress=text=>/^\d{4}-\d\d-\d\d$/.test(text??'')&&Number.isFinite(parse(text))?parse(text):null;
+const periodNames={7:'7d',30:'30d',90:'90d',365:'1y',all:'all'};
+const spotNames={'/insights/recommendations':'What to do','/insights/xp':'XP progress','/insights/correlations':'Correlations','/insights/trends':'Activity trends','/experiments':'Experiments','/routines':'Routines','/settings/account':'Your account','/settings/data':'Your data'};
+let spot=null,addressPage=null;   // spot: the address that led to one part of a page, until something else is opened
+// how: start = the page was loaded, back = Back or Forward, link = a link in the app, same = a link to the page that is open. A link leaves the filters as they were.
+function followAddress(how){
+  const at=lifeRoutes.now(),wanted=wantedPart;
+  wantedPart=null;partShown++;pageMoved=performance.now();
+  if(how==='same'&&lifeRoutes.clean)scrollToPlace();   // nothing is drawn again, so what was typed stays
+  else if(!at){
+    spot=null;
+    // Without addresses of their own, the tab of the Dashboard and the part of Insights go back to the first one here.
+    if(how==='same'){if(isDashboard(layoutDestination()))progress.open(true);else if(layoutDestination()==='insights')insightPart=firstInsightPart();}
+    routeView();
+  }else openAddress(at,how);
+  if(wanted&&!spot)showPart(wanted);
+}
+function openAddress(at,how){
+  const get=name=>at.params.get(name),fresh=how!=='link',same=addressPage===at.page;
+  spot=at.spot?at.path:null;
+  if(at.page==='breakdown'){
+    const year=get('year'),day=dayInAddress(get('date'));
+    progress.place(at.tab??'overview',day??(fresh?localToday():null),year==='all'?year:/^\d{4}$/.test(year??'')?Number(year):fresh?null:undefined);
+  }else if(at.page==='insights'){
+    insightPart=at.part??(how==='back'?'summary':firstInsightPart());readInsightAddress(get,fresh);
+  }else if(at.page==='entry'){
+    const day=dayInAddress(get('date'))??(fresh?localToday():entryDay);
+    if(day!==entryDay)setEntryDay(day);
+  }else if(at.page==='ratings'||at.page==='focus'){
+    const period=Object.keys(periodNames).find(key=>periodNames[key]===get('period'))??(how==='back'?'90':null);
+    if(period)usePeriod(period);
+    if(at.page==='ratings'&&(fresh||get('sort')))$('ratingSort').value=get('sort')==='highest'?'score':'date';
+  }
+  const goal=at.page==='goals'&&get('goal')?goals.findIndex(g=>goalKey(g)===get('goal')):-1;
+  if(goal<0&&fresh&&editingGoal!==null){editingGoal=null;$('goalForm').hidden=true;}
+  routeView(how!=='back'||!same);
+  if(goal>=0)openGoalForm(goal);
+  if(spot)showSpot(at.spot,spot);
+}
+// Insights loads the first time it opens, so the part can take a moment to be there.
+function showSpot(id,address,tries=50){
+  if(spot!==address||!tries)return;
+  if($(id).offsetHeight&&(layoutDestination()!=='insights'||insightsReady))requestAnimationFrame(()=>showCardData(id));
+  else setTimeout(()=>showSpot(id,address,tries-1),100);
+}
+// Writes what is on the page into the address. push: Back returns to what was there before.
+function showAddress(push=false){
+  if(push)pageMoved=performance.now();
+  const open=layoutDestination(),page=!open||isDashboard(open)?'breakdown':open,seen=page==='breakdown'?progress.view():null;
+  const tab=seen&&seen.tab!=='overview'?seen.tab:undefined,part=page==='insights'&&insightPart!=='summary'?insightPart:undefined,filters={};
+  if(seen){if(tab==='year')filters.year=seen.year;else filters.date=seen.day===null?'':iso(seen.day);}
+  else if(page==='insights')Object.assign(filters,insightAddress());
+  else if(page==='entry')filters.date=entryDay===localToday()?'':iso(entryDay);
+  else if(page==='goals'){if(goals[editingGoal])filters.goal=goalKey(goals[editingGoal]);}
+  else if(page==='ratings'||page==='focus'){
+    const period=$('disciplineTrendPeriod').value;
+    filters.period=period==='90'?'':periodNames[period];
+    if(page==='ratings'&&$('ratingSort').value==='score')filters.sort='highest';
+  }
+  addressPage=page;
+  lifeRoutes.show(spot??lifeRoutes.path(page,tab,part),filters,push);
+  // Every address has a name of its own in the tab of the browser.
+  const link=layoutLinks.get(page),names=[spot?spotNames[spot]:tab?{achievements:'Achievements',year:'Year in review'}[tab]:part&&insightParts[part][0],link&&window.lifeLanguage.source(link).trim()];
+  document.title=[...names.filter(Boolean).map(name=>window.lifeLanguage.translate(name)),'LifeAlpha'].join(' · ');
+}
+window.addEventListener('routechange',event=>followAddress(event.detail));
 mountDashboardGrips();
 applyLayout();
-routeView();
+followAddress('start');
 renderConflicts();
 })

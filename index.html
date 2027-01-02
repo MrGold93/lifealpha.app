@@ -112,15 +112,15 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
     <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a>
     <button type="button" class="language" data-language title="Language"></button>
     <nav class="nav" id="navOut">
-      <a class="btn ghost hide-sm" href="tools.html">Free tools</a>
+      <a class="btn ghost hide-sm" href="/tools">Free tools</a>
       <a class="btn ghost hide-sm" href="#features">How it works</a>
       <a class="btn ghost" href="#account" data-tab="signin">Sign in</a>
       <a class="btn primary" href="#account" data-tab="signup">Create account</a>
     </nav>
     <nav class="nav" id="navIn" hidden>
-      <a class="btn ghost hide-sm" href="admin.html" id="navAdmin" hidden>Admin</a>
+      <a class="btn ghost hide-sm" href="/admin" id="navAdmin" hidden>Admin</a>
       <button class="btn ghost" type="button" id="navLogout">Log out</button>
-      <a class="btn primary" href="app.html">Open my ledger</a>
+      <a class="btn primary" href="/app">Open my ledger</a>
     </nav>
   </div>
 </header>
@@ -133,10 +133,10 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <p class="lead">Discover what helps you perform better, stay disciplined, achieve meaningful goals and protect the time that matters most.</p>
       <div class="cta" id="ctaOut">
         <a class="btn primary" href="#assessment">Get your free productivity assessment</a>
-        <a class="btn" href="app.html?demo" id="tryDemo">Explore the live demo</a>
+        <a class="btn" href="/demo" id="tryDemo">Explore the live demo</a>
       </div>
       <p class="demo-note" id="demoNote">The demo is the full app with example data. No account needed.</p>
-      <div class="cta" id="ctaIn" hidden><a class="btn primary" href="app.html">Open my ledger</a></div>
+      <div class="cta" id="ctaIn" hidden><a class="btn primary" href="/app">Open my ledger</a></div>
     </div>
     <figure class="shot tour"><video id="tour" controls muted playsinline preload="none" width="1120" height="700" poster="pictures/play-en.webp" src="pictures/play-en.mp4" aria-label="A short film of the app: log a day, celebrate the full day, rank up and turn your card gold"></video><figcaption>See it in 11 seconds. With example data, without sound.</figcaption></figure>
   </div>
@@ -158,7 +158,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
       <div class="features steps">
         <div class="feature"><div class="step"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19a8 8 0 1116 0M12 19l4-6"/></svg></span><div><h3>1. Track</h3><p>You log in half hours, one tap or drag for each part of your day, or import from Excel and Google Sheets.</p></div></div><figure class="shot"><picture><source media="(max-width:640px)" srcset="pictures/week-phone-en.webp"><img src="pictures/week-en.webp" width="1812" height="544" alt="Where the time went: hours a day in each of the last four weeks" loading="lazy"></picture><figcaption>Where your time went</figcaption></figure></div>
         <div class="feature"><div class="step"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5M8.500 12.500l2-2.500 1.500 1.500 2-3"/></svg></span><div><h3>2. Understand</h3><p>See how sleep, bedtime, screens and the order of your day go together with better days.</p></div></div><figure class="shot"><picture><img src="pictures/do-more-en.webp" width="1192" height="780" loading="lazy" alt="What to do more and less: how many points each adds to or takes from the daily rating"></picture><figcaption>What lifts your day, and what pulls it down</figcaption></figure></div>
-        <div class="feature"><div class="step"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><div><h3>3. Improve</h3><p>You get one step for today. Then every goal shows whether it works.</p></div></div><figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="654" alt="What to do today, and what it does to the next day" loading="lazy"></picture><figcaption>What to do next</figcaption></figure><a class="btn" href="app.html?demo">Explore the live demo</a></div>
+        <div class="feature"><div class="step"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 20V5m0 0L4 9m4-4l4 4M16 4v15m0 0l4-4m-4 4l-4-4"/></svg></span><div><h3>3. Improve</h3><p>You get one step for today. Then every goal shows whether it works.</p></div></div><figure class="shot"><picture><img src="pictures/today-en.webp" width="1192" height="654" alt="What to do today, and what it does to the next day" loading="lazy"></picture><figcaption>What to do next</figcaption></figure><a class="btn" href="/demo">Explore the live demo</a></div>
       </div>
       <p class="demo-note">The pictures are from the demo, as the app shows it.</p>
     </div>
@@ -203,8 +203,8 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   <section id="tools">
     <div class="wrap">
       <h2>Free tools, without an account.</h2>
-      <div class="report-links"><a href="productivity-assessment.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="168-hour-week-calculator.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg></span>168-hour week</a><a href="screen-time-calculator.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>Screen time</a><a href="time-audit.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2M8 13l3 3 5-6"/></svg></span>Time audit</a><a href="templates.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>Templates</a><a href="guide.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="professionals.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="entrepreneurs.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
-      <p class="features-note"><a href="tools.html">All free tools</a></p>
+      <div class="report-links"><a href="/productivity-assessment"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></span>Two-minute time assessment</a><a href="/tools/168-hour-week-calculator"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg></span>168-hour week</a><a href="/tools/screen-time-calculator"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>Screen time</a><a href="/tools/time-audit"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2M8 13l3 3 5-6"/></svg></span>Time audit</a><a href="/templates"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>Templates</a><a href="/guides"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13"/></svg></span>Guide</a><a href="/professionals"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM9 20h6"/></svg></span>For professionals</a><a href="/entrepreneurs"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg></span>For entrepreneurs</a></div>
+      <p class="features-note"><a href="/tools">All free tools</a></p>
     </div>
   </section>
 
@@ -224,7 +224,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
         <div class="feature"><h3>You can check it</h3><p>The rules that decide who can read what are <a href="https://github.com/MrGold93/lifealpha.app/blob/main/firestore.rules" target="_blank" rel="noopener">public</a>, and so is all the code.</p></div>
         <div class="feature"><h3>You can take it with you</h3><p>Download a full backup or an Excel file at any time.</p></div>
       </div>
-      <p class="features-note"><a href="privacy.html">What is stored, where, and who can see it</a></p>
+      <p class="features-note"><a href="/privacy">What is stored, where, and who can see it</a></p>
     </div>
   </section>
 
@@ -248,7 +248,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
             <label id="nameRow" hidden>Name<input id="nameInput" autocomplete="name"></label>
             <label>Email<input id="emailInput" type="email" autocomplete="email" required></label>
             <label>Password<input id="passwordInput" type="password" autocomplete="current-password" required></label>
-            <p class="small" id="acceptTerms" hidden>By creating an account you accept the <a href="terms.html" target="_blank">terms of use</a>.</p>
+            <p class="small" id="acceptTerms" hidden>By creating an account you accept the <a href="/terms" target="_blank">terms of use</a>.</p>
             <button class="btn primary" type="submit" id="submitBtn">Sign in</button>
             <button class="linkish" type="button" id="forgotBtn">Forgot password?</button>
             <p class="msg" id="authMsg" role="status"></p>
@@ -257,7 +257,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
         <div class="signed-in" id="signedIn" hidden>
           <span class="avatar" id="meAvatar" translate="no"></span>
           <div><strong id="meName" translate="no"></strong><p class="small" id="meEmail" translate="no" style="color:var(--muted);font-size:13px"></p></div>
-          <a class="btn primary" href="app.html">Open my ledger</a>
+          <a class="btn primary" href="/app">Open my ledger</a>
           <button class="btn" type="button" id="logoutBtn">Log out</button>
         </div>
       </div>
@@ -265,7 +265,7 @@ body.checking #navOut,body.checking #ctaOut,body.checking #authBox{visibility:hi
   </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="tools.html">Free tools</a> · <a href="templates.html">Templates</a> · <a href="guide.html">Guide</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 LifeAlpha · Created by <a href="https://akorsic.com" target="_blank" rel="noopener">akorsic</a><span data-version></span></span><span><a href="/features">Features</a> · <a href="/pricing">Pricing</a> · <a href="/tools">Free tools</a> · <a href="/templates">Templates</a> · <a href="/guides">Guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · The Admin page shows who has an account, never their time log.</span></div></footer>
 
 <script src="tools.js"></script>
 <script src="home-quotes.js"></script>
@@ -331,7 +331,13 @@ $('tabSignup').onclick = () => setMode('signup');
 for (const link of document.querySelectorAll('[data-tab]')) link.addEventListener('click', () => setMode(link.dataset.tab));
 
 const be = await backend();
-const next = new URLSearchParams(location.search).get('next') === 'admin' ? 'admin.html' : 'app.html';
+// /login and /signup show this page at its form. ?next= is where the person wanted to go: only an address of the app, or Admin.
+const query = new URLSearchParams(location.search), wanted = query.get('next') ?? '', open = query.get('open');
+const next = wanted === 'admin' ? '/admin' : /^\/app\/[\w/-]+(\?[\w=&.%-]*)?(#\w+)?$/.test(wanted) ? wanted : '/app';
+if (open === 'login' || open === 'signup') {
+  history.replaceState(null, '', '/' + open + (wanted ? '?next=' + encodeURIComponent(wanted) : ''));
+  document.title = window.lifeLanguage.translate(open === 'signup' ? 'Create account' : 'Sign in') + ' · LifeAlpha';
+}
 if (!be.configured) {
   document.body.classList.add('not-configured');
   for (const el of document.querySelectorAll('#authBox button, #authBox input')) el.disabled = true;
@@ -350,7 +356,7 @@ if (!be.configured) {
     }
   }
   const current = await be.currentUser();
-  if (current && !new URLSearchParams(location.search).has('home')) { location.replace(next); }
+  if (current && !query.has('home')) { location.replace(next); }
   show(current);
   be.onUser(show);
   const busy = on => { for (const el of document.querySelectorAll('#authBox button')) el.disabled = on; };
@@ -374,10 +380,10 @@ if (!be.configured) {
     if (!/^\S+@\S+\.\S+$/.test(email)) return say('Type your email above first, then click Forgot password.');
     try { await be.resetPassword(email); say('If an account uses this email, a reset link is on its way.', true); } catch (e) { say(errorText(e)); }
   };
-  const logout = async () => { await be.signOut(); location.assign('./'); };
+  const logout = async () => { await be.signOut(); location.assign('/'); };
   $('logoutBtn').onclick = logout; $('navLogout').onclick = logout;
 }
-// Every "Create your free account" on the other pages leads to #signup: straight to the form.
+// Every "Create your free account" on the other pages leads to /signup: straight to the form.
 function openSignup() { setMode('signup'); showGoal(); $('account').scrollIntoView({ behavior: 'instant' }); }
 // Someone who comes from the free assessment sees the goal that waits for them.
 function showGoal() {
@@ -390,7 +396,8 @@ showGoal();
 document.addEventListener('click', event => { if (event.target.closest('#assessmentResult .start-goal')) { event.preventDefault(); openSignup(); } });
 addEventListener('hashchange', () => { if (location.hash === '#signup') openSignup(); });
 document.body.classList.remove('checking');
-if (location.hash === '#signup') openSignup();
+if (location.hash === '#signup' || open === 'signup') openSignup();
+else if (open === 'login') $('account').scrollIntoView({ behavior: 'instant' });
 </script>
 </body>
 </html>

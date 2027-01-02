@@ -47,12 +47,15 @@ function count(name, details = {}) { if (loaded && answer === 'yes') gtag('event
 const used = new Set()
 function use(calculator) { if (loaded && answer === 'yes' && !used.has(calculator)) { used.add(calculator); count('use_calculator', { calculator }) } }   // once on a page
 document.addEventListener('input', event => { const form = event.target.closest?.('form[id$=Form]'); if (form && document.getElementById(form.id.replace(/Form$/, 'Result'))) use(form.id.slice(0, -4)) })
+// The assessment is finished when someone put in numbers of their own and stayed with the result for five seconds.
+let reading = 0, finished = false
+document.addEventListener('input', event => { if (event.target.closest?.('#assessmentForm') && !finished) { clearTimeout(reading); reading = setTimeout(() => { if (loaded && answer === 'yes') { finished = true; count('complete_assessment') } }, 5000) } })
 document.addEventListener('click', event => {
   const at = selector => event.target.closest?.(selector), file = at('a[download]')
   if (at('#daySlots button')) use('day')
   if (at('.start-goal')) count('choose_first_goal')
-  if (at('a[href$="#signup"],a[data-tab=signup]')) count('start_signup')
-  if (at('a[href$="app.html?demo"]')) count('open_demo')
+  if (at('a[href$="#signup"],a[href="/signup"],a[data-tab=signup]')) count('start_signup')
+  if (at('a[href="/demo"]')) count('open_demo')
   if (file) count('download_template', { template: file.getAttribute('href').split('/').pop() })
 })
 const buttons = '<button type="button" data-analytics="no">Decline</button><button type="button" data-analytics="yes">Accept</button>'
@@ -62,7 +65,7 @@ function show() {
 function ask() {
   const bar = document.createElement('section')
   bar.id = 'analyticsBar'; bar.setAttribute('aria-label', 'Visitor statistics')
-  bar.innerHTML = `<p><span>May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included.</span> <a href="privacy.html#statistics">More about this</a></p><div>${buttons}</div>`
+  bar.innerHTML = `<p><span>May LifeAlpha count your visit with Google Analytics? It uses cookies. What you log is never included.</span> <a href="/privacy#statistics">More about this</a></p><div>${buttons}</div>`
   document.body.append(bar)
 }
 const style = document.createElement('style')

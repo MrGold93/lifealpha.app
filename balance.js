@@ -46,6 +46,11 @@ function total(shares, weights) {
   for (const [key, , usual] of parts) if (shares?.[key] != null) { const weight = weights?.[key] ?? usual; sum += weight * shares[key]; all += weight }
   return all ? 100 * sum / all : null
 }
+// The areas that count for this person, and those of them without data: a score from one area says less than one from six.
+function coverage(shares, weights) {
+  const counted = parts.filter(([key, , usual]) => (weights?.[key] ?? usual) > 0), empty = counted.filter(([key]) => shares?.[key] == null)
+  return { of: counted.length, known: counted.length - empty.length, missing: empty.map(([, name]) => name) }
+}
 
 const el = id => document.getElementById(id)
 // The ring has the change since the week before.
@@ -67,6 +72,9 @@ function render(facts, end, weights, change) {
   const history = weeksOf(end, day => total(week(facts, rows, day), weights))
   el('balanceScore').innerHTML = `${ring(score, history[10].value)}
   ${bars(shares)}`
+  const { of, known, missing } = coverage(shares, weights)
+  el('balanceCover').hidden = known === of
+  el('balanceCover').innerHTML = known === of ? '' : `<b>Provisional</b> <span>${known} of ${of} areas have data.</span> <span>Still without data:</span> ${missing.map(name => `<span>${name}</span>`).join(', ')}`
   showWeeks(facts, el('balanceWeeks'), history, 'Balance score of the last 12 weeks: ')
   el('balanceWeights').innerHTML = parts.map(([key, name, usual]) => `<label>${name}<input type="number" min="0" max="100" step="1" required data-weight="${key}" value="${weights?.[key] ?? usual}"></label>`).join('')
   el('balanceForm').onsubmit = event => {
@@ -76,5 +84,5 @@ function render(facts, end, weights, change) {
   }
   el('balanceUsual').onclick = () => change(null)
 }
-return { parts, readWeights, week, total, render }
+return { parts, readWeights, week, total, coverage, render }
 })()

@@ -74,7 +74,7 @@ window.progressRules = (() => {
 // The setup new accounts start with: the look and the settings of the admin's own account, never what was logged.
 window.startingSetup = (() => {
   const kept = ['groupColours', 'groupNames', 'extraCategories', 'additions', 'edits', 'moves', 'deleted', 'goals']
-  const keptProgress = ['rules', 'enabled', 'streaks', 'star']   // not the character, the rank or the days checked in
+  const keptProgress = ['rules', 'enabled', 'streaks', 'streakOrder', 'star']   // not the character, the rank or the days checked in
   const pick = (from, keys) => Object.fromEntries(keys.filter(key => from?.[key] !== undefined).map(key => [key, from[key]]))
   const valid = setup => setup?.format === 'lifealpha-setup' && Array.isArray(setup.layout?.sections) && !!setup.state && typeof setup.state === 'object'
   const from = (state, layout) => ({
