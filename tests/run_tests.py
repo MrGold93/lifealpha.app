@@ -3800,12 +3800,20 @@ async def test_both_answers(browser):
       for(let k=0;k<200;k++){const text=()=>[...Array(48)].map(()=>L[rnd(9)]).join(''),edit=s=>[...s].map(c=>rnd(4)?c:L[rnd(9)]).join(''),b=text(),m=edit(b),t=edit(b),e=()=>[rnd(5)+1,rnd(5)+1],be=e(),me=e(),te=e();
         const r=mergeLedgers.merge({slots:{9:b},energy:{9:be}},{slots:{9:m},energy:{9:me}},{slots:{9:t},energy:{9:te}},o),s=r.slots[9]??'-'.repeat(48),c=r.conflicts??[];
         for(let i=0;i<48;i++){const at=c.find(x=>x.field==='slots'&&i>=x.from&&i<x.to);if(at)seen++;
-          if(m[i]!==b[i]&&s[i]!==m[i])lost++;if(t[i]!==b[i]&&t[i]!=='-'&&s[i]!==t[i]&&at?.other!==t[i])lost++;if(at&&(at.kept!==m[i]||m[i]===t[i]))lost++}
+          if(m[i]!==b[i]&&s[i]!==m[i])lost++;if(t[i]!==b[i]&&s[i]!==t[i]&&at?.other!==t[i])lost++;if(at&&(at.kept!==m[i]||m[i]===t[i]))lost++}
         for(const i of [0,1])if(te[i]!==be[i]&&r.energy[9][i]!==te[i]&&!c.some(x=>x.field==='energy'&&x.i===i&&x.other===te[i]))lost++}
       return {lost,seen}}""")
     check("both answers: nothing is lost in 200 pairs of changes", lost["lost"] == 0 and lost["seen"] > 200, str(lost))
     later = await p.evaluate("""()=>{const o={activities:[{code:'1.01'}],slots:{}},c={field:'results',key:'5',kept:1,other:3},s=x=>({slots:{},...x}),m=(b,x,y)=>mergeLedgers.merge(s(b),s(x),s(y),o).conflicts?.length??0;
       return [m({},{},{conflicts:[c]}),m({conflicts:[c]},{},{conflicts:[c]}),m({conflicts:[c]},{conflicts:[c]},{conflicts:[c]})]}""")
+    # What one device clears while the other changes it is a question too, and no question is thrown away.
+    cleared = await p.evaluate("""()=>{const o={activities:[...'AB'].map((c,i)=>({code:'1.0'+(i+1)})),slots:{}},e='-'.repeat(48),s=x=>({slots:{},...x}),run=(b,m,t)=>mergeLedgers.merge(s(b),s(m),s(t),o),pair=r=>(r.conflicts??[]).map(c=>[c.kept,c.other]);
+      const at=(letter,rest='A')=>({slots:{9:letter.repeat(2)+rest.repeat(46)}}),many=Array.from({length:450},(_,i)=>({field:'results',key:String(i),kept:1,other:2}));
+      return {slot:pair(run(at('A'),at('B'),at('-'))),mine:pair(run(at('A'),at('-'),at('B'))),both:pair(run(at('A'),at('-'),at('-'))),result:pair(run({results:{5:1}},{results:{5:3}},{results:{}})),energy:pair(run({energy:{5:[1,null]}},{energy:{5:[2,null]}},{energy:{}})),gone:run({energy:{5:[1,null]}},{energy:{5:[1,null]}},{energy:{}}).energy??{},
+        review:pair(run({reviews:{w5:{proud:'a'}}},{reviews:{w5:{proud:'b'}}},{reviews:{w5:{}}})),many:run({},{conflicts:many.slice(0,300)},{conflicts:many.slice(300)}).conflicts.length}}""")
+    check("both answers: a cleared answer is one of the two", cleared["slot"] == [["B", "-"]] and cleared["mine"] == [["-", "B"]] and cleared["both"] == [] and cleared["result"] == [[3, None]] and cleared["energy"] == [[2, None]] and cleared["review"] == [["b", None]], str(cleared))
+    check("both answers: what only one device cleared stays cleared", "5" not in cleared["gone"], str(cleared["gone"]))
+    check("both answers: all 450 questions wait", cleared["many"] == 450, str(cleared["many"]))
     check("both answers: a question reaches the other device, and stays answered once it is", later == [1, 0, 1], str(later))
     day = await p.evaluate("Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)-1")
     await p.evaluate("""day=>{const key='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(key));s.conflicts=[{field:'slots',key:String(day),from:20,to:22,kept:'N',other:'C'},{field:'energy',key:String(day),i:0,kept:2,other:4}];s.savedAt=Date.now()+1e6;localStorage.setItem(key,JSON.stringify(s))}""", day)
@@ -3814,6 +3822,13 @@ async def test_both_answers(browser):
     await p.click("#conflictList li:first-child .btn:not(.primary)"); await p.wait_for_timeout(200)
     await p.click("#conflictAll"); await p.wait_for_timeout(3000); state = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid))")
     check("both answers: one tap takes the other one, and the question is gone", state["slots"][str(day)][19:23] == "NCCN" and "conflicts" not in state and not await p.is_visible("#conflictBar"), str(state["slots"]))
+    # A cleared half hour and a cleared answer can be taken, also after a reload, and more than fifty come in two rounds.
+    await p.evaluate("""day=>{const key='time-ledger-state-v2:'+ledgerCloud.uid,s=JSON.parse(localStorage.getItem(key));s.results={[day]:3};s.conflicts=[{field:'slots',key:String(day),from:0,to:2,kept:'N',other:'-'},{field:'results',key:String(day),kept:3,other:null},...Array.from({length:60},(_,i)=>({field:'energy',key:String(day-i),i:0,kept:2,other:4}))];s.savedAt=Date.now()+2e6;localStorage.setItem(key,JSON.stringify(s))}""", day)
+    await p.reload(); await until(p, "!document.querySelector('#conflictBar').hidden"); await p.click("#conflictOpen"); rows = p.locator("#conflictList li"); text = await rows.nth(0).inner_text() + await rows.nth(1).inner_text()
+    check("both answers: what was cleared says so", "Unassigned" in text and "Empty" in text and await rows.count() == 50 and "50 of 62" in await p.inner_text("#conflictMore"), text)
+    for _ in range(2): await p.click("#conflictList li:first-child .btn:not(.primary)"); await p.wait_for_timeout(200)
+    await p.click("#conflictAll"); await until(p, "document.querySelectorAll('#conflictList li').length===10"); await p.click("#conflictAll"); await until(p, "document.querySelector('#conflictBar').hidden")
+    state = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid))"); check("both answers: taking a cleared one clears it", state["slots"][str(day)].startswith("--N") and str(day) not in state.get("results", {}), str(state["slots"]) + str(state.get("results")))
     check("no page errors (both answers)", not errors, "; ".join(errors))
 
 
