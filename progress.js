@@ -53,6 +53,10 @@ settings.plannedDays = Object.fromEntries(Object.entries(saved?.plannedDays ?? {
 settings.streaks = Array.isArray(saved?.streaks) ? [...new Set(saved.streaks.filter(key => typeof key === 'string'))] : null
 // weakest: the shortest streak on top, so that the one that needs attention is seen first. own: the order of settings.streaks.
 settings.streakOrder = saved?.streakOrder === 'own' ? 'own' : 'weakest'
+// What the person promised themselves: { text, streak, days, got }. The streak has to reach `days`; got: the day it did, or null.
+const { reward: promised } = saved ?? {}
+settings.reward = typeof promised?.text === 'string' && promised.text.trim() && typeof promised.streak === 'string' && Number.isInteger(promised.days) && promised.days > 0
+  ? { text: promised.text.trim().slice(0, 80), streak: promised.streak, days: promised.days, got: Number.isInteger(promised.got) ? promised.got : null } : null
 const active = i => settings.enabled[i]
 // The goals of a week, set on the Goals page and used everywhere: the star graph, the weekly challenges, Daily input and Insights.
 // Hours for Work / Creation and the challenges, days for the time log.
@@ -567,6 +571,54 @@ function renderStreaks() {
     ${ruleForm()}
     ${lines ? `<div class="table-scroll"><table class="pg-table streak-choice"><thead><tr><th>Streak</th><th>Days now</th><th>Best</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${lines}</tbody></table></div>` : '<p>No streaks chosen</p>'}</section>`
 }
+// The reward of one's own. Its streak can be any that exists, also one that is not shown any more.
+const rewardRow = key => key.startsWith('time:') ? ruleRow(key) : streakOptions().find(row => streakKey(row) === key)
+const rewardRun = key => { const row = rewardRow(key); return row ? streakOf(row[2], today).current : 0 }
+function rewardLine() {
+  const { reward } = settings, row = reward && rewardRow(reward.streak)
+  if (!reward || !row && reward.got === null) return ''
+  const run = reward.got === null ? Math.min(reward.days, rewardRun(reward.streak)) : reward.days, left = reward.days - run
+  return `<div class="my-reward${left ? '' : ' earned'}"><span aria-hidden="true">🎁</span><div><b translate="no">${escapeText(reward.text)}</b><small>${left ? `<span>${row[1]} <span>${escapeText(row[0])}</span></span> · <span>${number(run)} of ${number(reward.days)} days</span>` : 'You earned it. Enjoy it!'}</small>${bar(run / reward.days)}</div>${left ? `<strong>${number(left)} ${left === 1 ? 'day' : 'days'} left</strong>` : '<a class="btn" href="#goals" data-spot="rewardForm">Next reward</a>'}</div>`
+}
+// Once it is reached it stays earned, also when the streak ends later.
+function checkReward() {
+  const { reward } = settings
+  if (!reward || reward.got !== null || rewardRun(reward.streak) < reward.days) return
+  reward.got = today
+  save()
+  waiting.push({ icon: '🎁', title: 'Reward earned', text: `${number(reward.days)} days in a row. Now take what you promised yourself.` })
+  showCelebration()
+}
+const rewardLengths = [7, 14, 21, 30, 60, 90, 180, 365]
+function rewardDays(chosen) {
+  const run = rewardRun(el('rewardStreak').value), days = rewardLengths.filter(n => n > run || n === chosen)
+  if (!days.length) days.push((Math.floor(run / 365) + 1) * 365)
+  el('rewardDays').innerHTML = days.map(n => `<option value="${n}"${n === chosen ? ' selected' : ''}>${n} days</option>`).join('')
+}
+function renderReward() {
+  if (el('rewardForm').contains(document.activeElement)) return
+  refresh()
+  const reward = settings.reward?.got === null ? settings.reward : null, rows = shownStreaks(), old = reward && rewardRow(reward.streak)   // an earned one makes room for the next
+  const choices = old && !rows.some(row => streakKey(row) === reward.streak) ? [...rows, old] : rows
+  el('rewardText').value = reward?.text ?? ''
+  el('rewardStreak').innerHTML = choices.map(row => `<option value="${escapeText(streakKey(row))}"${streakKey(row) === reward?.streak ? ' selected' : ''}>${row[1]} ${escapeText(row[0])}</option>`).join('')
+  rewardDays(reward?.days)
+  el('dropReward').hidden = !settings.reward
+}
+el('rewardStreak').addEventListener('change', () => rewardDays(Number(el('rewardDays').value)))
+el('rewardForm').addEventListener('submit', event => {
+  event.preventDefault()
+  const text = el('rewardText').value.trim(), streak = el('rewardStreak').value, days = Number(el('rewardDays').value)
+  if (!text || !streak || !days) { el('rewardStatus').textContent = 'Write down the reward and choose a streak.'; return }
+  settings.reward = { text, streak, days, got: null }
+  save()
+  el('dropReward').hidden = false
+  el('rewardStatus').textContent = 'Saved. The Dashboard counts down to it.'
+})
+el('dropReward').addEventListener('click', () => {
+  settings.reward = null; save()
+  el('rewardText').value = ''; el('dropReward').hidden = true; el('rewardStatus').textContent = ''; el('rewardText').focus()
+})
 // Removing a streak only hides it. Its days stay in the time log, so it is complete again when it is added back.
 function changeStreaks(change) {
   settings.streaks = change(shownStreaks().map(streakKey))
@@ -1149,6 +1201,7 @@ function render() {
     el('pgToday')?.insertAdjacentHTML('beforeend', planRow(selected))
     const medal = settings.plain ? null : closestMedal(badges, next, selected)
     if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small>${medal.weekly ? 'Badge for ' : 'Every '}${number(medal.target)} ${medal.description}${medal.weekly === true ? ' in a week' : ''}</small>${bar(medal.part)}</div><strong>${medalLeft(medal)}</strong></div>`)
+    el('pgStreaks')?.insertAdjacentHTML('beforeend', rewardLine())
     const words = page.querySelector('.today-own')
     if (words) words.textContent = own   // the person's own text
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
@@ -1512,7 +1565,7 @@ return {
   // The picture to share: always how things are now.
   share,
   // After every change: first the rank, then the colour of the overall rating, then the smaller celebrations.
-  changed() { if (!watchingRank) return; checkRank(); refresh(); checkMetal(); celebrate() },
+  changed() { if (!watchingRank) return; checkRank(); refresh(); checkMetal(); celebrate(); checkReward() },
   // From now on, a changed rank is announced. Called once the curve is known.
   welcome,
   // A page that stays open notices a new day when the person comes back to it.
@@ -1532,6 +1585,7 @@ return {
   inGoalOrder,
   goalRow,
   renderPlan,
+  renderReward,
   renderAnswers,
   // The head of Insights: the same card as on the Dashboard, for that day. At its newest day the rank is the one of today, as on
   // the Dashboard, whatever tab is open there. An earlier day keeps the rank it had then.

@@ -225,6 +225,12 @@
       <p class="small" id="experimentNote" role="status"></p><ul class="experiments" id="experimentList"></ul>
     </section>
     <div id="goalStreaks"></div>
+    <form class="card" id="rewardForm" aria-labelledby="rewardTitle">
+      <h2 id="rewardTitle">My reward</h2><p>Promise yourself something for a streak. The Dashboard counts down to it.</p>
+      <div class="goal-fields"><label>I treat myself to<input id="rewardText" required maxlength="80" autocomplete="off" placeholder="For example, dinner at my favourite place"></label>
+        <label>For this streak<select id="rewardStreak" required></select></label><label>Days in a row<select id="rewardDays" required></select></label></div>
+      <div class="buttons"><button class="btn primary" type="submit">Save reward</button><button class="btn" type="button" id="dropReward">Remove</button><span class="small" id="rewardStatus" role="status"></span></div>
+    </form>
     <form class="card" id="challengeForm" aria-labelledby="challengeTitle">
       <div class="heading"><div><h2 id="challengeTitle">Weekly challenges</h2><p>Choose what to track from Monday to Sunday. The goals are the ones above.</p></div><a class="btn" href="#challenges">See results</a></div>
       <div id="challengeRows"></div>
