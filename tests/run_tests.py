@@ -1187,7 +1187,7 @@ async def test_closest_medal(browser):
     errors = []; p = await new_page(browser, errors); await sign_up(p, "medal@example.com")
     await go_to(p, "#breakdown"); check("closest medal: none in a new account", not await p.locator(".closest-medal").count())
     await fill_days(p, "i=>i&&i<30?'N'.repeat(16)+'C'.repeat(12)+'D'+'J'.repeat(19):null"); await go_to(p, "#breakdown")
-    text = await p.inner_text(".closest-medal"); check("closest medal: its name, what it is for and what is left", "Closest medal:" in text and re.search(r"\\d (h|days?|weeks?|nights?) left", text), text)
+    text = await p.inner_text(".closest-medal"); check("closest medal: its name, what it is for and what is left", "Closest medal:" in text and re.search(r"\d (h|days?|weeks?|nights?) left", text), text)
     name = (await p.locator(".closest-medal b span").all_inner_texts())[-1]
     await p.click("#progressTabs [data-tab=achievements]"); await p.wait_for_timeout(300)
     parts = await p.evaluate("[...document.querySelectorAll('#progressContent .pg-tiles article')].map(n=>[n.querySelector('h3').textContent,parseFloat(n.querySelector('.pg-bar i').style.width),n.textContent])")
