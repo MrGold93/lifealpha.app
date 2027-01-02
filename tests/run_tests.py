@@ -3046,6 +3046,32 @@ async def test_first_week(browser):
     check("no page errors (first week)", not errors, "; ".join(errors))
 
 
+async def test_first_two_minutes(browser):
+    """Yesterday as an example day with its hours changed: a breakdown, a rating and a goal with a number, and nothing said about guessed times."""
+    errors = []; p = await new_page(browser, errors, viewport={"width": 390, "height": 844}); await p.clock.set_fixed_time(datetime.datetime(2026, 12, 18, 14, 40)); await sign_up(p, "minutes@example.com")
+    stored = lambda: p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).slots?.['20804']??''"); text = lambda: p.inner_text("#firstWeek"); taps = 0
+    async def tap(selector, times=1):
+        nonlocal taps
+        for _ in range(times): await p.click("#firstWeek " + selector); taps += 1
+    sound = await p.evaluate("""()=>lifeFirstWeek.examples.map(([name,blocks])=>{const all=blocks.reduce((n,b)=>n+b[1],0),as=blocks.flatMap(([id,n])=>Array(n).fill(id)),counts={};for(const id of as)counts[id]=(counts[id]??0)+1
+      const same=lifeFirstWeek.arrange(blocks,counts).join()===as.join(),more={...counts,'3.01':counts['3.01']-3,'2.04':3},got=lifeFirstWeek.arrange(blocks,more);return all===48&&same&&got.length===48&&Object.entries(more).every(([id,n])=>got.filter(x=>x===id).length===n)})""")
+    check("two minutes: every example is a whole day, and changed hours stay exact", sound == [True] * 6, str(sound))
+    check("two minutes: an example can be chosen before a goal", await p.is_visible("[data-example='0']"))
+    await tap("[data-wish='3']"); await tap("[data-example='0']"); check("two minutes: the example fits on a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await tap("[data-more='1.03']", 2); check("two minutes: more than 24 hours can't be saved", await p.is_disabled("[data-fill]") and "1 h too much" in await text())
+    await tap("[data-less='3.01']", 4); check("two minutes: says what is still open", "1 h still open" in await text()); await tap("[data-more='1.05']", 2)
+    check("two minutes: nothing is saved before it is asked for", await stored() == ""); await tap("[data-fill]"); day = await stored()
+    check("two minutes: yesterday has the hours that were entered", len(day) == 48 and [day.count(c) for c in "CNE-"] == [17, 12, 3, 0], day)
+    said = await text(); check("two minutes: where the day went, a rating and a next step", "You slept 6 h" in said and re.search(r"Daily rating\s+\d+%", said) and re.search(r"Productive\s+10 h", said) and "Next:" in said and "NaN" not in said, said)
+    check("two minutes: nothing about times that are only a guess", "productive stretch was" not in said and "clock times are a guess" in said, said)
+    check("two minutes: the goal stands beside yesterday", "Yesterday: 1.5 h" in said and "At least 0.5 h" in said, said); await tap("[data-higher='1.05']", 3)
+    goal = await p.evaluate("JSON.parse(localStorage.getItem('time-ledger-state-v2:'+ledgerCloud.uid)).goals"); check("two minutes: its number is saved", len(goal) == 1 and goal[0]["target"] == 120 and "At least 2 h" in await text(), str(goal)); check("two minutes: about twenty taps are enough", taps <= 20, str(taps))
+    check("two minutes: the result fits on a phone", await p.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    await tap("[data-again]"); check("two minutes: it can be entered again", await stored() == "" and await p.is_visible("[data-example='0']"))
+    await p.click("#firstWeek [data-log]"); await p.wait_for_timeout(300); await p.click(".slot[data-slot='20']"); await p.fill("#activitySearch", "Work"); await p.click("#activityOptions button"); await go_to(p, "#breakdown")
+    check("two minutes: logged times are never replaced by an example", not await p.is_visible("[data-example='0']") and "1 of 48" in await text(), await text()); check("no page errors (two minutes)", not errors, "; ".join(errors))
+
+
 async def test_restore(browser):
     """A weekly copy is made by itself, brings everything back, can be undone, and goes when the account goes."""
     errors = []; p = await new_page(browser, errors); await sign_up(p, "restore@example.com")
