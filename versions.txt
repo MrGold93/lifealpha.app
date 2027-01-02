@@ -193,3 +193,4 @@
 211 | 2027-01-02 | Calculators that stay within the week | The free calculators no longer accept a week with more than 168 hours or a day with more than 24, and never promise more screen time back than you have
 212 | 2027-01-02 | A step that fits your week | Today’s focus says how many hours more fit into your week and where the time can come from. In a full week it no longer adds hours on top
 213 | 2027-01-02 | Cleared entries are kept too | When one device clears an entry that another one changed, LifeAlpha asks which is right, as it does for two different answers. Every open question waits until you answer it, however many there are
+214 | 2027-01-02 | A score that says how much it knows | When some of its six areas have no data yet, the balance score is called provisional and names them, in Insights and on the Dashboard. The score itself is counted as before

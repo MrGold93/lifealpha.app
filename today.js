@@ -42,8 +42,8 @@ function html(facts, date, { weights, plan, steps, own }) {
       <em>${now === null ? 'Enter it in Daily input' : moved(text, now, before, less)}${goal === null || now === null ? '' : `<span>${met ? '✓ ' : ''}<span>${less ? 'Limit' : 'Goal'} ${text(goal)}</span></span>`}</em>
       ${known.length ? `<div class="figure-days"><i aria-hidden="true">${goal === null ? '' : `<s style="bottom:${100 * goal / most}%"></s>`}${bars}</i><small><span>${weekday(week[0])}</span>${daily && goal !== null && now !== null ? `<span>${known.filter(good).length} of ${known.length} days</span>` : ''}<span>${weekday(end)}</span></small></div>` : ''}</a>`
   }).join('')
-  const score = balance(end)
-  const summary = score === null ? '' : `<a class="today-score" href="#insights" data-spot="balanceBlock"><span>Balance score</span><strong>${whole(score)}<small> of 100</small></strong>${moved(whole, score, balance(end - 7))}</a>`
+  const score = balance(end), cover = window.lifeBalance.coverage(window.lifeBalance.week(facts, rows, end), weights)   // a score from a few areas says so
+  const summary = score === null ? '' : `<a class="today-score" href="#insights" data-spot="balanceBlock"><span>Balance score</span><strong>${whole(score)}<small>${cover.known === cover.of ? ' of 100' : ` of 100 · ${cover.known} of ${cover.of} areas`}</small></strong>${moved(whole, score, balance(end - 7))}</a>`
   const step = plan?.steps[0], figure = n => one(n) + ' h'
   // Where the time for the step comes from, so that it never lands on top of a full week.
   const time = !step || step.less ? '' : plan.full ? 'Your 168 hours are full. Do it in place of something else, not on top.' : step.more > 0 ? `${figure(step.more)} more a week fits. ${plan.screens >= step.more ? 'The time can come from screens.' : 'You have open time for it.'}` : ''
