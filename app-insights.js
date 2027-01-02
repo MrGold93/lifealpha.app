@@ -917,7 +917,7 @@ for(const opener of document.querySelectorAll('.how-open'))opener.addEventListen
 $('closeHow').addEventListener('click',()=>$('howDialog').close());
 // A bar that stays in view and brings each part of this long page up. It names only the parts that are there.
 const insightSections=[['.summary-head','Summary'],['#dayBefore','What to do'],['[aria-labelledby=execKpiTitle]','KPIs and KRIs'],['#resultsDetail','Results'],['#balanceBlock','Balance score'],['#outlook','Early warnings'],['#reviewBlock','Review'],
-  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
+  ['#energyDetail','Energy'],['#kindsDetail','Kinds of day'],['#weekDetail','Week over week'],['#xpDetail','XP progress'],['[aria-labelledby=execMatrixTitle]','Development'],['#insightRatingDetail','Correlations'],['#insightTrend','Activity trends']];
 // Insights has five parts, each for one question. One is shown at a time, or all of them below each other, which is kept on this device.
 const insightParts={
   summary:['Summary','What changed, what matters and what needs attention?'],
@@ -1027,6 +1027,7 @@ function renderInsights(){
   renderEnergyBefore(asOf);
   renderDayKinds(asOf);
   renderResults(asOf);
+  $('xpThrough').textContent='Through '+fmt(asOf);window.lifeXp.render($('xpCards'),progress.xpFacts(asOf),fmt);
   progress.renderWeek(asOf);
   renderRangeCompare(range);
   renderTopRatedYears(asOf);
