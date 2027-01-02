@@ -475,7 +475,7 @@ el('goalStreaks').addEventListener('submit', event => {
   changeStreaks(keys => [...new Set([...keys, key])])
 })
 function weekCard(week) {
-  return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div>${settings.enabled.some(Boolean) ? '' : '<a class="btn" href="#goals">Choose challenges</a>'}</div>
+  return `<section class="card" id="pgWeek"><div class="heading"><div><h2>Weekly challenges</h2><p>${week.length} complete logs · ${bounds(selected, 1).map(ledger.fmt).join(' – ')}</p></div>${settings.enabled.some(Boolean) ? '' : '<a class="btn" href="#goals" data-spot="challengeForm">Choose challenges</a>'}</div>
   ${challenges.map(([name, key], i) => {
     if (!active(i)) return ''
     const goal = areaWeek(i), hours = week.reduce((sum, r) => sum + r[key], 0)
@@ -1116,6 +1116,7 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
   }
   if (act === 'review' && row) showReview(row)
   if (act === 'goals' && row) showGoals(row)
+  if (act === 'checkin') { event.preventDefault(); openCheckin(false) }
   if (act === 'xp') showExperience(shownEnd)
   if (act === 'rank') showRanks(shownEnd)
   if (act === 'share') share()
@@ -1124,7 +1125,7 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
 el('progressTabs').addEventListener('click', event => {
   if (!event.target.dataset.tab) return
   tab = event.target.dataset.tab
-  render(); ledger.moved(true)
+  render(); ledger.moved(true); scrollTo({ top: 0, behavior: 'instant' })
 })
 el('progressYears').addEventListener('change', event => { reviewYear = event.target.value === 'all' ? 'all' : Number(event.target.value); render(); ledger.moved(true) })
 el('progressDay').addEventListener('change', event => {

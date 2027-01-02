@@ -94,7 +94,14 @@ if (clean) {
       const node = document.getElementById(place.slice(1)); node?.scrollIntoView(); node?.focus({ preventScroll: true })
     }
   })
-} else addEventListener('hashchange', () => tell('link'))
+} else {
+  addEventListener('hashchange', () => tell('link'))
+  addEventListener('click', event => {   // the browser says nothing about a link to the page that is open
+    const link = event.target.closest?.('a[href^="#"]')
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.getAttribute('href') !== location.hash) return
+    event.preventDefault(); tell('same')
+  })
+}
 
 function prepare(link) {
   const name = named(link.getAttribute('href')?.startsWith('#') ? link.getAttribute('href') : '')
@@ -105,9 +112,13 @@ function prepare(link) {
 // Opens a page or a section of the Dashboard by its name, or a part of a page by its address, such as '/experiments'.
 function go(name) {
   const part = PARTS[name]
-  if (!clean) { location.hash = '#' + (part?.page ?? name); return }
+  if (!clean) {
+    const next = '#' + (part?.page ?? name)
+    if (location.hash === next) return tell('same')
+    location.hash = next; return
+  }
   const [to, hash] = part ? [name, ''] : of(name)
-  if (to === path() && hash === location.hash && !part) return
+  if (to === path() && hash === location.hash && !part) return tell('same')
   history.pushState(MINE, '', address(to, undefined, hash))
   tell('link')
 }
