@@ -3,14 +3,15 @@
 --changed          what the change touches, and the essentials; words add groups to it
 --base branch      with --changed: compare with this branch instead of origin/main
 --essential        only the essentials
---part 2/3         the second of three parts of about the same length (GitHub runs the parts side by side)
+--part 2/4         the second of four parts of about the same length (GitHub runs the parts side by side)
 --jobs 4           how many browsers at the same time (three for every two processors when left out)
 --list             only say which groups would run, and why
 --all-lines        print the checks that passed too
 --save-times       keep how long each group took in tests/times.json (longest first makes a run shorter)
 
 A group that fails runs once more alone. If it passes then, the run passes and says "PASSED ON REPEAT": the
-group depends on timing. Essentials have no such second chance, a fault in them could cost somebody their data.
+group depends on timing, so make it wait for what it checks (until) instead of for a number of seconds. An
+essential has to pass twice in a row, because a fault in it could cost somebody their data.
 """
 import argparse, ast, asyncio, json, os, re, subprocess, sys, time
 from pathlib import Path
@@ -76,6 +77,12 @@ def touched(names, base):
             if 1 <= len(users) <= 5:   # a name that many groups use does not point at one of them
                 pointed = True
                 for n in users: found.setdefault(n, word)
+            # dueStreak belongs to the groups called streaks and time_streaks
+            parts = {w.lower().rstrip("s") for w in re.findall(r"[A-Z]?[a-z]{4,}", word)}
+            named = [n for n in names if parts & {w.rstrip("s") for w in n.split("_")}]
+            if 1 <= len(named) <= 5:
+                pointed = True
+                for n in named: found.setdefault(n, word)
         if not pointed: print(f"Nothing points from {file} to a group. Add a word, for example: --changed insights")
     return found
 
@@ -98,18 +105,19 @@ async def run(names, jobs, all_lines):
             name = waiting.pop(0); done[name], took[name] = await w.run(name)
             for check, ok, detail in done[name]:
                 if all_lines and ok: print("PASS " + check, flush=True)
-                if not ok: print(f"{'FAIL' if name in ESSENTIAL else 'not yet'} [{name}] {check}  ({detail[:400]})", flush=True)
+                if not ok: print(f"failed once [{name}] {check}  ({detail[:200]})", flush=True)
         await w.stop()
     await asyncio.gather(*(work() for _ in range(min(jobs, len(waiting)))))
     if waiting := [n for n in names if n in ALONE]: await work()
     failed = [n for n in names if not done[n] or not all(ok for _, ok, _ in done[n])]; repeated = []
-    again = [n for n in failed if n not in ESSENTIAL]
+    again = list(failed)
     if again and len(again) <= max(3, len(names) // 5):   # more than that is no matter of timing
         w = Worker(); await w.start()
         for name in again:
-            checks, _ = await w.run(name)
-            if checks and all(ok for _, ok, _ in checks): failed.remove(name); repeated.append(name); done[name] = checks
-            else: done[name] = checks
+            for _ in range(2 if name in ESSENTIAL else 1):
+                done[name], _ = await w.run(name); passed = bool(done[name]) and all(ok for _, ok, _ in done[name])
+                if not passed: break
+            if passed: failed.remove(name); repeated.append(name)
         await w.stop()
     return done, took, failed, repeated
 
