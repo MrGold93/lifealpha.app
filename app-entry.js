@@ -176,7 +176,7 @@ function renderEntry(){
   renderEntryRating();
   window.renderAnswers?.();
   $('dayType').replaceChildren(...dayTypeOptions(entryDay));$('dayTypeNote').hidden=!dayOff(entryDay);
-  const streak=loggingStreaks(completeDates,localToday(),dayOff);
+  const streak=loggingStreaks(completeDates,localToday(),dayOff,7);
   $('loggingStreak').textContent='Logging streak: '+streak.current+' '+(streak.current===1?'day':'days')+' · Best: '+streak.longest;
   for(const [i,slot] of slotButtons.entries()){
     const activity=activities[values.charCodeAt(i)-65];
