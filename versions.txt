@@ -202,3 +202,4 @@
 221 | 2027-01-02 | The closest medal | Below the streaks on the Dashboard stands the medal you are closest to, once you are at least halfway, with what it is for and how much is left
 222 | 2027-01-02 | My reward | In Goals you promise yourself something for a streak, such as a dinner after 30 days in a row. The Dashboard counts down to it and tells you when you have earned it
 223 | 2027-01-02 | A lighter start | The app opens with less code, because Year in review is fetched when you open it. Nothing in it changed
+227 | 2027-01-02 | A full week names its trade-off | A week you log is always 168 hours, so more of one thing is less of another. Today’s focus now says so and names the activities that could give way, such as Gaming 10.5 h → 7.0 h. You choose, or leave it open, and the week stays at 168 hours. Work, other productive time, sleep, family, love and meals are never offered

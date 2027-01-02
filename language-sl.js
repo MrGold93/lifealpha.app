@@ -3051,6 +3051,12 @@ was # => prej {1}
 Average a day, against the 7 days before => Povprečje na dan, v primerjavi s 7 dnevi prej
 # of # goals reached => {1} od {2} ciljev doseženih
 All goals reached => Vsi cilji doseženi
+Your 168 hours are full. # h more for this is # h less for something else. What may give way? => Tvojih 168 ur je polnih. {1} h več za to je {2} h manj za nekaj drugega. Kaj se lahko umakne?
+# h more for this, and the week stays at 168 h. This gives way: => {1} h več za to, teden pa ostane pri 168 h. Umakne se:
+Your 168 hours are full, and nothing in them is free to give way. If this goal matters most, change another one in Goals. => Tvojih 168 ur je polnih in nič v njih se ne more umakniti. Če ti je ta cilj najpomembnejši, spremeni drugega v Ciljih.
+Open Goals => Odpri Cilje
+Your 168 hours are full, so more of one area means less of something else. => Tvojih 168 ur je polnih, zato več enega področja pomeni manj nečesa drugega.
+Choose what may give way => Izberi, kaj se lahko umakne
 // ---------- the small character card ----------
 Show large => Pokaži veliko
 Show small => Pokaži majhno
