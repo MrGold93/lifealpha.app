@@ -293,7 +293,7 @@ function renderAnswers(day) {
 }
 // The plan is in own-plan.js, which is fetched in Goals, and elsewhere once there is a plan.
 let ownPlan = null, planLoading = null
-const loadPlan = () => planLoading ??= loadScript('own-plan.js').then(() => { ownPlan = window.ownPlan({ settings, save, planText, escapeText, today: () => today, changed() { saveDiscipline(); refresh(); render() } }) }).catch(error => { planLoading = null; throw error })
+const loadPlan = () => planLoading ??= ledger.load('own-plan.js').then(() => { ownPlan = window.ownPlan({ settings, save, planText, escapeText, today: () => today, changed() { saveDiscipline(); refresh(); render() } }) }).catch(error => { planLoading = null; throw error })
 function planRow(day) {
   if (!settings.planned) return ''
   if (ownPlan) return ownPlan.row(day)
