@@ -447,54 +447,18 @@ function renderStreaks() {
     ${lines ? `<div class="table-scroll"><table class="pg-table streak-choice"><thead><tr><th>Streak</th><th>Days now</th><th>Best</th><th>Weeks in a row</th><th>Last 30 days</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${lines}</tbody></table></div>
     <p>An activity counts from 30 minutes a day, a goal when it is met, logging when all 48 slots are filled, and discipline when M.R., Focus and N.R. add up to more than zero. A week counts with at least one such day.</p>` : '<p>No streaks chosen</p>'}</section>`
 }
-// The reward of one's own. Its streak can be any that exists, also one that is not shown any more.
-const rewardRow = key => key.startsWith('time:') ? ruleRow(key) : streakOptions().find(row => streakKey(row) === key)
-const rewardRun = key => { const row = rewardRow(key); return row ? streakOf(row[2], today).current : 0 }
+// The reward of one's own is in own-reward.js, which is fetched in Goals, and elsewhere once there is a reward.
+let ownReward = null, rewardLoading = null
+const loadReward = () => rewardLoading ??= loadScript('own-reward.js').then(() => { ownReward = window.ownReward({ settings, save, escapeText, number, bar, refresh, today: () => today, shown: shownStreaks, streakKey, runOf: row => streakOf(row[2], today).current,
+  rowOf: key => key.startsWith('time:') ? ruleRow(key) : streakOptions().find(row => streakKey(row) === key), celebrate(item) { waiting.push(item); showCelebration() } }) }).catch(error => { rewardLoading = null; throw error })
 function rewardLine() {
-  const { reward } = settings, row = reward && rewardRow(reward.streak)
-  if (!reward || !row && reward.got === null) return ''
-  const run = reward.got === null ? Math.min(reward.days, rewardRun(reward.streak)) : reward.days, left = reward.days - run
-  return `<div class="my-reward${left ? '' : ' earned'}"><span aria-hidden="true">🎁</span><div><b translate="no">${escapeText(reward.text)}</b><small>${left ? `<span>${row[1]} <span>${escapeText(row[0])}</span></span> · <span>${number(run)} of ${number(reward.days)} days</span>` : 'You earned it. Enjoy it!'}</small>${bar(run / reward.days)}</div>${left ? `<strong>${number(left)} ${left === 1 ? 'day' : 'days'} left</strong>` : '<a class="btn" href="#goals" data-spot="rewardForm">Next reward</a>'}</div>`
+  if (!settings.reward) return ''
+  if (ownReward) return ownReward.line()
+  loadReward().then(render, () => {})
+  return ''
 }
-// Once it is reached it stays earned, also when the streak ends later.
-function checkReward() {
-  const { reward } = settings
-  if (!reward || reward.got !== null || rewardRun(reward.streak) < reward.days) return
-  reward.got = today
-  save()
-  waiting.push({ icon: '🎁', title: 'Reward earned', text: `${number(reward.days)} days in a row. Now take what you promised yourself.` })
-  showCelebration()
-}
-const rewardLengths = [7, 14, 21, 30, 60, 90, 180, 365]
-function rewardDays(chosen) {
-  const run = rewardRun(el('rewardStreak').value), days = rewardLengths.filter(n => n > run || n === chosen)
-  if (!days.length) days.push((Math.floor(run / 365) + 1) * 365)
-  el('rewardDays').innerHTML = days.map(n => `<option value="${n}"${n === chosen ? ' selected' : ''}>${n} days</option>`).join('')
-}
-function renderReward() {
-  if (el('rewardForm').contains(document.activeElement)) return
-  refresh()
-  const reward = settings.reward?.got === null ? settings.reward : null, rows = shownStreaks(), old = reward && rewardRow(reward.streak)   // an earned one makes room for the next
-  const choices = old && !rows.some(row => streakKey(row) === reward.streak) ? [...rows, old] : rows
-  el('rewardText').value = reward?.text ?? ''
-  el('rewardStreak').innerHTML = choices.map(row => `<option value="${escapeText(streakKey(row))}"${streakKey(row) === reward?.streak ? ' selected' : ''}>${row[1]} ${escapeText(row[0])}</option>`).join('')
-  rewardDays(reward?.days)
-  el('dropReward').hidden = !settings.reward
-}
-el('rewardStreak').addEventListener('change', () => rewardDays(Number(el('rewardDays').value)))
-el('rewardForm').addEventListener('submit', event => {
-  event.preventDefault()
-  const text = el('rewardText').value.trim(), streak = el('rewardStreak').value, days = Number(el('rewardDays').value)
-  if (!text || !streak || !days) { el('rewardStatus').textContent = 'Write down the reward and choose a streak.'; return }
-  settings.reward = { text, streak, days, got: null }
-  save()
-  el('dropReward').hidden = false
-  el('rewardStatus').textContent = 'Saved. The Dashboard counts down to it.'
-})
-el('dropReward').addEventListener('click', () => {
-  settings.reward = null; save()
-  el('rewardText').value = ''; el('dropReward').hidden = true; el('rewardStatus').textContent = ''; el('rewardText').focus()
-})
+const checkReward = () => { if (settings.reward?.got === null) loadReward().then(() => ownReward.check(), () => {}) }
+const renderReward = () => loadReward().then(() => ownReward.form(), () => {})   // offline, the rest of Goals still works
 // Removing a streak only hides it. Its days stay in the time log, so it is complete again when it is added back.
 function changeStreaks(change) {
   settings.streaks = change(shownStreaks().map(streakKey))
