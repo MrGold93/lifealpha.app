@@ -3051,9 +3051,6 @@ was # => prej {1}
 Average a day, against the 7 days before => Povprečje na dan, v primerjavi s 7 dnevi prej
 # of # goals reached => {1} od {2} ciljev doseženih
 All goals reached => Vsi cilji doseženi
-Your 168 hours are full. Do it in place of something else, not on top. => Tvojih 168 ur je polnih. Naredi to namesto nečesa drugega, ne povrhu.
-# h more a week fits. The time can come from screens. => Na teden gre še {1} h. Čas lahko vzameš zaslonom.
-# h more a week fits. You have open time for it. => Na teden gre še {1} h. Za to imaš prost čas.
 // ---------- the small character card ----------
 Show large => Pokaži veliko
 Show small => Pokaži majhno

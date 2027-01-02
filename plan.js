@@ -53,12 +53,9 @@ function make(facts, end, first = null) {
   const family = week(row => row.family), rest = Math.max(0, WEEK - week(row => row.productive + row.sleep + row.screens) - family)
   const sum = list => list.reduce((all, step) => all + step.more, 0), steps = open.slice(0, MOST)
   while (steps.length > 1 && sum(steps) > spare + rest / 4) steps.pop()   // what does not fit waits until the first steps are done
-  // The first step stays, but never asks for hours that the week doesn't have: it gets smaller, and 0 means that the week is full.
-  const room = Math.floor(2 * (spare + rest / 4)) / 2
-  if (steps.length === 1 && steps[0].more > room) steps[0].more = room
   const half = n => Math.round(2 * n) / 2, more = half(sum(steps)), screens = Math.min(more, half(spare))
   if (steps.length < MOST && over >= 7 / 12) steps.push({ topic: 'screens', name: 'Screens + gaming', now: now.screens, goal: limit, less: true, more: 0, gain: null })
-  return { steps, reached, days: days.length, a: days[0].day, end: days.at(-1).day, more, screens, other: more - screens, full: steps.length > 0 && !steps[0].less && steps[0].more === 0, screensNow: now.screens, limit, rest, waiting: open.length - steps.filter(step => !step.less).length, chosen: chosen !== null && steps[0]?.topic === chosen }
+  return { steps, reached, days: days.length, a: days[0].day, end: days.at(-1).day, more, screens, other: more - screens, screensNow: now.screens, limit, rest, waiting: open.length - steps.filter(step => !step.less).length, chosen: chosen !== null && steps[0]?.topic === chosen }
 }
 return { make }
 })()

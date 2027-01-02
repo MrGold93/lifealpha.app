@@ -3051,9 +3051,6 @@ was # => vorher {1}
 Average a day, against the 7 days before => Durchschnitt pro Tag, gegenüber den 7 Tagen davor
 # of # goals reached => {1} von {2} Zielen erreicht
 All goals reached => Alle Ziele erreicht
-Your 168 hours are full. Do it in place of something else, not on top. => Deine 168 Stunden sind voll. Mach es anstelle von etwas anderem, nicht zusätzlich.
-# h more a week fits. The time can come from screens. => {1} h mehr pro Woche passen. Die Zeit kann von den Bildschirmen kommen.
-# h more a week fits. You have open time for it. => {1} h mehr pro Woche passen. Du hast freie Zeit dafür.
 // ---------- the small character card ----------
 Show large => Groß zeigen
 Show small => Klein zeigen

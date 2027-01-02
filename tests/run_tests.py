@@ -4453,16 +4453,12 @@ async def test_key_figures(browser):
     # The plan by hand.
     plans = await p.evaluate("""()=>{const goals={sleep:56,workCreation:40,learning:7,reading:3.5,sport:7,family:14,screen:21},facts=(own,goal=goals)=>({goal:k=>goal[k]??null,date:d=>new Date(d*864e5),rows:()=>Array.from({length:30},(_,i)=>({day:20000+i,rating:100,sleep:8,work:6,learning:1,reading:.5,sport:1,family:2,screens:2.5,productive:8.5,...own}))});
       const m=(own,first,goal)=>lifePlan.make(facts(own,goal),20029,first),short=p=>[p.steps.map(s=>s.topic),p.more,p.screens,p.other];
-      return {all:short(m({})),sleep:short(m({sleep:6,work:4,sport:0})),chosen:m({sleep:6,sport:0},'sport').steps[0].topic,over:short(m({screens:6})),small:short(m({work:5.65})),none:short(m({sleep:6,work:3,sport:0,family:0,screens:0,productive:20})),few:lifePlan.make({...facts({}),rows:()=>[]},20029),
-        full:(p=>[...short(p),p.full])(m({work:4,sleep:8,sport:1,family:2,screens:0,productive:14})),tight:(p=>[...short(p),p.full])(m({work:4,screens:0,productive:13,sleep:8,family:2}))}}""")
+      return {all:short(m({})),sleep:short(m({sleep:6,work:4,sport:0})),chosen:m({sleep:6,sport:0},'sport').steps[0].topic,over:short(m({screens:6})),small:short(m({work:5.65})),none:short(m({sleep:6,work:3,sport:0,family:0,screens:0,productive:20})),few:lifePlan.make({...facts({}),rows:()=>[]},20029)}}""")
     check("plan: nothing to do when every goal is reached", plans["all"] == [[], 0, 0, 0], str(plans["all"]))
     check("plan: sleep comes first, and the time comes from screens", plans["sleep"][0][0] == "sleep" and len(plans["sleep"][0]) == 3 and plans["sleep"][1:] == [10.5, 7, 3.5], str(plans["sleep"]))
     check("plan: the goal of the weekly review leads", plans["chosen"] == "sport", str(plans["chosen"]))
     check("plan: screens over their limit are a step, a few minutes are none", plans["over"][0] == ["screens"] and plans["small"][0] == [], str(plans))
     check("plan: only what fits into the week, and never without days", len(plans["none"][0]) == 1 and plans["few"] is None, str(plans["none"]))
-    check("plan: a full week gets a step, but no hours on top", plans["full"] == [["work"], 0, 0, 0, True], str(plans["full"]))
-    check("plan: with little room the first step gets smaller", plans["tight"] == [["work"], 1.5, 0, 1.5, False], str(plans["tight"]))
-    check("figures: the step says where its time comes from", await p.locator(".today-time").count() == 1 and "more a week fits" in await p.inner_text(".today-time"), await p.inner_text(".today-step"))
     for width in (390, 1300):
         await p.set_viewport_size({"width": width, "height": 844}); await p.wait_for_timeout(200)
         check(f"figures: fit at {width} px", await p.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth") <= 1 and await p.evaluate("[...document.querySelectorAll('.figure')].every(n=>n.scrollWidth<=n.clientWidth+1)"))
