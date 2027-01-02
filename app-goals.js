@@ -60,11 +60,15 @@ function openGoalForm(index=null,draft=null){
   $('goalActivity').value=goal?.activityId??'';
   updateGoalFields();renderReadyGoals();
   $('goalForm').hidden=false;
+  showAddress(true);
   $('goalType').focus();if(draft)$('goalForm').scrollIntoView({block:'center',behavior:'instant'});
 }
+// What the address says about the goal that is open. Its name stays out of it.
+const goalKey=goal=>(goal.type==='wake'?'wake':goal.activityId+'-'+goal.direction)+'-'+goal.schedule;
 function closeGoalForm(){
   editingGoal=null;
   $('goalForm').hidden=true;
+  showAddress(true);
   $('addGoal').focus();
 }
 // The goals of a week, against each past week from Monday to Sunday: one bar per week, and how many reached the goal.

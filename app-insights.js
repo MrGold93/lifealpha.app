@@ -584,27 +584,29 @@ function renderFocus(m,T,span){
   box.hidden=false;
   return metric.topic;
 }
-// A whole quarter or year, compared with the one before.
+// A whole month (2026-12), quarter (2026-Q4) or year (2026), compared with the one before.
 let insightRange=null;
+const wholeMonth=new Intl.DateTimeFormat('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
 function wholeRange(key){
-  const year=Number(key.slice(0,4)),quarter=key.length>4?Number(key.slice(6)):0;
-  const start=back=>quarter?Date.UTC(year,(quarter-1-back)*3,1)/86400000:Date.UTC(year-back,0,1)/86400000;
-  const name=back=>{const d=date(start(back));return (quarter?'Q'+(d.getUTCMonth()/3+1)+' ':'')+d.getUTCFullYear();};
+  const year=Number(key.slice(0,4)),quarter=key[5]==='Q'?Number(key.slice(6)):0,month=quarter?0:Number(key.slice(5));
+  const start=back=>(month?Date.UTC(year,month-1-back,1):quarter?Date.UTC(year,(quarter-1-back)*3,1):Date.UTC(year-back,0,1))/86400000;
+  const name=back=>{const d=date(start(back));return month?wholeMonth.format(d):(quarter?'Q'+(d.getUTCMonth()/3+1)+' ':'')+d.getUTCFullYear();};
   const part=back=>({name:name(back),a:start(back),end:Math.min(last,start(back-1)-1)});
   return {...part(0),priorA:start(1),priorEnd:start(0)-1,running:start(-1)-1>last,parts:[3,2,1,0].map(part).filter(p=>reportDays(p.a,p.end).length)};
 }
 function fillRanges(){
-  const years=[],quarters=[];
+  const years=[],quarters=[],months=[];
   for(let year=date(last).getUTCFullYear();year>=date(first).getUTCFullYear();year--){
     years.push([String(year),String(year)]);
     for(let q=4;q;q--)quarters.push([year+'-Q'+q,'Q'+q+' '+year]);
+    for(let m=12;m;m--){const key=year+'-'+String(m).padStart(2,'0');months.push([key,wholeRange(key).name]);}
   }
   const group=(label,items)=>{
     const box=element('optgroup');box.label=label;
     for(const [key,name] of items){const {a,end}=wholeRange(key);if(a<=end&&reportDays(a,end).length)box.append(new Option(name,key));}
     return box;
   };
-  $('insightRange').replaceChildren(new Option('Quarter or year',''),group('Years',years),group('Quarters',quarters));
+  $('insightRange').replaceChildren(new Option('Month, quarter or year',''),group('Years',years),group('Quarters',quarters),group('Months',months));
   $('insightRange').value=insightRange??'';
 }
 function renderRangeCompare(range){
@@ -733,7 +735,7 @@ function renderDrivers(end){
 const energyNeeded=60;   // mornings with a day before them, 30 for each side of a comparison
 function tryForWeek(name,measure){experiments=[...experiments,window.lifeExperiments.begin(window.lifeLanguage.translate(name),localToday(),7,measure)];persistLedger();}
 const kindDays=3;   // a kind of day is shown from this many full days on
-function showExperiments(){location.hash='#goals';setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
+function showExperiments(){lifeRoutes.go('/experiments');setTimeout(()=>$('experimentCard').scrollIntoView({block:'center'}),80);}
 function renderExperiments(){window.lifeExperiments.render(lifeFacts,experiments,next=>{experiments=next;persistLedger();renderExperiments();},draft=>openGoalForm(null,draft));}
 // Morning and evening energy of the 30 days up to `end`, and what a night of enough sleep goes with.
 function renderEnergy(end){
@@ -926,13 +928,13 @@ const insightParts={
   all:['Everything','The whole report on one page']
 };
 const insightPartKey='life-alpha-insights';
-let insightPart='summary';
-try{if(localStorage.getItem(insightPartKey)==='all')insightPart='all';}catch{/* Without storage it starts with the summary. */}
+const firstInsightPart=()=>{try{if(localStorage.getItem(insightPartKey)==='all')return 'all';}catch{/* Without storage it starts with the summary. */}return 'summary';};
+let insightPart=firstInsightPart();
 const inInsights=selector=>[...$('insightsView').querySelectorAll(selector)];
 function showInsightPart(part,focus=false){
-  insightPart=part;
+  insightPart=part;spot=null;
   try{if(part==='all')localStorage.setItem(insightPartKey,'all');else localStorage.removeItem(insightPartKey);}catch{/* It holds until the page is closed. */}
-  renderInsightParts();
+  renderInsightParts();showAddress(true);
   drawDisciplineCorrelation();drawChart();   // a canvas has no size while its part is hidden
   $('insightsView').querySelector('.insight-parts').scrollIntoView({block:'nearest',behavior:'instant'});
   if(focus)$('insightParts').querySelector('[aria-current]').focus({preventScroll:true});
@@ -976,6 +978,24 @@ function markInsightJump(){
   bar.scrollTo({left:now.offsetLeft-bar.offsetLeft-(bar.clientWidth-now.offsetWidth)/2});
 }
 addEventListener('scroll',()=>requestAnimationFrame(markInsightJump),{passive:true});
+// The period in the address: ?period=30d, week, month, quarter or 1y up to now or ?through= a day, or one whole ?month=2026-12, ?quarter=2026-q4 or ?year=2026.
+const insightPeriodNames={'30d':'rolling30',week:'week',month:'month',quarter:'quarter','1y':'year'};
+let insightChosen=false;
+function readInsightAddress(get,fresh){
+  const given=get('period'),type=insightPeriodNames[{'7d':'week','90d':'quarter','365d':'1y',year:'1y'}[given]??given];
+  const range=[get('month'),get('quarter')?.toUpperCase(),get('year')].find(key=>{
+    if(!/^\d{4}(-(Q[1-4]|0[1-9]|1[0-2]))?$/.test(key??''))return false;
+    const {a,end}=wholeRange(key);return a<=end&&reportDays(a,end).length>0;
+  })??null;
+  const through=dayInAddress(get('through'));
+  if(!fresh&&!type&&!range&&through===null)return;   // a link to Insights keeps the period chosen before
+  insightType=type??'rolling30';insightChosen=!!type;insightRange=range;insightAsOf=through===null?null:clamp(through,first,last);
+}
+function insightAddress(){
+  if(insightRange)return {[insightRange[5]==='Q'?'quarter':insightRange.length>4?'month':'year']:insightRange.toLowerCase()};
+  const name=Object.keys(insightPeriodNames).find(key=>insightPeriodNames[key]===insightType);
+  return {period:insightChosen||insightType!=='rolling30'?name:'',through:insightAsOf!==null&&insightAsOf!==latest?iso(insightAsOf):''};
+}
 function renderInsights(){
   const earliest=completeDates[Math.min(13,completeDates.length-1)]??first,range=insightRange?wholeRange(insightRange):null,asOf=clamp(range?.end??insightAsOf??latest,earliest,last);
   const dateBox=$('insightDate');
@@ -987,7 +1007,7 @@ function renderInsights(){
   $('insightReportDate').textContent='Executive summary · '+(range?range.name+(range.running?' so far':''):selected?.spec.name??'Available history');
   $('insightPeriods').replaceChildren(...views.map(({spec})=>{
     const choice=button(spec.short,'btn',()=>{
-      insightType=spec.key;insightRange=null;renderInsights();
+      insightType=spec.key;insightRange=null;insightChosen=true;renderInsights();showAddress(true);
       $('insightPeriods').querySelector('[aria-pressed=true]')?.focus();
     });
     choice.title=spec.name;choice.setAttribute('aria-pressed',String(!range&&insightType===spec.key));
@@ -1025,15 +1045,15 @@ for(const select of periodSelects)select.addEventListener('change',()=>{
   usePeriod(select.value);
   try{localStorage.setItem(periodKey,select.value);}catch{/* It then holds until the page closes. */}
   for(const suffix of ['','Breakdown']){drawDisciplineTrend(suffix);drawDailyRatingsChart(suffix);}
-  renderGoals();
+  renderGoals();showAddress(true);
 });
 $('insightDate').addEventListener('change',()=>{
   const value=parse($('insightDate').value);
   if(Number.isFinite(value))insightAsOf=clamp(value,first,last);
-  insightRange=null;renderInsights();
+  insightRange=null;renderInsights();showAddress();
 });
-$('insightRange').addEventListener('change',()=>{insightRange=$('insightRange').value||null;renderInsights();});
-$('insightLatest').addEventListener('click',()=>{insightAsOf=null;insightRange=null;renderInsights();});
+$('insightRange').addEventListener('change',()=>{insightRange=$('insightRange').value||null;renderInsights();showAddress(true);});
+$('insightLatest').addEventListener('click',()=>{insightAsOf=null;insightRange=null;renderInsights();showAddress(true);});
 $('exportInsightsPdf').addEventListener('click',()=>window.print());
 // Only the review, on one page: what is filled in, without the choices that were not made. The words get the height they need.
 $('reviewPrint').addEventListener('click',()=>{
@@ -1157,7 +1177,7 @@ function renderRatings(){
   $('ratingPrev').disabled=ratingPage===0;
   $('ratingNext').disabled=ratingPage+1>=pages;
 }
-$('ratingSort').addEventListener('change',()=>{ratingPage=0;renderRatings();});
+$('ratingSort').addEventListener('change',()=>{ratingPage=0;renderRatings();showAddress(true);});
 $('ratingWeeks').addEventListener('change',()=>{ratingPage=0;renderRatings();});
 $('ratingPrev').addEventListener('click',()=>{ratingPage--;renderRatings();});
 $('ratingNext').addEventListener('click',()=>{ratingPage++;renderRatings();});

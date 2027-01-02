@@ -59,8 +59,8 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 </head>
 <body>
 <header><div class="bar">
-  <a class="brand" href="./?home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a>
-  <nav class="nav"><a class="btn" href="app.html">My ledger</a><button class="btn" type="button" id="logout">Log out</button></nav>
+  <a class="brand" href="/?home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M6 13l4-5 4 3 4-5"/></svg></span>LifeAlpha</a>
+  <nav class="nav"><a class="btn" href="/app">My ledger</a><button class="btn" type="button" id="logout">Log out</button></nav>
 </div></header>
 <main>
   <h1>Admin</h1>
@@ -426,10 +426,10 @@ function setUpCelebrations() {
 if (!be.configured) fail('Sign-in is being set up.');
 else {
   const me = await be.currentUser();
-  if (!me) location.replace('./?next=admin#account');
+  if (!me) location.replace('/login?next=admin');
   else if (!isAdminEmail(me.email) || !me.verified) fail('This page is only for admins.');
   else {
-    $('logout').onclick = async () => { await be.signOut(); location.assign('./'); };
+    $('logout').onclick = async () => { await be.signOut(); location.assign('/'); };
     let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
     const showTab = () => {
       const tab = ['use', 'requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';

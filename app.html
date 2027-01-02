@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <script>addEventListener("beforeinstallprompt",event=>{event.preventDefault();window.installPrompt=event;dispatchEvent(new Event("installready"))})</script>
+<script src="routes.js"></script>
 <script src="languages.js"></script>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="app.css">
@@ -37,7 +38,7 @@
     <a href="#profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-label">Profile</span></a>
   </nav>
   <button type="button" class="btn customize-layout" id="openLayout">Customize layout</button>
-  <a class="btn customize-layout side-link" id="adminLink" href="admin.html" hidden>Admin</a>
+  <a class="btn customize-layout side-link" id="adminLink" href="/admin" hidden>Admin</a>
   <button type="button" class="btn customize-layout side-link" id="logoutSide">Log out</button>
   <div class="side-note"><strong id="sidebarOwner" translate="no">Your ledger</strong><span id="sidebarCoverage"></span><span id="sidebarSync" class="ledger-build"></span><span id="sidebarLatest" class="ledger-build"></span></div>
 </aside>
@@ -51,7 +52,7 @@
 <p class="sr" id="pageName" role="status"></p>
 <main id="main" tabindex="-1">
 <p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
-<aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><span class="buttons"><button type="button" class="btn" id="demoGuide" hidden>Show me around</button><a class="btn primary entry-link" href="./#signup">Create your free account</a></span></aside>
+<aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><span class="buttons"><button type="button" class="btn" id="demoGuide" hidden>Show me around</button><a class="btn primary entry-link" href="/signup">Create your free account</a></span></aside>
 <div class="other-device save-bar" id="saveBar" role="status" hidden><span id="saveText"></span><button type="button" class="btn" id="saveAgain">Try again</button></div>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
 <div class="other-device" id="conflictBar" role="status" hidden><span>Two devices changed the same thing.</span><button type="button" class="btn" id="conflictOpen">Compare</button></div>
@@ -237,7 +238,7 @@
 <div id="profileView" hidden>
   <header class="hero"><div><h1>Profile</h1><p>Your account and the data in it.</p></div></header>
   <div class="profile-grid">
-    <section class="card">
+    <section class="card" id="accountCard">
       <div class="profile-head"><span class="profile-avatar" id="profileAvatar" aria-hidden="true"></span><div><h2 id="profileName" translate="no"></h2><p class="small" id="profileEmail" translate="no"></p></div></div>
       <div class="username"><label for="username">Username</label><input id="username" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Choose a name">
         <label class="game-switch"><input type="checkbox" id="showUsername"> Show it when I share my profile card</label></div>
@@ -247,9 +248,9 @@
         <div id="profileVersion" hidden><dt>Version</dt><dd><button type="button" class="version-button"></button></dd></div>
         <div><dt>Role</dt><dd id="profileRole"></dd></div>
         <div><dt>Language</dt><dd><button type="button" id="profileLanguage" data-language title="Language"></button></dd></div>
-        <div><dt>Privacy</dt><dd>Your time log opens only with your sign-in. Your list in Resources is shared only if you agree there. <a href="privacy.html">More</a></dd></div>
+        <div><dt>Privacy</dt><dd>Your time log opens only with your sign-in. Your list in Resources is shared only if you agree there. <a href="/privacy">More</a></dd></div>
       </dl>
-      <div class="buttons"><button class="btn primary" type="button" id="profileLogout">Log out</button><a class="btn" id="profileAdmin" href="admin.html" hidden>Admin page</a></div>
+      <div class="buttons"><button class="btn primary" type="button" id="profileLogout">Log out</button><a class="btn" id="profileAdmin" href="/admin" hidden>Admin page</a></div>
     </section>
     <section class="card" id="characterCard">
       <h2>Your character</h2><p class="small">Shown beside your level on the Dashboard. Saved to your account.</p>
@@ -263,7 +264,7 @@
         <div><h3 id="characterUniformLabel">Uniform</h3><div class="character-list" id="characterUniform" role="group" aria-labelledby="characterUniformLabel"></div></div>
       </div>
     </section>
-    <section class="card">
+    <section class="card" id="dataCard">
       <h2>Your data</h2><p class="small">Saved to your account, so it opens on any device you sign in from.</p>
       <dl class="profile-facts">
         <div><dt>Data through</dt><dd id="profileThrough"></dd></div>
@@ -631,9 +632,9 @@ const $ = id => document.getElementById(id);
 const DEFAULT_ACTIVITIES = [{"code": "1.01", "name": "Mindset", "screen": "Screen off"}, {"code": "1.02", "name": "Learning / research", "screen": "Mixed"}, {"code": "1.03", "name": "Work", "screen": "Mixed"}, {"code": "1.04", "name": "Sport", "screen": "Screen off"}, {"code": "1.05", "name": "Reading", "screen": "Mixed"}, {"code": "1.06", "name": "Creation", "screen": "Mixed"}, {"code": "2.01", "name": "Family", "screen": "Mixed"}, {"code": "2.02", "name": "Love", "screen": "Screen off"}, {"code": "2.03", "name": "Nature", "screen": "Screen off"}, {"code": "2.04", "name": "Gaming", "screen": "Mixed"}, {"code": "2.05", "name": "Screen activity", "screen": "Screen on"}, {"code": "2.06", "name": "Socialising", "screen": "Mixed"}, {"code": "2.07", "name": "Music", "screen": "Mixed"}, {"code": "3.01", "name": "Sleep", "screen": "Screen off"}, {"code": "4.01", "name": "Meals", "screen": "Screen off"}, {"code": "4.02", "name": "Errands", "screen": "Mixed"}, {"code": "4.03", "name": "Driving", "screen": "Screen off"}, {"code": "4.04", "name": "Preparation", "screen": "Mixed"}];
 const loadText = text => { $('loadText').textContent = text; };
 const be = await backend();
-if (!be.configured) location.replace('./');
+if (!be.configured) location.replace('/');
 const user = await be.currentUser();
-if (!user) location.replace('./#account');
+if (!user) location.replace(window.lifeRoutes.signIn());
 else {
   try { await start(user); }
   catch (error) { loadText((errorText(error) || 'Could not open your ledger.') + ' Reload to try again.'); console.error(error); }
@@ -834,7 +835,7 @@ async function start(user) {
       await be.signOut();
       // On a shared computer nothing stays behind. Only changes that could not be saved are kept for the next sign-in.
       if (!pending && !pendingLayout) forget();
-      location.assign('./');
+      location.assign('/');
     },
     deleteAccount: be.deleteAccount && (async password => {
       deleted = true;
@@ -842,7 +843,7 @@ async function start(user) {
       catch (error) { deleted = false; throw new Error(errorText(error) || 'Nothing was deleted. Try again.'); }
       pending = pendingLayout = null;
       forget();
-      location.replace('./');
+      location.replace('/');
     }),
     restorePoints: () => be.loadRestorePoints(user.uid),
     async restore({ ledgerData, focusData, state, layout }) {
@@ -904,7 +905,7 @@ async function start(user) {
   $('adminLink').hidden = !isAdmin;
   $('logoutSide').addEventListener('click', () => window.ledgerCloud.logout());
   const showCurrentTab = () => setTimeout(() => document.querySelector('#layoutNav a.current')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 60);
-  addEventListener('hashchange', showCurrentTab); showCurrentTab();
+  addEventListener('routechange', showCurrentTab); showCurrentTab();
   // The parts are joined into one program, so that each can use what the others define. It starts only now, with the data in place.
   const inside = part => { const text = part.toString(); return text.slice(text.indexOf('{') + 1, text.lastIndexOf('}')); };
   const run = document.createElement('script'); run.textContent = `(function(){\n'use strict';\n${window.appParts.map(inside).join('\n')}\n})();\n//# sourceURL=app.js`; document.body.append(run);
@@ -925,9 +926,9 @@ async function start(user) {
   // The guide of the demo opens by itself on the Dashboard. Whoever comes for another page, or has closed it, finds it in the bar on top.
   if (be.demo) {
     const guide = () => import('./demo-guide.js').then(({ start }) => start()).catch(error => console.warn('No guide', error));
-    $('demoGuide').hidden = false; $('demoGuide').onclick = () => { location.hash = '#breakdown'; guide(); };
+    $('demoGuide').hidden = false; $('demoGuide').onclick = () => { window.lifeRoutes.go('breakdown'); guide(); };
     let closed = false; try { closed = sessionStorage.getItem('lifealpha-demo-guide') !== null; } catch { /* storage is off */ }
-    if (!closed && ['', '#breakdown'].includes(location.hash)) guide();
+    if (!closed && ['', 'breakdown'].includes(window.lifeRoutes.page())) guide();
   }
   be.saveProfile(user.uid, { stats: stats() }).catch(() => {});
 }

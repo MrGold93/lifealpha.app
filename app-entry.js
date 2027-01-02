@@ -204,13 +204,13 @@ function showNextOpen(){
 }
 for(const link of document.querySelectorAll('.side-log,.phone-log,#backToday'))link.addEventListener('click',event=>{
   event.preventDefault();setEntryDay(localToday());openLog=true;
-  if(location.hash==='#entry')showNextOpen();else location.hash='#entry';
+  if(lifeRoutes.page()==='entry')showNextOpen();else lifeRoutes.go('entry');
 });
 function setEntryDay(day){
   if(!Number.isInteger(day)||day<minEntryDay||day>maxEntryDay)return;
   entryDay=day;clearSelection();entryCursor=0;
   for(const slot of slotButtons)slot.classList.remove('next-open');
-  renderEntry();
+  renderEntry();showAddress();
 }
 // Two devices changed the same thing: both answers side by side, and one tap takes the other one.
 const conflictDays={focusEdits:['M.R.','Focus','N.R.'],energy:['Morning energy','Evening energy']},reviewParts={proud:'What are you proud of?',change:'What will you do differently?',focus:'Goal to put first next',family:'Family time, apart from the hours',rest:'Did free time leave you rested?',learned:'What did you learn, and where did you use it?',plan:'One plan with your family or friends'};

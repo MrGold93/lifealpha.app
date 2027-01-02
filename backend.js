@@ -53,7 +53,7 @@ export const RESTORE = ['restore-0', 'restore-1', 'restore-2', 'restore-3', 'res
 let cached = null;
 export async function backend() {
   if (cached) return cached;
-  if (new URLSearchParams(location.search).has('demo')) return (cached = (await import('./demo.js')).demoBackend());   // app.html?demo: example data only
+  if (new URLSearchParams(location.search).has('demo')) return (cached = (await import('./demo.js')).demoBackend());   // /demo: example data only
   if (window.__ledgerFakeBackend) return window.__byYear ? (cached = savedByYear(window.__ledgerFakeBackend)) : window.__ledgerFakeBackend;   // used only by automated tests
   if (!firebaseConfig) return (cached = { configured: false });
 

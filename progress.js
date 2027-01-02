@@ -1015,7 +1015,7 @@ function renderCheckin() {
 // On a visit it opens by itself when more than 4 half hours of today have passed and are unassigned, unless this is muted or the
 // person came to log time. Time logged ahead counts as logged.
 function welcome() {
-  if (ledger.guided() || settings.muteCheckin || location.hash === '#entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
+  if (ledger.guided() || settings.muteCheckin || window.lifeRoutes.page() === 'entry' || ledger.dayOff(today)) return   // nobody is reminded on a day off
   // One message at a time: a new rank comes first.
   const open = document.querySelector('dialog[open]')
   if (open) { open.addEventListener('close', () => setTimeout(welcome), { once: true }); return }
@@ -1094,7 +1094,7 @@ el('answersBody').addEventListener('click', event => {
   if (row) { showGoals(row); renderAnswers(day) }
 })
 function changeSize() { settings.largeCard = !settings.largeCard; save() }
-function pick(day) { selected = day; render() }
+function pick(day) { selected = day; render(); ledger.moved() }
 for (const area of [page, el('checkinDialog')]) area.addEventListener('click', event => {
   const target = event.target.closest('[data-act]')
   if (!target) return
@@ -1124,9 +1124,9 @@ for (const area of [page, el('checkinDialog')]) area.addEventListener('click', e
 el('progressTabs').addEventListener('click', event => {
   if (!event.target.dataset.tab) return
   tab = event.target.dataset.tab
-  render()
+  render(); ledger.moved(true)
 })
-el('progressYears').addEventListener('change', event => { reviewYear = event.target.value === 'all' ? 'all' : Number(event.target.value); render() })
+el('progressYears').addEventListener('change', event => { reviewYear = event.target.value === 'all' ? 'all' : Number(event.target.value); render(); ledger.moved(true) })
 el('progressDay').addEventListener('change', event => {
   const value = ledger.parse(event.target.value)
   pick(value >= ledger.first && value <= limit ? value : selected)
@@ -1373,6 +1373,18 @@ return {
     if (open) el('weekDetail').querySelector('details')?.setAttribute('open', '')
   },
   open(section) { if (section) tab = 'overview'; refresh(); render() },
+  // What the address asks for. Without a day or a year (null or undefined) the one that was chosen stays.
+  place(name, day, year) {
+    refresh()
+    tab = name === 'achievements' && settings.plain ? 'overview' : name
+    if (day !== null) selected = Math.max(Math.min(day, limit), ledger.first)
+    if (year !== undefined) reviewYear = year
+  },
+  // And what the address should say. null or nothing: as usual.
+  view() {
+    const newest = rows.length ? ledger.date(rows.at(-1).day).getUTCFullYear() : null
+    return { tab, day: selected === today ? null : selected, year: reviewYear === newest ? null : reviewYear }
+  },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {
     refresh()

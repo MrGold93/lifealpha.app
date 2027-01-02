@@ -36,7 +36,8 @@ const progress=window.createProgress({
   },
   result:day=>results[day]??null,
   setResult(day,value){if(value===null)delete results[day];else results[day]=value;persistLedger();},
-  openDay(day){setEntryDay(day);location.hash='#entry';}
+  openDay(day){setEntryDay(day);lifeRoutes.go('entry');},
+  moved:push=>showAddress(push)
 },savedProgress,persistLedger);
 window.renderAnswers=()=>progress.renderAnswers(entryDay);window.renderAnswers();
 window.currentRank=()=>progress.rank();
@@ -106,8 +107,8 @@ function renderFirstWeek(){
       if(at>=0)goals.splice(at,1);else goals.push(goal);
       persistLedger();renderGoals();renderFirstWeek();
     },
-    logYesterday(){setEntryDay(yesterday);location.hash='#entry';},
-    quick(){setEntryDay(yesterday);window.addEventListener('hashchange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});location.hash='#entry';},
+    logYesterday(){setEntryDay(yesterday);lifeRoutes.go('entry');},
+    quick(){setEntryDay(yesterday);window.addEventListener('routechange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});lifeRoutes.go('entry');},
     finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
 }
 renderFirstWeek();
@@ -139,8 +140,8 @@ function showCardData(id){
 function openCardData(event,page,target){
   if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
   getSelection().removeAllRanges();   // a double click also selects a word
-  addEventListener('hashchange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
-  location.hash='#'+page;
+  addEventListener('routechange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
+  lifeRoutes.go(page);
 }
 // The ratings of the character are drawn again with every change, so the page listens for them.
 const characterRatings=event=>event.target.closest?.('.card-ratings,.pg-overall');
@@ -257,7 +258,7 @@ $('ledgerChatSignIn').addEventListener('click',async()=>{
   const button=$('ledgerChatSignIn'),status=$('ledgerChatAuthStatus');
   button.disabled=true;
   try{
-    const response=await fetch('/api/chat/sign-in?tab='+encodeURIComponent(location.hash.slice(1))+(chatWindow?'&chatWindow=1':''),{method:'POST'});
+    const response=await fetch('/api/chat/sign-in?tab='+encodeURIComponent(lifeRoutes.page())+(chatWindow?'&chatWindow=1':''),{method:'POST'});
     const result=await response.json();
     if(!response.ok)throw Error(result.error||'Could not start ChatGPT sign-in.');
     location.assign(result.url);
@@ -368,7 +369,8 @@ const dashboardLabels={level:'Level',today:'Key figures and today’s focus',str
 const sectionOrder=[...Object.keys(dashboardLabels),'catalogue','insights','ratings','connections','focus','goals','resources','entry','profile'];
 const viewPages={resources:'resourcesView',profile:'profileView',goals:'goalsView',connections:'connectionsView',focus:'focusView',entry:'entry',catalogue:'catalogueView',insights:'insightsView',ratings:'ratingsView'};
 const layoutNav=$('layoutNav');
-const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
+for(const link of document.querySelectorAll('a[href^="#"]'))lifeRoutes.prepare(link);   // their real addresses, and data-page with the name
+const layoutLinks=new Map([...layoutNav.querySelectorAll('a')].map(a=>[a.dataset.page,a]));
 const originalLabels=new Map([...[...layoutLinks].map(([id,link])=>[id,window.lifeLanguage.source(link).trim()]),...Object.entries(dashboardLabels)]);
 const layoutKey='time-ledger-layout-v1:'+window.ledgerCloud.uid;
 const isDashboard=id=>Object.hasOwn(dashboardLabels,id);   // the menu link #breakdown opens the Dashboard itself
@@ -447,7 +449,7 @@ function readLayout(from){
 }
 let dashboardLayout=readLayout();
 function layoutDestination(){
-  const rawHash=location.hash.slice(1);
+  const rawHash=lifeRoutes.page();
   const hash=rawHash==='trends'||rawHash==='behaviour'?'insights':rawHash==='progress'?'level':rawHash;
   if(dashboardLayout.sections.some(s=>s.id===hash&&s.show))return hash;
   if(dashboardLayout.sections.some(s=>isDashboard(s.id)&&s.show))return 'breakdown';
@@ -459,7 +461,7 @@ function groupMenu(menu){
   const link=id=>layoutLinks.get(id),inside=id=>menu.includes(link(menuParents[id]));   // without its parent a page stands on its own
   for(const id of Object.keys(menuParents))link(id).classList.toggle('nav-sub',inside(id));
   const subs=parent=>menu.filter(a=>Object.keys(menuParents).some(id=>menuParents[id]===parent&&link(id)===a&&inside(id)));
-  return menu.filter(a=>!a.classList.contains('nav-sub')).flatMap(a=>[a,...subs(a.hash.slice(1))]);
+  return menu.filter(a=>!a.classList.contains('nav-sub')).flatMap(a=>[a,...subs(a.dataset.page)]);
 }
 function applyLayout(){
   document.body.dataset.theme=dashboardLayout.theme;
@@ -696,13 +698,13 @@ $('showRestore').addEventListener('click',async()=>{
 });
 $('remindSave').addEventListener('click',()=>{
   if(!$('remindAt').reportValidity())return;
-  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,location.origin+'/app.html#entry')],{type:'text/calendar'}),'lifealpha-reminder.ics');
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('remindAt').value,lifeRoutes.link('entry'))],{type:'text/calendar'}),'lifealpha-reminder.ics');
 });
 $('reviewDay').append(...['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((name,i)=>{const option=element('option',name);option.value=(i+1)%7;return option;}));
 $('reviewDay').value=0;
 $('reviewRemind').addEventListener('click',()=>{
   if(!$('reviewAt').reportValidity())return;
-  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('reviewAt').value,location.origin+'/app.html#insights',new Date(),Number($('reviewDay').value))],{type:'text/calendar'}),'lifealpha-weekly-review.ics');
+  window.lifeReminder.save(new Blob([window.lifeReminder.calendar($('reviewAt').value,lifeRoutes.link('insights')+'/weekly-review',new Date(),Number($('reviewDay').value))],{type:'text/calendar'}),'lifealpha-weekly-review.ics');
 });
 $('earlyStart').append(...Array.from({length:45},(_,i)=>{const option=element('option',goalClock((i+2)*30));option.value=i+2;return option;}));
 $('earlyStart').value=progress.early();
@@ -813,7 +815,7 @@ function loadLook(address){
 function openInsights(){
   if(insightsReady)return renderInsights();
   insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
-  insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights')renderInsights();},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
+  insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights'){renderInsights();showAddress();}},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){
   if(resourcesReady)return window.lifeAlphaResources.render($('resourcesContent'),{role:roleGoal,goals,weak:weakestArea(),names:new Map(activities.map(a=>[a.id,a.name])),library,save:persistLedger,today:localToday()});
@@ -833,14 +835,14 @@ function routeView(scroll=true){
     if(link.classList.contains('nav-sub'))link.hidden=menuParents[id]!==(menuParents[current]??current);else link.hidden=false;
   }
   for(const link of $('phoneBar').children){
-    const page=isDashboard(current)?'breakdown':current,id=link.hash.slice(1);
+    const page=isDashboard(current)?'breakdown':current,id=link.dataset.page;
     if(id===page)link.setAttribute('aria-current','page');
     else if(id===menuParents[page])link.setAttribute('aria-current','true');   // the page is one of those that belong to it
     else link.removeAttribute('aria-current');
   }
   // The name of the page: in the tab of the browser, and read out by a screen reader when the page changes.
   const hereLink=layoutLinks.get(isDashboard(current)?'breakdown':current),here=hereLink&&window.lifeLanguage.source(hereLink).trim();
-  if(here){document.title=window.lifeLanguage.translate(here)+' · LifeAlpha';if(window.lifeAlphaPage!==undefined&&window.lifeAlphaPage!==here)$('pageName').textContent=here;window.lifeAlphaPage=here;}
+  if(here){if(window.lifeAlphaPage!==undefined&&window.lifeAlphaPage!==here)$('pageName').textContent=here;window.lifeAlphaPage=here;}
   if(current==='resources')renderResources();
   else if(current==='goals'){renderRole();renderGoals();progress.renderChallenges();renderExperiments();}
   else if(current==='entry')renderEntry();
@@ -850,19 +852,76 @@ function routeView(scroll=true){
   else if(current==='ratings')renderRatings();
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){
-    progress.open(current!=='breakdown'&&location.hash);   // a link to one section shows the overview
+    progress.open(current&&current!=='breakdown');   // a link to one section shows the overview
     renderWelcomeBack();
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(current==='entry'&&openLog)showNextOpen();
   else if(scroll){
-    if(page||!location.hash||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
+    if(page||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
     else $(current)?.scrollIntoView();
   }
+  showAddress();
 }
-window.addEventListener('hashchange',()=>routeView());
+// ---------- the address ----------
+// routes.js knows the addresses. Here they become what is on the page, and back.
+const dayInAddress=text=>/^\d{4}-\d\d-\d\d$/.test(text??'')&&Number.isFinite(parse(text))?parse(text):null;
+const periodNames={7:'7d',30:'30d',90:'90d',365:'1y',all:'all'};
+const spotNames={'/insights/recommendations':'What to do','/insights/correlations':'Correlations','/insights/trends':'Activity trends','/experiments':'Experiments','/routines':'Routines','/settings/account':'Your account','/settings/data':'Your data'};
+let spot=null,addressPage=null;   // spot: the address that led to one part of a page, until something else is opened
+// how: start = the page was loaded, back = Back or Forward, link = a link in the app. A link leaves the filters as they were.
+function followAddress(how){
+  const at=lifeRoutes.now();
+  if(!at)return routeView();
+  const get=name=>at.params.get(name),fresh=how!=='link',same=addressPage===at.page;
+  spot=at.spot?at.path:null;
+  if(at.page==='breakdown'){
+    const year=get('year'),day=dayInAddress(get('date'));
+    progress.place(at.tab??'overview',day??(fresh?localToday():null),year==='all'?year:/^\d{4}$/.test(year??'')?Number(year):fresh?null:undefined);
+  }else if(at.page==='insights'){
+    insightPart=at.part??(how==='back'?'summary':firstInsightPart());readInsightAddress(get,fresh);
+  }else if(at.page==='entry'){
+    const day=dayInAddress(get('date'))??(fresh?localToday():entryDay);
+    if(day!==entryDay)setEntryDay(day);
+  }else if(at.page==='ratings'||at.page==='focus'||at.page==='goals'){
+    const period=Object.keys(periodNames).find(key=>periodNames[key]===get('period'))??(how==='back'?'90':null);
+    if(period)usePeriod(period);
+    if(at.page==='ratings'&&(fresh||get('sort')))$('ratingSort').value=get('sort')==='highest'?'score':'date';
+  }
+  const goal=at.page==='goals'&&get('goal')?goals.findIndex(g=>goalKey(g)===get('goal')):-1;
+  if(goal<0&&fresh&&editingGoal!==null){editingGoal=null;$('goalForm').hidden=true;}
+  routeView(how!=='back'||!same);
+  if(goal>=0)openGoalForm(goal);
+  if(spot)showSpot(at.spot,spot);
+}
+// Insights loads the first time it opens, so the part can take a moment to be there.
+function showSpot(id,address,tries=50){
+  if(spot!==address||!tries)return;
+  if($(id).offsetHeight&&(layoutDestination()!=='insights'||insightsReady))requestAnimationFrame(()=>showCardData(id));
+  else setTimeout(()=>showSpot(id,address,tries-1),100);
+}
+// Writes what is on the page into the address. push: Back returns to what was there before.
+function showAddress(push=false){
+  const open=layoutDestination(),page=!open||isDashboard(open)?'breakdown':open,seen=page==='breakdown'?progress.view():null;
+  const tab=seen&&seen.tab!=='overview'?seen.tab:undefined,part=page==='insights'&&insightPart!=='summary'?insightPart:undefined,filters={};
+  if(seen){if(tab==='year')filters.year=seen.year;else filters.date=seen.day===null?'':iso(seen.day);}
+  else if(page==='insights')Object.assign(filters,insightAddress());
+  else if(page==='entry')filters.date=entryDay===localToday()?'':iso(entryDay);
+  else if(page==='ratings'||page==='focus'||page==='goals'){
+    const period=$('disciplineTrendPeriod').value;
+    filters.period=period==='90'?'':periodNames[period];
+    if(page==='ratings'&&$('ratingSort').value==='score')filters.sort='highest';
+    if(page==='goals'&&goals[editingGoal])filters.goal=goalKey(goals[editingGoal]);
+  }
+  addressPage=page;
+  lifeRoutes.show(spot??lifeRoutes.path(page,tab,part),filters,push);
+  // Every address has a name of its own in the tab of the browser.
+  const link=layoutLinks.get(page),names=[spot?spotNames[spot]:tab?{achievements:'Achievements',year:'Year in review'}[tab]:part&&insightParts[part][0],link&&window.lifeLanguage.source(link).trim()];
+  document.title=[...names.filter(Boolean).map(name=>window.lifeLanguage.translate(name)),'LifeAlpha'].join(' · ');
+}
+window.addEventListener('routechange',event=>followAddress(event.detail));
 mountDashboardGrips();
 applyLayout();
-routeView();
+followAddress('start');
 renderConflicts();
 })

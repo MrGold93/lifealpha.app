@@ -76,6 +76,8 @@ PAGES = [
 # The template that does the same on paper or in Excel.
 TEMPLATES = {"assessment": "weekly-scorecard", "week": "168-hour-planner", "learning": "goal-tracker", "balance": "work-life-balance-planner", "audit": "time-audit"}
 
+# The assessment keeps its short address, the calculators stand below Free tools.
+where = lambda address: ("/" if address == "productivity-assessment" else "/tools/") + address
 def icon_of(tool):
     if tool in ("audit", "day"): return icon(AUDIT if tool == "audit" else DAY)
     return re.search(rf'<a href="#{tool}">(<span class="ico".*?</span>)', hub, re.S).group(1)
@@ -86,17 +88,18 @@ def calculator(tool):
 
 def page(entry):
     address, tool, _, title, heading, lead, tells, steps, how = entry
-    e, url = html.escape, f"https://lifealpha.app/{address}.html"
-    text = hub.replace("https://lifealpha.app/tools.html", url)
+    e, url = html.escape, "https://lifealpha.app" + where(address)
+    text = hub.replace("https://lifealpha.app/tools", url)
     name = re.search(r"<title>(.*?)</title>", hub).group(1); about = re.search(r'<meta name="description" content="(.*?)">', hub).group(1)
     text = text.replace(name, e(title) + " · LifeAlpha").replace(about, e(lead))
     data = json.dumps({"@context": "https://schema.org", "@type": "WebApplication", "name": heading, "url": url, "description": lead, "applicationCategory": "LifestyleApplication", "operatingSystem": "Any, in the browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, ensure_ascii=False)
-    text = text.replace("</head>", f'<script type="application/ld+json">{data}</script>\n</head>').replace('href="tools.html" aria-current="page"', 'href="tools.html" aria-current="true"')
+    if "/tools/" in url: text = text.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<base href="/">\n', 1)   # its files are at the root
+    text = text.replace("</head>", f'<script type="application/ld+json">{data}</script>\n</head>').replace('href="/tools" aria-current="page"', 'href="/tools" aria-current="true"')
     last = re.search(r'  <section class="card" id="start">.*?</section>\n', hub, re.S).group(0)
-    others = "".join(f'<li><a href="{a}.html">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool) + re.search(r'<li><a href="templates.html">.*?</li>', hub).group(0)
+    others = "".join(f'<li><a href="{where(a)}">{icon_of(t)}{n}</a></li>' for a, t, n, *_ in PAGES if t != tool) + re.search(r'<li><a href="/templates">.*?</li>', hub).group(0)
     main = (f'<main class="wrap">\n  <h1>{e(heading)}</h1>\n  <p class="lead">{e(lead)}</p>\n  {calculator(tool)}\n  <p class="share"><button type="button" class="btn" id="shareTool">{SHARE}Share this calculator</button><span id="shareSaid" role="status"></span></p>\n'
             f'  <div class="explain">\n    <section class="card"><h2>{"What your day tells you" if tool == "day" else "What the result tells you"}</h2>{"".join(f"<p>{e(t)}</p>" for t in tells)}</section>\n'
-            f'    <section class="card"><h2>What to do next</h2><ol>{"".join(f"<li>{e(t)}</li>" for t in steps)}</ol>{f'<p class="more"><a href="templates.html#{TEMPLATES[tool]}">Download the free template for it</a></p>' if tool in TEMPLATES else ""}</section>\n  </div>\n'
+            f'    <section class="card"><h2>What to do next</h2><ol>{"".join(f"<li>{e(t)}</li>" for t in steps)}</ol>{f'<p class="more"><a href="/templates#{TEMPLATES[tool]}">Download the free template for it</a></p>' if tool in TEMPLATES else ""}</section>\n  </div>\n'
             f'  <section class="card"><h2>{"What happens with this day" if tool == "day" else "How it is calculated"}</h2><p>{e(how)}</p></section>\n'
             f'{last}  <h2>More free tools</h2>\n  <ul class="toc">{others}</ul>\n</main>')
     return re.sub(r'<main class="wrap">.*</main>', lambda _: main, text, flags=re.S)
@@ -104,8 +107,8 @@ def page(entry):
 if __name__ == "__main__":
     different = []
     for entry in PAGES:
-        file, text = ROOT / f"{entry[0]}.html", page(entry)
-        if not file.exists() or file.read_text(encoding="utf-8") != text: different.append(file.name)
+        file, text = ROOT / (where(entry[0])[1:] + ".html"), page(entry)
+        if not file.exists() or file.read_text(encoding="utf-8") != text: different.append(where(entry[0]))
         if "--check" not in sys.argv: file.write_text(text, encoding="utf-8")
     print("differs:" if "--check" in sys.argv else "written:", ", ".join(different) or "nothing")
     sys.exit(1 if different and "--check" in sys.argv else 0)
