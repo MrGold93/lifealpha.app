@@ -365,6 +365,7 @@ days => dni
 {} to go => še {}
 No streaks chosen. => Ni izbranih nizov.
 No streaks chosen => Ni izbranih nizov
+Closest medal: => Najbližja medalja:
 Remove the {} streak => Odstrani niz {}
 Activities => Dejavnosti
 Your goals => Tvoji cilji

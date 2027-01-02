@@ -365,6 +365,7 @@ days => días
 {} to go => faltan {}
 No streaks chosen. => No hay rachas elegidas.
 No streaks chosen => No hay rachas elegidas
+Closest medal: => La medalla más cercana:
 Remove the {} streak => Quitar la racha: {}
 Activities => Actividades
 Your goals => Tus objetivos

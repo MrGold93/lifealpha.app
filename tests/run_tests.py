@@ -1182,6 +1182,23 @@ async def test_time_streaks(browser):
     check("phone: a streak of one's own fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
     check("no page errors (time streaks)", not errors, "; ".join(errors))
 
+async def test_closest_medal(browser):
+    """The Dashboard names the medal that is nearly earned."""
+    errors = []; p = await new_page(browser, errors); await sign_up(p, "medal@example.com")
+    await go_to(p, "#breakdown"); check("closest medal: none in a new account", not await p.locator(".closest-medal").count())
+    await fill_days(p, "i=>i&&i<30?'N'.repeat(16)+'C'.repeat(12)+'D'+'J'.repeat(19):null"); await go_to(p, "#breakdown")
+    text = await p.inner_text(".closest-medal"); check("closest medal: its name, what it is for and what is left", "Closest medal:" in text and re.search(r"\\d (h|days?|weeks?|nights?) left", text), text)
+    name = (await p.locator(".closest-medal b span").all_inner_texts())[-1]
+    await p.click("#progressTabs [data-tab=achievements]"); await p.wait_for_timeout(300)
+    parts = await p.evaluate("[...document.querySelectorAll('#progressContent .pg-tiles article')].map(n=>[n.querySelector('h3').textContent,parseFloat(n.querySelector('.pg-bar i').style.width),n.textContent])")
+    mine = next(part for n, part, _ in parts if n == name); rest = max([part for n, part, words in parts if part < 100 and "avg" not in words and "This week" not in words] or [0])
+    check("closest medal: Achievements has none of all time that is closer", mine >= rest - .01 and 50 <= mine < 100, f"{name} {mine} {rest}")
+    await p.set_viewport_size({"width": 390, "height": 844}); await p.click("#progressTabs [data-tab=overview]")
+    check("phone: the closest medal fits", await p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth"))
+    await go_to(p, "#profile"); await p.evaluate("document.getElementById('showGame').click()"); await go_to(p, "#breakdown")
+    check("closest medal: none without the game", not await p.locator(".closest-medal").count())
+    check("no page errors (closest medal)", not errors, "; ".join(errors)); await p.close()
+
 async def test_week_columns(browser):
     """Dashboard: week over week as clustered columns, one column per week."""
     errors = []; p = await new_page(browser, errors)

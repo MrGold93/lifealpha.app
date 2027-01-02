@@ -779,6 +779,22 @@ function badgeStats(history, end, since = -Infinity) {
     return { name, description, target, total, last, level, weekly, days, icon: badgeIcons[i] }
   })
 }
+// What is left to a medal, in words: "2 days left".
+function medalLeft({ description, target, total, weekly }) {
+  const hours = description.startsWith('hours'), unit = hours ? ' h' : ' ' + (description.match(/^(weeks|things|nights|experiments)/)?.[0] ?? 'days')
+  const left = target - (weekly ? total : total % target)
+  return (hours ? oneDecimal : number)(left) + (left === 1 ? unit.replace(/s$/, '') : unit) + ' left'
+}
+// The medal that is nearly earned, because the last steps to something are the easiest to take. A medal of this week only
+// counts while enough days are left for it, and an average has nothing to count down.
+function closestMedal(badges, next, end) {
+  const daysLeft = bounds(end, 1)[1] - end + 1
+  const open = badges.filter((badge, i) => (i >= 5 || badge === next) && badge.weekly !== 'average').map(badge => {
+    const part = badge.weekly ? badge.total / badge.target : badge.total % badge.target / badge.target
+    return { ...badge, part, possible: badge.weekly !== true || badge.description.startsWith('hours') || badge.target - badge.total <= daysLeft }
+  }).filter(({ part, possible }) => possible && part >= .5 && part < 1)
+  return open.sort((a, b) => b.part - a.part)[0]
+}
 function awards(badges) {
   const group = (title, id, list) => `<section class="card" id="${id}"><h2>${title} · ${list.length}</h2><div class="pg-tiles">${list.map(({ name, description, target, total, last, level, icon, weekly, days }) => {
     const hours = description.startsWith('hours'), inARow = weekly === 'run' || weekly === 'once'
@@ -997,6 +1013,8 @@ function render() {
     const parts = { today: window.lifeToday.html(ledger.facts(), selected, { weights: ledger.balanceWeights(), plan: ledger.plan(selected), steps: ledger.steps, own }), level, streaks: streaks(), goalBalance: goalRadar(),
       challenges: weekCard(history.filter(r => r.day >= bounds(selected, 1)[0])), weekReview: weeklyReport(history) }
     for (const [name, html] of Object.entries(parts)) page.querySelector(`[data-part=${name}]`).innerHTML = html
+    const medal = settings.plain ? null : closestMedal(badges, next, selected)
+    if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small>${medal.weekly ? 'Badge for ' : 'Every '}${number(medal.target)} ${medal.description}${medal.weekly === true ? ' in a week' : ''}</small>${bar(medal.part)}</div><strong>${medalLeft(medal)}</strong></div>`)
     const words = page.querySelector('.today-own')
     if (words) words.textContent = own   // the person's own text
   } else root.innerHTML = level + (year ? annualReport(reviewYear, pins) : rewardQuote + milestones(track) + awards(badges.filter((b, i) => i >= 5 || b === next || b === highest)))
