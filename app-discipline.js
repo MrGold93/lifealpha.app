@@ -184,7 +184,7 @@ function renderFocusHistory(){
     const {values,total}=rows.get(day),row=body.insertRow(),heading=element('th');
     heading.scope='row';
     const link=element('a',fmt(day));
-    link.href='#entry';
+    link.href='#entry';link.dataset.spot='focusForm';
     link.addEventListener('click',()=>setEntryDay(day));
     heading.append(link);
     row.append(heading);

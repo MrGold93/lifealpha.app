@@ -36,7 +36,7 @@ const progress=window.createProgress({
   },
   result:day=>results[day]??null,
   setResult(day,value){if(value===null)delete results[day];else results[day]=value;persistLedger();},
-  openDay(day){setEntryDay(day);lifeRoutes.go('entry');},
+  openDay(day){setEntryDay(day);openPart('entry','entryTitle');},
   moved:push=>showAddress(push)
 },savedProgress,persistLedger);
 window.renderAnswers=()=>progress.renderAnswers(entryDay);window.renderAnswers();
@@ -107,7 +107,7 @@ function renderFirstWeek(){
       if(at>=0)goals.splice(at,1);else goals.push(goal);
       persistLedger();renderGoals();renderFirstWeek();
     },
-    logYesterday(){setEntryDay(yesterday);lifeRoutes.go('entry');},
+    logYesterday(){setEntryDay(yesterday);openPart('entry','entryTitle');},
     quick(){setEntryDay(yesterday);window.addEventListener('routechange',()=>requestAnimationFrame(()=>{$('quickLog').open=true;$('quickLog').scrollIntoView({block:'center',behavior:'instant'});$('quickLog').querySelector('summary').focus({preventScroll:true});}),{once:true});lifeRoutes.go('entry');},
     finish(){firstWeekDone=true;persistLedger();renderFirstWeek();}});
 }
@@ -126,32 +126,50 @@ const cardPages={streaks:['goals','Goals','goalStreaks'],
   weekdayRatings:['ratings','Daily ratings','ratingTitle'],
   disciplineCard:['focus','Discipline','disciplineTrend']};
 
+// The part of the next page that a link or a double click is about. Every new press forgets the one before, so that it never shows up on a page opened later.
+let wantedPart=null,partShown=0;
+document.addEventListener('click',event=>{wantedPart=event.target.closest('a[data-spot]')?.dataset.spot??null;},true);
+function openPart(page,id){wantedPart=id;lifeRoutes.go(page);}
+// Insights loads the first time it opens, so its parts can take a moment to be there.
+function showPart(id,turn=++partShown,tries=50){
+  if(turn!==partShown)return;
+  if(layoutDestination()!=='insights'||insightsReady)requestAnimationFrame(()=>showCardData(id));
+  else if(tries)setTimeout(()=>showPart(id,turn,tries-1),100);
+}
+// The second click of a double click on something that opens another page would press whatever stands there on the new page.
+// What stays where it is, such as the menu, can be pressed again at once.
+let press=null,pageMoved=0,lateClick=false;
+for(const kind of ['pointerdown','mousedown','click','dblclick'])addEventListener(kind,event=>{
+  if(kind==='pointerdown'){
+    const now=performance.now(),on=event.target.closest?.('a,button,input,select,label,summary')??event.target;
+    lateClick=!!press&&press.on!==on&&pageMoved>press.at&&now-press.at<500&&Math.hypot(event.clientX-press.x,event.clientY-press.y)<8;
+    if(!lateClick)press={on,at:now,x:event.clientX,y:event.clientY};
+  }else if(!event.detail)return;   // a key, not a pointer
+  if(lateClick){event.preventDefault();event.stopImmediatePropagation();}
+},true);
 function showCardData(id){
-  const part=$(id).closest('[data-in]')?.dataset.in;
-  if(part&&insightPart!=='all'&&insightPart!==part)showInsightPart(part);
-  const target=$(id).closest('.card')??$(id),details=target.closest('details');
+  const part=$(id).closest('[data-in]');
+  if(part&&!part.hidden&&insightPart!=='all'&&insightPart!==part.dataset.in)showInsightPart(part.dataset.in,false,false);
+  const target=$(id).closest('.card,.exec-block')??$(id),details=target.closest('details');
   if(details)details.open=true;
+  if(!target.offsetHeight)return;   // nothing to show there yet: the page stays at its top
   const bring=()=>target.scrollIntoView({block:target.offsetHeight>innerHeight*.8?'start':'center',behavior:'instant'});
   bring();setTimeout(bring,150);   // again after the page's own scroll to its top
   target.classList.remove('card-found');
   void target.offsetWidth;   // starts the highlight again on a second visit
   target.classList.add('card-found');
 }
-// The same for a part of Insights, which can take a moment to load.
-function showInsight(id,tries=50){
-  if(insightsReady&&layoutDestination()==='insights')requestAnimationFrame(()=>showCardData(id));
-  else if(tries)setTimeout(()=>showInsight(id,tries-1),100);
-}
 function openCardData(event,page,target){
   if(event.target.closest('a,button,input,select,label,summary,[role=button]'))return;
   getSelection().removeAllRanges();   // a double click also selects a word
-  addEventListener('routechange',()=>requestAnimationFrame(()=>showCardData(target)),{once:true});   // once the page is shown
-  lifeRoutes.go(page);
+  openPart(page,target);
 }
 // The ratings of the character are drawn again with every change, so the page listens for them.
 const characterRatings=event=>event.target.closest?.('.card-ratings,.pg-overall');
 document.addEventListener('dblclick',event=>{if(characterRatings(event))openCardData(event,'ratings','dailyRatingsChart');});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&characterRatings(event)===event.target){event.preventDefault();openCardData(event,'ratings','dailyRatingsChart');}});
+// The character itself opens the graphs of its XP. A single click still salutes.
+document.addEventListener('dblclick',event=>{if(event.target.closest?.('.card-art,#profileCharacter')&&!event.target.closest('dialog'))lifeRoutes.go('/insights/xp');});
 for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
@@ -819,7 +837,7 @@ function loadLook(address){
 }
 function openInsights(){
   if(insightsReady)return renderInsights();
-  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
+  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js'),window.lifeXp||loadScript('xp-progress.js')]);
   insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights'){renderInsights();showAddress();}},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){
@@ -862,22 +880,35 @@ function routeView(scroll=true){
     drawChart();drawRatingTrend();drawDisciplineCorrelation();drawDisciplineTrend('Breakdown');drawDailyRatingsChart('Breakdown');
   }
   if(current==='entry'&&openLog)showNextOpen();
-  else if(scroll){
-    if(page||!current||current==='breakdown')window.scrollTo(0,0);   // the Dashboard link opens its top
-    else $(current)?.scrollIntoView();
-  }
+  else if(scroll)scrollToPlace();
   showAddress();
+}
+// A page opens at its top, and a section of the Dashboard where it stands.
+function scrollToPlace(){
+  const current=layoutDestination();
+  if(viewPages[current]||!current||current==='breakdown')window.scrollTo({top:0,behavior:'instant'});
+  else $(current)?.scrollIntoView({behavior:'instant'});
 }
 // ---------- the address ----------
 // routes.js knows the addresses. Here they become what is on the page, and back.
 const dayInAddress=text=>/^\d{4}-\d\d-\d\d$/.test(text??'')&&Number.isFinite(parse(text))?parse(text):null;
 const periodNames={7:'7d',30:'30d',90:'90d',365:'1y',all:'all'};
-const spotNames={'/insights/recommendations':'What to do','/insights/correlations':'Correlations','/insights/trends':'Activity trends','/experiments':'Experiments','/routines':'Routines','/settings/account':'Your account','/settings/data':'Your data'};
+const spotNames={'/insights/recommendations':'What to do','/insights/xp':'XP progress','/insights/correlations':'Correlations','/insights/trends':'Activity trends','/experiments':'Experiments','/routines':'Routines','/settings/account':'Your account','/settings/data':'Your data'};
 let spot=null,addressPage=null;   // spot: the address that led to one part of a page, until something else is opened
-// how: start = the page was loaded, back = Back or Forward, link = a link in the app. A link leaves the filters as they were.
+// how: start = the page was loaded, back = Back or Forward, link = a link in the app, same = a link to the page that is open. A link leaves the filters as they were.
 function followAddress(how){
-  const at=lifeRoutes.now();
-  if(!at)return routeView();
+  const at=lifeRoutes.now(),wanted=wantedPart;
+  wantedPart=null;partShown++;pageMoved=performance.now();
+  if(how==='same'&&lifeRoutes.clean)scrollToPlace();   // nothing is drawn again, so what was typed stays
+  else if(!at){
+    spot=null;
+    // Without addresses of their own, the tab of the Dashboard and the part of Insights go back to the first one here.
+    if(how==='same'){if(isDashboard(layoutDestination()))progress.open(true);else if(layoutDestination()==='insights')insightPart=firstInsightPart();}
+    routeView();
+  }else openAddress(at,how);
+  if(wanted&&!spot)showPart(wanted);
+}
+function openAddress(at,how){
   const get=name=>at.params.get(name),fresh=how!=='link',same=addressPage===at.page;
   spot=at.spot?at.path:null;
   if(at.page==='breakdown'){
@@ -907,6 +938,7 @@ function showSpot(id,address,tries=50){
 }
 // Writes what is on the page into the address. push: Back returns to what was there before.
 function showAddress(push=false){
+  if(push)pageMoved=performance.now();
   const open=layoutDestination(),page=!open||isDashboard(open)?'breakdown':open,seen=page==='breakdown'?progress.view():null;
   const tab=seen&&seen.tab!=='overview'?seen.tab:undefined,part=page==='insights'&&insightPart!=='summary'?insightPart:undefined,filters={};
   if(seen){if(tab==='year')filters.year=seen.year;else filters.date=seen.day===null?'':iso(seen.day);}
