@@ -79,7 +79,13 @@ export function exampleState(now = new Date()) {
   }
   // A week of holidays, and a few other days off.
   const dayTypes = Object.fromEntries([...Array.from({ length: 7 }, (_, i) => [today - 100 + i, 'holiday']), ...[45, 73, 24].map(back => [today - back, 'rest']), ...[131, 132, 133].map(back => [today - back, 'travel'])])
-  return JSON.stringify({ dayTypes, slots, focusEdits, experiments, results, energy, routines, routineDone, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
+  // The week that the review shows had two choices, and the week before it one.
+  const weekday = (new Date(today * 86400000).getUTCDay() + 6) % 7, shown = today - weekday - (weekday === 6 ? 0 : 7)
+  const reviews = { ['w' + (shown - 7)]: { focus: 'reading', focus2: 'family', rest: 2 }, ['w' + (shown - 14)]: { focus: 'sleep', rest: 2 } }
+  // Two results that are counted: pages for reading, a little faster lately, and modules for learning.
+  const log = (letter, each, seed) => Object.fromEntries(Array.from({ length: 120 }, (_, i) => today - 120 + i).flatMap(day => { const hours = [...slots[day] ?? ''].filter(slot => slot === letter).length / 2; return hours ? [['e' + seed + day, { day, amount: Math.max(1, Math.round(hours * each(day))) }]] : [] }))
+  const outcomes = { opages: { name: 'Pages', activity: '1.05', log: log(READING, day => (day > today - 30 ? 31 : 26) + 6 * random(), 'p') }, omodules: { name: 'Modules', activity: '1.02', log: log(LEARNING, () => .6 + .8 * random(), 'm') } }
+  return JSON.stringify({ outcomes, reviews, dayTypes, slots, focusEdits, experiments, results, energy, routines, routineDone, progress: { muteCheckin: true, star: { workWeek: 40, challengeWeeks: [50, 56, 16, 7, 5, 5], disciplinePoints: 220 } }, savedAt: Date.now() })
 }
 
 export function demoBackend() {

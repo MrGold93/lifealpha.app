@@ -21,6 +21,14 @@ export function split(text) {
 
 export function savedByYear(backend) {
   const known = {};   // the years as the account holds them
+  // What to send: the state, and only the years that changed.
+  const changes = (data, before) => {
+    const { state, years } = split(data.state);
+    for (const year of Object.keys(before)) years[year] ??= '{}';   // its last day was cleared
+    const changed = Object.fromEntries(Object.entries(years).filter(([year, text]) => text !== before[year]));
+    // Without a changed year the field is left out: an empty one would remove every year from the account.
+    return { years, data: { ...data, state, ...(Object.keys(changed).length ? { years: changed } : {}) } };
+  };
   return Object.assign(Object.create(backend), {
     async loadLedger(uid) {
       const record = await backend.loadLedger(uid);
@@ -29,11 +37,17 @@ export function savedByYear(backend) {
     },
     async saveLedger(uid, data) {
       if (data.state === undefined) return backend.saveLedger(uid, data);
-      const before = known[uid] ?? (await backend.loadLedger(uid))?.years ?? {}, { state, years } = split(data.state);
-      for (const year of Object.keys(before)) years[year] ??= '{}';   // its last day was cleared
-      const changed = Object.fromEntries(Object.entries(years).filter(([year, text]) => text !== before[year]));
-      // Without a changed year the field is left out: an empty one would remove every year from the account.
-      await backend.saveLedger(uid, { ...data, state, ...(Object.keys(changed).length ? { years: changed } : {}) });
+      const sent = changes(data, known[uid] ?? (await backend.loadLedger(uid))?.years ?? {});
+      await backend.saveLedger(uid, sent.data);
+      known[uid] = sent.years;
+    },
+    async changeLedger(uid, change) {
+      let years;
+      await backend.changeLedger(uid, record => {
+        const data = change(joined(record)); years = record?.years ?? {};
+        if (data?.state === undefined) return data;
+        const sent = changes(data, years); years = sent.years; return sent.data;
+      });
       known[uid] = years;
     }
   });

@@ -3,6 +3,18 @@
 (window.appParts ??= []).push(function () {
 // Most days look like another one. This fills the times that are still open with those of an earlier day, and never changes a time
 // that is logged. Today is only filled up to now, because the rest has not happened yet.
+// Every change of the log can be taken back and done again, one after the other. Only the times of that change go back, so what came from somewhere else stays.
+let undoSteps=[],redoSteps=[];
+function remember(before,after){undoSteps=[...undoSteps,{day:entryDay,before,after}].slice(-50);redoSteps=[];}
+function stepBack(redo){
+  const step=(redo?redoSteps:undoSteps).pop();
+  if(!step)return;
+  (redo?undoSteps:redoSteps).push(step);
+  const [now,then]=redo?[step.before,step.after]:[step.after,step.before];
+  const saved=saveDay(step.day,[...daySlots(step.day)].map((c,i)=>now[i]!==then[i]&&c===now[i]?then[i]:c).join(''));
+  setEntryDay(step.day);
+  refreshEntryChange(saved,(redo?'Redid the change on ':'Undid the last change on ')+fmt(step.day)+'.');
+}
 function copiedDay(back){
   const now=new Date(),today=localToday(),source=daySlots(entryDay-back);
   const until=entryDay<today?48:entryDay>today?0:now.getHours()*2+Math.floor(now.getMinutes()/30);
@@ -18,16 +30,21 @@ function renderCopies(){
     copy.disabled=copiedDay(back)===daySlots(entryDay);
     copy.title=copy.disabled?'Nothing to fill in from '+name:'Fill the open times with those of '+name;
   }
+  const other=Array.from({length:14},(_,i)=>i+1).filter(back=>back!==1&&back!==7&&copiedDay(back)!==daySlots(entryDay)),first=element('option','Another day');first.value='';
+  $('copyDay').replaceChildren(first,...other.map(back=>{const node=element('option',new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'}).format(date(entryDay-back))+' · '+fmt(entryDay-back));node.value=back;return node;}));
+  $('copyDay').disabled=!other.length;
 }
-for(const copy of copyButtons)copy.addEventListener('click',()=>{
-  const back=Number(copy.dataset.back),before=daySlots(entryDay),after=copiedDay(back);
+for(const copy of copyButtons)copy.addEventListener('click',()=>copyFrom(Number(copy.dataset.back)));
+$('copyDay').addEventListener('change',()=>{if($('copyDay').value)copyFrom(Number($('copyDay').value));});
+function copyFrom(back){
+  const before=daySlots(entryDay),after=copiedDay(back);
   if(after===before)return;   // time has passed since the button was drawn
   const filled=[...after].filter((c,i)=>c!==before[i]).length;
   clearSelection();
-  entryUndo={day:entryDay,before};
+  remember(before,after);
   refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+fmt(entryDay-back)+'. Change what was different.');
   if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
-});
+}
 // ---------- faster logging ----------
 const quickLog=window.lifeQuickLog,usableSlot=c=>c!=='-'&&activities[c.charCodeAt(0)-65]?.deleted===false;
 const passedSlots=day=>{const now=new Date(),today=localToday();return day<today?48:day>today?0:now.getHours()*2+Math.floor(now.getMinutes()/30);};
@@ -36,7 +53,7 @@ function fillFrom(source,name){
   const before=daySlots(entryDay),after=quickLog.fill(before,source,passedSlots(entryDay),usableSlot);
   if(after===before){$('entryStatus').textContent='Nothing to fill in: no open time matches.';return false;}
   const filled=[...after].filter((c,i)=>c!==before[i]).length;
-  clearSelection();entryUndo={day:entryDay,before};
+  clearSelection();remember(before,after);
   refreshEntryChange(saveDay(entryDay,after),'Filled '+slotLength(filled)+' from '+name+'. Change what was different.');
   if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
   return true;
@@ -84,60 +101,17 @@ $('quickFill').addEventListener('click',()=>{
   const list=[...$('quickRows').children].map(row=>{const [what,from,to]=row.querySelectorAll('select');return {letter:String.fromCharCode(65+activities.findIndex(a=>a.id===what.value)),from:Number(from.value),to:Number(to.value)};});
   if(fillFrom(quickLog.blocks(list),'your blocks'))$('quickLog').open=false;
 });
-// Events of a calendar file. Each title gets one activity, and only open times of the last 30 days are filled.
-let calendarEvents=[],calendarBefore=null;
-const calendarDays=30,calendarTitles=20,calendarKept=300;
-// What an event was the last time. Only a fingerprint of its title is kept, so the title itself stays on this device.
-function titleKey(title){
-  let a=0x811c9dc5,b=0x1b873593;
-  for(const c of title.trim().toLowerCase().replace(/\s+/g,' ')){const n=c.codePointAt(0);a=Math.imul(a^n,0x01000193);b=Math.imul(b^n,0x5bd1e995)^b>>>15;}
-  return (a>>>0).toString(36)+(b>>>0).toString(36);
-}
+// Events of a calendar file fill open times. What does that is fetched the first time a file is chosen.
 $('calendarFile').addEventListener('change',async()=>{
-  const file=$('calendarFile').files[0],now=new Date();
-  $('calendarEvents').replaceChildren();$('calendarActions').hidden=true;calendarEvents=[];calendarBefore=null;
-  if(!file){$('calendarStatus').textContent='';return;}
   try{
-    if(!window.lifeCalendar)await loadScript('calendar-file.js');   // fetched the first time it is needed
-    calendarEvents=window.lifeCalendar.between(window.lifeCalendar.read(await file.text()),new Date(now.getFullYear(),now.getMonth(),now.getDate()-calendarDays+1).getTime(),now.getTime());
-  }catch(error){$('calendarStatus').textContent=error.message;return;}
-  const hours=new Map();
-  for(const event of calendarEvents)hours.set(event.title,(hours.get(event.title)??0)+(event.to-event.from)/36e5);
-  const titles=[...hours].sort((a,b)=>b[1]-a[1]).slice(0,calendarTitles);
-  $('calendarStatus').textContent=titles.length?'Check what each event is. Nothing is saved yet.':'No events with a time in the last '+calendarDays+' days.';
-  $('calendarEvents').append(...titles.map(([title,sum])=>{
-    const row=element('label',undefined,'quick-row calendar-row'),what=element('select'),name=element('span',title),known=eventKinds[titleKey(title)],before=known===''||activities.some(a=>a.id===known&&!a.deleted),guess=before?known:closestActivity(title)?.id;name.translate=false;
-    const choice=(value,text)=>{const node=element('option',text);node.value=value;return node;};
-    what.append(choice('','Leave out'),...activities.filter(a=>!a.deleted).map(a=>choice(a.id,a.name)));what.value=guess??'';what.dataset.title=title;
-    row.append(what,name,element('small',focusAverageFormat.format(sum)+' h'+(before?' · as last time':'')));return row;
-  }));
-  $('calendarActions').hidden=!titles.length;$('calendarFill').hidden=false;$('calendarUndo').hidden=true;
+    await (calendarCode??=Promise.all([loadScript('calendar-file.js'),loadScript('calendar-fill.js')]));
+  }catch(error){calendarCode=null;$('calendarStatus').textContent=error.message;return;}
+  calendarFill??=window.lifeCalendarFill({$,element,activities,eventKinds,closestActivity,averageFormat:focusAverageFormat,slotLength,localToday,iso,daySlots,saveDay,persistLedger,passedSlots,usableSlot,fill:quickLog.fill,
+    forgetSteps(){clearSelection();undoSteps=[];redoSteps=[];},
+    changed(){rebuildLedger();updateDateControls();renderEntry();render();}});
+  await calendarFill();
 });
-$('calendarFill').addEventListener('click',()=>{
-  const chosen=new Map([...$('calendarEvents').querySelectorAll('select')].filter(what=>what.value).map(what=>[what.dataset.title,String.fromCharCode(65+activities.findIndex(a=>a.id===what.value))]));
-  for(const what of $('calendarEvents').querySelectorAll('select')){const key=titleKey(what.dataset.title);delete eventKinds[key];eventKinds[key]=what.value;}   // the newest last
-  for(const key of Object.keys(eventKinds).slice(0,-calendarKept))delete eventKinds[key];
-  persistLedger();
-  const today=localToday();let filled=0;
-  calendarBefore=[];
-  for(let day=today-calendarDays+1;day<=today;day++){
-    const [y,m,d]=iso(day).split('-').map(Number),before=daySlots(day);
-    const after=quickLog.fill(before,window.lifeCalendar.slots(calendarEvents,i=>new Date(y,m-1,d,0,30*i).getTime(),title=>chosen.get(title)),passedSlots(day),usableSlot);
-    if(after===before)continue;
-    filled+=[...after].filter((c,i)=>c!==before[i]).length;calendarBefore.push([day,before,after]);
-  }
-  if(!calendarBefore.length){$('calendarStatus').textContent='Nothing to fill in: no open time matches.';return;}
-  for(const [day,,after] of calendarBefore)saveDay(day,after);
-  clearSelection();entryUndo=null;rebuildLedger();updateDateControls();renderEntry();render();
-  $('calendarStatus').textContent='Filled '+slotLength(filled)+' on '+calendarBefore.length+(calendarBefore.length===1?' day.':' days.');
-  $('calendarFill').hidden=true;$('calendarUndo').hidden=false;
-});
-$('calendarUndo').addEventListener('click',()=>{
-  // Only what the calendar filled in is taken back. A time changed since then stays.
-  for(const [day,before,after] of calendarBefore)saveDay(day,[...daySlots(day)].map((c,i)=>before[i]!==after[i]&&c===after[i]?before[i]:c).join(''));
-  calendarBefore=null;rebuildLedger();updateDateControls();renderEntry();render();
-  $('calendarStatus').textContent='Taken back.';$('calendarFill').hidden=false;$('calendarUndo').hidden=true;
-});
+let calendarFill=null,calendarCode=null;
 // After three days or more away. It names no missed days as a failure, and offers the two quickest ways on.
 let backBefore=null;
 function renderWelcomeBack(){
@@ -163,6 +137,40 @@ $('backUndo').addEventListener('click',()=>{
   for(const day of backBefore)saveDay(day,'-'.repeat(48));
   backBefore=null;$('backUndo').hidden=true;rebuildLedger();updateDateControls();render();routeView(false);
 });
+// One tap for what is used most. With times selected it fills them. Without, it stays in the hand: every time that is dragged over or tapped gets it.
+const slotRoot=$('entrySlots');
+let brush=null;
+const firstActivities=['3.01','1.03','4.01','2.01','1.04','2.05','4.02','1.02'],letterOf=id=>String.fromCharCode(65+activities.findIndex(a=>a.id===countedId(id)));
+const oftenUsed=()=>quickLog.often(entryDay,daySlots,usableSlot,firstActivities.map(letterOf));
+function renderOften(){
+  if(brush&&!usableSlot(brush))brush=null;
+  const list=oftenUsed();
+  if(brush&&!list.includes(brush))list.push(brush);
+  $('oftenUsed').replaceChildren(...list.map(letter=>{
+    const activity=activities[letter.charCodeAt(0)-65],chip=button(activity.name,'btn often',()=>{
+      if(selectedSlots().length){brush=null;applySelection(letter);}
+      else brush=brush===letter?null:letter;
+      renderOften();[...$('oftenUsed').children].find(other=>other.dataset.letter===letter)?.focus({preventScroll:true});
+    });
+    chip.dataset.letter=letter;chip.style.setProperty('--accent',activity.color);chip.setAttribute('aria-pressed',String(brush===letter));return chip;
+  }));
+  $('oftenNote').textContent=brush?'Now drag or tap its times. Press it again to stop.':'Press one, then drag or tap its times.';
+  slotRoot.classList.toggle('painting',!!brush);
+}
+// The selected times get the activity in the hand, or the list opens.
+function fillSelected(){if(brush)applySelection(brush);else openActivityPicker();}
+// What is usual at the times that are still open. Nothing is filled in before it is pressed.
+function renderSuggestions(){
+  const list=quickLog.suggest(entryDay,daySlots,passedSlots(entryDay),usableSlot);
+  $('usualBlocks').hidden=!list.length;
+  $('usualList').replaceChildren(...list.map(({letter,from,to},at)=>{
+    const activity=activities[letter.charCodeAt(0)-65],chip=button(undefined,'btn often',()=>{
+      fillFrom(quickLog.blocks([{letter,from,to:to%48}]),'your usual day');
+      ($('usualList').children[at]??$('usualList').lastElementChild??$('entryUndo')).focus({preventScroll:true});
+    });
+    chip.append(element('span',activity.name),element('small',clock(from)+'–'+clock(to)));chip.style.setProperty('--accent',activity.color);return chip;
+  }));
+}
 function renderEntry(){
   renderQuickLog();
   const values=daySlots(entryDay);
@@ -171,7 +179,8 @@ function renderEntry(){
   renderFocusEntry();
   $('entryProgress').value=filled;
   $('entryProgressLabel').textContent=filled+' of 48 time slots logged'+(filled===48?' · Complete':'');
-  $('entryUndo').disabled=!entryUndo;
+  $('entryUndo').disabled=!undoSteps.length;$('entryRedo').disabled=!redoSteps.length;
+  renderOften();renderSuggestions();
   renderCopies();
   renderEntryRating();
   window.renderAnswers?.();
@@ -213,10 +222,11 @@ function setEntryDay(day){
   renderEntry();showAddress();
 }
 // Two devices changed the same thing: both answers side by side, and one tap takes the other one.
-const conflictDays={focusEdits:['M.R.','Focus','N.R.'],energy:['Morning energy','Evening energy']},reviewParts={proud:'What are you proud of?',change:'What will you do differently?',focus:'Goal to put first next',family:'Family time, apart from the hours',rest:'Did free time leave you rested?',learned:'What did you learn, and where did you use it?',plan:'One plan with your family or friends'};
+const conflictDays={focusEdits:['M.R.','Focus','N.R.'],energy:['Morning energy','Evening energy']},reviewParts={proud:'What are you proud of?',change:'What will you do differently?',focus:'Goal to put first next',focus2:'And one more',family:'Family time, apart from the hours',rest:'Did free time leave you rested?',learned:'What did you learn, and where did you use it?',plan:'One plan with your family or friends'};
 function conflictText(c){
   const activity=letter=>letter==='-'?'Unassigned':activities[letter.charCodeAt(0)-65]?.name??'Unassigned',shown=value=>value===null||value===undefined||value===''?'Empty':String(value);
   if(c.field==='slots')return {when:fmt(Number(c.key))+' · '+clock(c.from)+'–'+clock(c.to),what:'',kept:activity(c.kept),other:activity(c.other)};
+  if(c.field==='dayTypes'){const [kept,other]=[c.kept,c.other].map(type=>dayTypeNames[type]??'Ordinary day');return {when:fmt(Number(c.key)),what:'Kind of day',kept,other};}
   const [kept,other]=[c.kept,c.other].map(value=>c.field==='results'&&value!==null?25*value+'%':shown(value));
   return {when:c.field==='reviews'?'Review':fmt(Number(c.key)),what:c.field==='results'?'What got done':c.field==='reviews'?reviewParts[c.i]??'':conflictDays[c.field][c.i]??'',kept,other};
 }
@@ -224,27 +234,44 @@ function takeOther(c){
   const day=Number(c.key);
   // A half hour changed again since then keeps its newest answer.
   if(c.field==='slots')saveDay(day,[...daySlots(day)].map((letter,i)=>i>=c.from&&i<c.to&&letter===c.kept?c.other:letter).join(''));
+  else if(c.field==='dayTypes'){if(Object.hasOwn(dayTypeNames,c.other))dayTypes[day]=c.other;else delete dayTypes[day];}
   else if(c.field==='results'){if(c.other===null)delete results[day];else results[day]=c.other;}
   else if(c.field==='reviews'){const {[c.i]:_,...rest}=reviews[c.key]??{};reviews={...reviews,[c.key]:c.other===null?rest:{...rest,[c.i]:c.other}};}
   else{const store=c.field==='energy'?energy:focusEdits,values=[...(store[day]??Array(conflictDays[c.field].length).fill(null))];values[c.i]=c.other;store[day]=values;}
 }
 // Fifty at a time, so that the window stays quick. The next ones follow when these are answered.
 const shownConflicts=()=>conflicts.slice(0,50);
+// What the answers can change, from before each of them. Nothing else can change while the window is open, so Undo brings all of it back.
+let conflictUndo=[];
+const conflictStores=[savedSlots,results,energy,focusEdits,dayTypes];
+function settleConflicts(answered,take){
+  conflictUndo.push({conflicts,reviews,stores:conflictStores.map(store=>({...store}))});
+  if(take)for(const c of answered)takeOther(c);
+  conflicts=conflicts.filter(c=>!answered.includes(c));conflictsChanged();
+}
+function conflictsChanged(){persistLedger();rebuildLedger();updateDateControls();render();renderEntry();renderConflicts();}
 function renderConflicts(){
-  $('conflictBar').hidden=!conflicts.length;
-  if(!conflicts.length&&$('conflictDialog').open)$('conflictDialog').close();
+  const none=!conflicts.length;
+  $('conflictBar').hidden=none;
+  $('conflictLead').textContent=none?'All answered.':'Both answers were kept. The marked one counts now.';
+  $('conflictAll').hidden=$('conflictOthers').hidden=none;$('conflictUndo').hidden=!conflictUndo.length;$('conflictLater').textContent=none?'Close':'Later';
   $('conflictMore').textContent=conflicts.length>50?'50 of '+conflicts.length+' are shown. The next ones follow.':'';
   $('conflictList').replaceChildren(...shownConflicts().map(c=>{
     const {when,what,kept,other}=conflictText(c),row=element('li'),head=element('b',when),choices=element('div',undefined,'buttons');
-    const settle=change=>{if(change)takeOther(c);conflicts=conflicts.filter(x=>x!==c);persistLedger();rebuildLedger();updateDateControls();render();renderEntry();renderConflicts();};
-    const keep=button(kept,'btn primary',()=>settle(false)),take=button(other,'btn',()=>settle(true));
+    const keep=button(kept,'btn primary',()=>settleConflicts([c],false)),take=button(other,'btn',()=>settleConflicts([c],true));
     keep.setAttribute('aria-pressed','true');take.setAttribute('aria-pressed','false');
     choices.append(keep,take);row.append(head);if(what)row.append(element('span',what,'small'));row.append(choices);return row;
   }));
 }
-$('conflictOpen').addEventListener('click',()=>{renderConflicts();$('conflictDialog').showModal();});
+$('conflictOpen').addEventListener('click',()=>{conflictUndo=[];renderConflicts();$('conflictDialog').showModal();});
 $('conflictLater').addEventListener('click',()=>$('conflictDialog').close());
-$('conflictAll').addEventListener('click',()=>{const answered=new Set(shownConflicts());conflicts=conflicts.filter(c=>!answered.has(c));persistLedger();renderConflicts();});
+$('conflictAll').addEventListener('click',()=>settleConflicts(shownConflicts(),false));
+$('conflictOthers').addEventListener('click',()=>settleConflicts(shownConflicts(),true));
+$('conflictUndo').addEventListener('click',()=>{
+  const before=conflictUndo.pop();conflicts=before.conflicts;reviews=before.reviews;
+  conflictStores.forEach((store,i)=>{for(const key of Object.keys(store))delete store[key];Object.assign(store,before.stores[i]);});
+  conflictsChanged();
+});
 function saveDay(day,value){
   const base=dataset.slots[day]??'-'.repeat(48),was=daySlots(day);
   window.lifeHelp.know(day,!was.includes('-'));window.lifeHelp.logging(day,value);
@@ -322,6 +349,7 @@ function renderActivityOptions(){
       pick.append(code,a.name);root.append(pick);
     }
   };
+  if(!term)add('Often used',oftenUsed().map(letter=>activities[letter.charCodeAt(0)-65]));
   for(const group of groups){
     const matches=activities.filter(a=>!a.deleted&&a.group===group&&(a.code+' '+a.name+' '+window.lifeLanguage.translate(a.name)).toLowerCase().includes(term));
     if(matches.length)add(group.name,matches);
@@ -358,13 +386,12 @@ function applySelection(code){
   clearSelection();
   $('activityDialog').close();
   if(before===after)return;
-  entryUndo={day:entryDay,before};
+  remember(before,after);
   const saved=saveDay(entryDay,after);
   const name=code==='-'?'Cleared':activities[code.charCodeAt(0)-65].name+' saved for';
   refreshEntryChange(saved,name+' '+slotTimes(slots)+' on '+fmt(entryDay)+'.');
   if(before.includes('-')&&!after.includes('-'))showLoggingReward(entryDay);
 }
-const slotRoot=$('entrySlots');
 let entryTouch=false;
 for(let block=0;block<4;block++){
   const start=block*12;
@@ -373,9 +400,11 @@ for(let block=0;block<4;block++){
   for(let i=start;i<start+12;i++){
     const slot=button(undefined,'slot',()=>{
       if(entryTouch){
+        if(brush)entryPicked.clear();
         if(!entryPicked.delete(i))entryPicked.add(i);
         entrySelection=null;entryCursor=i;renderEntrySelection();
-      }else if(!entrySelection){entryCursor=i;entrySelection={start:i,end:i};renderEntrySelection();openActivityPicker();}
+        if(brush)fillSelected();
+      }else if(!entrySelection){entryCursor=i;entrySelection={start:i,end:i};renderEntrySelection();fillSelected();}
     });
     slot.dataset.slot=String(i);
     slot.append(element('time',clock(i)),element('span'));
@@ -406,7 +435,7 @@ slotRoot.addEventListener('pointerup',e=>{
   const i=slotIndex(document.elementFromPoint(e.clientX,e.clientY));
   if(i!==null)entrySelection.end=i;
   entryDrag=null;
-  renderEntrySelection();openActivityPicker();
+  renderEntrySelection();fillSelected();
 });
 function cancelEntryDrag(){
   if(entryDrag===null)return;
@@ -443,8 +472,10 @@ slotRoot.addEventListener('touchmove',e=>{
   renderEntrySelection();
 },{passive:false});
 slotRoot.addEventListener('touchend',e=>{
-  if(entryHold?.active)e.preventDefault(); // no tap after a drag
+  const held=entryHold?.active;
+  if(held)e.preventDefault(); // no tap after a drag
   endHold();
+  if(held&&brush)fillSelected();
 });
 slotRoot.addEventListener('touchcancel',endHold);
 slotRoot.addEventListener('contextmenu',e=>{if(entryTouch)e.preventDefault();});
@@ -477,8 +508,9 @@ slotRoot.addEventListener('keydown',e=>{
   }else if(e.key==='Enter'||e.key===' '){
     e.preventDefault();
     if(!entrySelection&&!entryPicked.size)entrySelection={start:i,end:i};
-    renderEntrySelection();openActivityPicker();
+    renderEntrySelection();fillSelected();if(brush)slotButtons[i].focus({preventScroll:true});
   }else if(e.key==='Escape'){
+    if(brush){brush=null;renderOften();}
     clearSelection();renderEntrySelection();
   }
 });
@@ -530,14 +562,14 @@ $('saveLedgerHtml').addEventListener('click',async ()=>{
     status.textContent='Could not save a backup.';
   }
 });
-$('entryUndo').addEventListener('click',()=>{
-  if(!entryUndo)return;
-  const undo=entryUndo;
-  entryUndo=null;
-  const saved=saveDay(undo.day,undo.before);
-  setEntryDay(undo.day);
-  refreshEntryChange(saved,'Undid the last change on '+fmt(undo.day)+'.');
+$('entryUndo').addEventListener('click',()=>stepBack(false));
+$('entryRedo').addEventListener('click',()=>stepBack(true));
+document.addEventListener('keydown',e=>{
+  const key=e.key.toLowerCase();
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||key!=='z'&&key!=='y'||lifeRoutes.page()!=='entry'||e.target.closest?.('input,textarea,[contenteditable]')||document.querySelector('dialog[open]'))return;
+  e.preventDefault();stepBack(key==='y'||e.shiftKey);
 });
+window.addEventListener('routechange',()=>{if(brush&&lifeRoutes.page()!=='entry'){brush=null;renderOften();}});
 updateDateControls();
 renderEntry();
 })

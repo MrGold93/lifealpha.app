@@ -52,10 +52,10 @@ async def main(version, out):
     out.mkdir(parents=True, exist_ok=True); before, after, found = reader(version), reader(None), []
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}))
-        judge, few = await browser.new_page(), asyncio.Semaphore(4)
+        judge, few, new = await browser.new_page(), asyncio.Semaphore(4), set()
         async def compare(name, address, width):
             async with few:
-                if before(address.split('?')[0].split('#')[0]) is None: return
+                if before(address.split('?')[0].split('#')[0]) is None: new.add(name); return
                 one = await photograph(browser, before, width, address); two = await photograph(browser, after, width, address)
             share, marked = (0, None) if one == two else await judge.evaluate(COMPARE, [base64.b64encode(one).decode(), base64.b64encode(two).decode()])
             if share < .00002: return
@@ -65,7 +65,8 @@ async def main(version, out):
     found.sort(reverse=True)
     rows = ''.join(f'<h2>{name}, {width} wide: {share:.2%} changed</h2><div>' + ''.join(f'<figure><figcaption>{kind}</figcaption><a href="{name}-{width}-{kind}.png"><img src="{name}-{width}-{kind}.png" loading="lazy"></a></figure>' for kind in ('before', 'after', 'changed')) + '</div>' for share, name, width in found)
     (out / 'index.html').write_text(f'<!doctype html><meta charset="utf-8"><title>Pictures compared</title><style>body{{font:15px system-ui;margin:24px}}div{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}}figure{{margin:0}}img{{width:100%;border:1px solid #ccc}}</style><h1>Compared with {html.escape(version)}</h1>{rows or "<p>Every page looks the same.</p>"}', encoding='utf-8')
-    total = len(PAGES) * len(WIDTHS)
-    print(f'{len(found)} of {total} pictures differ from {version}.' + ''.join(f'\n  {name} at {width}: {share:.2%}' for share, name, width in found))
+    total = (len(PAGES) - len(new)) * len(WIDTHS)
+    if not total: sys.exit('No page was compared.')
+    print(f'{len(found)} of {total} pictures differ from {version}.' + (f' Without a picture before: {", ".join(sorted(new))}.' if new else '') + ''.join(f'\n  {name} at {width}: {share:.2%}' for share, name, width in found))
 
 if __name__ == '__main__': asyncio.run(main(sys.argv[1], pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else 'pictures-compared')))

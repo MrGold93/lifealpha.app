@@ -54,6 +54,7 @@
 <p class="help-ask" id="helpAsk" hidden>You have logged your first week. <a href="#profile" data-spot="helpCard">Tell us how it went</a> <button class="btn" type="button" id="helpLater">No, thanks</button></p>
 <aside class="demo-bar" id="demoBar" aria-label="About this demo" hidden><p><b>Demo</b> · A made-up person with 300 days of data. Change anything you like, nothing is saved.</p><span class="buttons"><button type="button" class="btn" id="demoGuide" hidden>Show me around</button><a class="btn primary entry-link" href="/signup">Create your free account</a></span></aside>
 <div class="other-device save-bar" id="saveBar" role="status" hidden><span id="saveText"></span><button type="button" class="btn" id="saveAgain">Try again</button></div>
+<div class="other-device" id="recoveredBar" role="status" hidden><span>Changes from an earlier visit had not been sent. They are back.</span><button type="button" class="btn" id="recoveredClose">Close</button></div>
 <div class="other-device" id="otherDevice" role="status" hidden><span>Another device or window added something.</span><button type="button" class="btn" id="showOther">Show it here</button></div>
 <div class="other-device" id="conflictBar" role="status" hidden><span>Two devices changed the same thing.</span><button type="button" class="btn" id="conflictOpen">Compare</button></div>
 <div class="quote-banner" aria-labelledby="dailyQuoteLabel"><span class="quote-label" id="dailyQuoteLabel">Quote of the day</span><blockquote id="dailyQuote"></blockquote><cite class="quote-author"><a id="quoteAuthor" target="_blank" rel="noopener noreferrer"></a></cite></div>
@@ -146,7 +147,7 @@
       </div>
       <p class="small entry-sync" id="entrySync"></p>
       <div class="entry-progress"><progress id="entryProgress" max="48" value="0" aria-label="Slots logged"></progress><span id="entryProgressLabel"></span><span class="entry-rating" id="entryRating" aria-live="polite"></span><span class="entry-rating" id="loggingStreak" aria-live="polite"></span></div>
-      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="dayTemplate" aria-label="Templates"></select></div>
+      <div class="entry-copy" role="group" aria-labelledby="entryCopyLabel"><span id="entryCopyLabel">Fill open times like</span><button type="button" class="btn" data-back="1"></button><button type="button" class="btn" data-back="7"></button><button type="button" class="btn" id="fillUsual"></button><select id="copyDay" aria-label="Another day"></select><select id="dayTemplate" aria-label="Templates"></select></div>
       <details class="quick-log" id="quickLog"><summary>Quick entry for a busy day</summary><p class="small">A few blocks are enough. They fill open times only.</p><div id="quickRows"></div>
         <div class="buttons"><button type="button" class="btn primary" id="quickFill">Fill in</button><button type="button" class="btn" id="quickAdd">+ Block</button></div></details>
       <details class="quick-log" id="calendarLog"><summary>Fill in from my calendar</summary><p class="small">Choose a calendar file (.ics) from Google, Apple or Outlook. It is read on this device and not kept.</p>
@@ -155,11 +156,13 @@
         <div class="buttons" id="calendarActions" hidden><button type="button" class="btn primary" id="calendarFill">Fill open times</button><button type="button" class="btn" id="calendarUndo" hidden>Undo</button></div><p class="small" id="calendarStatus" role="status"></p></details>
       <form class="quick-log" id="templateForm" hidden><label>Name of the template<input id="templateName" maxlength="40" autocomplete="off" placeholder="For example, office day"></label><div class="buttons"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="cancelTemplate">Cancel</button></div></form>
       <div class="entry-copy"><label for="dayType">Kind of day</label><select id="dayType"></select><span id="dayTypeNote" hidden>Your streaks wait for you.</span></div>
+      <div class="entry-copy" id="usualBlocks" role="group" aria-labelledby="usualBlocksLabel" hidden><span id="usualBlocksLabel">Usual at open times. Tap what is right:</span><div class="often-row" id="usualList"></div></div>
+      <div class="often-used" role="group" aria-labelledby="oftenLabel"><span><b id="oftenLabel">Often used</b> <small id="oftenNote" role="status"></small></span><div class="often-row" id="oftenUsed"></div></div>
       <div class="entry-grid" id="entrySlots" aria-describedby="entryHelp entryKeyboard">
         <span class="sr" id="entryKeyboard">Use arrow keys to move between slots. Hold Shift with an arrow key to extend the range. Press Enter to choose an activity.</span>
       </div>
       <div class="entry-picked" id="entryPicked" hidden><span id="entryPickedText" role="status"></span><button type="button" class="btn" id="clearPicked">Deselect</button><button type="button" class="btn primary" id="chooseActivity">Choose activity</button></div>
-      <div class="entry-footer"><p class="tip" id="entryStatus" role="status">Edits save to your account automatically. Complete all 48 slots to include the day in the dashboard.</p><div class="buttons"><button class="btn" id="saveLedgerHtml" type="button">Download backup</button><button class="btn" id="entryUndo" disabled>Undo last change</button></div></div>
+      <div class="entry-footer"><p class="tip" id="entryStatus" role="status">Edits save to your account automatically. Complete all 48 slots to include the day in the dashboard.</p><div class="buttons"><button class="btn" id="saveLedgerHtml" type="button">Download backup</button><button class="btn" id="entryUndo" disabled>Undo last change</button><button type="button" class="btn" id="entryRedo" disabled>Redo</button></div></div>
       </section>
     </div>
 
@@ -386,8 +389,10 @@
       <div class="before-best" id="dayBeforeBest"></div>
       <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
-    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
+    <section class="exec-block" data-in="patterns" id="drivers" aria-labelledby="driversTitle">
+      <div class="heading"><h2 id="driversTitle">Your performance drivers</h2><div class="buttons" id="driverBusy" hidden><span class="small">One experiment at a time</span><a class="btn" href="#goals" data-spot="experimentCard">See your experiment</a></div></div>
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <div id="driverWaiting" hidden><h3>Not enough days to tell yet</h3><div class="results-bars" id="driverWaitingList"></div></div>
       <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
     </section>
     <section class="exec-block" data-in="summary" aria-labelledby="execKpiTitle">
@@ -403,6 +408,9 @@
       <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
       <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
       <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
+    </section>
+    <section class="exec-block" data-in="goals" id="outcomesDetail" aria-labelledby="outcomesTitle">
+      <h2 id="outcomesTitle">What your hours bring <span class="small" id="outcomesDates"></span></h2><div id="outcomesBody"></div>
     </section>
     <section class="exec-block" data-in="goals" id="goalProgress" aria-labelledby="goalProgressTitle">
       <div class="heading"><h2 id="goalProgressTitle">Goal vs. actual <span class="small" id="goalProgressDates"></span></h2>
@@ -429,11 +437,12 @@
         <div class="review-step"><button class="btn" type="button" id="reviewEarlier" aria-label="Earlier">‹</button><b id="reviewPeriod"></b><button class="btn" type="button" id="reviewLater" aria-label="Later">›</button></div></div>
       <div id="reviewFigures" class="review-figures"></div>
       <p class="small" id="reviewDays"></p>
+      <div id="weekAnswers"></div>
       <ul id="reviewPatterns"></ul>
       <form id="reviewForm">
         <div class="review-words"><label>What are you proud of?<textarea name="proud" maxlength="300" rows="2"></textarea></label><label>What will you do differently?<textarea name="change" maxlength="300" rows="2"></textarea></label><label>What did you learn, and where did you use it?<textarea name="learned" maxlength="300" rows="2"></textarea></label><label>One plan with your family or friends<textarea name="plan" maxlength="300" rows="2"></textarea><small id="reviewPlanned" hidden>Planned before: <span id="reviewPlannedText" translate="no"></span></small></label></div>
         <div id="reviewTaps"></div>
-        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><button class="btn" type="button" id="reviewPrint">Print or save as PDF</button><span class="small" id="reviewStatus" role="status"></span></div>
+        <div class="review-save"><label>Goal to put first next <select name="focus" id="reviewFocus"><option value="">None</option></select></label><label>And one more <select name="focus2" id="reviewFocus2"><option value="">None</option></select></label><button class="btn primary" type="submit">Save review</button><button class="btn" type="button" id="reviewPrint">Print or save as PDF</button><span class="small" id="reviewStatus" role="status"></span></div>
       </form>
       <div class="review-milestone"><span id="milestoneText"></span><div><i id="milestoneBar"></i></div></div>
     </section>
@@ -590,7 +599,7 @@
   <h3>How many days it takes</h3>
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
   <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
-  <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
+  <div><dt>Performance drivers</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
   <div><dt>Many habits at once</dt><dd>Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days.</dd></div>
   <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
   <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>
@@ -603,8 +612,8 @@
   <p>Links show what goes together, not what causes what. More reading on better days can also mean that calm days leave time to read. Change one thing for a few weeks and compare to find out.</p>
   <div class="dialog-footer"><button class="btn primary" type="button" id="closeHow">Close</button></div></div></dialog>
 <dialog id="conflictDialog" aria-labelledby="conflictTitle"><div class="dialog-inner"><h2 id="conflictTitle" tabindex="-1" autofocus>Which one is right?</h2>
-  <p class="small">Both answers were kept. The marked one counts now.</p><ul id="conflictList" class="conflicts"></ul><p class="small" id="conflictMore" role="status"></p>
-  <div class="dialog-footer"><button class="btn" type="button" id="conflictLater">Later</button><button class="btn primary" type="button" id="conflictAll">Keep all marked</button></div></div></dialog>
+  <p class="small" id="conflictLead" role="status">Both answers were kept. The marked one counts now.</p><ul id="conflictList" class="conflicts"></ul><p class="small" id="conflictMore" role="status"></p>
+  <div class="dialog-footer"><button class="btn" type="button" id="conflictUndo" hidden>Undo</button><button class="btn" type="button" id="conflictLater">Later</button><button class="btn" type="button" id="conflictOthers">Take all others</button><button class="btn primary" type="button" id="conflictAll">Keep all marked</button></div></div></dialog>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle"><form class="dialog-inner profile-form" id="deleteForm"><h2 id="deleteTitle">Delete your account?</h2>
   <p>All your logged days are deleted from every device. This can't be undone.</p>
   <label id="deletePasswordRow">Your password<input type="password" id="deletePassword" autocomplete="current-password"></label>
@@ -614,7 +623,7 @@
 <dialog id="checkinDialog" aria-label="Daily input" tabindex="-1"><div class="dialog-inner"><button class="checkin-close" type="button" id="closeCheckin" aria-label="Close">×</button><div id="checkinBody"></div><div class="checkin-mute"><small id="muteNote" role="status"></small><button class="btn" type="button" id="muteCheckin"></button></div></div></dialog>
 <dialog id="progressDialog"><div class="dialog-inner"><div id="progressMessage"></div><div class="dialog-footer"><button class="btn primary" type="button" id="closeProgressDialog">Close</button></div></div></dialog>
 <script src="celebrations.js"></script>
-<script src="merge.js"></script>
+<script src="merge.js"></script><script src="unsent.js"></script>
 <script src="balance.js"></script>
 <script src="budget.js"></script>
 <script src="plan.js"></script>
@@ -694,7 +703,7 @@ function savedAt(text) { try { return Number(JSON.parse(text || 'null')?.savedAt
 // Importing time data keeps the customizations of this account that the file does not have itself.
 function keepCustomizations(next, current) {
   const state = JSON.parse(next.state || '{}'), empty = v => v == null || (typeof v === 'object' && !Object.keys(v).length);
-  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'helping', 'dayTypes', 'eventKinds', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
+  for (const key of ['groupColours', 'groupNames', 'extraCategories', 'goals', 'role', 'library', 'progress', 'balanceWeights', 'experiments', 'dayTemplates', 'reviews', 'outcomes', 'helping', 'dayTypes', 'eventKinds', 'energy', 'routines', 'routineDone', 'firstWeekDone', 'results']) if (empty(state[key]) && !empty(current[key])) state[key] = current[key];
   state.savedAt = Date.now();   // the import is now the newest copy, also for browsers that hold an older one
   return { ...next, state: JSON.stringify(state) };
 }
@@ -734,21 +743,36 @@ async function start(user) {
   window.lifeLanguage.useAccount(record.language, language => be.saveLedger(user.uid, { language }));
 
   // Two devices: `common` is the last state this page shared with the account, `account` what the account holds now.
-  // While changes wait to be saved, this browser also keeps `common`, so that they can still be merged after the page was closed.
+  // While changes wait to be saved, this browser keeps them together with `common` (unsent.js), so that they can still be merged after the page was closed.
   const ledgerKey = 'time-ledger-state-v2:' + user.uid, commonKey = 'time-ledger-common-v1:' + user.uid;
-  const merged = (common, mine, theirs) => JSON.stringify({ ...window.mergeLedgers.merge(JSON.parse(common || '{}'), JSON.parse(mine), JSON.parse(theirs), JSON.parse(record.ledgerData)), savedAt: Date.now() });
+  const merged = (common, mine, theirs) => JSON.stringify({ ...window.mergeLedgers.merge(JSON.parse(common || '{}'), JSON.parse(mine), JSON.parse(theirs), JSON.parse(record.ledgerData)), savedAt: Math.max(Date.now(), savedAt(mine) + 1, savedAt(theirs) + 1) });   // the newest copy, also when a clock is wrong
   let common = record.state, account = record.state;
+  const unsent = window.unsentChanges(be.demo ? null : user.uid), left = unsent.left();
   try {
     const mine = localStorage.getItem(ledgerKey), before = localStorage.getItem(commonKey);
-    if (mine && before && before !== record.state) localStorage.setItem(ledgerKey, merged(before, mine, record.state));
+    if (mine && before) left.push({ base: before, state: mine });   // as versions before 226 kept it
+    // The newest copy of all windows, in case it was written by something that keeps no list.
+    else if (mine && left.length && savedAt(mine) > Math.max(savedAt(record.state), ...left.map(entry => savedAt(entry.state)))) left.push({ base: left.at(-1).base, state: mine });
+    let all = record.state, late = false;
+    for (const { base, state, sent } of left) {
+      if (!base || !state) continue;
+      const from = sent && sent === savedAt(record.state) ? record.state : base;   // it did arrive, only the answer did not
+      if (window.mergeLedgers.sameContent(state, from)) continue;
+      const next = all === from ? state : merged(from, state, all);
+      if (!window.mergeLedgers.sameContent(next, all)) late ||= savedAt(state) < Date.now() - 10000;
+      all = next;
+    }
+    if (left.length) localStorage.setItem(ledgerKey, all === record.state ? all : JSON.stringify({ ...JSON.parse(all), savedAt: Math.max(Date.now(), savedAt(all), savedAt(record.state) + 1) }));
+    $('recoveredBar').hidden = !late;
   } catch (error) { console.warn('Could not merge the changes kept in this browser', error); }
+  $('recoveredClose').addEventListener('click', () => { $('recoveredBar').hidden = true; });
   // An account holds one document of at most 1 MiB: the imported data, the layout and everything entered since. This is how full it is (1 = full).
   const LIMIT = 1000000, bytes = text => new TextEncoder().encode(text || '').length;
   const used = state => (bytes(record.ledgerData) + bytes(record.focusData) + bytes(record.layout) + bytes(state)) / LIMIT;
   const showOther = () => { $('otherDevice').hidden = false; };
   $('showOther').addEventListener('click', async () => { await flush(); if (!pending) location.reload(); });
 
-  const forget = () => { try { for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid, 'life-alpha-period:' + user.uid]) localStorage.removeItem(key); } catch {} };
+  const forget = () => { try { unsent.clear(); for (const key of [ledgerKey, commonKey, 'time-ledger-layout-v1:' + user.uid, 'life-alpha-period:' + user.uid]) localStorage.removeItem(key); } catch {} };
   let deleted = false;   // nothing may be saved any more, or the data would come back
   // A copy of the account to go back to. Without a full day there is nothing worth keeping.
   const fullDays = saved => {
@@ -766,6 +790,7 @@ async function start(user) {
   const week = Math.floor(Date.now() / 6048e5);
   if (!be.demo && record.copiedWeek !== week) keepCopy('restore-' + week % 4, { ...record }).then(kept => kept && be.saveLedger(user.uid, { copiedWeek: week })).catch(error => console.warn('No copy made this week', error));
 
+  let kept = true, sent = null;   // whether this browser keeps what waits, and the last save on its way
   let pendingLayout = null, layoutTimer = null, timer = null, pending = null, saving = null, lastSaved = record.updatedAt?.toDate?.() || null, failed = '';
   const status = () => saving ? 'Saving…' : failed ? failed : pending ? 'Unsaved changes…' : lastSaved ? 'Saved ' + lastSaved.toLocaleTimeString(window.lifeLanguage.locale, { hour: '2-digit', minute: '2-digit' }) : 'Saved';
   // Beside the time log and in the menu: what happens to the entries. When they can't be sent, a bar on every page says so.
@@ -774,7 +799,7 @@ async function start(user) {
     $('sidebarSync').textContent = $('entrySync').textContent = status() + (full >= .8 && !failed ? ` · Account ${Math.min(100, Math.round(full * 100))}% full` : '');
     $('entrySync').dataset.state = failed || offline ? 'failed' : waits ? 'waits' : 'saved';
     $('saveBar').hidden = be.demo === true || !(failed || offline);
-    if (!$('saveBar').hidden) $('saveText').textContent = offline ? 'No connection. Your entries are kept on this device and sent when it is back.' : failed;
+    if (!$('saveBar').hidden) $('saveText').textContent = !kept ? 'Not saved, and this browser cannot keep your entries. Leave this page open until they are sent.' : offline ? 'No connection. Your entries are kept on this device and sent when it is back.' : failed;
   };
   // After each failure in a row the next try waits twice as long, up to five minutes. A request without an answer counts as a failure.
   let failures = 0;
@@ -801,21 +826,31 @@ async function start(user) {
     } catch (error) { failed = 'Not saved: ' + (errorText(error) || 'try again'); layoutTimer = setTimeout(pushLayout, pause()); }
     show();
   }
+  // Reads the account and saves in one step, so that two devices that save at the same moment don't undo each other.
+  const change = work => be.changeLedger ? be.changeLedger(user.uid, work) : load().then(saved => { const data = work(saved); return data && be.saveLedger(user.uid, data); });
   async function flush() {
-    if (saving) { await saving; }
+    while (saving) await saving;   // several can wait for the same save: only one of them goes next, and the others wait for that too
     if (!pending || deleted) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
-      const mine = getter(), saved = await answered(load()), theirs = saved?.state || common;
-      if (!saved && !be.demo) throw new Error('this account was deleted');
-      // Something was opened and closed, or changed and changed back: there is nothing to send.
-      if (theirs === common && window.mergeLedgers.sameContent(mine, common)) { try { if (!pending) localStorage.removeItem(commonKey); } catch {} if (!pendingLayout) failed = ''; return; }
-      const state = theirs === common ? mine : merged(common, mine, theirs);
-      if (used(state) >= 1) throw new Error('Your account is full. Download a backup in Profile.');
-      await answered(be.saveLedger(user.uid, { state }));
-      if (theirs !== account) showOther();
-      common = mine; account = state;
-      try { if (!pending) localStorage.removeItem(commonKey); } catch {}
+      const mine = getter(); let state, theirs;
+      await answered(change(saved => {
+        if (!saved && !be.demo) throw new Error('this account was deleted');
+        theirs = saved?.state || common; state = null;
+        // The last save arrived after all, only its answer did not: it is no change of another device.
+        if (sent?.state === theirs) { common = sent.mine; account = theirs; }
+        // Something was opened and closed, or changed and changed back: there is nothing to send.
+        if (theirs === common && window.mergeLedgers.sameContent(mine, common)) return null;
+        state = theirs === common ? mine : merged(common, mine, theirs);
+        if (used(state) >= 1) throw new Error('Your account is full. Download a backup in Profile.');
+        sent = { state, mine }; if (state === mine) unsent.sending(savedAt(state));
+        return { state };
+      }));
+      sent = null;
+      if (state !== null) { if (theirs !== account) showOther(); common = mine; account = state; }
+      unsent.done();
+      if (pending) kept = unsent.note(common, pending());   // changed again while this was on its way
+      if (state === null) { if (!pendingLayout) failed = ''; return; }
       await answered(be.saveProfile(user.uid, { stats: stats() }));
       failures = 0; lastSaved = new Date(); if (!pendingLayout) failed = '';
     })().catch(error => { pending = pending || getter; failed = 'Not saved: ' + (errorText(error) || 'try again'); clearTimeout(timer); timer = setTimeout(flush, pause()); }).finally(() => { saving = null; show(); });
@@ -840,7 +875,7 @@ async function start(user) {
   window.ledgerCloud = Object.freeze({
     uid: user.uid, user, isAdmin, status,
     used: () => used(account),
-    queue(getter) { pending = getter; try { localStorage.setItem(commonKey, common || '{}'); } catch {} clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
+    queue(getter, text = getter()) { pending = getter; kept = unsent.note(common || '{}', text); clearTimeout(timer); timer = setTimeout(flush, 2500); show(); },
     flush,
     saveLayout(layout) { pendingLayout = layout; return pushLayout(); },
     backup(state) { return JSON.stringify({ format: 'time-ledger-backup', version: 1, exportedAt: new Date().toISOString(), ledgerData: record.ledgerData, focusData: record.focusData, state, layout: localLayout() }, null, 1); },
@@ -867,14 +902,14 @@ async function start(user) {
       await keepCopy('restore-before', await load());
       const now = Date.now(), dated = text => JSON.stringify({ ...JSON.parse(text), savedAt: now });   // the newest copy, for every device
       await be.saveLedger(user.uid, { ledgerData, focusData, state: dated(state), ...(layout ? { layout: dated(layout) } : {}) });
-      try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
+      try { unsent.clear(); localStorage.removeItem(ledgerKey); if (layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
     },
     async importFile(file, password) {
       const saved = await load();
       const next = keepCustomizations(await readImport(await file.text(), password), JSON.parse(saved?.state || '{}'));
       await keepCopy('restore-before', saved);
       await be.saveLedger(user.uid, next);
-      try { localStorage.removeItem(ledgerKey); localStorage.removeItem(commonKey); if (next.layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
+      try { unsent.clear(); localStorage.removeItem(ledgerKey); if (next.layout) localStorage.removeItem('time-ledger-layout-v1:' + user.uid); } catch {}
     }
   });
 
@@ -928,6 +963,7 @@ async function start(user) {
   try {
     const local = localStorage.getItem('time-ledger-state-v2:' + user.uid);
     if (local && !pending && savedAt(local) > savedAt(record.state)) window.ledgerCloud.queue(() => local);
+    if (kept) { unsent.drop(left.filter(entry => entry.id)); localStorage.removeItem(commonKey); }   // now this window keeps them
   } catch (error) { console.warn('Could not send the newest copy', error); }
   show();
   // The bell curve the admin set for everyone. Without one, or offline, the default curve applies.

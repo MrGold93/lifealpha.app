@@ -47,6 +47,9 @@ function count(name, details = {}) { if (loaded && answer === 'yes') gtag('event
 const used = new Set()
 function use(calculator) { if (loaded && answer === 'yes' && !used.has(calculator)) { used.add(calculator); count('use_calculator', { calculator }) } }   // once on a page
 document.addEventListener('input', event => { const form = event.target.closest?.('form[id$=Form]'); if (form && document.getElementById(form.id.replace(/Form$/, 'Result'))) use(form.id.slice(0, -4)) })
+// The assessment is finished when someone put in numbers of their own and stayed with the result for five seconds.
+let reading = 0, finished = false
+document.addEventListener('input', event => { if (event.target.closest?.('#assessmentForm') && !finished) { clearTimeout(reading); reading = setTimeout(() => { if (loaded && answer === 'yes') { finished = true; count('complete_assessment') } }, 5000) } })
 document.addEventListener('click', event => {
   const at = selector => event.target.closest?.(selector), file = at('a[download]')
   if (at('#daySlots button')) use('day')
