@@ -319,44 +319,16 @@ function renderAnswers(day) {
   box.innerHTML = html
   if (used >= 0) box.querySelectorAll('button')[used].focus({ preventScroll: true })
 }
-// The plan with its question for one day, on the Dashboard and in Daily input. Nobody is asked about the days before it was made.
+// The plan is in own-plan.js, which is fetched in Goals, and elsewhere once there is a plan.
+let ownPlan = null, planLoading = null
+const loadPlan = () => planLoading ??= loadScript('own-plan.js').then(() => { ownPlan = window.ownPlan({ settings, save, planText, escapeText, today: () => today, changed() { saveDiscipline(); refresh(); render() } }) }).catch(error => { planLoading = null; throw error })
 function planRow(day) {
-  const plan = settings.planned
-  if (!plan || day < plan.since || day > today) return ''
-  const week = Array.from({ length: 7 }, (_, i) => settings.plannedDays[day - i]).filter((done, i) => day - i >= plan.since && done !== undefined), kept = week.filter(Boolean).length
-  const button = (value, text) => `<button type="button" data-planned="${day},${value}" aria-pressed="${settings.plannedDays[day] === value}">${text}</button>`
-  return `<fieldset class="energy-row result-row plan-row"><legend>My plan</legend><p><span>When</span> <b translate="no">${escapeText(plan.when)}</b> → <b translate="no">${escapeText(plan.act)}</b></p>
-    <span>${button(1, 'Did it')}${button(0, 'Not this day')}</span>${week.length ? `<small>Kept on ${kept} of ${week.length} days</small>` : ''}${week.length - kept >= 3 ? '<a href="#goals" data-spot="planForm">Try another moment for it</a>' : ''}</fieldset>`
+  if (!settings.planned) return ''
+  if (ownPlan) return ownPlan.row(day)
+  loadPlan().then(render, () => {})
+  return ''
 }
-for (const area of [el('checkinDialog'), el('dashboardView')]) area.addEventListener('click', event => {
-  const answer = event.target.dataset.planned
-  if (!answer) return
-  const [day, value] = answer.split(',').map(Number)
-  if (settings.plannedDays[day] === value) delete settings.plannedDays[day]   // the same answer again takes it back
-  else settings.plannedDays[day] = value
-  save()
-  if (area === el('checkinDialog')) saveDiscipline()   // what was typed stays
-  refresh(); render()
-  area.querySelector(`[data-planned="${answer}"]`)?.focus({ preventScroll: true })
-})
-function renderPlan() {
-  if (el('planForm').contains(document.activeElement)) return
-  el('planWhen').value = settings.planned?.when ?? ''; el('planAct').value = settings.planned?.act ?? ''
-  el('dropPlan').hidden = !settings.planned
-}
-el('planForm').addEventListener('submit', event => {
-  event.preventDefault()
-  const when = planText(el('planWhen').value), act = planText(el('planAct').value), old = settings.planned
-  if (!when || !act) { el('planStatus').textContent = 'Fill in both.'; return }
-  // Another plan starts with its own count.
-  if (when !== old?.when || act !== old?.act) { settings.planned = { when, act, since: ledger.today() }; delete settings.plannedDays[ledger.today()]; save() }
-  el('dropPlan').hidden = false
-  el('planStatus').textContent = 'Saved. The Dashboard asks about it every day.'
-})
-el('dropPlan').addEventListener('click', () => {
-  settings.planned = null; save()
-  el('planWhen').value = el('planAct').value = ''; el('dropPlan').hidden = true; el('planStatus').textContent = ''; el('planWhen').focus()
-})
+const renderPlan = () => loadPlan().then(() => ownPlan.form(), () => {})   // offline, the rest of Goals still works
 const routine = (kind, day) => ledger.routineButtons(kind, day).outerHTML
 function daily(row) {
   const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null], night = focus.get(selected - 1)?.values[2] ?? null
@@ -573,54 +545,18 @@ function renderStreaks() {
     ${ruleForm()}
     ${lines ? `<div class="table-scroll"><table class="pg-table streak-choice"><thead><tr><th>Streak</th><th>Days now</th><th>Best</th><th><span class="sr">Remove</span></th></tr></thead><tbody>${lines}</tbody></table></div>` : '<p>No streaks chosen</p>'}</section>`
 }
-// The reward of one's own. Its streak can be any that exists, also one that is not shown any more.
-const rewardRow = key => key.startsWith('time:') ? ruleRow(key) : streakOptions().find(row => streakKey(row) === key)
-const rewardRun = key => { const row = rewardRow(key); return row ? streakOf(row[2], today).current : 0 }
+// The reward of one's own is in own-reward.js, which is fetched in Goals, and elsewhere once there is a reward.
+let ownReward = null, rewardLoading = null
+const loadReward = () => rewardLoading ??= loadScript('own-reward.js').then(() => { ownReward = window.ownReward({ settings, save, escapeText, number, bar, refresh, today: () => today, shown: shownStreaks, streakKey, runOf: row => streakOf(row[2], today).current,
+  rowOf: key => key.startsWith('time:') ? ruleRow(key) : streakOptions().find(row => streakKey(row) === key), celebrate(item) { waiting.push(item); showCelebration() } }) }).catch(error => { rewardLoading = null; throw error })
 function rewardLine() {
-  const { reward } = settings, row = reward && rewardRow(reward.streak)
-  if (!reward || !row && reward.got === null) return ''
-  const run = reward.got === null ? Math.min(reward.days, rewardRun(reward.streak)) : reward.days, left = reward.days - run
-  return `<div class="my-reward${left ? '' : ' earned'}"><span aria-hidden="true">🎁</span><div><b translate="no">${escapeText(reward.text)}</b><small>${left ? `<span>${row[1]} <span>${escapeText(row[0])}</span></span> · <span>${number(run)} of ${number(reward.days)} days</span>` : 'You earned it. Enjoy it!'}</small>${bar(run / reward.days)}</div>${left ? `<strong>${number(left)} ${left === 1 ? 'day' : 'days'} left</strong>` : '<a class="btn" href="#goals" data-spot="rewardForm">Next reward</a>'}</div>`
+  if (!settings.reward) return ''
+  if (ownReward) return ownReward.line()
+  loadReward().then(render, () => {})
+  return ''
 }
-// Once it is reached it stays earned, also when the streak ends later.
-function checkReward() {
-  const { reward } = settings
-  if (!reward || reward.got !== null || rewardRun(reward.streak) < reward.days) return
-  reward.got = today
-  save()
-  waiting.push({ icon: '🎁', title: 'Reward earned', text: `${number(reward.days)} days in a row. Now take what you promised yourself.` })
-  showCelebration()
-}
-const rewardLengths = [7, 14, 21, 30, 60, 90, 180, 365]
-function rewardDays(chosen) {
-  const run = rewardRun(el('rewardStreak').value), days = rewardLengths.filter(n => n > run || n === chosen)
-  if (!days.length) days.push((Math.floor(run / 365) + 1) * 365)
-  el('rewardDays').innerHTML = days.map(n => `<option value="${n}"${n === chosen ? ' selected' : ''}>${n} days</option>`).join('')
-}
-function renderReward() {
-  if (el('rewardForm').contains(document.activeElement)) return
-  refresh()
-  const reward = settings.reward?.got === null ? settings.reward : null, rows = shownStreaks(), old = reward && rewardRow(reward.streak)   // an earned one makes room for the next
-  const choices = old && !rows.some(row => streakKey(row) === reward.streak) ? [...rows, old] : rows
-  el('rewardText').value = reward?.text ?? ''
-  el('rewardStreak').innerHTML = choices.map(row => `<option value="${escapeText(streakKey(row))}"${streakKey(row) === reward?.streak ? ' selected' : ''}>${row[1]} ${escapeText(row[0])}</option>`).join('')
-  rewardDays(reward?.days)
-  el('dropReward').hidden = !settings.reward
-}
-el('rewardStreak').addEventListener('change', () => rewardDays(Number(el('rewardDays').value)))
-el('rewardForm').addEventListener('submit', event => {
-  event.preventDefault()
-  const text = el('rewardText').value.trim(), streak = el('rewardStreak').value, days = Number(el('rewardDays').value)
-  if (!text || !streak || !days) { el('rewardStatus').textContent = 'Write down the reward and choose a streak.'; return }
-  settings.reward = { text, streak, days, got: null }
-  save()
-  el('dropReward').hidden = false
-  el('rewardStatus').textContent = 'Saved. The Dashboard counts down to it.'
-})
-el('dropReward').addEventListener('click', () => {
-  settings.reward = null; save()
-  el('rewardText').value = ''; el('dropReward').hidden = true; el('rewardStatus').textContent = ''; el('rewardText').focus()
-})
+const checkReward = () => { if (settings.reward?.got === null) loadReward().then(() => ownReward.check(), () => {}) }
+const renderReward = () => loadReward().then(() => ownReward.form(), () => {})   // offline, the rest of Goals still works
 // Removing a streak only hides it. Its days stay in the time log, so it is complete again when it is added back.
 function changeStreaks(change) {
   settings.streaks = change(shownStreaks().map(streakKey))
@@ -1004,63 +940,14 @@ function medals(history, end, since) {
 }
 
 // ---------- year in review ----------
+// It is in year-review.js, which is fetched the first time the tab is opened.
+let yearReview = null, yearLoading = null
+const loadYear = () => yearLoading ??= loadScript('year-review.js').then(() => { yearReview = window.yearReview({ ledger, number, oneDecimal, escapeText, mean, bar, stat }); if (tab === 'year') render() })
+  .catch(() => { yearLoading = null; if (tab === 'year') root.lastElementChild.innerHTML = '<p>No connection. Check your internet and try again.</p>' })
 function annualReport(year, earned) {
-  const period = rows.filter(r => year === 'all' || ledger.date(r.day).getUTCFullYear() === year)
-  if (!period.length) return '<section class="card"><h2>Year in review</h2><p>No complete days yet. Your review appears after your first fully logged day.</p></section>'
-  // All history also counts every calendar year on its own.
-  const yearOf = row => ledger.date(row.day).getUTCFullYear(), logged = new Map(), quarters = new Map()
-  const add = (map, key, hours) => map.set(key, (map.get(key) || 0) + hours)
-  const quarterOf = row => { const date = ledger.date(row.day); return date.getUTCFullYear() + ' Q' + (Math.floor(date.getUTCMonth() / 3) + 1) }
-  for (const row of period) { add(logged, yearOf(row), 24); add(quarters, quarterOf(row), 24) }
-  const years = year === 'all' && logged.size > 1 ? [...logged.keys()].sort((a, b) => b - a) : []
-  const times = ledger.activities.map(a => ({ name: a.name, hours: 0, screen: a.screen.key === 'on', years: new Map(), quarters: new Map() }))
-  for (const row of period) for (const slot of ledger.daySlots(row.day)) {
-    const time = times[slot.charCodeAt(0) - 65]
-    time.hours += .5
-    if (years.length) add(time.years, yearOf(row), .5)
-    add(time.quarters, quarterOf(row), .5)
-  }
-  times.sort((a, b) => b.hours - a.hours)
-  const total = period.length * 24, screen = times.filter(a => a.screen).reduce((sum, a) => sum + a.hours, 0)
-  const best = period.reduce((a, b) => a.rating > b.rating ? a : b), productive = mean(period, 'productive')
-  // `all` is the time logged in the same period: 24 hours for every complete day.
-  const line = (name, hours, all, attributes = '') => `<tr${attributes}><th scope="row">${name}</th><td>${oneDecimal(hours / all * 24)}</td><td>${oneDecimal(hours)}</td><td>${oneDecimal(hours / all * 100)}%</td></tr>`
-  // The quarters of a year, the newest first, stay closed until its name is clicked.
-  const opener = name => `<button type="button" class="pg-open" data-act="quarters" aria-expanded="false" title="Show the quarters">${name}</button>`
-  const byQuarter = (a, year, scale, shade) => [...quarters.keys()].filter(key => key.startsWith(year + ' ')).sort().reverse().map(key => {
-    const hours = a.quarters.get(key) || 0
-    return line(`<span class="pg-year-bar"${shade}>${key.slice(5)}${bar(hours / quarters.get(key) * 24 / scale)}</span>`, hours, quarters.get(key), ' class="pg-quarter" hidden')
-  }).join('')
-  // Every bar is the average of a day, on one scale, so that years, quarters and activities can be compared.
-  const averages = (hours, days) => [...hours].map(([key, sum]) => sum / days.get(key) * 24)
-  const longest = Math.max(...times.flatMap(a => [...averages(a.years, logged), ...averages(a.quarters, quarters)]))
-  const byYear = a => years.map((y, i) => {
-    const hours = a.years.get(y) || 0
-    const shade = ` style="--shade:${100 - 60 * i / (years.length - 1)}%"`
-    return line(`<span class="pg-year-bar"${shade}>${opener(y)}${bar(hours / logged.get(y) * 24 / longest)}</span>`, hours, logged.get(y)) + byQuarter(a, y, longest, shade)
-  }).join('')
-  const activityRows = times.filter(a => a.hours > 0).map(a => years.length
-    ? `<tbody class="pg-by-year">${line(escapeText(a.name), a.hours, total)}${byYear(a)}</tbody>`
-    : line(opener(escapeText(a.name)) + `<span class="pg-year-bar">Year${bar(a.hours / total)}</span>`, a.hours, total) + byQuarter(a, [...logged.keys()][0], 24, '')).join('')
-  return `<section class="card" id="pgYear"><div class="heading"><h2>${year === 'all' ? 'All history' : year + ' in review'}</h2><p>${period.length} complete days · ${ledger.fmt(period[0].day)} – ${ledger.fmt(period.at(-1).day)}</p></div>
-  <div class="pg-summary"><article><h3>Daily averages</h3><div class="pg-stats">
-  ${stat('Productive', oneDecimal(productive) + ' h')}${stat('Rating', oneDecimal(mean(period, 'rating')) + '%')}${stat('Sleep', oneDecimal(mean(period, 'sleep')) + ' h')}${stat('Family', oneDecimal(mean(period, 'family')) + ' h')}</div></article>
-  <article><h3>Period totals</h3><div class="pg-stats">${stat('Productive', oneDecimal(productive * period.length) + ' h')}${stat('Gaming', oneDecimal(mean(period, 'gaming') * period.length) + ' h')}${stat('Screen on', oneDecimal(screen) + ' h')}</div></article></div>
-  <p>Screen on includes all activities marked Screen on (${oneDecimal(screen / total * 100)}% of logged time). Highest rating: ${oneDecimal(best.rating)}% on ${ledger.fmt(best.day)}.</p>
-  <p class="small">Click ${years.length ? 'a year' : 'an activity'} to see its quarters.</p>
-  ${years.length ? '<p class="small">Every bar shows the average hours a day, counting only the logged days.</p>' : ''}
-  <div class="table-scroll"><table class="pg-table"><thead><tr><th>Activity</th><th>Hours a day</th><th>Total hours</th><th>Share</th></tr></thead>${years.length ? activityRows : `<tbody>${activityRows}</tbody>`}<tfoot><tr><th>Total</th><td>24.0</td><td>${oneDecimal(total)}</td><td>100.0%</td></tr></tfoot></table></div></section>${records(period, earned)}`
-}
-function records(period, earned) {
-  const fields = [['Productive hours','productive',' h'],['Day rating','rating','%'],['Focus block','longest',' min'],['Work / Creation','workCreation',' h'],['Learning','learning',' h']]
-  return `<section class="card" id="pgRecords"><h2>Personal records</h2><p>Best results in this period. A new record beats every earlier complete day.</p>
-  <div class="pg-tiles">${fields.filter(([, key]) => period.some(r => r[key] > 0)).map(([name, key, unit]) => {
-    const best = period.reduce((a, b) => a[key] >= b[key] ? a : b)
-    const record = !rows.some(r => r.day < best.day && r[key] >= best[key])
-    return `<article class="pg-stats">${stat(name, (unit === ' min' ? number : oneDecimal)(best[key]) + unit)}<p>${ledger.fmt(best.day)} · <b class="pg-good">${record ? 'New record' : 'Period best'}</b></p></article>`
-  }).join('')}</div></section>
-  <section class="card"><h2>Badges earned · ${earned.length}</h2><p>Awards count in the period when you reached the requirement.</p>
-  <div class="pg-tiles">${earned.map(b => `<article><b class="pg-good">${b.icon} &nbsp;${b.name}${b.tier ? ' · ' + b.tier : ''}</b><p>× ${number(b.level)} · Latest ${ledger.fmt(b.last)}</p></article>`).join('')}</div></section>`
+  if (yearReview) return yearReview(rows, year, earned)
+  loadYear()
+  return '<section class="card"><p>Loading…</p></section>'
 }
 
 // ---------- celebrations ----------
@@ -1206,7 +1093,7 @@ function render() {
     if (rescue.length) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="streak-rescue"><b>One day was missed. Do it today and the streak goes on:</b> ${rescue.map(({ name, current }) => `<span>${escapeText(name)}</span> <span>(${number(current)} ${current === 1 ? 'day' : 'days'})</span>`).join(', ')}</div>`)
     el('pgToday')?.insertAdjacentHTML('beforeend', planRow(selected))
     const medal = settings.plain ? null : closestMedal(badges, next, selected)
-    if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small><span>${number(medal.target)} ${medal.description}</span>${medal.weekly === true ? ' <span>in a week</span>' : ''}</small>${bar(medal.part)}</div><strong>${medalLeft(medal)}</strong></div>`)
+    if (medal) el('pgStreaks')?.insertAdjacentHTML('beforeend', `<div class="closest-medal"><span aria-hidden="true">${medal.icon}</span><div><b><span>Closest medal:</span> <span>${medal.name}</span></b><small><span>${number(medal.target)} ${medal.description}</span>${medal.weekly === true ? ' <span>in a week</span>' : ''}</small>${bar(medal.part)}</div><span class="left">${medalLeft(medal)}</span></div>`)
     el('pgStreaks')?.insertAdjacentHTML('beforeend', rewardLine())
     const words = page.querySelector('.today-own')
     if (words) words.textContent = own   // the person's own text
