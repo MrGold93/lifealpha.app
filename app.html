@@ -393,6 +393,11 @@
       <h2 id="execKriTitle">Key risk indicators (KRIs) <span class="small">your limits for a week · less is better</span></h2>
       <div class="exec-tiles" id="execKris"></div>
     </section>
+    <section class="exec-block" data-in="goals" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
+      <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
+      <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
+      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
+    </section>
     <section class="exec-block" data-in="goals" id="goalProgress" aria-labelledby="goalProgressTitle">
       <div class="heading"><h2 id="goalProgressTitle">Goal vs. actual <span class="small" id="goalProgressDates"></span></h2>
       <div class="buttons"><label class="small">Period <select id="goalPeriod" data-period><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option></select></label><a class="btn" href="#goals" data-spot="starForm">Change goals</a></div></div>
@@ -402,11 +407,6 @@
     <section class="exec-block" data-in="goals" id="streakProgress" aria-labelledby="streakProgressTitle">
       <div class="heading"><h2 id="streakProgressTitle">Streaks <span class="small">the last 30 days</span></h2><div class="buttons"><a class="btn" href="#goals" data-spot="goalStreaks">Change streaks</a></div></div>
       <div id="streakLines"></div>
-    </section>
-    <section class="exec-block" data-in="goals" id="resultsDetail" aria-labelledby="resultsTitle" hidden>
-      <h2 id="resultsTitle">What got done, next to the hours <span class="small" id="resultsScope"></span></h2>
-      <div class="results-ask" id="resultsAsk" role="group" aria-labelledby="resultsAskText"><span id="resultsAskText">How much of what mattered got done yesterday?</span><div class="buttons"></div><small id="resultsAskNote"></small></div>
-      <p class="results-line" id="resultsLine"></p><div class="results-bars" id="resultsBars"></div><p class="finding" id="resultsNote"></p>
     </section>
     <section class="exec-block" data-in="summary" id="balanceBlock" aria-labelledby="balanceTitle" hidden>
       <h2 id="balanceTitle">Balance score <span class="small">against your goals · more than a goal adds nothing</span></h2>
