@@ -874,6 +874,7 @@ function routeView(scroll=true){
   else if(current==='focus')renderFocusHistory();
   else if(current==='catalogue')renderCatalogue();
   else if(current==='insights')openInsights();
+  else if(current==='connections')openConnections();
   else if(current==='ratings')renderRatings();
   else if(current==='profile'){renderProfile();progress.renderCharacter();}
   else if(!page){

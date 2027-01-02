@@ -177,7 +177,7 @@ try{
   dayTemplates=window.lifeQuickLog.read(stored?.dayTemplates);
   reviews=window.lifeReview.read(stored?.reviews);
   helping=stored?.helping??null;
-  conflicts=(Array.isArray(stored?.conflicts)?stored.conflicts:[]).filter(c=>c&&typeof c==='object'&&['slots','focusEdits','energy','results','reviews'].includes(c.field)&&['string','number'].includes(typeof c.key));
+  conflicts=(Array.isArray(stored?.conflicts)?stored.conflicts:[]).filter(c=>c&&typeof c==='object'&&['slots','focusEdits','energy','results','reviews','dayTypes'].includes(c.field)&&['string','number'].includes(typeof c.key));
   for(const [key,type] of Object.entries(stored?.dayTypes??{})){
     const day=Number(key);
     if(Number.isInteger(day)&&String(day)===key&&day>=minEntryDay&&day<=maxEntryDay&&Object.hasOwn(dayTypeNames,type))dayTypes[key]=type;
@@ -242,10 +242,9 @@ function ledgerSnapshot(){
 let rankTimer=null;
 function persistLedger(){
   clearTimeout(rankTimer);rankTimer=setTimeout(()=>progress.changed(),300);   // after the ratings are recalculated
-  try{
-    localStorage.setItem(ledgerKey,JSON.stringify(ledgerSnapshot()));
-  }catch{}
-  window.ledgerCloud.queue(()=>JSON.stringify(ledgerSnapshot()));
+  const text=JSON.stringify(ledgerSnapshot());
+  try{localStorage.setItem(ledgerKey,text);}catch{}
+  window.ledgerCloud.queue(()=>JSON.stringify(ledgerSnapshot()),text);
   return true;
 }
 rebuildCatalogue();

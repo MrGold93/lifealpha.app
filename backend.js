@@ -135,6 +135,11 @@ export async function backend() {
     },
     async loadLedger(uid) { const snap = await F.getDoc(ledgerRef(uid)); return snap.exists() ? snap.data() : null; },
     saveLedger: (uid, data) => F.setDoc(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true }),
+    // Reads and saves in one step: when somebody else saves in between, Firestore starts again with what is there now.
+    changeLedger: (uid, change) => F.runTransaction(db, async step => {
+      const snap = await step.get(ledgerRef(uid)), data = change(snap.exists() ? snap.data() : null);
+      if (data) step.set(ledgerRef(uid), { ...data, updatedAt: F.serverTimestamp() }, { merge: true });
+    }),
     async loadRestorePoints(uid) {
       const found = await Promise.all(RESTORE.map(async name => { const snap = await F.getDoc(restoreRef(uid, name)); return snap.exists() ? { ...snap.data(), name } : null; }));
       return found.filter(Boolean);
