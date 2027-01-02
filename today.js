@@ -6,8 +6,8 @@ const NEEDED = 3   // days with a value, on each side
 const mean = list => list.length ? list.reduce((sum, n) => sum + n, 0) / list.length : null
 const one = n => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const whole = n => String(Math.round(n))
-// `plan`: from plan.js, or null. `steps`: what to do, by topic. `own`: the text the person wrote for this week, if any.
-function html(facts, date, { weights, plan, steps, own }) {
+// `giveWay`: the activities that the person lets give way, by their codes. `plan`: from plan.js, or null. `steps`: what to do, by topic. `own`: the text the person wrote for this week, if any.
+function html(facts, date, { weights, plan, steps, own, giveWay = null, escapeText = String }) {
   const rows = facts.rows(date), end = rows.at(-1)?.day
   if (end === undefined) return ''
   const days = last => Array.from({ length: 7 }, (_, i) => last - i)
@@ -45,8 +45,13 @@ function html(facts, date, { weights, plan, steps, own }) {
   const score = balance(end), cover = window.lifeBalance.coverage(window.lifeBalance.week(facts, rows, end), weights)   // a score from a few areas says so
   const summary = score === null ? '' : `<a class="today-score" href="#insights" data-spot="balanceBlock"><span>Balance score</span><strong>${whole(score)}<small>${cover.known === cover.of ? ' of 100' : ` of 100 · ${cover.known} of ${cover.of} areas`}</small></strong>${moved(whole, score, balance(end - 7))}</a>`
   const step = plan?.steps[0], figure = n => one(n) + ' h'
+  const give = plan?.give, chosen = give?.options.find(option => option.key === giveWay), from = part => `<span>${escapeText(part.name)}</span> <span>${figure(part.now)} → ${figure(part.after)}</span>`
+  // A full week: which activity makes room is the person's choice, and the week stays at 168 hours.
+  const room = !give?.need ? '' : `<div class="today-room" id="todayRoom">${give.stuck ? '<p>Your 168 hours are full, and nothing in them is free to give way. If this goal matters most, change another one in Goals.</p><a class="btn" href="#goals">Open Goals</a>'
+    : `<p>${chosen ? `${figure(give.more)} more for this, and the week stays at 168 h. This gives way:` : `Your 168 hours are full. ${figure(give.more)} more for this is ${figure(give.need)} less for something else. What may give way?`}</p>
+      <div class="buttons">${give.options.map(option => `<button type="button" class="btn" data-act="give" data-key="${option.key}" aria-pressed="${option === chosen}">${option.parts.map(from).join(' · ')}</button>`).join('')}</div>`}</div>`
   const focus = !plan ? '' : `<div class="today-step"><div><h3>Today’s focus</h3>${step ? `<strong>${step.name}</strong><p>${steps[step.topic]}</p>` : '<strong>All goals reached</strong><p>Keep the week as it is.</p>'}${own ? `<p class="today-own" translate="no"></p>` : ''}</div>
-    ${step ? `<div class="today-way"><small>${step.less ? 'Limit' : 'Goal'} ${figure(step.goal)} a week</small><i aria-hidden="true"><u style="width:${Math.min(100, 100 * (step.less ? step.goal / step.now : step.now / step.goal))}%"></u></i><small>Now ${figure(step.now)}</small></div>` : ''}<a class="btn" href="#insights" data-spot="${step?.less ? 'execKriTitle' : 'execKpiTitle'}">See why</a></div>`
+    ${step ? `<div class="today-way"><small>${step.less ? 'Limit' : 'Goal'} ${figure(step.goal)} a week</small><i aria-hidden="true"><u style="width:${Math.min(100, 100 * (step.less ? step.goal / step.now : step.now / step.goal))}%"></u></i><small>Now ${figure(step.now)}</small></div>` : ''}<a class="btn" href="#insights" data-spot="${step?.less ? 'execKriTitle' : 'execKpiTitle'}">See why</a>${room}</div>`
   return `<section class="card" id="pgToday" aria-labelledby="todayTitle"><div class="heading"><div><h2 id="todayTitle">Last 7 days</h2><p class="small"><span>${facts.fmt(end - 6).replace(/ \d{4}$/, '')} – ${facts.fmt(end)}</span> · <span>Average a day, against the 7 days before</span>${goals ? ` · <span>${reached} of ${goals} goals reached</span>` : ''}</p></div>${summary}</div>
   <div class="figures">${tiles}</div>${focus}</section>`
 }
