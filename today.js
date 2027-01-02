@@ -14,8 +14,9 @@ function html(facts, date, { weights, plan, steps, own }) {
   const byDay = new Map(rows.map(row => [row.day, row])), ofRow = value => average(day => byDay.has(day) ? value(byDay.get(day)) : null)
   const balance = last => window.lifeBalance.total(window.lifeBalance.week(facts, rows, last), weights), family = facts.goal('family')
   // name, value of the 7 days up to a day, text, unit of the change, goal, where it leads, what to enter when it is empty
+  const cover = window.lifeBalance.coverage(window.lifeBalance.week(facts, rows, end), weights)   // a score from a few areas says so
   const tiles = [
-    ['Balance score', balance, whole, ' of 100', null, '#insights'],
+    ['Balance score', balance, whole, cover.known === cover.of ? ' of 100' : ` of 100 · ${cover.known} of ${cover.of} areas`, null, '#insights'],
     ['What got done', average(day => { const n = facts.result(day); return n === null ? null : 25 * n }), whole, '%', null, '#insights'],
     ['Sleep', ofRow(row => row.sleep), one, ' h', facts.sleepGoal(), '#insights'],
     ['Discipline', ofRow(row => row.discipline), whole, '', facts.disciplineGoal(), '#focus'],
