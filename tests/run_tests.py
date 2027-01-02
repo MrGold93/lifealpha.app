@@ -2502,7 +2502,7 @@ async def test_delete_account(browser):
     await p.fill("#deletePassword", "wrong-pass"); await p.click("#confirmDelete"); await p.wait_for_timeout(300)
     check("delete: a wrong password deletes nothing", "Wrong" in await p.inner_text("#deleteStatus") and len(await left()) >= 2)
     await p.evaluate("ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))")   # a change that waits to be saved
-    await p.fill("#deletePassword", "pass-12345678"); await p.click("#confirmDelete"); await p.wait_for_timeout(1500)
+    await p.fill("#deletePassword", "pass-12345678"); await p.click("#confirmDelete"); await p.wait_for_url(lambda url: "/app" not in url); await p.locator("#navOut").wait_for(); await p.wait_for_timeout(500)
     check("delete: leads to the home page, and nothing is left", "/app" not in p.url and await p.is_visible("#navOut") and await left() == [], f"{p.url} {await left()}")
     await other.evaluate("window.ledgerCloud.queue(()=>JSON.stringify({savedAt:Date.now(),slots:{}}))"); await other.wait_for_timeout(3200)
     check("delete: another open window does not bring the data back", not [k for k in await left() if "/" in k], str(await left()))
