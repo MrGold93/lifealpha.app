@@ -3,15 +3,17 @@
 (window.appParts ??= []).push(function () {
 const percentageFormatter=new Intl.NumberFormat('en-GB',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1});
 const percentShare=value=>percentageFormatter.format(value);
-const ratingTrendColors=['#1b654d','#aa5727','#6858a4','#28658e','#9c4774'];
-const ratingYearsHidden=new Set(ratingTrendColors.slice(2).map((_,index)=>index+2));
+// Every year with days has its line, counted back from the newest. After the tenth the colours start again, with other dashes.
+const ratingTrendColors=['#1b654d','#aa5727','#6858a4','#28658e','#9c4774','#7a6a12','#b03a3a','#4b7f1f','#1f7f86','#6b5648'];
+const ratingTrendDashes=[[5,3],[2,3],[7,3],[2,4],[9,3,2,3],[4,4],[1,3]];
+const ratingYearsShown=new Set([0,1]);   // the others wait on their buttons
 let ratingAxisMin=0,ratingAxisMax=120;
 function setRatingScale(min,max){
   ratingAxisMin=min;ratingAxisMax=max;
   $('ratingTrendHint').hidden=true;drawRatingTrend();
 }
 function fitRatingScale(){
-  const values=ratingTrendSeries.filter(series=>!ratingYearsHidden.has(series.offset)).flatMap(series=>series.values.filter(Number.isFinite));
+  const values=ratingTrendSeries.filter(series=>ratingYearsShown.has(series.offset)).flatMap(series=>series.values.filter(Number.isFinite));
   if(!values.length){setRatingScale(0,120);return;}
   const min=Math.max(0,Math.floor(Math.min(...values)/5)*5-5);
   const max=Math.min(200,Math.ceil(Math.max(...values)/5)*5+5);
@@ -25,7 +27,7 @@ function ratingWindow(end){
   const days=Array.from({length:stop-start},(_,i)=>start+i);
   const firstYear=date(first).getUTCFullYear();
   const lines=[];
-  for(let offset=0;offset<=Math.min(year-firstYear+1,4);offset++){
+  for(let offset=0;offset<=year-firstYear+1;offset++){
     const averages=days.map(day=>{
       const d=date(day),month=d.getUTCMonth(),number=d.getUTCDate();
       const shifted=date(Date.UTC(d.getUTCFullYear()-offset,month,number)/dayMS);
@@ -36,7 +38,7 @@ function ratingWindow(end){
     });
     const values=averages.map(a=>a.value);
     if(offset&&values.every(v=>v===null))continue;
-    lines.push({year:year-offset,offset,values,counts:averages.map(a=>a.count),smooth:averages.map(a=>a.smooth),color:ratingTrendColors[offset]});
+    lines.push({year:year-offset,offset,values,counts:averages.map(a=>a.count),smooth:averages.map(a=>a.smooth),color:ratingTrendColors[offset%ratingTrendColors.length]});
   }
   return {days,lines};
 }
@@ -51,12 +53,12 @@ function renderRatingTrend(){
     const recorded=series.values.filter(v=>v!==null);
     const avg=recorded.length?recorded.reduce((a,b)=>a+b,0)/recorded.length:null;
     const chip=button(undefined,'metric',()=>{
-      if(ratingYearsHidden.has(series.offset))ratingYearsHidden.delete(series.offset);
-      else ratingYearsHidden.add(series.offset);
-      chip.setAttribute('aria-pressed',String(!ratingYearsHidden.has(series.offset)));
+      if(ratingYearsShown.has(series.offset))ratingYearsShown.delete(series.offset);
+      else ratingYearsShown.add(series.offset);
+      chip.setAttribute('aria-pressed',String(ratingYearsShown.has(series.offset)));
       fitRatingScale();
     });
-    chip.setAttribute('aria-pressed',String(!ratingYearsHidden.has(series.offset)));
+    chip.setAttribute('aria-pressed',String(ratingYearsShown.has(series.offset)));
     chip.append(dot(series.color),String(series.year)+(avg===null?'':' · '+ratingText(avg)));
     chip.title='Mean of '+recorded.length+' daily rolling averages';
     legend.append(chip);
@@ -72,7 +74,7 @@ function drawRatingTrend(){
   const {ctx,width,height}=canvasFrame($('ratingDailyTrend'));
   ratingTrendState=null;
   if(width<50||height<30)return;
-  const lines=ratingTrendSeries.filter(s=>!ratingYearsHidden.has(s.offset));
+  const lines=ratingTrendSeries.filter(s=>ratingYearsShown.has(s.offset));
   const hasData=lines.some(s=>s.values.some(v=>v!==null));
   $('ratingTrendEmpty').hidden=hasData;
   $('ratingSmoothNote').hidden=!hasData||lines.length>2;
@@ -104,7 +106,7 @@ function drawRatingTrend(){
   ctx.save();ctx.beginPath();ctx.rect(left-2,top-1,right-left+4,bottom-top+3);ctx.clip();
   for(const s of [...lines].reverse()){
     ctx.strokeStyle=chartSeriesColor(s.color);ctx.fillStyle=chartSeriesColor(s.color);ctx.lineWidth=lines.length<=2?1:s.offset?1.5:2.5;
-    ctx.setLineDash(s.offset?[[5,3],[2,3],[7,3],[2,4]][s.offset-1]:[]);
+    ctx.setLineDash(s.offset?ratingTrendDashes[(s.offset-1)%ratingTrendDashes.length]:[]);
     ctx.beginPath();
     s.values.forEach((value,i)=>{
       if(value===null)return;
