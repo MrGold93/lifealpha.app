@@ -19,6 +19,7 @@ const PARTS = {
   '/insights/weekly-review': { page: 'insights', part: 'review' },
   '/insights/everything': { page: 'insights', part: 'all' },
   '/insights/recommendations': { page: 'insights', part: 'summary', spot: 'dayBefore' },
+  '/insights/xp': { page: 'insights', part: 'goals', spot: 'xpDetail' },
   '/insights/correlations': { page: 'insights', part: 'patterns', spot: 'insightRatingDetail' },
   '/insights/trends': { page: 'insights', part: 'patterns', spot: 'insightTrend' },
   '/experiments': { page: 'goals', spot: 'experimentCard' },
@@ -109,28 +110,30 @@ function prepare(link) {
   link.dataset.page = name
   if (clean) link.setAttribute('href', address(of(name)[0], undefined, of(name)[1]))
 }
+function takeAsked() { const part = asked; asked = null; return part }
 // Opens a page or a section of the Dashboard by its name, or a part of a page by its address, such as '/experiments'.
 function go(name) {
   const part = PARTS[name]
   if (!clean) {
+    asked = part ? { ...part, path: name, params: new URLSearchParams() } : null
     const next = '#' + (part?.page ?? name)
-    if (location.hash === next) return tell('same')
-    location.hash = next; return
+    if (location.hash === next) tell(part ? 'link' : 'same'); else location.hash = next
+    return
   }
   const [to, hash] = part ? [name, ''] : of(name)
   if (to === path() && hash === location.hash && !part) return tell('same')
   history.pushState(MINE, '', address(to, undefined, hash))
   tell('link')
 }
-let shown = ''
+let shown = '', asked = null   // asked: the part of a page that was opened where there are no addresses
 return {
   clean, go, prepare,
   // The address of a page with one of its tabs or parts open.
   path: (page, tab, part) => [...views].find(([, view]) => view.page === page && view.tab === tab && view.part === part && !view.spot)?.[0] ?? PAGES[page],
   // The name of the page that is open, or of the section of the Dashboard.
   page: () => !clean ? location.hash.slice(1) : path() === PAGES.breakdown && location.hash ? location.hash.slice(1) : views.get(path()).page,
-  // The page, the part and the filters of the address. Without addresses of their own there is only the page.
-  now: () => clean ? { ...views.get(path()), path: path(), params: new URLSearchParams(location.search) } : null,
+  // The page, the part and the filters of the address. Without addresses of their own there is only the page, or once the part that was asked for.
+  now: () => clean ? { ...views.get(path()), path: path(), params: new URLSearchParams(location.search) } : takeAsked(),
   // What the person looks at now, as an address. push: Back returns to what was there before.
   show(to, filters, push = false) {
     const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
