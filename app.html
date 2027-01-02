@@ -210,12 +210,7 @@
       <div id="starRows"></div>
       <div class="buttons"><button class="btn primary" type="submit">Save goals</button><span class="small" id="starStatus" role="status"></span></div>
     </form>
-    <form class="card" id="planForm" aria-labelledby="planTitle">
-      <h2 id="planTitle">My plan</h2><p>Tie one thing you want to do to a moment that comes every day anyway. Daily input and the Dashboard then ask whether it happened.</p>
-      <div class="goal-fields"><label>When<input id="planWhen" required maxlength="80" autocomplete="off" placeholder="For example, I have poured my morning coffee"></label>
-        <label>I do<input id="planAct" required maxlength="80" autocomplete="off" placeholder="For example, I read 10 pages"></label></div>
-      <div class="buttons"><button class="btn primary" type="submit">Save plan</button><button class="btn" type="button" id="dropPlan">Remove</button><span class="small" id="planStatus" role="status"></span></div>
-    </form>
+    <div id="ownPlan"></div>
     <section class="card" id="experimentCard" aria-labelledby="experimentTitle">
       <h2 id="experimentTitle">Experiments</h2><p>Change one thing for a week or longer. LifeAlpha compares that time with the same number of days before it.</p>
       <form id="experimentForm" class="goal-fields" novalidate><label>What I try<input id="experimentName" list="experimentIdeas" maxlength="80" autocomplete="off" placeholder="For example, in bed before midnight"></label><datalist id="experimentIdeas"></datalist>

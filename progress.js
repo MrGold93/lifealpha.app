@@ -291,44 +291,16 @@ function renderAnswers(day) {
   box.innerHTML = html
   if (used >= 0) box.querySelectorAll('button')[used].focus({ preventScroll: true })
 }
-// The plan with its question for one day, on the Dashboard and in Daily input. Nobody is asked about the days before it was made.
+// The plan is in own-plan.js, which is fetched in Goals, and elsewhere once there is a plan.
+let ownPlan = null, planLoading = null
+const loadPlan = () => planLoading ??= loadScript('own-plan.js').then(() => { ownPlan = window.ownPlan({ settings, save, planText, escapeText, today: () => today, changed() { saveDiscipline(); refresh(); render() } }) }).catch(error => { planLoading = null; throw error })
 function planRow(day) {
-  const plan = settings.planned
-  if (!plan || day < plan.since || day > today) return ''
-  const week = Array.from({ length: 7 }, (_, i) => settings.plannedDays[day - i]).filter((done, i) => day - i >= plan.since && done !== undefined), kept = week.filter(Boolean).length
-  const button = (value, text) => `<button type="button" data-planned="${day},${value}" aria-pressed="${settings.plannedDays[day] === value}">${text}</button>`
-  return `<fieldset class="energy-row result-row plan-row"><legend>My plan</legend><p><span>When</span> <b translate="no">${escapeText(plan.when)}</b> → <b translate="no">${escapeText(plan.act)}</b></p>
-    <span>${button(1, 'Did it')}${button(0, 'Not this day')}</span>${week.length ? `<small>Kept on ${kept} of ${week.length} days</small>` : ''}${week.length - kept >= 3 ? '<a href="#goals" data-spot="planForm">Try another moment for it</a>' : ''}</fieldset>`
+  if (!settings.planned) return ''
+  if (ownPlan) return ownPlan.row(day)
+  loadPlan().then(render, () => {})
+  return ''
 }
-for (const area of [el('checkinDialog'), el('dashboardView')]) area.addEventListener('click', event => {
-  const answer = event.target.dataset.planned
-  if (!answer) return
-  const [day, value] = answer.split(',').map(Number)
-  if (settings.plannedDays[day] === value) delete settings.plannedDays[day]   // the same answer again takes it back
-  else settings.plannedDays[day] = value
-  save()
-  if (area === el('checkinDialog')) saveDiscipline()   // what was typed stays
-  refresh(); render()
-  area.querySelector(`[data-planned="${answer}"]`)?.focus({ preventScroll: true })
-})
-function renderPlan() {
-  if (el('planForm').contains(document.activeElement)) return
-  el('planWhen').value = settings.planned?.when ?? ''; el('planAct').value = settings.planned?.act ?? ''
-  el('dropPlan').hidden = !settings.planned
-}
-el('planForm').addEventListener('submit', event => {
-  event.preventDefault()
-  const when = planText(el('planWhen').value), act = planText(el('planAct').value), old = settings.planned
-  if (!when || !act) { el('planStatus').textContent = 'Fill in both.'; return }
-  // Another plan starts with its own count.
-  if (when !== old?.when || act !== old?.act) { settings.planned = { when, act, since: ledger.today() }; delete settings.plannedDays[ledger.today()]; save() }
-  el('dropPlan').hidden = false
-  el('planStatus').textContent = 'Saved. The Dashboard asks about it every day.'
-})
-el('dropPlan').addEventListener('click', () => {
-  settings.planned = null; save()
-  el('planWhen').value = el('planAct').value = ''; el('dropPlan').hidden = true; el('planStatus').textContent = ''; el('planWhen').focus()
-})
+const renderPlan = () => loadPlan().then(() => ownPlan.form(), () => {})   // offline, the rest of Goals still works
 const routine = (kind, day) => ledger.routineButtons(kind, day).outerHTML
 function daily(row) {
   const count = logged(selected), focus = ledger.focus(), [morning, focused] = focus.get(selected)?.values ?? [null, null], night = focus.get(selected - 1)?.values[2] ?? null
