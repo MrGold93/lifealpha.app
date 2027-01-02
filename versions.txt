@@ -202,3 +202,4 @@
 221 | 2027-01-02 | The closest medal | Below the streaks on the Dashboard stands the medal you are closest to, once you are at least halfway, with what it is for and how much is left
 222 | 2027-01-02 | My reward | In Goals you promise yourself something for a streak, such as a dinner after 30 days in a row. The Dashboard counts down to it and tells you when you have earned it
 223 | 2027-01-02 | A lighter start | The app opens with less code, because Year in review is fetched when you open it. Nothing in it changed
+229 | 2027-01-02 | A day in under a minute | The time log has one-tap activities: press one, then drag or tap its times, without opening the list. It offers your usual blocks for open times one by one, copies any of the last 14 days, and has Undo and Redo for up to 50 changes, also with Ctrl+Z

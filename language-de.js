@@ -3111,4 +3111,12 @@ Order of the streaks => Reihenfolge der Serien
 Weakest first => Schwächste zuerst
 My order => Meine Reihenfolge
 No goals chosen. => Keine Ziele ausgewählt.
+// ---------- faster daily entry ----------
+Another day => Ein anderer Tag
+Usual at open times. Tap what is right: => Üblich zu den offenen Zeiten. Tippe an, was stimmt:
+Often used => Oft verwendet
+Press one, then drag or tap its times. => Wähle eine, dann ziehe über ihre Zeiten oder tippe sie an.
+Now drag or tap its times. Press it again to stop. => Ziehe jetzt über ihre Zeiten oder tippe sie an. Drücke sie noch einmal, um aufzuhören.
+Redo => Wiederholen
+Redid the change on {}. => Änderung wiederhergestellt: {}.
 `)

@@ -5,7 +5,7 @@ function localToday(){
   const now=new Date();
   return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/dayMS;
 }
-let entryDay=localToday(),entryCursor=0,entrySelection=null,entryDrag=null,entryUndo=null;
+let entryDay=localToday(),entryCursor=0,entrySelection=null,entryDrag=null;
 // The times tapped on a touch screen. They need not be next to each other, unlike a range in entrySelection.
 const entryPicked=new Set();
 const slotButtons=[];
