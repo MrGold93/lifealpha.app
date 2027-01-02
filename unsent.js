@@ -8,6 +8,7 @@ window.unsentChanges = uid => {
   const ids = () => { try { const list = JSON.parse(localStorage.getItem(LIST) || '[]'); return Array.isArray(list) ? list : [] } catch { return [] } }
   const keep = list => list.length ? localStorage.setItem(LIST, JSON.stringify(list)) : localStorage.removeItem(LIST)
   const drop = gone => { try { for (const id of gone) for (const part of parts) localStorage.removeItem(key(id, part)); keep(ids().filter(id => !gone.includes(id))) } catch { /* storage is off */ } }
+  if (!uid) return { note: () => true, sending() {}, done() {}, left: () => [], drop() {}, clear() {} }   // the demo keeps nothing
   return {
     // false when the browser cannot keep it: then only the open page has the changes.
     note(base, state) {

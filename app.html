@@ -739,7 +739,7 @@ async function start(user) {
   const ledgerKey = 'time-ledger-state-v2:' + user.uid, commonKey = 'time-ledger-common-v1:' + user.uid;
   const merged = (common, mine, theirs) => JSON.stringify({ ...window.mergeLedgers.merge(JSON.parse(common || '{}'), JSON.parse(mine), JSON.parse(theirs), JSON.parse(record.ledgerData)), savedAt: Math.max(Date.now(), savedAt(mine) + 1, savedAt(theirs) + 1) });   // the newest copy, also when a clock is wrong
   let common = record.state, account = record.state;
-  const unsent = window.unsentChanges(user.uid), left = unsent.left();
+  const unsent = window.unsentChanges(be.demo ? null : user.uid), left = unsent.left();
   try {
     const mine = localStorage.getItem(ledgerKey), before = localStorage.getItem(commonKey);
     if (mine && before) left.push({ base: before, state: mine });   // as versions before 226 kept it
