@@ -365,6 +365,7 @@ days => jours
 {} to go => encore {}
 No streaks chosen. => Aucune série choisie.
 No streaks chosen => Aucune série choisie
+Closest medal: => Médaille la plus proche :
 Remove the {} streak => Retirer la série : {}
 Activities => Activités
 Your goals => Tes objectifs

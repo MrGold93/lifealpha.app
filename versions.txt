@@ -199,3 +199,4 @@
 217 | 2027-01-02 | If something is missing | Your data in Profile has three short steps for missing or wrong entries: compare two devices, go back to an earlier copy, or tell us what happened
 218 | 2027-01-02 | Every year stays in the yearly graph | The graph that compares your daily ratings year by year showed only the five newest years, so 2022 disappeared on 1 January. Every year you have logged now has its button, and no year drops out when a new one begins. Needs version 206
 219 | 2027-01-02 | When this, then that | In Goals you tie one thing you want to do to a moment that comes every day anyway. The Dashboard and Daily input ask with one tap whether it happened, and suggest another moment after three days without it
+221 | 2027-01-02 | The closest medal | Below the streaks on the Dashboard stands the medal you are closest to, once you are at least halfway, with what it is for and how much is left
