@@ -2,7 +2,7 @@
 // One of the parts that app.html joins into one program, in the order of its script tags. They share their names.
 (window.appParts ??= []).push(function () {
 const weekdayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-let weekdayScope=null;
+let weekdayScope=null,weekdayChosen=false;
 function weekdayAverages(records){
   const buckets=weekdayNames.map(name=>({name,sum:0,count:0}));
   for(const r of records){
@@ -15,7 +15,9 @@ function renderWeekdayRatings(){
   const scope=$('weekdayScope');
   const years=[...new Set(currentDays.map(day=>date(day[0]).getUTCFullYear()))].sort((a,b)=>b-a);
   const options=[...years.map(year=>[String(year),String(year)]),['all','All history']];
-  if(!options.some(([value])=>value===weekdayScope))weekdayScope=options[0][0];
+  // In the first weeks of a year its few days say little, so the graph starts with the year before. An own choice stays.
+  const full=[...dailyRatings.values()].filter(r=>r.rank).map(r=>r.day),usual=window.lifeCalculations.usualYear(full);
+  if(!weekdayChosen||!options.some(([value])=>value===weekdayScope))weekdayScope=options.some(([value])=>value===String(usual))?String(usual):options[0][0];
   if(scope.options.length!==options.length||options.some(([value,label],i)=>scope.options[i].value!==value||window.lifeLanguage.source(scope.options[i])!==label)){
     scope.replaceChildren(...options.map(([value,label])=>{
       const item=element('option',label);item.value=value;return item;
@@ -56,10 +58,11 @@ function renderWeekdayRatings(){
     item.append(element('strong',avg===null?'—':ratingText(avg)),element('span',label));
     summaries.append(item);
   }
-  $('weekdayNote').textContent=(provisional?'Includes provisional ratings for partial days. ':'Only fully logged days are included. ')+'Weekday and weekend summaries give each day of the week equal weight.';
+  const newest=years[0],few=full.filter(day=>date(day).getUTCFullYear()===newest).length;
+  $('weekdayNote').textContent=(provisional?'Includes provisional ratings for partial days. ':'Only fully logged days are included. ')+'Weekday and weekend summaries give each day of the week equal weight.'+(!weekdayChosen&&usual!==null&&usual<newest?' '+newest+' has '+few+' full '+(few===1?'day':'days')+' so far, so '+usual+' is shown.':'');
 }
 $('weekdayScope').addEventListener('change',()=>{
-  weekdayScope=$('weekdayScope').value;renderWeekdayRatings();
+  weekdayScope=$('weekdayScope').value;weekdayChosen=true;renderWeekdayRatings();
 });
 $('weekdayProvisional').addEventListener('change',renderWeekdayRatings);
 

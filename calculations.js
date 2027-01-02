@@ -126,6 +126,16 @@ function goalOutcome(goal, before, slots, sleepSlots, activitySlot) {
   return { actual, status: met ? 'Met' : 'Missed' }
 }
 
+// ---------- years ----------
+// The year that a view starts with: the newest one, but in its first weeks the year before, as long as that has more to say.
+const YEAR_DAYS = 28   // full days
+function usualYear(days) {
+  const counts = new Map()
+  for (const day of days) { const year = new Date(day * FULL_DAY).getUTCFullYear(); counts.set(year, (counts.get(year) ?? 0) + 1) }
+  const years = [...counts.keys()].sort((a, b) => b - a)
+  return years.find(year => counts.get(year) >= YEAR_DAYS) ?? years[0] ?? null
+}
+
 // ---------- words ----------
 // How many letters to add, drop, change or swap to get from one text to the other
 function editDistance(a, b) {
@@ -140,5 +150,5 @@ function editDistance(a, b) {
   }
   return previous[b.length]
 }
-return { pointWeights, excelWeight, rateDay, rateDays, rolling, cleanFocusValue, focusPoints, focusRows, focusRolling, loggingStreaks, bedtime, wakeMinutes, goalApplies, goalOutcome, editDistance }
+return { pointWeights, excelWeight, rateDay, rateDays, rolling, cleanFocusValue, focusPoints, focusRows, focusRolling, loggingStreaks, bedtime, wakeMinutes, goalApplies, goalOutcome, usualYear, editDistance }
 })()

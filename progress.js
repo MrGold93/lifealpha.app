@@ -114,6 +114,7 @@ function goalFor(key) {
 }
 
 // ---------- history and XP ----------
+const usualYear = () => window.lifeCalculations.usualYear(rows.map(r => r.day))   // in January that is still the year before
 let rows = [], activityDays = new Map(), selected = ledger.today(), today = selected, limit = selected, reviewYear = null, tab = 'overview', arrived = false
 function refresh() {
   const wasToday = selected === today
@@ -1070,7 +1071,7 @@ function render() {
   el('progressNext').disabled = selected >= limit
   if (year) {
     const years = [...new Set(rows.map(r => ledger.date(r.day).getUTCFullYear()))].reverse()
-    if (reviewYear !== 'all' && !years.includes(reviewYear)) reviewYear = years[0] ?? 'all'
+    if (reviewYear !== 'all' && !years.includes(reviewYear)) reviewYear = usualYear() ?? 'all'
     el('progressYears').innerHTML = [...years, 'all'].map(y => `<option value="${y}" ${reviewYear === y ? 'selected' : ''}>${y === 'all' ? 'All history' : y}</option>`).join('')
   }
   const oneYear = year && reviewYear !== 'all'
@@ -1512,8 +1513,8 @@ return {
   },
   // And what the address should say. null or nothing: as usual.
   view() {
-    const newest = rows.length ? ledger.date(rows.at(-1).day).getUTCFullYear() : null
-    return { tab, day: selected === today ? null : selected, year: reviewYear === newest ? null : reviewYear }
+    const usual = usualYear()
+    return { tab, day: selected === today ? null : selected, year: reviewYear === usual ? null : reviewYear }
   },
   // One day's result, for the "day fully logged" message. Progress then opens on that day.
   day(day) {

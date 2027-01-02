@@ -2900,6 +2900,19 @@ async def test_same_rank(browser):
     check("no page errors (rank)", not errors, "; ".join(errors)); await p.close()
 
 
+async def test_new_year(browser):
+    """In January the views of a year start with the year before, until the new one has 28 full days."""
+    errors = []; p = await new_page(browser, errors); await p.clock.set_fixed_time(datetime.datetime(2027, 1, 3, 12, 0)); await sign_up(p, "new-year@example.com")
+    years = await p.evaluate("""()=>{const day=(y,n)=>Date.UTC(y,0,1)/864e5+n,list=(y,n)=>Array.from({length:n},(_,i)=>day(y,i)),f=lifeCalculations.usualYear;return [f([...list(2026,300),...list(2027,2)]),f([...list(2026,300),...list(2027,28)]),f(list(2027,2)),f([...list(2026,5),...list(2027,2)]),f([])]}""")
+    check("new year: the newest year with 28 full days, or the newest", years == [2026, 2027, 2027, 2027, None], str(years))
+    await fill_days(p, "i=>i&&i<200?'N'.repeat(16)+'C'.repeat(16)+'K'.repeat(16):null"); await go_to(p, "#ratings")
+    check("new year: average by weekday starts with 2026 and says why", await p.input_value("#weekdayScope") == "2026" and "2027 has 2 full days so far, so 2026 is shown." in await p.text_content("#weekdayNote"), await p.text_content("#weekdayNote"))
+    await p.evaluate("()=>{const s=document.getElementById('weekdayScope');s.value='2027';s.dispatchEvent(new Event('change'))}"); check("new year: the own choice stays", await p.input_value("#weekdayScope") == "2027" and "so far" not in await p.text_content("#weekdayNote"))
+    await go_to(p, "#breakdown"); await p.click("[data-tab=year]"); check("new year: Year in review starts with 2026", await p.input_value("#progressYears") == "2026" and "2026 in review" in await p.inner_text("#pgYear") and "year=" not in p.url, p.url)
+    await p.select_option("#progressYears", "2027"); await p.wait_for_timeout(300); check("new year: 2027 can be chosen and is in the address", "2 complete days" in await p.inner_text("#pgYear") and "year=2027" in p.url, p.url)
+    check("no page errors (new year)", not errors, "; ".join(errors))
+
+
 async def test_year_end_card(browser):
     """Year in review shows the character card as the Dashboard shows it for the last day of that year."""
     errors = []; p = await new_page(browser, errors); await p.clock.set_fixed_time(datetime.datetime(2026, 12, 28, 12, 0)); await sign_up(p, "year-end@example.com")   # on 1 January the last day of last year is also the newest one
