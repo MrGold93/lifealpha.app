@@ -147,6 +147,8 @@ export async function backend() {
     // The setup new accounts start with: one for everyone, set on the Admin page.
     async loadSetup() { const snap = await F.getDoc(F.doc(db, 'settings', 'setup')); return snap.exists() ? JSON.parse(snap.data().setup) : null; },
     saveSetup: setup => F.setDoc(F.doc(db, 'settings', 'setup'), { setup: JSON.stringify(setup), savedAt: F.serverTimestamp() }),
+    checkAccess: async uid => (await import('./access-check.js')).checkAccess(F, db, uid),
+    rulesPage: `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/rules`,
     async listUsers() {
       const result = await F.getDocs(F.collection(db, 'users'));
       return result.docs.map(d => { const v = d.data(); return { uid: d.id, ...v, lastActive: v.lastActive?.toDate?.().toISOString() || '' }; });
