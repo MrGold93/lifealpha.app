@@ -803,7 +803,6 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|jour|jours} avec des valeurs notées
 
 // ---------- goals ----------
-Compare your targets with your daily time log. => Compare tes cibles à ton journal de temps quotidien.
 + Add goal => + Ajouter un objectif
 Add goal => Ajouter un objectif
 Edit goal => Modifier l’objectif
@@ -3021,4 +3020,19 @@ No new XP in the last 30 days. => Pas de nouveaux XP ces 30 derniers jours.
 # XP in the last 7 days, # more than in the 7 days before. => {1} XP ces 7 derniers jours, {2} de plus que les 7 jours précédents.
 # XP in the last 7 days, # less than in the 7 days before. => {1} XP ces 7 derniers jours, {2} de moins que les 7 jours précédents.
 Log your first full day to earn XP. Your progress then shows here. => Note ta première journée entière pour gagner des XP. Ta progression s’affichera ici.
+// ---------- goals and streaks in order ----------
+Set your goals and streaks, and drag them into your order. => Définis tes objectifs et tes séries, et fais-les glisser dans ton ordre.
+See progress in Insights => Voir les progrès dans Analyses
+Bring back a goal => Rétablir un objectif
++ Bring back a goal => + Rétablir un objectif
+Change goals => Modifier les objectifs
+Change streaks => Modifier les séries
+the last 30 days => les 30 derniers jours
+# of 30 days => {1} jours sur 30
+Weeks in a row: # => Semaines d’affilée : {1}
+Best until @ => Record jusqu’au {1}
+Order of the streaks => Ordre des séries
+Weakest first => Les plus faibles d’abord
+My order => Mon ordre
+No goals chosen. => Aucun objectif choisi.
 `)

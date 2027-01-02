@@ -803,7 +803,6 @@ The rolling average uses recorded days in the seven calendar days ending on each
 # days with recorded values => {1} {1|dan|dneva|dnevi|dni} z vpisanimi vrednostmi
 
 // ---------- goals ----------
-Compare your targets with your daily time log. => Primerjaj svoje cilje z dnevnim časovnim dnevnikom.
 + Add goal => + Dodaj cilj
 Add goal => Dodaj cilj
 Edit goal => Uredi cilj
@@ -3021,4 +3020,19 @@ No new XP in the last 30 days. => V zadnjih 30 dneh ni novega XP.
 # XP in the last 7 days, # more than in the 7 days before. => {1} XP v zadnjih 7 dneh, {2} več kot v 7 dneh prej.
 # XP in the last 7 days, # less than in the 7 days before. => {1} XP v zadnjih 7 dneh, {2} manj kot v 7 dneh prej.
 Log your first full day to earn XP. Your progress then shows here. => Zabeleži prvi polni dan in dobi XP. Tvoj napredek se nato pokaže tukaj.
+// ---------- goals and streaks in order ----------
+Set your goals and streaks, and drag them into your order. => Nastavi cilje in nize ter jih povleci v svoj vrstni red.
+See progress in Insights => Poglej napredek v Vpogledih
+Bring back a goal => Vrni cilj
++ Bring back a goal => + Vrni cilj
+Change goals => Spremeni cilje
+Change streaks => Spremeni nize
+the last 30 days => zadnjih 30 dni
+# of 30 days => {1} od 30 dni
+Weeks in a row: # => Tednov zapored: {1}
+Best until @ => Rekord do {1}
+Order of the streaks => Vrstni red nizov
+Weakest first => Najprej najšibkejši
+My order => Moj vrstni red
+No goals chosen. => Ni izbranih ciljev.
 `)
