@@ -829,7 +829,7 @@ async function start(user) {
   // Reads the account and saves in one step, so that two devices that save at the same moment don't undo each other.
   const change = work => be.changeLedger ? be.changeLedger(user.uid, work) : load().then(saved => { const data = work(saved); return data && be.saveLedger(user.uid, data); });
   async function flush() {
-    if (saving) { await saving; }
+    while (saving) await saving;   // several can wait for the same save: only one of them goes next, and the others wait for that too
     if (!pending || deleted) return;
     const getter = pending; pending = null; clearTimeout(timer); show();
     saving = (async () => {
