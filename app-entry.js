@@ -217,6 +217,7 @@ const conflictDays={focusEdits:['M.R.','Focus','N.R.'],energy:['Morning energy',
 function conflictText(c){
   const activity=letter=>letter==='-'?'Unassigned':activities[letter.charCodeAt(0)-65]?.name??'Unassigned',shown=value=>value===null||value===undefined||value===''?'Empty':String(value);
   if(c.field==='slots')return {when:fmt(Number(c.key))+' · '+clock(c.from)+'–'+clock(c.to),what:'',kept:activity(c.kept),other:activity(c.other)};
+  if(c.field==='dayTypes'){const [kept,other]=[c.kept,c.other].map(type=>dayTypeNames[type]??'Ordinary day');return {when:fmt(Number(c.key)),what:'Kind of day',kept,other};}
   const [kept,other]=[c.kept,c.other].map(value=>c.field==='results'&&value!==null?25*value+'%':shown(value));
   return {when:c.field==='reviews'?'Review':fmt(Number(c.key)),what:c.field==='results'?'What got done':c.field==='reviews'?reviewParts[c.i]??'':conflictDays[c.field][c.i]??'',kept,other};
 }
@@ -224,27 +225,44 @@ function takeOther(c){
   const day=Number(c.key);
   // A half hour changed again since then keeps its newest answer.
   if(c.field==='slots')saveDay(day,[...daySlots(day)].map((letter,i)=>i>=c.from&&i<c.to&&letter===c.kept?c.other:letter).join(''));
+  else if(c.field==='dayTypes'){if(Object.hasOwn(dayTypeNames,c.other))dayTypes[day]=c.other;else delete dayTypes[day];}
   else if(c.field==='results'){if(c.other===null)delete results[day];else results[day]=c.other;}
   else if(c.field==='reviews'){const {[c.i]:_,...rest}=reviews[c.key]??{};reviews={...reviews,[c.key]:c.other===null?rest:{...rest,[c.i]:c.other}};}
   else{const store=c.field==='energy'?energy:focusEdits,values=[...(store[day]??Array(conflictDays[c.field].length).fill(null))];values[c.i]=c.other;store[day]=values;}
 }
 // Fifty at a time, so that the window stays quick. The next ones follow when these are answered.
 const shownConflicts=()=>conflicts.slice(0,50);
+// What the answers can change, from before each of them. Nothing else can change while the window is open, so Undo brings all of it back.
+let conflictUndo=[];
+const conflictStores=[savedSlots,results,energy,focusEdits,dayTypes];
+function settleConflicts(answered,take){
+  conflictUndo.push({conflicts,reviews,stores:conflictStores.map(store=>({...store}))});
+  if(take)for(const c of answered)takeOther(c);
+  conflicts=conflicts.filter(c=>!answered.includes(c));conflictsChanged();
+}
+function conflictsChanged(){persistLedger();rebuildLedger();updateDateControls();render();renderEntry();renderConflicts();}
 function renderConflicts(){
-  $('conflictBar').hidden=!conflicts.length;
-  if(!conflicts.length&&$('conflictDialog').open)$('conflictDialog').close();
+  const none=!conflicts.length;
+  $('conflictBar').hidden=none;
+  $('conflictLead').textContent=none?'All answered.':'Both answers were kept. The marked one counts now.';
+  $('conflictAll').hidden=$('conflictOthers').hidden=none;$('conflictUndo').hidden=!conflictUndo.length;$('conflictLater').textContent=none?'Close':'Later';
   $('conflictMore').textContent=conflicts.length>50?'50 of '+conflicts.length+' are shown. The next ones follow.':'';
   $('conflictList').replaceChildren(...shownConflicts().map(c=>{
     const {when,what,kept,other}=conflictText(c),row=element('li'),head=element('b',when),choices=element('div',undefined,'buttons');
-    const settle=change=>{if(change)takeOther(c);conflicts=conflicts.filter(x=>x!==c);persistLedger();rebuildLedger();updateDateControls();render();renderEntry();renderConflicts();};
-    const keep=button(kept,'btn primary',()=>settle(false)),take=button(other,'btn',()=>settle(true));
+    const keep=button(kept,'btn primary',()=>settleConflicts([c],false)),take=button(other,'btn',()=>settleConflicts([c],true));
     keep.setAttribute('aria-pressed','true');take.setAttribute('aria-pressed','false');
     choices.append(keep,take);row.append(head);if(what)row.append(element('span',what,'small'));row.append(choices);return row;
   }));
 }
-$('conflictOpen').addEventListener('click',()=>{renderConflicts();$('conflictDialog').showModal();});
+$('conflictOpen').addEventListener('click',()=>{conflictUndo=[];renderConflicts();$('conflictDialog').showModal();});
 $('conflictLater').addEventListener('click',()=>$('conflictDialog').close());
-$('conflictAll').addEventListener('click',()=>{const answered=new Set(shownConflicts());conflicts=conflicts.filter(c=>!answered.has(c));persistLedger();renderConflicts();});
+$('conflictAll').addEventListener('click',()=>settleConflicts(shownConflicts(),false));
+$('conflictOthers').addEventListener('click',()=>settleConflicts(shownConflicts(),true));
+$('conflictUndo').addEventListener('click',()=>{
+  const before=conflictUndo.pop();conflicts=before.conflicts;reviews=before.reviews;
+  conflictStores.forEach((store,i)=>{for(const key of Object.keys(store))delete store[key];Object.assign(store,before.stores[i]);});
+  conflictsChanged();
+});
 function saveDay(day,value){
   const base=dataset.slots[day]??'-'.repeat(48),was=daySlots(day);
   window.lifeHelp.know(day,!was.includes('-'));window.lifeHelp.logging(day,value);

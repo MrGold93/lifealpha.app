@@ -202,3 +202,4 @@
 221 | 2027-01-02 | The closest medal | Below the streaks on the Dashboard stands the medal you are closest to, once you are at least halfway, with what it is for and how much is left
 222 | 2027-01-02 | My reward | In Goals you promise yourself something for a streak, such as a dinner after 30 days in a row. The Dashboard counts down to it and tells you when you have earned it
 223 | 2027-01-02 | A lighter start | The app opens with less code, because Year in review is fetched when you open it. Nothing in it changed
+226 | 2027-01-02 | No entry gets lost between devices | Two devices that save at the same moment no longer undo each other, and a save that was interrupted is finished at the next visit, also with several windows open. The app says so when it brings changes back, and when a browser cannot keep them. Compare has Undo and Take all others, and asks about the kind of day too. Needs version 213

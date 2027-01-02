@@ -4488,6 +4488,79 @@ async def test_small_card(browser):
     check("small card: every word has its place on every screen in every language", not bad, str(bad))
     check("no page errors (small card)", not errors, "; ".join(errors))
 
+async def test_nothing_lost(browser):
+    """Every way in which saving can be interrupted, with two devices and two windows: no entry disappears without a question."""
+    errors = []; p = await by_year(browser, errors); await sign_up(p, "lost@example.com")
+    p.context.set_default_timeout(8000); uid = await p.evaluate("ledgerCloud.uid"); day = await p.evaluate("Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)-1")
+    # Another window of the same browser, or with its own storage for the app: another device.
+    async def window(device=False):
+        q = await p.context.new_page(); q.on("pageerror", lambda e: errors.append(str(e)[:200])); q.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        if device: await q.add_init_script("""(()=>{const L=Storage.prototype,[get,set,del]=[L.getItem,L.setItem,L.removeItem],mine=k=>k.startsWith('time-ledger')?'device2:'+k:k;
+          L.getItem=function(k){return get.call(this,mine(k))};L.setItem=function(k,v){return set.call(this,mine(k),v)};L.removeItem=function(k){return del.call(this,mine(k))}})()""")
+        await open_app(q); return q
+    async def open_app(q):
+        await q.goto(BASE + "app/entry"); await until(q, "window.renderAnswers&&document.querySelector('.slot[data-slot=\"4\"]')", 8); await q.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); await q.click("#entryPrev")
+    async def log(q, slot, name):
+        await q.bring_to_front(); await q.click(f".slot[data-slot='{slot}']"); await q.fill("#activitySearch", name); await q.click("#activityOptions button")
+    async def held(): return (await p.evaluate(HELD))
+    async def at(*slots): text = (await held())["slots"].get(str(day), "-" * 48); return "".join(text[i] for i in slots)
+    OFF = "['loadLedger','saveLedger'].forEach(k=>{const b=window.__ledgerFakeBackend;b['good_'+k]??=b[k];b[k]=async()=>{throw Object.assign(new Error('x'),{code:'unavailable'})}})"
+    ON = "['loadLedger','saveLedger'].forEach(k=>{const b=window.__ledgerFakeBackend;b[k]=b['good_'+k]})"
+    await open_app(p); q = await window(device=True)
+    # Two devices save at the same moment.
+    for page, slow in ((p, 300), (q, 700)): await page.evaluate("n=>{window.__slowSave=n}", slow)
+    await log(p, 4, "Work"); await log(q, 8, "Sport"); await asyncio.gather(p.evaluate("ledgerCloud.flush()"), q.evaluate("ledgerCloud.flush()"))
+    check("nothing lost: two devices save at the same moment", await at(4, 8) == "CD", await at(4, 8))
+    for page in (p, q): await page.evaluate("window.__slowSave=0")
+    await log(p, 5, "Work"); await p.evaluate("ledgerCloud.flush()"); check("nothing lost: the next save takes nothing away", await at(4, 5, 8) == "CCD", await at(4, 5, 8))
+    # The save arrives, its answer does not. Then the same half hour changes again: no question about one's own entry.
+    await p.evaluate("(()=>{const b=window.__ledgerFakeBackend;b.good=b.saveLedger;b.saveLedger=async function(...a){await b.good.apply(b,a);throw Object.assign(new Error('x'),{code:'unavailable'})}})()")
+    await log(p, 10, "Work"); await p.evaluate("ledgerCloud.flush()"); check("nothing lost: an answer that is missing counts as not saved", await p.is_visible("#saveBar") and await at(10) == "C", await at(10))
+    await p.evaluate("window.__ledgerFakeBackend.saveLedger=window.__ledgerFakeBackend.good;0"); await log(p, 10, "Family"); await p.evaluate("ledgerCloud.flush()")
+    check("nothing lost: changed again after it, without a question", await at(10) == "G" and "conflicts" not in await held() and not await p.is_visible("#conflictBar"), await at(10))
+    # Two windows of one browser without a connection, both closed. What each had is back, and it says so.
+    w = await window()
+    for page in (p, w): await page.evaluate(OFF)
+    await log(p, 20, "Work"); await log(w, 21, "Sport"); await log(p, 22, "Reading"); check("nothing lost: offline, the account has nothing yet", await at(20, 21, 22) == "---", await at(20, 21, 22))
+    await p.evaluate("for(const k of Object.keys(localStorage))if(k.startsWith('time-ledger-unsent')&&k.endsWith(':state')){const s=JSON.parse(localStorage[k]);s.savedAt-=60000;localStorage[k]=JSON.stringify(s)}")
+    await log(q, 23, "Music"); await q.evaluate("ledgerCloud.flush()"); await w.close(); await open_app(p)
+    check("nothing lost: an earlier visit that was not sent is named", await p.is_visible("#recoveredBar")); await p.evaluate("ledgerCloud.flush()")
+    check("nothing lost: both windows and the other device are in the account", await at(20, 21, 22, 23) == "CDEM", await at(20, 21, 22, 23))
+    check("nothing lost: nothing waits any more", await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('time-ledger-unsent')).length") == 0)
+    # A clock that is an hour slow does not make the own entry older than the account.
+    await p.evaluate(OFF); await log(p, 30, "Work"); await p.evaluate("for(const k of Object.keys(localStorage))if(/^time-ledger-(unsent|state)/.test(k)&&localStorage[k][0]==='{'){const s=JSON.parse(localStorage[k]);if(s.savedAt){s.savedAt-=3.6e6;localStorage[k]=JSON.stringify(s)}}")
+    await open_app(p); await p.evaluate("ledgerCloud.flush()"); check("nothing lost: a clock that is slow", await at(30) == "C", await at(30))
+    # A browser that cannot keep anything says so at once.
+    await p.evaluate(OFF + ";window.goodSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('time-ledger'))throw new Error('full');return goodSet.call(this,k,v)};0"); await log(p, 31, "Work"); await p.evaluate("ledgerCloud.flush()")
+    check("nothing lost: says when this browser cannot keep it", "Leave this page open" in await p.inner_text("#saveText"), await p.inner_text("#saveText"))
+    await p.evaluate("Storage.prototype.setItem=goodSet;" + ON); await p.click("#saveAgain"); await until(p, "document.querySelector('#saveBar').hidden"); check("nothing lost: and sends it when it can", await at(31) == "C", await at(31))
+    # The same half hour and the same kind of day on both: compare, take, undo, and take all others.
+    await q.evaluate("location.reload()"); await q.wait_for_timeout(300); await open_app(q)
+    for page, name, kind in ((p, "Work", "sick"), (q, "Sport", "travel")):
+        await log(page, 40, name); await page.select_option("#dayType", kind)
+    await p.evaluate("ledgerCloud.flush()"); await q.evaluate("ledgerCloud.flush()"); await q.click("#showOther"); await until(q, "window.ledgerCloud&&!document.querySelector('#conflictBar').hidden"); await q.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    now = lambda: q.evaluate("([d,k])=>{const s=JSON.parse(localStorage.getItem(k));return [s.slots[d][40],s.dayTypes[d],s.conflicts?.length??0]}", [str(day), "time-ledger-state-v2:" + uid])
+    await q.click("#conflictOpen"); text = await q.inner_text("#conflictList"); check("nothing lost: both answers are there to compare", all(t in text for t in ("Work", "Sport", "Sick", "Travel", "Kind of day")), text)
+    await q.click("#conflictOthers"); check("nothing lost: all others are taken", await now() == ["C", "sick", 0] and "All answered" in await q.inner_text("#conflictLead"), str(await now()))
+    await q.click("#conflictUndo"); check("nothing lost: undo brings the answers and the questions back", await now() == ["D", "travel", 2] and await q.locator("#conflictList li").count() == 2, str(await now()))
+    await q.locator("#conflictList li", has_text="Sport").locator(".btn:not(.primary)").click(); check("nothing lost: one answer at a time", await now() == ["C", "travel", 1], str(await now())); await q.click("#conflictAll"); await q.click("#conflictLater")
+    await q.evaluate("ledgerCloud.flush()"); state = await held(); check("nothing lost: the choice is in the account", state["slots"][str(day)][40] == "C" and state["dayTypes"] == {str(day): "travel"} and "conflicts" not in state, str(state.get("dayTypes")))
+    # 120 made-up stories: two devices log, save, lose the connection or the answer, close and come back. Each entry has its own half hour.
+    lost = await p.evaluate("""async()=>{const {savedByYear}=await import('/by-year.js');let seed=11;const rnd=n=>(seed=(seed*1103515245+12345)%2147483648)%n,o={activities:[...'ABCDEFGH'].map((c,i)=>({code:'1.0'+(i+1)})),slots:{}};let lost=0,entries=0;
+      for(let story=0;story<120;story++){let raw=null;const server=savedByYear({loadLedger:async()=>structuredClone(raw),saveLedger:async(_,d)=>{raw={...raw,...structuredClone(d),years:{...raw?.years,...d.years}}},
+          async changeLedger(_,f){for(;;){const seen=JSON.stringify(raw),d=f(structuredClone(raw));await null;if(rnd(3)===0)await null;if(JSON.stringify(raw)!==seen)continue;if(d)await this.saveLedger(0,d);return}}});
+        const blank=JSON.stringify({slots:{},savedAt:1});await server.saveLedger('u',{state:blank});const want={},free=Array.from({length:48},(_,i)=>i).sort(()=>rnd(3)-1);
+        const device=()=>({common:blank,mine:blank,sent:null}),all=[device(),device()],text=s=>JSON.stringify(s);
+        const save=async(d,answer)=>{let state,sending=d.mine;await server.changeLedger('u',r=>{const theirs=r.state;if(d.sent?.state===theirs)d.common=d.sent.mine;if(theirs===d.common&&mergeLedgers.sameContent(sending,d.common)){state=null;return null}
+            state=theirs===d.common?sending:text({...mergeLedgers.merge(JSON.parse(d.common),JSON.parse(sending),JSON.parse(theirs),o),savedAt:rnd(1e9)});d.sent={state,mine:sending};return {state}});if(answer){d.sent=null;if(state!==null)d.common=sending}};
+        for(let step=0;step<14;step++){const d=all[rnd(2)],what=rnd(5);
+          if(what<3&&free.length){const slot=free.pop(),s=JSON.parse(d.mine),letter='BCDEFGH'[rnd(7)],row=[...(s.slots[9]??'-'.repeat(48))];row[slot]=letter;s.slots[9]=row.join('');s.savedAt=rnd(1e9);d.mine=text(s);want[slot]=letter;entries++}
+          else if(what===3)await save(d,rnd(2));else await Promise.all(all.map(x=>save(x,true)))}
+        await save(all[0],true);await save(all[1],true);const end=JSON.parse((await server.loadLedger('u')).state).slots[9]??'';for(const [slot,letter] of Object.entries(want))if(end[slot]!==letter)lost++}
+      return {lost,entries}}""")
+    check("nothing lost: 120 stories of two devices lose no entry", lost["lost"] == 0 and lost["entries"] > 500, str(lost))
+    check("no page errors (nothing lost)", not errors, "; ".join(errors))
+
 def all_groups():
     """Every group that is written, by name without test_. A new one runs by itself: there is no list to keep."""
     return {name[5:]: test for name, test in globals().items() if name.startswith("test_")}
