@@ -9,11 +9,10 @@ const lists = new Set(['experiments', 'dayTemplates', 'checked', 'deleted', 'str
 const whole = new Set(['seenRank', 'seenMetal', 'role', 'averages'])                                 // only makes sense in one piece
 const values = new Set(['focusEdits', 'timedFocus', 'importedExcelWeights', 'energy'])      // day -> values, such as M.R. and N.R.
 
-const KEPT = 200   // conflicts that wait for an answer
 let found = []   // the conflicts of the merge that is running
 const days = new Set(['focusEdits', 'energy']), answers = new Set(['proud', 'change', 'focus', 'family', 'rest', 'learned', 'plan'])
-// An answer that was only cleared on the other device is nothing to go back to.
-const report = conflict => { if (conflict.other !== null && conflict.other !== undefined && conflict.other !== '-') found.push(conflict) }
+// An answer that was cleared on the other device is a choice too: null, or '-' in the time log.
+const report = conflict => { conflict.kept ??= null; conflict.other ??= null; found.push(conflict) }
 const cells = (base, mine, theirs, note) => mine.map((value, i) => {
   const before = base?.[i] ?? null
   if (same(value, before)) return theirs[i]
@@ -21,8 +20,8 @@ const cells = (base, mine, theirs, note) => mine.map((value, i) => {
   return value
 })
 function mergeList(base = [], mine, theirs) {
-  const has = (list, value) => list.some(other => same(other, value))
-  return [...mine.filter(value => has(theirs, value) || !has(base, value)), ...theirs.filter(value => !has(mine, value) && !has(base, value))]
+  const [b, m, t] = [base, mine, theirs].map(list => new Set(list.map(value => JSON.stringify(value)))), is = (set, value) => set.has(JSON.stringify(value))
+  return [...mine.filter(value => is(t, value) || !is(b, value)), ...theirs.filter(value => !is(m, value) && !is(b, value))]
 }
 function mergeObject(base, mine, theirs, inside) {
   const result = {}
@@ -32,7 +31,12 @@ function mergeObject(base, mine, theirs, inside) {
     if (same(m, t) || same(t, b)) value = m
     else if (same(m, b)) value = t
     else if (values.has(inside) && Array.isArray(m) && Array.isArray(t)) value = cells(b, m, t, days.has(inside) ? (i, kept, other) => report({ field: inside, key, i, kept, other }) : null)
-    else if (lists.has(key) && Array.isArray(m) && Array.isArray(t)) value = mergeList(b, m, t)
+    // A day whose values were all taken out on one of the devices.
+    else if (days.has(inside) && Array.isArray(m ?? t) && (m === undefined || t === undefined)) {
+      const none = (m ?? t).map(() => null)
+      value = cells(b, m ?? none, t ?? none, (i, kept, other) => report({ field: inside, key, i, kept, other }))
+      if (value.every(one => one === null)) value = undefined
+    } else if (lists.has(key) && Array.isArray(m) && Array.isArray(t)) value = mergeList(b, m, t)
     else if (key === 'items' && Array.isArray(m) && Array.isArray(t)) {   // My list in Resources, by kind and name
       const byName = list => Object.fromEntries((list ?? []).map(item => [item?.kind + '|' + item?.name, item]))
       value = Object.values(mergeObject(byName(b), byName(m), byName(t)))
@@ -89,7 +93,8 @@ function merge(base, mine, theirs, original) {
     if (slots !== imported(day)) result.slots[day] = slots
   }
   const known = (theirs.conflicts ?? []).map(c => c.field === 'slots' ? { ...c, kept: letters.get(c.kept) ?? c.kept, other: letters.get(c.other) ?? c.other } : c)
-  const waiting = [...mergeList(base.conflicts, mine.conflicts ?? [], known), ...found].slice(-KEPT)
+  // Every question waits until it is answered, however many there are.
+  const waiting = [...mergeList(base.conflicts, mine.conflicts ?? [], known), ...found]
   if (waiting.length) result.conflicts = waiting; else delete result.conflicts
   return result
 }

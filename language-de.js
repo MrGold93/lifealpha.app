@@ -2739,6 +2739,7 @@ Compare => Vergleichen
 Which one is right? => Was stimmt?
 Both answers were kept. The marked one counts now. => Beide Antworten wurden behalten. Im Moment zählt die markierte.
 Keep all marked => Alle markierten behalten
+# of # are shown. The next ones follow. => {1} von {2} werden gezeigt. Die nächsten folgen.
 # of # days fully logged => {1} von {2} Tagen vollständig erfasst
 The rating is an index: 100% is where a day starts, not a goal you reached. The lowest is 0%, the highest 200%. => Die Bewertung ist ein Index: Bei 100% beginnt ein Tag, es ist kein erreichtes Ziel. Der niedrigste Wert ist 0%, der höchste 200%.
 Your average of 90 days: #% => Dein Durchschnitt aus 90 Tagen: {1}%
