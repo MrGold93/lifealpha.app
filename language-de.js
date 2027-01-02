@@ -3056,12 +3056,6 @@ was # => vorher {1}
 Average a day, against the 7 days before => Durchschnitt pro Tag, gegenüber den 7 Tagen davor
 # of # goals reached => {1} von {2} Zielen erreicht
 All goals reached => Alle Ziele erreicht
-Your 168 hours are full. # h more for this is # h less for something else. What may give way? => Deine 168 Stunden sind voll. {1} h mehr hierfür sind {2} h weniger für etwas anderes. Was darf weichen?
-# h more for this, and the week stays at 168 h. This gives way: => {1} h mehr hierfür, und die Woche bleibt bei 168 h. Das weicht:
-Your 168 hours are full, and nothing in them is free to give way. If this goal matters most, change another one in Goals. => Deine 168 Stunden sind voll, und nichts darin kann weichen. Wenn dir dieses Ziel am wichtigsten ist, ändere ein anderes unter Ziele.
-Open Goals => Ziele öffnen
-Your 168 hours are full, so more of one area means less of something else. => Deine 168 Stunden sind voll, mehr von einem Bereich heißt also weniger von etwas anderem.
-Choose what may give way => Wähle, was weichen darf
 // ---------- the small character card ----------
 Show large => Groß zeigen
 Show small => Klein zeigen
