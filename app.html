@@ -386,8 +386,10 @@
       <div class="before-best" id="dayBeforeBest"></div>
       <div class="before-columns" id="dayBeforeLinks"></div><p class="small" id="dayBeforeNote"></p>
     </section>
-    <section class="exec-block" data-in="patterns" id="drivers" aria-label="What to do more and less for a higher daily rating">
+    <section class="exec-block" data-in="patterns" id="drivers" aria-labelledby="driversTitle">
+      <div class="heading"><h2 id="driversTitle">Your performance drivers</h2><div class="buttons" id="driverBusy" hidden><span class="small">One experiment at a time</span><a class="btn" href="#goals" data-spot="experimentCard">See your experiment</a></div></div>
       <div class="driver-columns"><div><h3>Do more</h3><ol id="driversMore"></ol></div><div><h3>Do less</h3><ol id="driversLess"></ol></div></div>
+      <div id="driverWaiting" hidden><h3>Not enough days to tell yet</h3><div class="results-bars" id="driverWaitingList"></div></div>
       <details class="graph-note"><summary>About this graph</summary><p class="small" id="driverNote"></p><p id="driverChecked" class="small"></p></details>
     </section>
     <section class="exec-block" data-in="summary" aria-labelledby="execKpiTitle">
@@ -589,7 +591,7 @@
   <h3>How many days it takes</h3>
   <dl><div><dt>Hours and ratings</dt><dd>Averages only count fully logged days.</dd></div>
   <div><dt>Rank</dt><dd>14 full days before the first one.</dd></div>
-  <div><dt>Do more, do less</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
+  <div><dt>Performance drivers</dt><dd>At least 30 days with a lot of something and 30 with little of it. Days are only compared within the same quarter, and weekends with weekends. Links that could easily be chance are left out.</dd></div>
   <div><dt>Many habits at once</dt><dd>Compare 30 habits, and one can look helpful by luck. So the more habits are compared, the clearer a link must be before it is shown. Days in a row are alike and count for less than separate days.</dd></div>
   <div><dt>Nothing against itself</dt><dd>Work is part of the daily rating, so more work always means a higher one. Every activity is therefore compared with the rating of the rest of the day, without its own hours.</dd></div>
   <div><dt>Sleep and the hours awake</dt><dd>30 days for each hour of sleep shown.</dd></div>

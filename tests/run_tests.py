@@ -1087,8 +1087,16 @@ async def test_drivers(browser):
     await p.set_input_files("#importFile", str(TMP / "drivers.html")); await p.click("#importSubmit"); await p.wait_for_timeout(4000)
     await p.evaluate("location.hash='#insights'"); await p.wait_for_timeout(1000)
     more, less, note = [await p.inner_text(x) for x in ("#driversMore", "#driversLess")] + [await p.text_content("#driverNote")]
-    check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and re.search(r"^Gaming( before noon)?$", less, re.M) and "Work" not in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "Try" not in less and "200 full days" in note, more + " / " + less)
-    check("drivers: starts with Do more and Do less, without a line above", (await p.inner_text("#drivers")).startswith("Do more"))
+    check("drivers: suggests less gaming, with the last 30 days, and not work, which only counts itself here", "Work" not in more and re.search(r"^Gaming( before noon)?$", less, re.M) and "Work" not in less and "−" in less and "−" not in more and "of your last 30 days. Try" in await p.get_attribute("#driversLess li", "title") and "\ntry " in less and "200 full days" in note, more + " / " + less)
+    # Each driver says what it goes with, how sure that is, on how many days it rests, and can be tested.
+    first = p.locator("#driversLess li").first; text = await first.inner_text()
+    check("drivers: result, confidence, days, period, strength and possible gain", all(re.search(x, text) for x in (r"Productive time", r"Confidence: High", r"\d+ days with, \d+ without", r"8 Jan – 26 Jul 2022", r"(Moderate|Strong) · r −0\.\d\d", r"about \+[\d.]+ (points a day|h a week)")), text)
+    check("drivers: what cannot be told yet says so", await p.evaluate("""()=>{const day=(i,x)=>({day:i,mr:null,nr:null,focus:null,byNine:null,readFirst:null,firstWork:-1,x}),f={name:'rare',value:d=>d.x};
+      return lifePerformance.waiting(Array.from({length:60},(_,i)=>day(i,i<12?1:0)),[f]).map(w=>[w.factor.name,w.have,w.needed,w.way])}""") == [["rare", 12, 30, "with"]])
+    await first.locator(".driver-try .btn").click(); await until(p, "document.querySelector('#experimentList li')"); tried = await p.inner_text("#experimentList")
+    check("drivers: one tap starts an experiment of 14 days", re.search(r"(Leave out: |: under )", tried) and "Day 1 of 14" in tried, tried)
+    await p.evaluate("location.hash='#insights'"); await until(p, "document.querySelector('#driversLess .driver-try')"); text = await first.inner_text()
+    check("drivers: the driver then leads to its experiment", "You are testing this now" in text and "See your experiment" in text and await p.locator(".driver-try .btn", has_text="Try it").count() == 0, text)
     check("drivers: never suggests to cut love or sleep, and stays short", "Love" not in less and "Sleep" not in more + less and await p.locator("#driversMore li").count() <= 4 and await p.locator("#driversLess li").count() <= 4, less)
     check("insights: correlations use all days", (await p.inner_text("#ratingScatterScope")).startswith("200 days"), await p.inner_text("#ratingScatterScope"))
     await p.click("#insightPeriods button >> nth=1"); await p.wait_for_timeout(200)

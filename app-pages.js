@@ -839,7 +839,7 @@ function loadLook(address){
 }
 function openInsights(){
   if(insightsReady)return renderInsights();
-  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js'),window.lifeXp||loadScript('xp-progress.js')]);
+  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifePerformance||loadScript('performance.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js'),window.lifeXp||loadScript('xp-progress.js')]);
   insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights'){renderInsights();showAddress();}},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){
