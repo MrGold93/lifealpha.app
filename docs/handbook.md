@@ -12,7 +12,7 @@ A person understands where their time goes and improves the week they live, with
 |---|---|---|
 | Outcome 1 | Share of the own weekly goals that were reached | Insights, How close you came to your goals |
 | Outcome 2 | What got done of what mattered that day | Insights, What got done |
-| Outcome 3 | People who come back after 7 and 30 days | Admin page |
+| Outcome 3 | People who come back after 7 and 30 days | Admin page, Growth |
 | Guardrail 1 | Nights that reach the own sleep goal do not go down | Insights, Sleep |
 | Guardrail 2 | Good family time and rest in the weekly review do not go down | Insights, Review |
 
@@ -61,6 +61,26 @@ Everyone has the switch in Profile, and it is off by default. It can't be used u
 3. Set `SECOND_STEP` for that project to `true`, sign in with a test account, switch it on, sign out and in again, and switch it off.
 
 It works only for confirmed email addresses. When someone loses their phone and their key, an administrator removes the second factor in the Firebase console, after making sure who is asking.
+
+## From visitor to returning user
+
+The Admin page, Growth (`growth.js`), shows the way from a first visit to a habit. Only the administrator can open it, and it holds totals only.
+
+| Figure | Counted as | From |
+|---|---|---|
+| Visitors, sources, assessment, demo, sign-up | People who did it at least once in the period | Google Analytics, only who accepted it |
+| New accounts, first full day, 7 full days | Accounts that joined in the period, and their full days until today. Imported days count too. | List of accounts |
+| Day 1, 7 and 30 | A visit on that day after joining **or later**, among accounts for which that day is over | Day of joining and last visit |
+| Active | Last visit within 24 hours, 7 days or 30 days | Last visit |
+| Cost per activated user | The amount typed in, divided by new accounts with a first full day | Kept in that browser |
+
+Visitors and accounts are never divided by each other, because Google does not see people who decline. The list of accounts keeps only the last visit, so it can't say who was active in an earlier month or on exactly day 7.
+
+To see visitors there, once for the live project:
+
+1. Switch on the [Google Analytics Data API](https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com?project=time-ledger-aa538). It [costs nothing](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas), within its daily limits.
+2. Copy the property ID from Google Analytics, Admin, Property details: a number, not the ID that starts with G-.
+3. Open Admin, Growth, type it in and press Connect. Google can warn that it has not checked the app, because it asks to read Analytics. It is your own app.
 
 ## How long data is kept
 

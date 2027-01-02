@@ -49,6 +49,7 @@
     async loadRestorePoints(uid) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); return Object.entries(db()).filter(([k]) => k.startsWith('restore/' + uid + '/')).map(([k, v]) => ({ ...v, name: k.split('/')[2] })); },
     async saveRestorePoint(uid, name, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['restore/' + uid + '/' + name] = data; save(d); },
     async saveProfile(uid, data) { const u = me(); if (!u || u.uid !== uid) throw err('permission-denied'); const d = db(); d['user/' + uid] = { ...(d['user/' + uid] || {}), ...data, lastActive: new Date().toISOString() }; save(d); },
+    async analyticsToken() { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); return 'fake-pass'; },
     async loadRankCurve() { if (!me()) throw err('permission-denied'); return db()['settings/ranks'] || null; },
     async saveRankCurve(curve) { const u = me(); if (!u || u.email !== ADMIN || !u.verified) throw err('permission-denied'); const d = db(); d['settings/ranks'] = curve; save(d); },
     async loadSetup() { if (!me()) throw err('permission-denied'); return db()['settings/setup'] || (/^\/app/.test(location.pathname) && !window.__builtInSetup ? plainSetup : null); },

@@ -141,6 +141,13 @@ export async function backend() {
     },
     saveRestorePoint: (uid, name, data) => F.setDoc(restoreRef(uid, name), data),
     saveProfile: (uid, data) => F.setDoc(F.doc(db, 'users', uid), { ...data, lastActive: F.serverTimestamp() }, { merge: true }),
+    // Lets the admin read Google Analytics on the Admin page. Asks for the Google account again, only reads, and the pass ends after an hour.
+    async analyticsToken() {
+      if (!isAdminEmail(auth.currentUser?.email)) throw { code: 'permission-denied' };
+      if (!auth.currentUser.providerData.some(p => p.providerId === 'google.com')) throw new Error('Sign in to LifeAlpha with Google first, then connect.');
+      const provider = new A.GoogleAuthProvider(); provider.addScope('https://www.googleapis.com/auth/analytics.readonly');
+      return A.GoogleAuthProvider.credentialFromResult(await signingIn(() => A.reauthenticateWithPopup(auth.currentUser, provider))).accessToken;
+    },
     // The bell curve of the ranks: one for everyone, set on the Admin page.
     async loadRankCurve() { const snap = await F.getDoc(F.doc(db, 'settings', 'ranks')); return snap.exists() ? snap.data() : null; },
     saveRankCurve: curve => F.setDoc(F.doc(db, 'settings', 'ranks'), curve),

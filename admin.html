@@ -41,7 +41,7 @@ input[type=search]{border:1px solid #cbdaca;border-radius:9px;padding:8px 11px;m
 .ladder{margin-top:18px}#ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:12px}#ladder>div{text-align:center;font-size:12px;color:var(--muted)}#ladder b{display:block;color:var(--ink);font-size:13px}.rank-badge{display:block;width:100%;height:auto}td .rank-badge{width:62px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}.filters select{padding:8px 10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);font:inherit}.review{padding:10px 0;border-top:1px solid #e7ece6}.review p{white-space:pre-wrap;overflow-wrap:anywhere}
 #setupNow{margin-top:6px;color:var(--muted)}#setupSections{columns:2;gap:24px;margin:10px 0 0;padding-left:22px}#setupPaste textarea{display:block;width:100%;margin:10px 0;padding:10px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);color:var(--ink);font:12px/1.4 ui-monospace,monospace;resize:vertical}#setupPaste button{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid #cbdaca;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
-.use-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:8px 0;border-top:1px solid #e7ece6;font-size:14px;overflow-wrap:anywhere}.use-row u{grid-column:1/-1;height:7px;border-radius:7px;background:#e7ece6;overflow:hidden}.use-row i{display:block;height:100%;background:#2f7d59}#useTab .pair{margin-top:18px}
+.use-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:8px 0;border-top:1px solid #e7ece6;font-size:14px;overflow-wrap:anywhere}.use-row u{grid-column:1/-1;height:7px;border-radius:7px;background:#e7ece6;overflow:hidden}.use-row i{display:block;height:100%;background:#2f7d59}#useTab .pair,#growthTab .pair,#growthTab>.card{margin-top:18px}#growthTab .tools{margin-top:18px}#growthConnect{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:10px}#growthTab input{display:block;width:170px;margin-top:4px;padding:8px 10px;border:1px solid #cbdaca;border-radius:9px;font:inherit}#growthTab button{min-height:38px;padding:6px 14px;border:1px solid #cbdaca;border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}#growthConnect button{background:#24664e;border-color:#24664e;color:#fff}#growthMade{padding:10px 14px;border-radius:10px;background:#fbefc9;color:#4a3a08;font-weight:600}
 [hidden]{display:none!important}
 @media(max-width:760px){#ladder{grid-template-columns:repeat(3,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1fr)}.reasons ul{columns:1}}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -64,7 +64,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 </div></header>
 <main>
   <h1>Admin</h1>
-  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="use">Use</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-tab="accounts">Accounts</button><button type="button" data-tab="growth">Growth</button><button type="button" data-tab="use">Use</button><button type="button" data-tab="requirements">Requirements</button><button type="button" data-tab="ranks">Ranks</button><button type="button" data-tab="resources">Resources</button><button type="button" data-tab="celebrations">Celebrations</button><button type="button" data-tab="setup">Starting setup</button></div>
   <div id="state" class="state">Loading…</div>
   <div id="content" hidden>
     <p class="sub">Accounts on LifeAlpha. You see who signed up and summary counts, never anyone's time data.</p>
@@ -109,10 +109,33 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
     <form class="card" id="setupPaste" style="margin-top:18px"><h2>Paste a setup</h2><p class="note">Copied from another LifeAlpha site, such as the live one. It changes the look and settings of your account here, and new users here get it too. Logged days stay as they are.</p>
       <textarea id="setupText" rows="4" required aria-label="Copied setup"></textarea><button type="submit">Use this setup here</button></form>
   </section>
+  <section id="growthTab" hidden>
+    <p class="sub">From the first visit to a habit. Only totals, never what anyone logged. Your own account is left out.</p>
+    <div class="tools"><div class="filters"><select id="growthPeriod" aria-label="Period"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option><option value="0">Since the start</option></select></div><button type="button" id="growthExample">Show made-up figures</button></div>
+    <p id="growthMade" role="status" hidden>These figures are made up, to show how the page works.</p>
+    <div class="tiles">
+      <div class="tile"><span>Visitors</span><strong id="growthVisitors">–</strong></div>
+      <div class="tile"><span>New accounts</span><strong id="growthJoined">0</strong></div>
+      <div class="tile"><span>Active in the last 30 days</span><strong id="growthActive">0</strong></div>
+      <div class="tile"><span>Cost per activated user</span><strong id="growthCost">–</strong></div>
+    </div>
+    <div class="pair">
+      <section class="card"><h2>Visitors</h2><p>From Google Analytics: people who accepted the statistics, by what they did at least once.</p><div id="growthVisits"></div></section>
+      <section class="card"><h2>New accounts</h2><p>Everyone who joined in this period, and how far they got until today.</p><div id="growthSteps"></div><p class="note" id="growthSeen"></p></section>
+    </div>
+    <section class="card"><h2>Where visitors come from</h2><div class="scroll"><table><thead><tr><th>Source</th><th class="num">Visitors</th><th class="num">Created an account</th><th class="num">Share</th></tr></thead><tbody id="growthSources"></tbody></table></div></section>
+    <section class="card"><h2>Who stays, by month of joining</h2><div class="scroll"><table><thead><tr><th>Joined in</th><th class="num">Accounts</th><th class="num">First full day</th><th class="num">7 full days</th><th class="num">Day 1</th><th class="num">Day 7</th><th class="num">Day 30</th></tr></thead><tbody id="growthMonths"></tbody></table></div>
+      <p class="note">Day 7 means a visit on day 7 after joining or later, among accounts for which that day is over. A dash means it is too early to say. <span id="growthUndated"></span></p></section>
+    <div class="pair">
+      <section class="card"><h2>Active accounts</h2><p>All accounts, whenever they joined.</p><div id="growthNow"></div></section>
+      <section class="card"><h2>Cost per activated user</h2><p>What you spent on getting visitors in this period, divided by the new accounts that logged a first full day.</p><label>Spent in this period (€)<input type="number" id="growthSpent" min="0" step="0.01" inputmode="decimal"></label><p class="note">Kept only in this browser.</p></section>
+    </div>
+    <section class="card"><h2>Connect Google Analytics</h2><p class="note">In Google Analytics, open Admin, then Property details. The property ID is the number at the top right, without G-. The figures are read with your own Google sign-in and stay on this page.</p>
+      <form id="growthConnect"><label>Property ID<input id="growthProperty" required inputmode="numeric" pattern="[0-9]{6,12}" title="Only the number, 6 to 12 digits"></label><button type="submit">Connect</button></form><p class="note" id="growthStatus" role="status"></p></section>
+  </section>
   <section id="useTab" hidden>
-    <p class="sub">Do people start, and do they stay? Counted from the accounts. Logging time and errors come only from people who switched that on in Profile.</p>
-    <div class="pair"><section class="card"><h2>From account to habit</h2><div id="useFunnel"></div></section><section class="card"><h2>Logging</h2><div id="useTime"></div></section></div>
-    <section class="card"><h2>What it costs</h2><p class="small">An estimate, as if everyone of the last 7 days came every day. The real numbers are in the Firebase console.</p><div id="useCosts"></div></section>
+    <p class="sub">How easy LifeAlpha is to use, and what goes wrong. Logging time and errors come only from people who switched that on in Profile. How many people start and stay is under Growth.</p>
+    <div class="pair"><section class="card"><h2>Logging</h2><div id="useTime"></div></section><section class="card"><h2>What it costs</h2><p class="small">An estimate, as if everyone of the last 7 days came every day. The real numbers are in the Firebase console.</p><div id="useCosts"></div></section></div>
     <div class="pair"><section class="card"><h2>How easy it is to use</h2><div id="useEase"></div></section><section class="card"><h2>What is hard or confusing</h2><div id="useParts"></div></section></div>
     <div class="pair"><section class="card"><h2>What to change</h2><div id="useChange"></div></section><section class="card"><h2>What they like most</h2><div id="useLike"></div></section></div>
     <div class="pair"><section class="card"><h2>Why people were away</h2><div id="useAway"></div></section><section class="card"><h2>Errors</h2><div id="useErrors"></div></section></div>
@@ -150,6 +173,7 @@ body[data-theme=dark] dialog{--ink:#edf5ee;--muted:#b7c8bc;--line:#3a4b41;backgr
 <script src="help-improve.js"></script>
 <script src="costs.js"></script>
 <script src="help-admin.js"></script>
+<script src="growth.js"></script>
 <script src="figures.js"></script>
 <script src="ranks.js"></script>
 <script src="resource-library.js"></script>
@@ -432,12 +456,13 @@ else {
     $('logout').onclick = async () => { await be.signOut(); location.assign('/'); };
     let accounts = 'Loading accounts…';   // what the Accounts tab says until its table is ready
     const showTab = () => {
-      const tab = ['use', 'requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
+      const tab = ['growth', 'use', 'requirements', 'ranks', 'resources', 'celebrations', 'setup'].find(name => location.hash === '#' + name) ?? 'accounts';
       for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.dataset.tab === tab);
       $('requirementsForm').hidden = tab !== 'requirements';
       $('ranksForm').hidden = tab !== 'ranks';
       $('resourcesTab').hidden = tab !== 'resources';
       $('setupTab').hidden = tab !== 'setup';
+      $('growthTab').hidden = tab !== 'growth';
       $('useTab').hidden = tab !== 'use';
       $('celebrationsTab').hidden = tab !== 'celebrations';
       $('content').hidden = tab !== 'accounts' || !!accounts;
@@ -451,9 +476,11 @@ else {
     setUpRanks();
     setUpCelebrations();
     setUpStart(me.uid);
+    const growth = window.lifeGrowth.start({ token: be.analyticsToken && (() => be.analyticsToken().catch(error => { throw new Error(errorText(error) || 'The window was closed. Try again.'); })) });
     try {
       const users = (await be.listUsers()).sort((a, b) => String(b.lastActive).localeCompare(String(a.lastActive)));
       showLibrary(users);
+      growth.show(users.filter(u => !isAdminEmail(u.email)));   // your own visits would make every share look better
       window.lifeHelp.showAdmin(users);
       window.lifeCosts.show(users);
       const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
