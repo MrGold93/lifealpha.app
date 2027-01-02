@@ -45,3 +45,5 @@ h2{display:flex;align-items:center;gap:10px}.ico{display:inline-flex}.ico svg{wi
 .share{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-6px 0 22px;font-size:14px;overflow-wrap:anywhere}.share .btn{gap:8px}
 /* Features: pictures of the app, and four cards in a row */
 .shot{margin:18px 0 0}.shot img{display:block;width:100%;height:auto;border-radius:12px}.shot figcaption{margin-top:8px;color:var(--muted);font-size:13px}.cards.four{grid-template-columns:repeat(2,1fr)}@media(max-width:740px){.cards.four{grid-template-columns:1fr}}
+/* Three examples in the guide, from a number to a change. */
+.journey h3{margin:0 0 12px}.journey dl{display:grid;gap:12px;margin:0}.journey dt{font-size:12.5px;font-weight:600;color:var(--green)}.journey dd{margin:2px 0 0}
