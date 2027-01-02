@@ -3139,4 +3139,12 @@ At most # h => Največ {1} h
 Lower the goal: {} => Znižaj cilj: {1}
 Raise the goal: {} => Zvišaj cilj: {1}
 Enter yesterday again => Znova vpiši včerajšnji dan
+// ---------- faster daily entry ----------
+Another day => Drug dan
+Usual at open times. Tap what is right: => Običajno ob odprtih urah. Dotakni se tega, kar drži:
+Often used => Pogosto uporabljeno
+Press one, then drag or tap its times. => Izberi eno, nato povleci čez njene ure ali se jih dotakni.
+Now drag or tap its times. Press it again to stop. => Zdaj povleci čez njene ure ali se jih dotakni. Za konec jo pritisni znova.
+Redo => Uveljavi znova
+Redid the change on {}. => Sprememba je znova uveljavljena: {}.
 `)

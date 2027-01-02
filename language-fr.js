@@ -3139,4 +3139,12 @@ At most # h => Au plus {1} h
 Lower the goal: {} => Baisser l’objectif : {1}
 Raise the goal: {} => Augmenter l’objectif : {1}
 Enter yesterday again => Noter hier à nouveau
+// ---------- faster daily entry ----------
+Another day => Un autre jour
+Usual at open times. Tap what is right: => Habituel aux heures libres. Touche ce qui est juste :
+Often used => Souvent utilisées
+Press one, then drag or tap its times. => Choisis-en une, puis glisse sur ses heures ou touche-les.
+Now drag or tap its times. Press it again to stop. => Glisse maintenant sur ses heures ou touche-les. Appuie de nouveau pour arrêter.
+Redo => Rétablir
+Redid the change on {}. => Modification rétablie : {}.
 `)
