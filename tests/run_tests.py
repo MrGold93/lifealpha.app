@@ -4500,6 +4500,16 @@ async def test_release_report(browser):
     check("release: a critical group that was removed stops it", release_report.judge([n for n in groups if n != "restore"], good(), jobs))
     run = lambda name, end, at: {"name": name, "conclusion": end, "started_at": at}
     check("release: only the newest answer of a job counts, and it has to be there", release_check.problems([run("End-to-end tests", "failure", "1"), run("End-to-end tests", "success", "2")]) == [] and release_check.problems([]) and release_check.problems([run("End-to-end tests", "success", "1"), run("Access rules", "skipped", "1")]))
+async def test_access_check(browser):
+    """Admin asks the database whether it follows the rules, touches nobody's data, and says what to do when they are older."""
+    errors = []; p = await new_page(browser, errors, permissions=["clipboard-read", "clipboard-write"]); await p.goto(BASE); await p.evaluate(f"window.__fakeGoogleEmail={json.dumps(ADMIN)}"); await p.click("#googleBtn"); await until(p, "window.ledgerCloud")
+    uid = await p.evaluate("ledgerCloud.uid"); await p.goto(BASE + "admin#access"); await until(p, "document.querySelector('#accessTab').offsetHeight"); await p.click("#accessCheck"); await until(p, "document.querySelectorAll('#accessRows .use-row').length===7")
+    check("access: the current rules pass", "All 7" in await p.inner_text("#accessNote") and not await p.is_visible("#accessCopy"), await p.inner_text("#accessTab"))
+    tried = await p.evaluate("__accessTried"); check("access: only the own account and one that does not exist are tried", all(t.split(" ")[1].split("/")[0] in (uid, "access-check-nobody") for t in tried), str(tried))
+    await p.evaluate("localStorage.setItem('fake:oldRules','1')"); await p.click("#accessCheck"); await p.wait_for_selector("#accessCopy", state="visible"); tried = await p.evaluate("__accessTried")
+    check("access: older rules are noticed, and what they let through is removed", "2 of 7" in await p.inner_text("#accessNote") and f"delete {uid}/private/access-check" in tried and f"update {uid}" in tried, await p.inner_text("#accessNote") + str(tried))
+    await p.click("#accessCopy"); await until(p, "document.querySelector('#accessFeedback').textContent"); check("access: the rules are copied", await p.evaluate("navigator.clipboard.readText()") == (ROOT / "firestore.rules").read_text(encoding="utf-8"), await p.inner_text("#accessFeedback"))
+    await p.set_viewport_size({"width": 360, "height": 740}); check("phone: the access check fits", await p.evaluate("document.documentElement.scrollWidth<=innerWidth")); check("no page errors (access)", not errors, "; ".join(errors))
 
 def all_groups():
     """Every group that is written, by name without test_. A new one runs by itself: there is no list to keep."""
