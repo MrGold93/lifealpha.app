@@ -102,7 +102,7 @@ let firstWeekLoading=null;
 function renderFirstWeek(){
   if(firstWeekDone||complete.length>=7){$('firstWeek').hidden=true;return;}
   if(!window.lifeFirstWeek){
-    firstWeekLoading??=loadScript('first-week.js');
+    firstWeekLoading??=Promise.all([loadScript('first-week.js'),loadLook('first-week.css')]);
     firstWeekLoading.then(renderFirstWeek,()=>{firstWeekLoading=null;});return;
   }
   const yesterday=localToday()-1;
