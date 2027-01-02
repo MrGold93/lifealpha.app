@@ -147,6 +147,8 @@ function openCardData(event,page,target){
 const characterRatings=event=>event.target.closest?.('.card-ratings,.pg-overall');
 document.addEventListener('dblclick',event=>{if(characterRatings(event))openCardData(event,'ratings','dailyRatingsChart');});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&characterRatings(event)===event.target){event.preventDefault();openCardData(event,'ratings','dailyRatingsChart');}});
+// The character itself opens the graphs of its XP. A single click still salutes.
+document.addEventListener('dblclick',event=>{if(event.target.closest?.('.card-art,#profileCharacter')&&!event.target.closest('dialog'))lifeRoutes.go('/insights/xp');});
 for(const [id,[page,name,target]] of Object.entries(cardPages)){
   const card=$(id);
   card.classList.add('opens-page');card.title='Double-click to open '+name;
@@ -814,7 +816,7 @@ function loadLook(address){
 }
 function openInsights(){
   if(insightsReady)return renderInsights();
-  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js')]);
+  insightsLoading??=Promise.all([document.querySelector('link[href="insights.css"]')||loadLook('insights.css'),window.lifeDrivers||loadScript('drivers.js'),window.lifeOutlook||loadScript('outlook.js'),window.lifeQuotes||loadScript('quotes.js'),window.lifeXp||loadScript('xp-progress.js')]);
   insightsLoading.then(()=>{insightsReady=true;if(layoutDestination()==='insights'){renderInsights();showAddress();}},()=>{insightsLoading=null;$('insightReportDate').textContent='Insights needs a connection the first time. Open this page again when you are online.';});
 }
 function renderResources(){
@@ -867,12 +869,12 @@ function routeView(scroll=true){
 // routes.js knows the addresses. Here they become what is on the page, and back.
 const dayInAddress=text=>/^\d{4}-\d\d-\d\d$/.test(text??'')&&Number.isFinite(parse(text))?parse(text):null;
 const periodNames={7:'7d',30:'30d',90:'90d',365:'1y',all:'all'};
-const spotNames={'/insights/recommendations':'What to do','/insights/correlations':'Correlations','/insights/trends':'Activity trends','/experiments':'Experiments','/routines':'Routines','/settings/account':'Your account','/settings/data':'Your data'};
+const spotNames={'/insights/recommendations':'What to do','/insights/xp':'XP progress','/insights/correlations':'Correlations','/insights/trends':'Activity trends','/experiments':'Experiments','/routines':'Routines','/settings/account':'Your account','/settings/data':'Your data'};
 let spot=null,addressPage=null;   // spot: the address that led to one part of a page, until something else is opened
 // how: start = the page was loaded, back = Back or Forward, link = a link in the app. A link leaves the filters as they were.
 function followAddress(how){
   const at=lifeRoutes.now();
-  if(!at)return routeView();
+  if(!at){spot=null;return routeView();}
   const get=name=>at.params.get(name),fresh=how!=='link',same=addressPage===at.page;
   spot=at.spot?at.path:null;
   if(at.page==='breakdown'){

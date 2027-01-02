@@ -255,7 +255,7 @@ function levelCard(xp, count, end, small = null) {
   <h2>Level ${level}</h2><div class="pg-row"><b>${number(xp)} XP</b><small>${number(next)} XP</small></div>
   ${xpBar(recentXp(xp, end), xp, next)}
   <p>${number(xpLeft)} XP${daysLeft ? ' and ' + daysLeft + ' days' : ''} to Level ${level + 1} · <button type="button" class="pg-link" data-act="xp">How XP works</button></p>
-  <div class="pg-actions"><button type="button" class="pg-share" data-act="share">Share</button><small>Click to salute · Drag to turn</small>${small === null ? '' : `<button type="button" class="pg-share pg-size" data-act="size">${small ? 'Show large' : 'Show small'}</button>`}</div></div>
+  <div class="pg-actions"><button type="button" class="pg-share" data-act="share">Share</button><small>Click to salute · Drag to turn · Double-click for your XP</small>${small === null ? '' : `<button type="button" class="pg-share pg-size" data-act="size">${small ? 'Show large' : 'Show small'}</button>`}</div></div>
   <div class="trading-card ${overall(end).tier}"><div class="card-art">${figures.dial((xp - base) / (next - base))}<canvas width="720" height="580" role="button" tabindex="0" id="pgExplorer" aria-label="Salute. Drag to turn the explorer."></canvas></div>
   ${cardRatings(end, level)}</div></section>`
 }
@@ -1365,6 +1365,18 @@ return {
     box.querySelector('[data-act=share]').onclick = share
     box.querySelector('[data-act=size]').onclick = () => { changeSize(); this.renderSummary(date); box.querySelector('[data-act=size]').focus() }
     box.querySelector('[data-act=xp]').onclick = () => showExperience(date)
+  },
+  // For the graphs in Insights: the XP of each day by where it came from, in the order of xp-progress.js.
+  xpFacts(end) {
+    refresh()
+    const days = new Map(), focus = ledger.focus(), logs = rows.filter(r => r.day <= end).map(r => r.day)
+    const add = (day, source, xp) => { if (!days.has(day)) days.set(day, [0, 0, 0, 0]); days.get(day)[source] += xp }
+    for (const day of logs) { add(day, 0, 50); add(day, 2, bonus(day)) }
+    for (const day of focus.keys()) if (day <= end) add(day, 1, (disciplineDone(focus, day) ? 20 : 0) + disciplinePoints(focus, day))
+    // Something without a day of its own counts from the first day on.
+    const first = Math.min(end, ...days.keys())
+    for (const day of new Set(ledger.finishedDays())) if (day <= end) add(Math.max(first, day), 3, ledger.finished(day).xp - ledger.finished(day - 1).xp)
+    return { days, logs, end, levelFor }
   },
   renderWeek(date) {
     refresh()

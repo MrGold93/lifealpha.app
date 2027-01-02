@@ -3003,4 +3003,22 @@ Free tools, without an account. => Brezplačna orodja, brez računa.
 All free tools => Vsa brezplačna orodja
 Level up your character. => Dvigni svoj lik na višjo raven.
 Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings. => Vsak zabeležen dan prinese XP. Tvoj lik se vzpenja po stopnjah in nosi medalje, ki jih osvojiš. Zadnjih 14 dni določa tvoj rang, od Bronze do Global. Ocena na tvoji kartici povzame dnevne ocene.
+// ---------- XP progress ----------
+Double-click for your XP => Dvoklikni za svoj XP
+XP progress => Napredek XP
+XP and levels => XP in stopnje
+XP per week => XP na teden
+all your days => vsi tvoji dnevi
+last 12 weeks => zadnjih 12 tednov
+Where your XP comes from => Od kod prihaja tvoj XP
+Full days logged => Polno zabeleženi dnevi
+Finished in My list => Končano na mojem seznamu
+{}: #% of your XP. => {1}: {2} % tvojega XP.
+Level # in about # days, at the pace of your last 30 days. => Stopnja {1} čez približno {2} {2|dan|dneva|dni|dni}, s tempom zadnjih 30 dni.
+Level # in about # day, at the pace of your last 30 days. => Stopnja {1} čez približno {2} dan, s tempom zadnjih 30 dni.
+No new XP in the last 30 days. => V zadnjih 30 dneh ni novega XP.
+# XP in the last 7 days. => {1} XP v zadnjih 7 dneh.
+# XP in the last 7 days, # more than in the 7 days before. => {1} XP v zadnjih 7 dneh, {2} več kot v 7 dneh prej.
+# XP in the last 7 days, # less than in the 7 days before. => {1} XP v zadnjih 7 dneh, {2} manj kot v 7 dneh prej.
+Log your first full day to earn XP. Your progress then shows here. => Zabeleži prvi polni dan in dobi XP. Tvoj napredek se nato pokaže tukaj.
 `)

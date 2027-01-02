@@ -3003,4 +3003,22 @@ Free tools, without an account. => Kostenlose Werkzeuge, ohne Konto.
 All free tools => Alle kostenlosen Werkzeuge
 Level up your character. => Bring deine Figur aufs nächste Level.
 Every day you log earns XP. Your character rises through the levels and wears the medals you win. Your last 14 days decide your rank, from Bronze to Global. The score on your card sums up your daily ratings. => Jeder erfasste Tag bringt XP. Deine Figur steigt durch die Level auf und trägt die Medaillen, die du gewinnst. Deine letzten 14 Tage bestimmen deinen Rang, von Bronze bis Global. Der Wert auf deiner Karte fasst deine Tagesbewertungen zusammen.
+// ---------- XP progress ----------
+Double-click for your XP => Doppelklick für deine XP
+XP progress => XP-Fortschritt
+XP and levels => XP und Level
+XP per week => XP pro Woche
+all your days => alle deine Tage
+last 12 weeks => letzte 12 Wochen
+Where your XP comes from => Woher deine XP kommen
+Full days logged => Vollständig eingetragene Tage
+Finished in My list => Fertig in Meiner Liste
+{}: #% of your XP. => {1}: {2} % deiner XP.
+Level # in about # days, at the pace of your last 30 days. => Level {1} in etwa {2} {2|Tag|Tagen}, im Tempo deiner letzten 30 Tage.
+Level # in about # day, at the pace of your last 30 days. => Level {1} in etwa {2} Tag, im Tempo deiner letzten 30 Tage.
+No new XP in the last 30 days. => Keine neuen XP in den letzten 30 Tagen.
+# XP in the last 7 days. => {1} XP in den letzten 7 Tagen.
+# XP in the last 7 days, # more than in the 7 days before. => {1} XP in den letzten 7 Tagen, {2} mehr als in den 7 Tagen davor.
+# XP in the last 7 days, # less than in the 7 days before. => {1} XP in den letzten 7 Tagen, {2} weniger als in den 7 Tagen davor.
+Log your first full day to earn XP. Your progress then shows here. => Trag deinen ersten ganzen Tag ein, um XP zu bekommen. Dein Fortschritt erscheint dann hier.
 `)
